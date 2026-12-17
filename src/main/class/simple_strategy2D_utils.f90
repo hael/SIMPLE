@@ -858,9 +858,9 @@ contains
         call build%pftc%kill
     end function match_imgs2ref
 
-    !> @p l_nomirr (default .false.): the targets are matched as they are, without their mirrors (a
-    !! reference set that holds every view, such as the projections of a volume over the whole
-    !! sphere, has each mirrored view already)
+    ! l_nomirr (default .false.): the targets are matched as they are, without their mirrors (a
+    ! reference set that holds every view, such as the projections of a volume over the whole
+    ! sphere, has each mirrored view already)
     function match_imgs( params, hp, lp, trs, imgs_ref, imgs_targ, l_nomirr ) result( algninfo )
         use simple_parameters, only: parameters
         class(parameters), intent(in)    :: params

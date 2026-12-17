@@ -15,9 +15,9 @@ contains
         call test_part_range()
     end subroutine run_all_student_strategy_tests
 
-    !> The held-out cohort is never empty: two to nine stacks and selections without a tenth stack fall back to every
-    !! tenth selected particle; ten or more selected stacks hold out every tenth of them in order of stkind, whatever
-    !! their numbers; fewer than ten particles on one stack, or on a few, are refused
+    ! The held-out cohort is never empty: two to nine stacks and selections without a tenth stack fall back to every
+    ! tenth selected particle; ten or more selected stacks hold out every tenth of them in order of stkind, whatever
+    ! their numbers; fewer than ten particles on one stack, or on a few, are refused
     subroutine test_holdout_split()
         integer,          parameter   :: N = 120
         character(len=:), allocatable :: msg
@@ -59,8 +59,8 @@ contains
         call assert_true(len(msg) == 0 .and. count(held(1:10)) == 1, 'ten particles on one stack hold out one')
     end subroutine test_holdout_split
 
-    !> The resampled design comparison: zero groups give no gain (zero, not zero divided by zero), equal gains their
-    !! value, a mixed set a quantile within its range
+    ! The resampled design comparison: zero groups give no gain (zero, not zero divided by zero), equal gains their
+    ! value, a mixed set a quantile within its range
     subroutine test_boot_quantile()
         real :: gain(4), q
         write(*,'(A)') 'test_boot_quantile'
@@ -75,9 +75,9 @@ contains
         call assert_true(q >= -1. .and. q <= 1., 'a quantile of resampled means lies within the gains')
     end subroutine test_boot_quantile
 
-    !> The threshold ends a group of equal confidences: eighteen recovered and two missed rows at confidence one give
-    !! none (the tie recovers 90%); the tie below a recovered row ends the prefix before it; a recovered tie is taken
-    !! whole; the rows at or above the threshold are the prefix; ineligible rows are passed over
+    ! The threshold ends a group of equal confidences: eighteen recovered and two missed rows at confidence one give
+    ! none (the tie recovers 90%); the tie below a recovered row ends the prefix before it; a recovered tie is taken
+    ! whole; the rows at or above the threshold are the prefix; ineligible rows are passed over
     subroutine test_conf_threshold()
         integer, parameter :: N = 21
         real    :: conf(N), thr
@@ -111,8 +111,8 @@ contains
         call assert_int(nsel, count(elig .and. conf >= thr), 'the threshold selects the eligible prefix')
     end subroutine test_conf_threshold
 
-    !> The model's physical geometry against the project's with the same box and half ring: another sampling, crop or
-    !! mask is refused; values within the header's decimals pass
+    ! The model's physical geometry against the project's with the same box and half ring: another sampling, crop or
+    ! mask is refused; values within the header's decimals pass
     subroutine test_geometry()
         character(len=:), allocatable :: msg
         write(*,'(A)') 'test_geometry'
@@ -132,8 +132,8 @@ contains
         call assert_true(len(msg) > 0, 'another half ring is refused')
     end subroutine test_geometry
 
-    !> A part's range of the selected particles: uneven ranges over a field cover the selection disjointly, a range of
-    !! unselected rows holds none (and is no error), a range outside the field or a part outside nparts is refused
+    ! A part's range of the selected particles: uneven ranges over a field cover the selection disjointly, a range of
+    ! unselected rows holds none (and is no error), a range outside the field or a part outside nparts is refused
     subroutine test_part_range()
         integer,          parameter   :: NP = 50, NPARTS = 4, RANGES(2,NPARTS) = reshape([1,7, 8,40, 41,41, 42,50], [2,NPARTS])
         integer,          allocatable :: sel(:), pinds(:)

@@ -23,8 +23,8 @@ contains
         call test_partial_frame_abandoned()
     end subroutine run_all_stream_pipe_tests
 
-    !> with a limit, a frame still part-written when the limit runs out is abandoned: the channel
-    !! is broken until discard mends it (the master's update writer, whose reader may have stopped)
+    ! with a limit, a frame still part-written when the limit runs out is abandoned: the channel
+    ! is broken until discard mends it (the master's update writer, whose reader may have stopped)
     subroutine test_partial_frame_abandoned()
         integer,                parameter           :: BLOCK = 4096, NBIG = 3 * BLOCK
         character(kind=c_char), allocatable, target :: raw(:)
@@ -74,8 +74,8 @@ contains
         call close_loopback(fds, pipe)
     end subroutine test_single_frame_round_trip
 
-    !> two frames written before the first receive arrive in one read; the second must
-    !! still be delivered by the next receive, although the pipe is then empty (EAGAIN)
+    ! two frames written before the first receive arrive in one read; the second must
+    ! still be delivered by the next receive, although the pipe is then empty (EAGAIN)
     subroutine test_queued_frames_all_delivered()
         character(len=:), allocatable :: buffer
         type(stream_pipe) :: pipe
@@ -92,7 +92,7 @@ contains
         call close_loopback(fds, pipe)
     end subroutine test_queued_frames_all_delivered
 
-    !> a frame whose header and payload arrive in pieces is returned once, when complete
+    ! a frame whose header and payload arrive in pieces is returned once, when complete
     subroutine test_frame_split_across_writes()
         character(len=*),       parameter           :: PAYLOAD = 'split frame'
         character(len=:),       allocatable         :: buffer
@@ -127,8 +127,8 @@ contains
         call close_loopback(fds, pipe)
     end subroutine test_frame_split_across_writes
 
-    !> a header announcing more than max_frame_bytes (a writer that gave up mid-frame) drops the
-    !! buffered bytes with a warning; the next whole frame is received
+    ! a header announcing more than max_frame_bytes (a writer that gave up mid-frame) drops the
+    ! buffered bytes with a warning; the next whole frame is received
     subroutine test_bad_length_resyncs()
         character(len=:),       allocatable         :: buffer
         character(kind=c_char), allocatable, target :: header(:)
@@ -153,7 +153,7 @@ contains
         call close_loopback(fds, pipe)
     end subroutine test_bad_length_resyncs
 
-    !> discard drops the frames waiting in the pipe and a partial one in the buffer
+    ! discard drops the frames waiting in the pipe and a partial one in the buffer
     subroutine test_discard()
         character(len=:),       allocatable         :: buffer
         character(kind=c_char), allocatable, target :: header(:)

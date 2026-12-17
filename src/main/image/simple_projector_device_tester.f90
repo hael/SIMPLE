@@ -39,8 +39,8 @@ integer,        parameter :: SMALL(5)  = [88, 72, 2, 15, 500]
 integer,        parameter :: MIDDLE(5) = [130, 112, 2, 65, 2500]
 integer,        parameter :: LARGE(5)  = [162, 140, 2, 81, 5000]
 
-!> one model's fixture: the calculator, its directions, the padded and expanded volume, and what the projection
-!! reads of them (the padded coordinates and the directions' rotation rows)
+! one model's fixture: the calculator, its directions, the padded and expanded volume, and what the projection
+! reads of them (the padded coordinates and the directions' rotation rows)
 type :: bank_fixture
     class(parameters),   allocatable :: p
     class(cmdline),      allocatable :: cline
@@ -52,7 +52,7 @@ type :: bank_fixture
     integer                          :: pftsz = 0, kfromto(2) = 0, nspace = 0, nstates = 0, nproj = 0
 end type bank_fixture
 
-!> what judging one bank found
+! what judging one bank found
 type :: bank_verdict
     integer(int64) :: nsamples = 0_int64, nties = 0_int64, nfail = 0_int64, ntie_fail = 0_int64, nhost_fail = 0_int64
     real(dp)       :: worst = 0._dp, worst_tie = 0._dp, worst_host = 0._dp
@@ -80,7 +80,7 @@ contains
         !$ call omp_set_num_threads(saved_team)
     end subroutine run_all_projector_device_tests
 
-    !> whether the GPU's tests run here: a build with MLX on a node whose GPU this process can use
+    ! whether the GPU's tests run here: a build with MLX on a node whose GPU this process can use
     logical function gpu_here( gpu, what )
         type(gpu_device), intent(inout) :: gpu
         character(len=*), intent(in)    :: what
@@ -94,8 +94,8 @@ contains
         if( .not. gpu_here ) write(*,'(A)') what//': skipped, '//gpu%why_not()
     end function gpu_here
 
-    !> A calculator of sizes(2) rotations and the shells sizes(3:4) on sizes(5) spiral directions, and a volume of
-    !! Gaussian noise in a box of sizes(1), padded, transformed and expanded
+    ! A calculator of sizes(2) rotations and the shells sizes(3:4) on sizes(5) spiral directions, and a volume of
+    ! Gaussian noise in a box of sizes(1), padded, transformed and expanded
     subroutine make_fixture( f, sizes, nstates, mirr, nteam )
         type(bank_fixture), target, intent(inout) :: f
         integer,                    intent(in)    :: sizes(5), nstates, nteam
@@ -176,7 +176,7 @@ contains
         if( allocated(f%rots)     ) deallocate(f%rots)
     end subroutine kill_fixture
 
-    !> the sections of one state and half, from the host loop or from the device handed down
+    ! the sections of one state and half, from the host loop or from the device handed down
     subroutine project_bank( f, state, half, bank, device )
         type(bank_fixture),                intent(inout) :: f
         integer,                           intent(in)    :: state, half
@@ -195,7 +195,7 @@ contains
         deallocate(pft)
     end subroutine project_bank
 
-    !> The window's series coefficients and its two scales, in double precision from the window's definition
+    ! The window's series coefficients and its two scales, in double precision from the window's definition
     subroutine window_series( c, twoow, oneow )
         real(dp), intent(out) :: c(0:NSERIES-1), twoow, oneow
         real(dp) :: w, beta
@@ -210,9 +210,9 @@ contains
         oneow = 1._dp / w
     end subroutine window_series
 
-    !> The sum over the window whose nearest samples are n, at the coordinate loc, in double precision: its value
-    !! with the scale of a sample, and eight times the sum of its 27 absolute terms. The window's three samples an
-    !! axis all count, the outer one with the window's value at its edge when it lies beyond it
+    ! The sum over the window whose nearest samples are n, at the coordinate loc, in double precision: its value
+    ! with the scale of a sample, and eight times the sum of its 27 absolute terms. The window's three samples an
+    ! axis all count, the outer one with the window's value at its edge when it lies beyond it
     pure subroutine window_sum( cube, lb, ub, n, loc, c, twoow, oneow, val, scale )
         integer,     intent(in)  :: lb(3), ub(3), n(3)
         complex(sp), intent(in)  :: cube(lb(1):ub(1),lb(2):ub(2),lb(3):ub(3))
@@ -248,9 +248,9 @@ contains
         scale = scale * real(OSMPL_PAD_FAC**3, dp)
     end subroutine window_sum
 
-    !> Judges the first nproj sections of a bank, sample by sample. Away from ties the host loop's sample is held
-    !! to the double-precision sum, and the device's, when given, to the host loop's; at a tie the device's is held
-    !! to the double-precision sum over either adjacent window an axis that ties
+    ! Judges the first nproj sections of a bank, sample by sample. Away from ties the host loop's sample is held
+    ! to the double-precision sum, and the device's, when given, to the host loop's; at a tie the device's is held
+    ! to the double-precision sum over either adjacent window an axis that ties
     subroutine judge_bank( f, hostb, v, devb )
         type(bank_fixture),    intent(in)  :: f
         complex(sp),           intent(in)  :: hostb(:,:,:)
@@ -339,7 +339,7 @@ contains
             &' (direction ', v%where(1), ', shell ', v%where(2), ', rotation ', v%where(3), '), at a tie at most ', v%worst_tie
     end subroutine report_verdict
 
-    !> without MLX the factory makes no device and says why
+    ! without MLX the factory makes no device and says why
     subroutine test_factory_without_gpu_build()
         type(gpu_traffic),       target      :: traffic
         class(projector_device), allocatable :: device
@@ -354,8 +354,8 @@ contains
         call assert_true(traffic%all_calls() == 0_int64, 'and calls no library')
     end subroutine test_factory_without_gpu_build
 
-    !> The host loop's bank, with no device handed down, is the double-precision sum of each sample's window within
-    !! the bound, mirrored or not: the definition the device is held to, in every build
+    ! The host loop's bank, with no device handed down, is the double-precision sum of each sample's window within
+    ! the bound, mirrored or not: the definition the device is held to, in every build
     subroutine test_host_bank( nteam )
         integer, intent(in) :: nteam
         type(bank_fixture), allocatable, target :: f
@@ -378,8 +378,8 @@ contains
         deallocate(f)
     end subroutine test_host_bank
 
-    !> Pack the physical projector's Fourier lattice into a Hermitian feature channel.
-    !! Its sections must reproduce the host's bank on the same oblique views and radii.
+    ! Pack the physical projector's Fourier lattice into a Hermitian feature channel.
+    ! Its sections must reproduce the host's bank on the same oblique views and radii.
     subroutine test_feature_sections( nteam )
         use simple_feature_volume, only: feature_volume
         integer, intent(in) :: nteam
@@ -418,8 +418,8 @@ contains
         call geometry%kill
     end subroutine test_feature_sections
 
-    !> What the device refuses, with its reason and nothing left on the GPU: a window other than the default at its
-    !! construction; at a projection a volume a sample reaches beyond, one above the largest buffer, a bank too small
+    ! What the device refuses, with its reason and nothing left on the GPU: a window other than the default at its
+    ! construction; at a projection a volume a sample reaches beyond, one above the largest buffer, a bank too small
     subroutine test_gpu_refusals()
         type(gpu_device) :: gpu
         type(gpu_traffic),       target      :: traffic
@@ -479,9 +479,9 @@ contains
         call gpu%kill
     end subroutine test_gpu_refusals
 
-    !> A model's banks on the GPU against the host loop's, each state and half: the agreement sample by sample,
-    !! the share of ties, the same bits from a second projection and from tiles of another size, what crossed, and
-    !! MLX's memory while the device lived and after its kill
+    ! A model's banks on the GPU against the host loop's, each state and half: the agreement sample by sample,
+    ! the share of ties, the same bits from a second projection and from tiles of another size, what crossed, and
+    ! MLX's memory while the device lived and after its kill
     subroutine test_gpu_bank( tag, sizes, nstates, mirr, small_tile, nteam )
         character(len=*), intent(in) :: tag
         integer,          intent(in) :: sizes(5), nstates, nteam

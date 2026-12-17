@@ -147,11 +147,11 @@ contains
         call self%projinfo%set(1, 'cwd', cwd%to_char())
     end subroutine update_projinfo_2
 
-    !> Register the canonical sigma2 state. A state in the project's own
-    !! directory is stored by name only and resolved against that directory
-    !! on lookup, so a project copied into another execution directory never
-    !! points back into the originating run. A state elsewhere keeps its absolute path: an explicit
-    !! cross-directory registration (streaming pool, project merges).
+    ! Register the canonical sigma2 state. A state in the project's own
+    ! directory is stored by name only and resolved against that directory
+    ! on lookup, so a project copied into another execution directory never
+    ! points back into the originating run. A state elsewhere keeps its absolute path: an explicit
+    ! cross-directory registration (streaming pool, project merges).
     module subroutine set_sigma2_state_path( self, state_path )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: state_path
@@ -180,10 +180,10 @@ contains
         call state_name%kill
     end subroutine set_sigma2_state_path
 
-    !> The run's restart metadata of the keyed random draws: the seed every part and every draw of the run reads
-    !! (SIMPLE_SEED) and the generator's schema version, written by the project owner at the run's start; a run
-    !! that continues reuses them (get_rnd_seed). The 64-bit seed is stored as four 16-bit words (rnd_seed_w1,
-    !! the lowest, to rnd_seed_w4), numbers the project's records keep exactly.
+    ! The run's restart metadata of the keyed random draws: the seed every part and every draw of the run reads
+    ! (SIMPLE_SEED) and the generator's schema version, written by the project owner at the run's start; a run
+    ! that continues reuses them (get_rnd_seed). The 64-bit seed is stored as four 16-bit words (rnd_seed_w1,
+    ! the lowest, to rnd_seed_w4), numbers the project's records keep exactly.
     module subroutine set_rnd_seed( self, seed, version )
         class(sp_project), intent(inout) :: self
         integer(int64),    intent(in)    :: seed
@@ -196,7 +196,7 @@ contains
         call self%projinfo%set(1, 'rnd_version', version)
     end subroutine set_rnd_seed
 
-    !> the recorded run seed and generator version; found is false when the project records none
+    ! the recorded run seed and generator version; found is false when the project records none
     module subroutine get_rnd_seed( self, seed, version, found )
         class(sp_project), intent(in)  :: self
         integer(int64),    intent(out) :: seed
@@ -217,9 +217,9 @@ contains
         version = self%projinfo%get_int(1, 'rnd_version')
     end subroutine get_rnd_seed
 
-    !> The registered canonical sigma2 state, resolved: a name resolves
-    !! against the project's own directory, an absolute registration is
-    !! returned as is
+    ! The registered canonical sigma2 state, resolved: a name resolves
+    ! against the project's own directory, an absolute registration is
+    ! returned as is
     module subroutine get_sigma2_state_path( self, state_path, found )
         class(sp_project), intent(in)    :: self
         type(string),      intent(inout) :: state_path
@@ -246,8 +246,8 @@ contains
         call registered%kill
     end subroutine get_sigma2_state_path
 
-    !> The directory that owns the project's canonical sigma2 state: the
-    !! project file's directory recorded in projinfo, else the working directory
+    ! The directory that owns the project's canonical sigma2 state: the
+    ! project file's directory recorded in projinfo, else the working directory
     function sigma2_state_project_dir( self ) result( dir )
         class(sp_project), intent(in) :: self
         type(string) :: dir
@@ -335,7 +335,7 @@ contains
         endif
     end subroutine update_compenv
 
-    !>  append project2 to project1
+    !  append project2 to project1
     !   projinfo,jobproc,compenv fields from project2 are ignored
     !   cls2D/cls3D/out fields are wiped
     module subroutine append_project( self1, self2 )
@@ -588,14 +588,14 @@ contains
         call o_src%kill
     end subroutine replace_project
 
-    !> for merging alignment documents from SIMPLE runs in distributed mode: each document carries
-    !! its own particle range, whatever the partitioning, and together they must cover 1..nptcls once
+    ! for merging alignment documents from SIMPLE runs in distributed mode: each document carries
+    ! its own particle range, whatever the partitioning, and together they must cover 1..nptcls once
     module subroutine merge_algndocs( self, nptcls, ndocs, oritype, fbody, numlen_in, write )
         class(sp_project), intent(inout) :: self
         integer,           intent(in)    :: nptcls, ndocs
         character(len=*),  intent(in)    :: oritype, fbody
         integer, optional, intent(in)    :: numlen_in
-        logical, optional, intent(in)    :: write !< write the merged segment to the project file{.true.}
+        logical, optional, intent(in)    :: write ! write the merged segment to the project file{.true.}
         type(string), allocatable :: os_strings(:)
         logical,      allocatable :: covered(:)
         class(oris),  pointer     :: os => null()
@@ -661,8 +661,8 @@ contains
 
     contains
 
-        !> the open document's own range must lie in 1..nptcls, hold its record count and not
-        !! overlap an earlier document's
+        ! the open document's own range must lie in 1..nptcls, hold its record count and not
+        ! overlap an earlier document's
         subroutine register_doc_range
             integer :: fromto(2), n_records
             n_records = bos_doc%get_n_records(isegment)
@@ -678,7 +678,7 @@ contains
 
     end subroutine merge_algndocs
 
-    !> convert a polymorphic list of project records into a sp_project instance
+    ! convert a polymorphic list of project records into a sp_project instance
     !  previous mic/stk/ptcl2D,ptcl3D are wipped, other fields untouched
     module subroutine projrecords2proj( spproj, project_list )
         class(sp_project), intent(inout) :: spproj

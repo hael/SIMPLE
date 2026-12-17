@@ -10,7 +10,7 @@ private
 public :: run_all_parameters_tests
 real, parameter :: SMPD = 1.5
 
-!> a process that builds parameters from its command line (a yes/no key's value decides whether it stops)
+! a process that builds parameters from its command line (a yes/no key's value decides whether it stops)
 type, extends(forked_process) :: parameters_child
   contains
     procedure :: execute => build_parameters
@@ -50,7 +50,7 @@ contains
         if( allocated(origin_before) ) CWD_GLOB_ORIG = origin_before
     end subroutine run_all_parameters_tests
 
-    !> The explicit prior survives the same constructor used by serialized worker commands.
+    ! The explicit prior survives the same constructor used by serialized worker commands.
     subroutine test_cont_prior_binding()
         use simple_parameters, only: parameters
         class(parameters), allocatable :: params
@@ -74,7 +74,7 @@ contains
         call cline%kill()
     end subroutine test_cont_prior_binding
 
-    !> Invalid controls fail before matching.
+    ! Invalid controls fail before matching.
     subroutine test_cont_prior_rejections()
         class(cmdline), allocatable :: cline
         type(parameters_child) :: child
@@ -96,9 +96,9 @@ contains
         call cline%kill()
     end subroutine test_cont_prior_rejections
 
-    !> Continuous view solvers on the particle neighborhood routes,
-    !! objfun=euclid and nspace_sub = nspace; any other value, band of directions, refinement, state count or objective
-    !! stops; another program (the master's children inherit its command line) ignores it
+    ! Continuous view solvers on the particle neighborhood routes,
+    ! objfun=euclid and nspace_sub = nspace; any other value, band of directions, refinement, state count or objective
+    ! stops; another program (the master's children inherit its command line) ignores it
     subroutine test_cont_view()
         use simple_parameters, only: parameters
         class(cmdline),    allocatable :: cline
@@ -191,8 +191,8 @@ contains
         call cline%kill
     end subroutine test_shift_only
 
-    !> envfsc=yes needs a mask to correct the FSC in (automsk=density or nu) and, on reconstruct3D, the spherical
-    !! pair of a refinement iteration (sphere_fsc); a worker part only accumulates and takes it as its master does
+    ! envfsc=yes needs a mask to correct the FSC in (automsk=density or nu) and, on reconstruct3D, the spherical
+    ! pair of a refinement iteration (sphere_fsc); a worker part only accumulates and takes it as its master does
     subroutine test_envfsc_validation()
         use simple_parameters, only: parameters
         use simple_sp_project, only: sp_project
@@ -255,7 +255,7 @@ contains
         end subroutine envfsc_case
     end subroutine test_envfsc_validation
 
-    !> the command line every test here starts from
+    ! the command line every test here starts from
     subroutine base_cline( cline )
         class(cmdline), intent(inout) :: cline
         call cline%set('prg', 'cont_refine3D_1jxy')
@@ -338,8 +338,8 @@ contains
         call cline%kill()
     end subroutine test_suite_binding
 
-    !> the accepted keys are the components of type(parameters) the generator reads, up to its end:
-    !! no dummy argument of an interface after it, no fragment of an array constructor, no derived field
+    ! the accepted keys are the components of type(parameters) the generator reads, up to its end:
+    ! no dummy argument of an interface after it, no fragment of an array constructor, no derived field
     subroutine test_accepted_keys()
         use simple_args, only: args
         type(args) :: accepted
@@ -355,7 +355,7 @@ contains
         call assert_true(.not. accepted%is_present('l_update_frac'), 'a derived flag is no key')
     end subroutine test_accepted_keys
 
-    !> UI inputs that were accepted but never bound (the field kept its default)
+    ! UI inputs that were accepted but never bound (the field kept its default)
     subroutine test_ui_keys_bound()
         use simple_parameters, only: parameters
         class(parameters), allocatable :: params
@@ -376,7 +376,7 @@ contains
         call cline%kill()
     end subroutine test_ui_keys_bound
 
-    !> a yes/no key refuses any other value; a len=3 field would otherwise keep 'yes' of 'yess'
+    ! a yes/no key refuses any other value; a len=3 field would otherwise keep 'yes' of 'yess'
     subroutine test_yes_no_refused()
         class(cmdline), allocatable :: cline
         type(parameters_child) :: child
@@ -418,7 +418,7 @@ contains
         call cline%kill()
     end subroutine test_yes_no_refused
 
-    !> working grids are even: an odd box or box_crop stops at new
+    ! working grids are even: an odd box or box_crop stops at new
     subroutine test_odd_box_refused()
         class(cmdline), allocatable :: cline
         type(parameters_child) :: child
@@ -444,7 +444,7 @@ contains
         call cline%kill()
     end subroutine test_odd_box_refused
 
-    !> a partition worker's project is recorded at new (the project writers refuse it); a stream job's is not
+    ! a partition worker's project is recorded at new (the project writers refuse it); a stream job's is not
     subroutine test_worker_project_recorded()
         use simple_parameters, only: parameters
         use simple_defs,       only: l_distr_worker_glob, worker_projfile_glob
@@ -478,8 +478,8 @@ contains
         call cline%kill()
     end subroutine test_worker_project_recorded
 
-    !> A public workflow owns a copy of its project in its numbered run directory. The executable is identified
-    !! by its file name alone: a build path containing 'private' made a public run behave as a worker (no copy).
+    ! A public workflow owns a copy of its project in its numbered run directory. The executable is identified
+    ! by its file name alone: a build path containing 'private' made a public run behave as a worker (no copy).
     subroutine test_execution_project_copy()
         use simple_parameters, only: parameters
         use simple_sp_project, only: sp_project

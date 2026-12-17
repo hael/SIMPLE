@@ -20,16 +20,16 @@ private
 
 integer, parameter :: BUFFSZ_DEFAULT = 5
 
-!> Simple chash type
+! Simple chash type
 type :: chash
     private
-    type(string), allocatable :: keys(:)                      !< chash keys
-    type(string), allocatable :: values(:)                    !< chash values
-    integer                   :: buffsz      = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
-    integer                   :: chash_index = 0              !< current highest index in hash
-    logical                   :: exists      = .false.        !< to indicate existence
+    type(string), allocatable :: keys(:)                      ! chash keys
+    type(string), allocatable :: values(:)                    ! chash values
+    integer                   :: buffsz      = BUFFSZ_DEFAULT ! size of first buffer and subsequent allocation increments
+    integer                   :: chash_index = 0              ! current highest index in hash
+    logical                   :: exists      = .false.        ! to indicate existence
   contains
-    !< CONSTRUCTORS
+    ! CONSTRUCTORS
     procedure, private :: new_default
     procedure, private :: new_by_sz
     generic            :: new           => new_default, new_by_sz
@@ -39,7 +39,7 @@ type :: chash
     generic            :: assignment(=) => copy
     procedure          :: parse_cmdline
     procedure          :: gen_job_descr
-    !< SETTERS
+    ! SETTERS
     procedure, private :: push_char, push_char_str, push_str
     generic            :: push              => push_char, push_char_str, push_str
     procedure, private :: set_char, set_char_str, set_str
@@ -47,7 +47,7 @@ type :: chash
     procedure          :: delete
     procedure, private :: move_key_to_front_char, move_key_to_front_str
     generic            :: move_key_to_front => move_key_to_front_char, move_key_to_front_str
-    !< GETTERS
+    ! GETTERS
     procedure          :: isthere
     procedure          :: lookup
     procedure          :: reverselookup
@@ -58,13 +58,13 @@ type :: chash
     procedure          :: chash2str
     procedure          :: chash_strlen
     procedure          :: size_of
-    !< MODIFIERS
+    ! MODIFIERS
     procedure          :: sort
-    !< PRINTERS
+    ! PRINTERS
     procedure, private :: print_key_val_pair_by_key
     procedure, private :: print_key_val_pair_by_ind
     procedure          :: print_key_val_pairs
-    !< DESTRUCTORS
+    ! DESTRUCTORS
     procedure          :: kill
     procedure, private :: dealloc_chash
 end type chash
@@ -78,21 +78,21 @@ contains
 
     ! CONSTRUCTORS
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor_default( ) result( self )
         type(chash) :: self
         call self%new_default
     end function constructor_default
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor_by_sz( sz, buffsz ) result( self )
-        integer,           intent(in) :: sz     !< initial size
-        integer, optional, intent(in) :: buffsz !< size of subsequent allocation increments
+        integer,           intent(in) :: sz     ! initial size
+        integer, optional, intent(in) :: buffsz ! size of subsequent allocation increments
         type(chash) :: self
         call self%new_by_sz(sz, buffsz)
     end function constructor_by_sz
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new_default( self )
         class(chash), intent(inout) :: self
         call self%kill
@@ -101,11 +101,11 @@ contains
         self%exists = .true.
     end subroutine new_default
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new_by_sz( self, sz, buffsz )
-        class(chash),      intent(inout) :: self   !< instance
-        integer,           intent(in)    :: sz     !< initial size
-        integer, optional, intent(in)    :: buffsz !< size of subsequent allocation increments
+        class(chash),      intent(inout) :: self   ! instance
+        integer,           intent(in)    :: sz     ! initial size
+        integer, optional, intent(in)    :: buffsz ! size of subsequent allocation increments
         call self%kill
         if( present(buffsz) )then
             self%buffsz = buffsz
@@ -116,15 +116,15 @@ contains
         self%exists = .true.
     end subroutine new_by_sz
 
-    !>  \brief  allocates keys and values without touching buffsz and chash_index
+    ! allocates keys and values without touching buffsz and chash_index
     subroutine alloc_chash( self, sz )
-        class(chash), intent(inout) :: self !< instance
-        integer,      intent(in)    :: sz   !< total size
+        class(chash), intent(inout) :: self ! instance
+        integer,      intent(in)    :: sz   ! total size
         call self%dealloc_chash
         allocate(self%keys(sz), self%values(sz))
     end subroutine alloc_chash
 
-    !>  \brief  re-allocates keys and values without touching buffsz and chash_index and preserving previous key-value pairs
+    ! re-allocates keys and values without touching buffsz and chash_index and preserving previous key-value pairs
     subroutine realloc_chash( self )
         class(chash), intent(inout) :: self
         type(string), allocatable :: keys_copy(:), values_copy(:)
@@ -151,7 +151,7 @@ contains
         endif
     end subroutine realloc_chash
 
-    !>  \brief  copies a chash instance
+    ! copies a chash instance
     subroutine copy( self_out, self_in )
         class(chash), intent(inout) :: self_out
         class(chash), intent(in)    :: self_in
@@ -169,7 +169,7 @@ contains
         endif
     end subroutine copy
 
-    !>  \brief  parse the ke-value pairs in the command line into chash
+    ! parse the ke-value pairs in the command line into chash
     subroutine parse_cmdline( self )
         class(chash), intent(inout) :: self
         character(len=STDLEN) :: arg
@@ -191,7 +191,7 @@ contains
         end do
     end subroutine parse_cmdline
 
-    !>  \brief  for generating a job description for distributed execution
+    ! for generating a job description for distributed execution
     subroutine gen_job_descr( self, prg )
         class(chash),  intent(inout) :: self
         class(string), intent(in)    :: prg
@@ -201,7 +201,7 @@ contains
 
     ! SETTERS
 
-    !>  \brief  pushes values to the chash
+    ! pushes values to the chash
     subroutine push_char( self, key, val )
         class(chash),     intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -219,7 +219,7 @@ contains
         self%values(self%chash_index) = trim(adjustl(val))
     end subroutine push_char
 
-    !>  \brief  pushes values to the chash
+    ! pushes values to the chash
     subroutine push_char_str( self, key, str )
         class(chash),     intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -237,7 +237,7 @@ contains
         self%values(self%chash_index) = str
     end subroutine push_char_str
 
-    !>  \brief  pushes values to the chash
+    ! pushes values to the chash
     subroutine push_str( self, key, str )
         class(chash),  intent(inout) :: self
         class(string), intent(in)    :: key
@@ -255,7 +255,7 @@ contains
         self%values(self%chash_index) = str
     end subroutine push_str
 
-    !>  \brief  sets a value in the chash
+    ! sets a value in the chash
     subroutine set_char( self, key, val )
         class(chash),     intent(inout) :: self
         character(len=*), intent(in)    :: key, val
@@ -274,7 +274,7 @@ contains
         call self%push_char(key, val)
     end subroutine set_char
 
-    !>  \brief  sets a value in the chash
+    ! sets a value in the chash
     subroutine set_char_str( self, key, str )
         class(chash),     intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -294,7 +294,7 @@ contains
         call self%push_char_str(key, str)
     end subroutine set_char_str
 
-    !>  \brief  sets a value in the chash
+    ! sets a value in the chash
     subroutine set_str( self, key, str )
         class(chash),  intent(inout) :: self
         class(string), intent(in)    :: key
@@ -314,7 +314,7 @@ contains
         call self%push_str(key, str)
     end subroutine set_str
 
-    !>  \brief  deletes a value in the chash
+    ! deletes a value in the chash
     subroutine delete( self, key )
         class(chash),     intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -337,7 +337,7 @@ contains
         self%chash_index = self%chash_index - 1
     end subroutine delete
 
-    !>  \brief  moves an existing key-value pair to the front of the hash
+    ! moves an existing key-value pair to the front of the hash
     subroutine move_key_to_front_char( self, key )
         class(chash),     intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -358,7 +358,7 @@ contains
         call val_tmp%kill
     end subroutine move_key_to_front_char
 
-    !>  \brief  moves an existing key-value pair to the front of the hash
+    ! moves an existing key-value pair to the front of the hash
     subroutine move_key_to_front_str( self, key )
         class(chash),  intent(inout) :: self
         class(string), intent(in)    :: key
@@ -367,7 +367,7 @@ contains
 
     ! GETTERS
 
-    !>  \brief  check for presence of key in the chash
+    ! check for presence of key in the chash
     pure function isthere( self, key ) result( found )
         class(chash),     intent(in) :: self
         character(len=*), intent(in) :: key
@@ -384,7 +384,7 @@ contains
         endif
     end function isthere
 
-    !>  \brief  looks up the index of a key value in the chash
+    ! looks up the index of a key value in the chash
     function lookup( self, key ) result( which )
         class(chash),     intent(in) :: self
         character(len=*), intent(in) :: key
@@ -398,9 +398,9 @@ contains
         end do
     end function lookup
 
-    !>  \brief  looks up the index of a value in the chash
-    !!* Warning* this will get the first occurance of the value
-    !!
+    ! looks up the index of a value in the chash
+    ! * Warning* this will get the first occurance of the value
+    !
     function reverselookup( self, key ) result( which )
         class(chash),     intent(in) :: self
         character(len=*), intent(in) :: key
@@ -414,7 +414,7 @@ contains
         end do
     end function reverselookup
 
-    !>  \brief  gets a value in the chash
+    ! gets a value in the chash
     function get_by_key( self, key ) result( val )
         class(chash),     intent(in) :: self
         character(len=*), intent(in) :: key
@@ -431,7 +431,7 @@ contains
         end do
     end function get_by_key
 
-    !>  \brief  gets a value in the chash
+    ! gets a value in the chash
     function get_by_ind( self, ival ) result( val )
         class(chash), intent(in) :: self
         integer,      intent(in) :: ival
@@ -457,7 +457,7 @@ contains
         end do
     end subroutine get_static
 
-    !>  \brief  gets a key in the chash
+    ! gets a key in the chash
     function get_key( self, ikey ) result( val )
         class(chash), intent(in) :: self
         integer,      intent(in) :: ikey
@@ -466,7 +466,7 @@ contains
         if( self%keys(ikey)%is_allocated() ) val = self%keys(ikey)
     end function get_key
 
-    !>  \brief  concatenates the chash into a string
+    ! concatenates the chash into a string
     function chash2str( self ) result( str_out )
         class(chash), intent(in) :: self
         character(len=:), allocatable :: str
@@ -491,7 +491,7 @@ contains
         endif
     end function chash2str
 
-    !>  \brief  convert hash to string
+    ! convert hash to string
     pure integer function chash_strlen( self )
         class(chash), intent(in) :: self
         integer :: i
@@ -510,7 +510,7 @@ contains
         endif
     end function chash_strlen
 
-    !>  \brief  returns size of chash
+    ! returns size of chash
     pure integer function size_of( self )
         class(chash), intent(in) :: self
         size_of = self%chash_index
@@ -518,7 +518,7 @@ contains
 
     ! MODIFIERS
 
-    !>  \brief  sort chash lexographically based on the keys
+    ! sort chash lexographically based on the keys
     subroutine sort( self )
         class(chash), intent(inout) :: self
         character(len=STDLEN), allocatable :: keys_sorted(:)
@@ -546,7 +546,7 @@ contains
 
     ! PRINTERS
 
-    !>  \brief  pretty printing of a key-value pair
+    ! pretty printing of a key-value pair
     subroutine print_key_val_pair_by_key( self, key, maxlen, fhandle, ansi_flag )
         class(chash),               intent(in) :: self
         character(len=*),           intent(in) :: key
@@ -575,7 +575,7 @@ contains
         endif
     end subroutine print_key_val_pair_by_key
 
-    !>  \brief  pretty printing of a key-value pair
+    ! pretty printing of a key-value pair
     subroutine print_key_val_pair_by_ind( self, ikey, maxlen, fhandle, ansi_flag )
         class(chash),               intent(in) :: self
         integer,                    intent(in) :: ikey
@@ -597,7 +597,7 @@ contains
         write(fhandle, '(a,1x,a)') str2print
     end subroutine print_key_val_pair_by_ind
 
-    !>  \brief  pretty printing of all key-value  pairs
+    ! pretty printing of all key-value  pairs
     subroutine print_key_val_pairs( self, fhandle, keys2print, mask )
         class(chash),               intent(in) :: self
         integer,                    intent(in) :: fhandle

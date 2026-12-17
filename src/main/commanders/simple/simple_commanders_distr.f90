@@ -11,8 +11,8 @@ end type commander_split
 
 contains
 
-    !> split is a program for splitting of image stacks into partitions for parallel execution.
-    !! This is done to reduce I/O latency
+    ! split is a program for splitting of image stacks into partitions for parallel execution.
+    ! This is done to reduce I/O latency
     subroutine exec_split( self, cline )
         use simple_map_reduce ! use all in there
         class(commander_split), intent(inout) :: self

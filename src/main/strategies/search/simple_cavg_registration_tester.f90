@@ -163,7 +163,7 @@ contains
 
     contains
 
-        !> angular distance in degrees, in [0, 180]
+        ! angular distance in degrees, in [0, 180]
         real function angdist( a, b )
             real, intent(in) :: a, b
             angdist = abs(modulo(a - b + 180., 360.) - 180.)

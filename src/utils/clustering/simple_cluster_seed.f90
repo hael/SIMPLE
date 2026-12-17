@@ -8,10 +8,10 @@ public :: gen_labelling
 private
 #include "simple_local_flags.inc"
 
-integer :: nptcls      = 0 !< total # of particles
-integer :: nincl_ptcls = 0 !< # of particles with nonzero state
-integer :: nlabels     = 0 !< # of partitions
-integer, allocatable :: states(:) !< states for all particles
+integer :: nptcls      = 0 ! total # of particles
+integer :: nincl_ptcls = 0 ! # of particles with nonzero state
+integer :: nlabels     = 0 ! # of partitions
+integer, allocatable :: states(:) ! states for all particles
 
 contains
 
@@ -68,7 +68,7 @@ contains
         deallocate(states)
     end subroutine gen_labelling
 
-    !> random uniform labelling
+    ! random uniform labelling
     subroutine draw_uniform
         type(ran_tabu) :: rt
         integer        :: tmp(nincl_ptcls)
@@ -86,7 +86,7 @@ contains
         call rt%kill
     end subroutine draw_uniform
 
-    !>  partitions have a uniform distribution of correlations
+    !  partitions have a uniform distribution of correlations
     subroutine draw_uniform_corr(os)
         type(oris), intent(inout) :: os
         type(ran_tabu) :: rt
@@ -118,7 +118,7 @@ contains
         call rt%kill
     end subroutine draw_uniform_corr
 
-    !>  partitions have a uniform distribution of correlations
+    !  partitions have a uniform distribution of correlations
     subroutine draw_ranked(os)
         type(oris), intent(inout) :: os
         integer :: order(nptcls), config(nptcls), pops(nlabels)
@@ -149,7 +149,7 @@ contains
         ! cleanup
     end subroutine draw_ranked
 
-    !>  first partition squared, all others uniform, simultaneous sampling
+    !  first partition squared, all others uniform, simultaneous sampling
     subroutine draw_squared_uniform(os, power)
         type(oris), intent(inout) :: os
         real,       intent(in)    :: power
@@ -222,7 +222,7 @@ contains
         ! cleanup
     end subroutine draw_squared_uniform
 
-    !>  first partition squared, all others uniform, simultaneous sampling by projection direction
+    !  first partition squared, all others uniform, simultaneous sampling by projection direction
     subroutine draw_squared_uniform_projdir(os, power)
         type(oris), intent(inout) :: os
         real,       intent(in)    :: power

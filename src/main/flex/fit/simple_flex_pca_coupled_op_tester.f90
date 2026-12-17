@@ -18,14 +18,14 @@ implicit none
 
 contains
 
-    !> Self-test on a random volume: (A) kernel operator vs the exact nonuniform-DFT Gram; (B) 2x rhs deposit vs the
-    !! exact adjoint; (C) box <= 32: CG recovery from central-slice samples on a sphere; (D) band-list kernels and
-    !! rhs vs the dense fold, bitwise; (E) operator symmetry; (F) unregularised PSD and ridge-regularised PD.
+    ! Self-test on a random volume: (A) kernel operator vs the exact nonuniform-DFT Gram; (B) 2x rhs deposit vs the
+    ! exact adjoint; (C) box <= 32: CG recovery from central-slice samples on a sphere; (D) band-list kernels and
+    ! rhs vs the dense fold, bitwise; (E) operator symmetry; (F) unregularised PSD and ridge-regularised PD.
     module subroutine test_flex_coupled_operator( box, nsamples, l_pass, passes, sweep )
         integer,           intent(in)  :: box, nsamples
         logical,           intent(out) :: l_pass
         logical, optional, intent(out) :: passes(6)
-        logical, optional, intent(in)  :: sweep !< (C) over all twelve settings (default: the baseline)
+        logical, optional, intent(in)  :: sweep ! (C) over all twelve settings (default: the baseline)
         real,        allocatable :: kacc(:,:), kpk(:,:), u(:,:,:,:), hu(:,:,:,:), eu4(:,:,:,:)
         real,        allocatable :: v4(:,:,:,:), hv4(:,:,:,:), hy4(:,:,:,:), h0x4(:,:,:,:), h0y4(:,:,:,:)
         real,        allocatable :: lam_save(:), env(:,:,:), env1d(:)
@@ -370,7 +370,7 @@ contains
 
     contains
 
-        !> separable exponentials of one sample position
+        ! separable exponentials of one sample position
         subroutine exps( p )
             real, intent(in) :: p(3)
             integer :: ii
@@ -381,10 +381,10 @@ contains
             end do
         end subroutine exps
 
-        !> F = (1/N^3) sum_n v(n) e^{-i...} for the current exponentials, one axis at a time: the x sum
-        !! for every (y,z) column is one real (2,N) x (N,N^2) product (library matmul, also at -O0), then
-        !! y and z; (C) takes 38256 central-slice samples at box 32, 1.25e9 voxel terms. v is the box^3
-        !! volume by sequence association
+        ! F = (1/N^3) sum_n v(n) e^{-i...} for the current exponentials, one axis at a time: the x sum
+        ! for every (y,z) column is one real (2,N) x (N,N^2) product (library matmul, also at -O0), then
+        ! y and z; (C) takes 38256 central-slice samples at box 32, 1.25e9 voxel terms. v is the box^3
+        ! volume by sequence association
         subroutine sample_exact( v, f )
             real(dp),    intent(in)  :: v(box,box*box)
             complex(dp), intent(out) :: f
@@ -401,7 +401,7 @@ contains
             f = f / real(box,dp)**3
         end subroutine sample_exact
 
-        !> acc(n) += Re[ f e^{+i...} ] for the current exponentials
+        ! acc(n) += Re[ f e^{+i...} ] for the current exponentials
         subroutine adjoint_add( f, acc )
             complex(dp), intent(in)    :: f
             real(dp),    intent(inout) :: acc(:,:,:)
@@ -417,7 +417,7 @@ contains
             !$omp end parallel do
         end subroutine adjoint_add
 
-        !> spherical low-pass of a native-lattice volume to shell rmax
+        ! spherical low-pass of a native-lattice volume to shell rmax
         subroutine lowpass( v, rmax )
             real,    intent(inout) :: v(:,:,:)
             integer, intent(in)    :: rmax
@@ -441,7 +441,7 @@ contains
             v = rp(1:box,1:box,1:box)
         end subroutine lowpass
 
-        !> correlation, least-squares scale of b onto a, relative residual, norms
+        ! correlation, least-squares scale of b onto a, relative residual, norms
         subroutine compare3( a, bb, cc_, scale_, err_, na_, nb_ )
             real(dp), intent(in)  :: a(:,:,:), bb(:,:,:)
             real(dp), intent(out) :: cc_, scale_, err_, na_, nb_
@@ -750,7 +750,7 @@ contains
 
     contains
 
-        !> gather_packed_window without the conjugate of the h < 0 half: the negative control's defect
+        ! gather_packed_window without the conjugate of the h < 0 half: the negative control's defect
         pure complex function gather_noconj( cm, wlo, wrap, j0, ww ) result( val )
             complex, intent(in) :: cm(:,:,:)
             integer, intent(in) :: wlo

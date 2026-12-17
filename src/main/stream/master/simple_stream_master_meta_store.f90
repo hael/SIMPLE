@@ -102,7 +102,7 @@ end type stream_master_meta_store
 
 contains
 
-    !> The stage statuses and the fixed lists, initialised; the other lists are made on receipt.
+    ! The stage statuses and the fixed lists, initialised; the other lists are made on receipt.
     subroutine new( self )
         class(stream_master_meta_store), intent(inout) :: self
         call self%kill()
@@ -128,7 +128,7 @@ contains
         self%l_exists = .true.
     end subroutine new
 
-    !> Keeps one message; one of an unknown type is ignored.
+    ! Keeps one message; one of an unknown type is ignored.
     subroutine store( self, buffer )
         class(stream_master_meta_store), intent(inout) :: self
         character(len=*),                intent(in)    :: buffer
@@ -200,7 +200,7 @@ contains
         end select
     end subroutine store
 
-    !> Everything stored, to the assembler for the next heartbeat.
+    ! Everything stored, to the assembler for the next heartbeat.
     subroutine assemble( self, assembler )
         class(stream_master_meta_store), intent(inout) :: self
         type(gui_assembler),             intent(inout) :: assembler
@@ -220,11 +220,11 @@ contains
             &self%solve3D_reprojtiles)
     end subroutine assemble
 
-    !> Before stage @p id is started again: its lists (micrographs, optics groups, class averages,
-    !! volumes, reprojection tiles) are dropped, so entries the previous process sent and the new
-    !! one does not send again (a run's volumes, an older set's class averages) leave the GUI, and
-    !! so is multistate 3D's last snapshot report. Its status and fixed plots are replaced by the
-    !! new process's first messages.
+    ! Before stage `id` is started again: its lists (micrographs, optics groups, class averages,
+    ! volumes, reprojection tiles) are dropped, so entries the previous process sent and the new
+    ! one does not send again (a run's volumes, an older set's class averages) leave the GUI, and
+    ! so is multistate 3D's last snapshot report. Its status and fixed plots are replaced by the
+    ! new process's first messages.
     subroutine clear_stage( self, id )
         class(stream_master_meta_store), intent(inout) :: self
         integer,                         intent(in)    :: id
@@ -254,7 +254,7 @@ contains
         end select
     end subroutine clear_stage
 
-    !> The list sizes and @p pending_bytes (unparsed bytes in the pipes), for the memory log.
+    ! The list sizes and pending_bytes (unparsed bytes in the pipes), for the memory log.
     subroutine log_state( self, pending_bytes )
         class(stream_master_meta_store), intent(in) :: self
         integer,                         intent(in) :: pending_bytes
@@ -316,8 +316,8 @@ contains
 
     !---------------- the lists ----------------
 
-    ! Each of these puts the item in @p buffer into slot i of @p arr, remaking @p arr with i_max
-    ! fresh objects of @p meta_type when its size is not i_max. An item whose i is out of range is
+    ! Each of these puts the item in `buffer` into slot i of arr, remaking arr with i_max
+    ! fresh objects of meta_type when its size is not i_max. An item whose i is out of range is
     ! reported and dropped.
 
     subroutine place_micrograph( arr, buffer, meta_type )
@@ -412,7 +412,7 @@ contains
         if( .not. fits ) THROW_WARN('a GUI list item with an index out of range is dropped')
     end function fits
 
-    ! .true. when @p buffer is as long as the type it is copied into (@p nbytes): a frame read from
+    ! .true. when `buffer` is as long as the type it is copied into (nbytes): a frame read from
     ! a desynchronised pipe (after a resync) can carry any tag and any length, and a copy of the
     ! wrong length into a type with an allocatable component would leave it undefined.
     logical function frame_fits( buffer, nbytes, meta_type )

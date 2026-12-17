@@ -46,7 +46,7 @@ end type commander_check_states
 
 contains
 
-    !> for making SIMPLE orientation/parameter files
+    ! for making SIMPLE orientation/parameter files
     subroutine exec_make_oris( self, cline )
         class(commander_make_oris), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -163,7 +163,7 @@ contains
         call simple_end('**** SIMPLE_oriops NORMAL STOP ****')
     end subroutine exec_oriops
 
-    !> for analyzing SIMPLE orientation/parameter files
+    ! for analyzing SIMPLE orientation/parameter files
     subroutine exec_oristats( self, cline )
         class(commander_oristats), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
@@ -297,7 +297,7 @@ contains
                 ! generate population stats
                 call build%spproj_field%get_pops(tmp, 'proj')
                 nprojs         = size(tmp)
-                pops           = pack(tmp, tmp > 0.5) !! realloc warning
+                pops           = pack(tmp, tmp > 0.5) ! realloc warning
                 frac_populated = real(size(pops))/real(params%nspace)
                 popmin         = minval(pops)
                 popmax         = maxval(pops)
@@ -432,7 +432,7 @@ contains
         call simple_end('**** SIMPLE_ORICONSENSUS NORMAL STOP ****')
     end subroutine exec_oriconsensus
 
-    !> convert rotation matrix to orientation oris class
+    ! convert rotation matrix to orientation oris class
     subroutine exec_rotmats2oris( self, cline )
         class(commander_rotmats2oris), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
@@ -621,9 +621,9 @@ contains
         call simple_end('**** VIZORIS NORMAL STOP ****')
     end subroutine exec_vizoris
 
-    !> Angular resolution of the nspace search directions (built as the builder does, build_refspiral): the
-    !! largest angle from a direction to its third-nearest among all symmetry copies of the other directions,
-    !! across the asymmetric-unit border. With moldiam, also resang at the particle rim.
+    ! Angular resolution of the nspace search directions (built as the builder does, build_refspiral): the
+    ! largest angle from a direction to its third-nearest among all symmetry copies of the other directions,
+    ! across the asymmetric-unit border. With moldiam, also resang at the particle rim.
     subroutine exec_measure_projspace_angres( self, cline )
         class(commander_measure_projspace_angres), intent(inout) :: self
         class(cmdline),                            intent(inout) :: cline

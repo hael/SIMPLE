@@ -35,30 +35,30 @@ implicit none
 ! ------------------------------------------------------------------
 ! Constants
 ! ------------------------------------------------------------------
-integer, parameter :: HEARTBEAT_TIMEOUT_MS = 5000   !< unused; send_recv_msg uses the client's TCP_TIMEOUT_MS
-integer, parameter :: HEARTBEAT_MAX_RETRY  = 5      !< unused
-integer, parameter :: POLL_TIME_US         = 200000 !< unused
-integer, parameter :: JOIN_TIMEOUT_MS      = 10000  !< max wait before abandoning blocking join
-integer, parameter :: JOIN_POLL_US         = 100000 !< polling interval while waiting for completion
+integer, parameter :: HEARTBEAT_TIMEOUT_MS = 5000   ! unused; send_recv_msg uses the client's TCP_TIMEOUT_MS
+integer, parameter :: HEARTBEAT_MAX_RETRY  = 5      ! unused
+integer, parameter :: POLL_TIME_US         = 200000 ! unused
+integer, parameter :: JOIN_TIMEOUT_MS      = 10000  ! max wait before abandoning blocking join
+integer, parameter :: JOIN_POLL_US         = 100000 ! polling interval while waiting for completion
 
 ! ------------------------------------------------------------------
 ! Per-thread state: task description + pthread bookkeeping
 ! ------------------------------------------------------------------
 type :: worker_thread_args
-    type(qsys_persistent_worker_message_task) :: task_msg            !< task being executed
-    type(c_pthread_mutex_t)                   :: mutex               !< guards all mutable fields below
-    type(c_pthread_t)                         :: thread              !< pthread handle
-    logical                                   :: started   = .false. !< true after successful pthread_create
-    logical                                   :: complete  = .false. !< set by thread on exit
-    integer                                   :: nthr      = 0       !< >0 while slot is occupied
-    integer                                   :: exit_code = 0       !< script exit status
+    type(qsys_persistent_worker_message_task) :: task_msg            ! task being executed
+    type(c_pthread_mutex_t)                   :: mutex               ! guards all mutable fields below
+    type(c_pthread_t)                         :: thread              ! pthread handle
+    logical                                   :: started   = .false. ! true after successful pthread_create
+    logical                                   :: complete  = .false. ! set by thread on exit
+    integer                                   :: nthr      = 0       ! >0 while slot is occupied
+    integer                                   :: exit_code = 0       ! script exit status
 end type worker_thread_args
 
 ! ------------------------------------------------------------------
 ! Variables
 ! ------------------------------------------------------------------
 ! Communication buffers
-character(len=:),       allocatable, target :: buffer !< serialised outgoing message
+character(len=:),       allocatable, target :: buffer ! serialised outgoing message
 character(kind=c_char), target              :: reply_buffer(TCP_BUFSZ)
 
 ! Argument parsing temporaries
@@ -66,10 +66,10 @@ character(len=STDLEN) :: xarg
 type(string)          :: arg_kv, arg_val
 
 ! Worker identity / configuration
-type(string) :: server_list    !< comma-separated server IPs
-integer      :: nthr      = 1  !< total thread slots
-integer      :: port      = -1 !< server TCP port
-integer      :: worker_id = 0  !< this worker's ID
+type(string) :: server_list    ! comma-separated server IPs
+integer      :: nthr      = 1  ! total thread slots
+integer      :: port      = -1 ! server TCP port
+integer      :: worker_id = 0  ! this worker's ID
 
 ! IPC + message objects
 type(ipc_tcp_socket_client)                    :: ipc_socket_client
@@ -90,7 +90,7 @@ integer(timer_int_kind) :: t0
 real(timer_int_kind)    :: rt_exec
 type(c_ptr)             :: thread_retval
 ! Unique worker identifier: <hostname>_<PID>
-character(len=256)    :: worker_uid !< identifies this worker instance across log files
+character(len=256)    :: worker_uid ! identifies this worker instance across log files
 character(len=256)    :: hostname
 integer(kind=c_pid_t) :: pid
 
@@ -292,9 +292,9 @@ call simple_print_timer(rt_exec)
 
 contains
 
-    !> Find the first idle thread slot, populate it with \p task, and
-    !> spawn a new pthread.  If no slot is free the task is dropped and
-    !> a warning is printed (the server has already removed it from its queue).
+    ! Find the first idle thread slot, populate it with `task`, and
+    ! spawn a new pthread.  If no slot is free the task is dropped and
+    ! a warning is printed (the server has already removed it from its queue).
     subroutine start_worker_thread( task )
         type(qsys_persistent_worker_message_task), intent(in) :: task
         integer     :: slot_rc, create_rc, slot_i
@@ -387,9 +387,9 @@ contains
         write(*,*) 'Worker: no free thread slot for job_id', task%job_id, '— task dropped'
     end subroutine start_worker_thread
 
-    !> pthread body: execute the task script and record the exit code.
-    !> Runs in its own OS thread; communicates with the main thread via
-    !> the mutex-protected fields of worker_thread_args.
+    ! pthread body: execute the task script and record the exit code.
+    ! Runs in its own OS thread; communicates with the main thread via
+    ! the mutex-protected fields of worker_thread_args.
     subroutine worker_task_thread( arg_ptr ) bind(c)
         type(c_ptr), value, intent(in) :: arg_ptr
         type(worker_thread_args), pointer :: thread_args
@@ -426,7 +426,7 @@ contains
         end if
     end subroutine worker_task_thread
 
-    !> Attempt an aggressive thread termination for a stuck slot.
+    ! Attempt an aggressive thread termination for a stuck slot.
     subroutine force_cancel_slot_thread(slot_i)
         integer, intent(in) :: slot_i
         integer :: cancel_rc, detach_rc
@@ -442,8 +442,8 @@ contains
         end if
     end subroutine force_cancel_slot_thread
 
-    !> Return the total number of thread-slots in use (sum of nthr fields).
-    !> Each slot is locked individually to avoid holding multiple mutexes.
+    ! Return the total number of thread-slots in use (sum of nthr fields).
+    ! Each slot is locked individually to avoid holding multiple mutexes.
     function get_nthr_used() result( nthr_used )
         integer :: nthr_used
         integer :: idx, lock_rc
@@ -456,8 +456,8 @@ contains
         end do
     end function get_nthr_used
 
-    !> Wait for a worker slot to report completion and then join it.
-    !> Returns joined_ok=.false. if completion does not happen in timeout_ms.
+    ! Wait for a worker slot to report completion and then join it.
+    ! Returns joined_ok=.false. if completion does not happen in timeout_ms.
     subroutine join_slot_with_timeout(slot_i, timeout_ms, joined_ok)
         integer, intent(in)  :: slot_i
         integer, intent(in)  :: timeout_ms
@@ -500,8 +500,8 @@ contains
         joined_ok = .true.
     end subroutine join_slot_with_timeout
 
-    !> Validate script path from server before execution.
-    !> Rules: absolute path, file exists, and only safe ASCII path chars.
+    ! Validate script path from server before execution.
+    ! Rules: absolute path, file exists, and only safe ASCII path chars.
     logical function is_safe_script_path( script_path )
         character(len=*), intent(in) :: script_path
         character(len=*), parameter   :: allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-'

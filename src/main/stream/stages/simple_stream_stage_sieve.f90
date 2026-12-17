@@ -134,7 +134,7 @@ type :: stream_stage_sieve
 end type stream_stage_sieve
 
 interface
-    !> white-box tests (submodule simple_stream_stage_sieve_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_sieve_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_sieve_tests()
     end subroutine run_all_stream_stage_sieve_tests
 end interface
@@ -143,8 +143,8 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline, starts the chunk workers, and prepares
-    !! the GUI and a restart's history.
+    ! Builds the parameters from the normalised cline, starts the chunk workers, and prepares
+    ! the GUI and a restart's history.
     subroutine new( self, cline )
         class(stream_stage_sieve), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
@@ -158,9 +158,9 @@ contains
         call self%send_status(string('initialising'))
     end subroutine new
 
-    !> The stage's project file (made and given a computing environment) and its parameters; the
-    !! project must start without micrographs. A restart's leftover TERM_STREAM is removed in the
-    !! stage's folder, where the loop looks for it.
+    ! The stage's project file (made and given a computing environment) and its parameters; the
+    ! project must start without micrographs. A restart's leftover TERM_STREAM is removed in the
+    ! stage's folder, where the loop looks for it.
     subroutine init_params( self, cline )
         class(stream_stage_sieve), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
@@ -187,14 +187,14 @@ contains
         call simple_mkdir(PATH_HERE//DIR_STREAM_COMPLETED)
     end subroutine init_params
 
-    !> The queue environment on the chunk partition. The sieve submits through its own; this one
-    !! starts the persistent workers (workers = nchunks) that the sieve's then reuses.
+    ! The queue environment on the chunk partition. The sieve submits through its own; this one
+    ! starts the persistent workers (workers = nchunks) that the sieve's then reuses.
     subroutine init_queue( self )
         class(stream_stage_sieve), intent(inout) :: self
         call init_stream_qenv(self%params, self%qenv, string(SIMPLE_STREAM_CHUNK_PARTITION))
     end subroutine init_queue
 
-    !> The GUI metadata objects and the pipe ends to the master (-1: none).
+    ! The GUI metadata objects and the pipe ends to the master (-1: none).
     subroutine init_gui( self, fd_read, fd_write )
         class(stream_stage_sieve), intent(inout) :: self
         integer,                   intent(in)    :: fd_read, fd_write
@@ -203,11 +203,11 @@ contains
         call self%pipe%new(fd_read, fd_write, max_metadata_size(), 'particle_sieving')
     end subroutine init_gui
 
-    !> Restart: every set the sieve has chunked from is imported again, in the order it was
-    !! chunked, and the micrographs it put in a chunk are marked chunked; the rest of a partly
-    !! chunked set is left for the sieve. The sets go into the watcher history (attach_upstream).
-    !! The records of a set are pushed in micrograph order, so micrograph m of a set whose first
-    !! record is at n+1 is record n+m; the marked records come first, as the sieve's slicing needs.
+    ! Restart: every set the sieve has chunked from is imported again, in the order it was
+    ! chunked, and the micrographs it put in a chunk are marked chunked; the rest of a partly
+    ! chunked set is left for the sieve. The sets go into the watcher history (attach_upstream).
+    ! The records of a set are pushed in micrograph order, so micrograph m of a set whose first
+    ! record is at n+1 is record n+m; the marked records come first, as the sieve's slicing needs.
     subroutine restore_imports( self )
         class(stream_stage_sieve), intent(inout) :: self
         type(string), allocatable :: projnames(:), sets(:), one_set(:)
@@ -266,7 +266,7 @@ contains
 
     end subroutine restore_imports
 
-    !> One pass: wait for the upstream folder, import new sets, run the sieve, report.
+    ! One pass: wait for the upstream folder, import new sets, run the sieve, report.
     subroutine iterate( self )
         class(stream_stage_sieve), intent(inout) :: self
         if( .not. self%l_attached )then
@@ -294,13 +294,13 @@ contains
         call sleep(self%wait_s)
     end subroutine iterate
 
-    !> .true. once the stream is told to stop.
+    ! .true. once the stream is told to stop.
     logical function finished( self )
         class(stream_stage_sieve), intent(in) :: self
         finished = file_exists(TERM_STREAM)
     end function finished
 
-    !> Cancels the running chunk jobs, and sends the last status.
+    ! Cancels the running chunk jobs, and sends the last status.
     subroutine finalize( self )
         class(stream_stage_sieve), intent(inout) :: self
         if( self%l_sieve_active ) call self%sieve%cancel()

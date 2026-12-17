@@ -389,9 +389,9 @@ contains
         !$omp end parallel
     end subroutine conical_fsc
 
-    !> the l of row (h,k) within llims where (h*d1 + k*d2 + l*d3)**2 >= c**2 * (h*h + k*k + l*l) - slack can hold: none,
-    !! one or two ranges in ascending order, each a voxel wider than the roots so that rounding cannot drop one; the
-    !! whole row when the quadratic in l is close to degenerate or the cone is not narrower than a half-space
+    ! the l of row (h,k) within llims where (h*d1 + k*d2 + l*d3)**2 >= c**2 * (h*h + k*k + l*l) - slack can hold: none,
+    ! one or two ranges in ascending order, each a voxel wider than the roots so that rounding cannot drop one; the
+    ! whole row when the quadratic in l is close to degenerate or the cone is not narrower than a half-space
     pure subroutine cone_l_ranges( h, k, dir, cos_half, slack, llims, lrng, nrng )
         integer,  intent(in)  :: h, k, llims(2)
         real(dp), intent(in)  :: dir(3), cos_half, slack
@@ -650,7 +650,7 @@ contains
         call tmp2%kill
     end subroutine mic2spec
 
-    !> \brief dampens the central cross of a powerspectrum by mean filtering
+    ! dampens the central cross of a powerspectrum by mean filtering
     module subroutine dampen_pspec_central_cross( self )
         class(image), intent(inout) :: self
         integer, parameter :: HDAMPWINSZ = 2

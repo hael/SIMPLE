@@ -14,9 +14,9 @@ implicit none
 
 contains
 
-    !> Master tail of one EM iteration for one fit: Gamma and likelihood, cross-FSC ridge (when a record
-    !! exists), coupled per-half solve, FSC-Wiener merge, mean-shaped deflation, re-orthonormalisation and
-    !! basis swap. Frees per-iteration fields only; mix_* persist (see probe_fit_t).
+    ! Master tail of one EM iteration for one fit: Gamma and likelihood, cross-FSC ridge (when a record
+    ! exists), coupled per-half solve, FSC-Wiener merge, mean-shaped deflation, re-orthonormalisation and
+    ! basis swap. Frees per-iteration fields only; mix_* persist (see probe_fit_t).
     module subroutine fit_iter_finish( params, fit, it_eff, nthr )
         class(parameters),     intent(inout) :: params
         class(flex_probe_fit), intent(inout) :: fit
@@ -368,9 +368,9 @@ contains
 
     end subroutine fit_iter_finish
 
-    !> Stage begin: the E-step formulation and every per-fit policy value, chosen once per stage
-    !! and never inside a batch loop. Under the paired driver this runs once per fit; the values
-    !! are run settings, so the two fits agree by construction.
+    ! Stage begin: the E-step formulation and every per-fit policy value, chosen once per stage
+    ! and never inside a batch loop. Under the paired driver this runs once per fit; the values
+    ! are run settings, so the two fits agree by construction.
     module subroutine fit_estep_begin_stage( fit, params, nthr )
         class(flex_probe_fit), intent(inout) :: fit
         class(parameters),     intent(inout) :: params
@@ -411,9 +411,9 @@ contains
         fit%spec%conv_thresh = COV_PROBE_CONV
     end subroutine fit_estep_begin_stage
 
-    !> Per-iteration begin: band/lp schedule, prior from the current Gamma, MCFA freeze +
-    !! rank-change resize, the per-iteration accumulators and thread scratch, and the
-    !! the fit's mean and basis prepared for the gather.
+    ! Per-iteration begin: band/lp schedule, prior from the current Gamma, MCFA freeze +
+    ! rank-change resize, the per-iteration accumulators and thread scratch, and the
+    ! the fit's mean and basis prepared for the gather.
     module subroutine fit_iter_begin( params, fit, mean_vol, it_eff, niters_eff, nthr )
         class(parameters),         intent(inout) :: params
         class(flex_probe_fit),     intent(inout) :: fit
@@ -480,12 +480,12 @@ contains
         end do
     end subroutine fit_iter_begin
 
-    !> Snapshot one fit's LAST-iteration raw M-step sufficient statistics + entry frame.
-    !! Called by the paired driver after the batch loop and reductions, BEFORE fit_iter_finish
-    !! (which ridges rho, mutates the numerators in the coupled solve, and frees everything).
-    !! Overwrites every iteration: convergence is evaluated after the tails, so any iteration can
-    !! turn out to be the last. prev_real at this point holds the
-    !! PREVIOUS iteration's delivered basis == the frame the statistics' latents live in.
+    ! Snapshot one fit's LAST-iteration raw M-step sufficient statistics + entry frame.
+    ! Called by the paired driver after the batch loop and reductions, BEFORE fit_iter_finish
+    ! (which ridges rho, mutates the numerators in the coupled solve, and frees everything).
+    ! Overwrites every iteration: convergence is evaluated after the tails, so any iteration can
+    ! turn out to be the last. prev_real at this point holds the
+    ! PREVIOUS iteration's delivered basis == the frame the statistics' latents live in.
     module subroutine probe_fit_merge_stash( fit )
         class(flex_probe_fit), intent(inout) :: fit
         call fit%mstep%snapshot_for_pair_merge(fit%model%ncomp, fit%history%prev_real)

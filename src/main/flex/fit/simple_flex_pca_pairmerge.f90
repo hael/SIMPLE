@@ -1,8 +1,8 @@
 !@descr: flex_pca paired engine final stage: merge the two fits' statistics, don't refit
-!! Each fit stashes its last-iteration raw M-step statistics and entry-frame basis. B is rotated into
-!! A's frame (R = polar factor of the entry cross-Gram; Y.R, R^T rho R), the four quarter-sets are
-!! summed, the cross-fit-FSC ridge is added with the summed H, and one joint coupled solve runs;
-!! deflation, orthonormalisation and a gauge fix to A's frame follow.
+! Each fit stashes its last-iteration raw M-step statistics and entry-frame basis. B is rotated into
+! A's frame (R = polar factor of the entry cross-Gram; Y.R, R^T rho R), the four quarter-sets are
+! summed, the cross-fit-FSC ridge is added with the summed H, and one joint coupled solve runs;
+! deflation, orthonormalisation and a gauge fix to A's frame follow.
 module simple_flex_pca_pairmerge
 use simple_core_module_api,               only: del_file, dp, dtiny, eigsrt, fdim, file_exists, int2str_pad, jacobi, logfhandle, &
     &mode, mrc_ext, simple_exception, string, tiny
@@ -27,9 +27,9 @@ public :: probe_paired_merge
 
 contains
 
-    !> Cross-half match after projecting the shared it000 init out of both bases (fits start identical).
-    !! Optionally pa_cos (principal cosines of the deflated spans) and sub_cos (each A component's
-    !! cosine with the span where pa_cos >= thr), which sets the axis weights. ok=.false. without stamps.
+    ! Cross-half match after projecting the shared it000 init out of both bases (fits start identical).
+    ! Optionally pa_cos (principal cosines of the deflated spans) and sub_cos (each A component's
+    ! cosine with the span where pa_cos >= thr), which sets the axis weights. ok=.false. without stamps.
     subroutine init_deflated_matchcos( imgsA, ncA, imgsB, ncB, pstar, defl_cos, ok, thr, sub_cos, pa_cos )
         use simple_linalg, only: jacobi, eigsrt
         type(image),                     intent(in)  :: imgsA(:), imgsB(:)
@@ -153,14 +153,14 @@ contains
         ok = .true.
     end subroutine init_deflated_matchcos
 
-    !> The merge: consumes the two fits' stashes and delivered state; returns the merged model
-    !! and the match cosines, and writes the merged eigenvolumes, meta and manifest lines.
+    ! The merge: consumes the two fits' stashes and delivered state; returns the merged model
+    ! and the match cosines, and writes the merged eigenvolumes, meta and manifest lines.
     subroutine probe_paired_merge( params, fits, model, m_matchcos )
-        type(flex_fit_model), intent(inout) :: model !< the merged basis, prior variances, rank and noise level
+        type(flex_fit_model), intent(inout) :: model ! the merged basis, prior variances, rank and noise level
         class(parameters),    intent(inout) :: params
         type(flex_probe_fit), intent(inout) :: fits(2)
-        !> per merged component: the init-deflated subspace cosine (raw A<-B match |cos| when no
-        !! it000 stamps exist); the caller turns it into axis weights
+        ! per merged component: the init-deflated subspace cosine (raw A<-B match |cos| when no
+        ! it000 stamps exist); the caller turns it into axis weights
         real(dp), allocatable, intent(out) :: m_matchcos(:)
         type(flex_lattice_volume), allocatable :: utilde(:)
         type(image),               allocatable :: realvols(:), utilde_real(:)
@@ -387,8 +387,8 @@ contains
         deallocate(h_sum, fscq, invtau2, corrs)
     end subroutine probe_paired_merge
 
-    !> Merged delivery: merged probe meta + eigenvalue table, the merged-vs-fitA / merged-vs-fitB
-    !! matched |cos| tables (log + manifest), and the merge provenance appended to the paired manifest.
+    ! Merged delivery: merged probe meta + eigenvalue table, the merged-vs-fitA / merged-vs-fitB
+    ! matched |cos| tables (log + manifest), and the merge provenance appended to the paired manifest.
     subroutine merged_delivery( fits, mode, mimgs, nm, eigvals_m, sig2_m, &
         &Rm, Mba, sv_ab, pstar, psign, fscq, khi_m )
         type(flex_probe_fit), intent(inout) :: fits(2)
@@ -457,9 +457,9 @@ contains
         deallocate(ma, mb, mcos_a, mcos_b)
     end subroutine merged_delivery
 
-    !> Greedy matched |cos| between two real-space volume stacks (the xfsc_paired_record
-    !! matching, factored): my(i) is the y-component matched to x-component i, without
-    !! replacement while y-components last, then best-|cos| with replacement.
+    ! Greedy matched |cos| between two real-space volume stacks (the xfsc_paired_record
+    ! matching, factored): my(i) is the y-component matched to x-component i, without
+    ! replacement while y-components last, then best-|cos| with replacement.
     subroutine matched_abs_cos( ximgs, nx, yimgs, ny, my, mcos )
         integer,               intent(in)    :: nx, ny
         type(image),           intent(inout) :: ximgs(:), yimgs(:)
@@ -513,11 +513,11 @@ contains
         deallocate(cosm, used_x, used_y)
     end subroutine matched_abs_cos
 
-    !> Gauge-fix an orthonormal volume set onto a reference frame of the same rank: the
-    !! orthogonal Procrustes rotation T = polar(X^T Aref) applied in-span (new_q = sum_k
-    !! T(k,q) X_k), so new_q approximates ref_q as closely as an orthogonal in-span map
-    !! allows. Logs the principal-angle cosines of the two spans (the faithfulness of the
-    !! merge itself, gauge-independent) before rotating.
+    ! Gauge-fix an orthonormal volume set onto a reference frame of the same rank: the
+    ! orthogonal Procrustes rotation T = polar(X^T Aref) applied in-span (new_q = sum_k
+    ! T(k,q) X_k), so new_q approximates ref_q as closely as an orthogonal in-span map
+    ! allows. Logs the principal-angle cosines of the two spans (the faithfulness of the
+    ! merge itself, gauge-independent) before rotating.
     subroutine gauge_fix_to_frame( ref_imgs, nref, imgs, n )
         integer,     intent(in)    :: nref, n
         type(image), intent(inout) :: ref_imgs(:), imgs(:)
@@ -556,9 +556,9 @@ contains
         call flush(logfhandle)
     end subroutine gauge_fix_to_frame
 
-    !> Orthogonal polar factor R = M (M^T M)^{-1/2} of the (ncb x ncm) cross-Gram -- the
-    !! Procrustes frame-rotation precedent (jacobi on M^T M, inverse-sqrt with a 1e-12 floor).
-    !! Semi-orthogonal (columns orthonormal) when ncb >= ncm.
+    ! Orthogonal polar factor R = M (M^T M)^{-1/2} of the (ncb x ncm) cross-Gram -- the
+    ! Procrustes frame-rotation precedent (jacobi on M^T M, inverse-sqrt with a 1e-12 floor).
+    ! Semi-orthogonal (columns orthonormal) when ncb >= ncm.
     subroutine polar_factor( Mba, ncb, ncm, Rm )
         integer,               intent(in)  :: ncb, ncm
         real(dp),              intent(in)  :: Mba(ncb,ncm)
@@ -577,10 +577,10 @@ contains
         Rm = matmul(Mba, matmul(Wo, transpose(Vo)))
     end subroutine polar_factor
 
-    !> One voxel of the packed-pair quadratic transform: dout = pack(R^T unpack(din) R).
-    !! din is fit B's packed coupled density row-set at one voxel (ncb*(ncb+1)/2, pair_index
-    !! order), dout the (ncm*(ncm+1)/2) packed result in fit A's frame. dp accumulation,
-    !! sp storage -- matching the accumulators themselves.
+    ! One voxel of the packed-pair quadratic transform: dout = pack(R^T unpack(din) R).
+    ! din is fit B's packed coupled density row-set at one voxel (ncb*(ncb+1)/2, pair_index
+    ! order), dout the (ncm*(ncm+1)/2) packed result in fit A's frame. dp accumulation,
+    ! sp storage -- matching the accumulators themselves.
     pure subroutine rotate_pair_voxel( Rm, ncb, ncm, din, dout )
         integer,  intent(in)  :: ncb, ncm
         real(dp), intent(in)  :: Rm(ncb,ncm)
@@ -616,7 +616,7 @@ contains
         end do
     end subroutine rotate_pair_voxel
 
-    !> packed right-hand sides of fit B rotated into the merged frame and added: acc(q') += sum_p R(p,q') b(p)
+    ! packed right-hand sides of fit B rotated into the merged frame and added: acc(q') += sum_p R(p,q') b(p)
     subroutine rotate_rhs_packed_add( Rm, ncb, ncm, rpk_b, rpk_acc )
         real(dp), intent(in)    :: Rm(:,:)
         integer,  intent(in)    :: ncb, ncm
@@ -636,7 +636,7 @@ contains
         end do
     end subroutine rotate_rhs_packed_add
 
-    !> the packed pair kernels of fit B rotated into the merged frame and added, slot by slot
+    ! the packed pair kernels of fit B rotated into the merged frame and added, slot by slot
     subroutine rotate_rho_packed_add( Rm, ncb, ncm, rho_b, rho_acc )
         real(dp), intent(in)    :: Rm(:,:)
         integer,  intent(in)    :: ncb, ncm
@@ -657,10 +657,10 @@ contains
         deallocate(dout)
     end subroutine rotate_rho_packed_add
 
-    !> Gate-4 self-check of the packed-pair rotation: R^T rho R through rotate_pair_voxel
-    !! (the exact code path the merge uses) against a brute-force dense rotation evaluated
-    !! independently via matmul, on deterministic pseudo-random values. Square K=2 case and a
-    !! rectangular ncb=3 -> ncm=2 case. Runs at every merge; THROWs on mismatch.
+    ! Gate-4 self-check of the packed-pair rotation: R^T rho R through rotate_pair_voxel
+    ! (the exact code path the merge uses) against a brute-force dense rotation evaluated
+    ! independently via matmul, on deterministic pseudo-random values. Square K=2 case and a
+    ! rectangular ncb=3 -> ncm=2 case. Runs at every merge; THROWs on mismatch.
     subroutine merge_pair_algebra_selfcheck
         real(dp) :: R2(2,2), R32(3,2)
         real     :: din2(3), dout2(3), din3(6), dout32(3)
@@ -720,9 +720,9 @@ contains
         call flush(logfhandle)
     end subroutine merge_pair_algebra_selfcheck
 
-    !> Mean-shaped deflation of the merged solve output, as fit_iter_finish applies it per fit: vdfl
-    !! consensus shells plus the background and dilation templates, modified Gram-Schmidt, then
-    !! projection out of every merged component.
+    ! Mean-shaped deflation of the merged solve output, as fit_iter_finish applies it per fit: vdfl
+    ! consensus shells plus the background and dilation templates, modified Gram-Schmidt, then
+    ! projection out of every merged component.
     subroutine merge_deflate_mean_shaped( params, fit, realvols, nvols )
         class(parameters),    intent(inout) :: params
         type(flex_probe_fit), intent(inout) :: fit

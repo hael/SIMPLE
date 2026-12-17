@@ -112,7 +112,7 @@ contains
         endif
     end function create_calc_pspec_strategy
 
-    !> calc_pspec on its own parameters and builder, built from cline by the strategy it selects
+    ! calc_pspec on its own parameters and builder, built from cline by the strategy it selects
     subroutine run_calc_pspec( cline )
         class(cmdline), intent(inout) :: cline
         class(calc_pspec_strategy), allocatable :: strategy
@@ -275,10 +275,10 @@ contains
         call simple_touch(CALCPSPEC_FINISHED)
     end subroutine partitioned_cleanup
 
-    !>  Bootstrap sigma2 spectra (scaled by sig2_mul, sanitised) summed per even/odd half, and Fourier sums with the
-    !!  number of images they hold, of the partitions part_ids, ranges part_ranges, written per partition for
-    !!  calc_pspec_assemble. Images are read once in batches over the selection; each batch reduces per partition
-    !!  run (sel_pinds sorted, ranges disjoint), so partitions never contend.
+    !  Bootstrap sigma2 spectra (scaled by sig2_mul, sanitised) summed per even/odd half, and Fourier sums with the
+    !  number of images they hold, of the partitions part_ids, ranges part_ranges, written per partition for
+    !  calc_pspec_assemble. Images are read once in batches over the selection; each batch reduces per partition
+    !  run (sel_pinds sorted, ranges disjoint), so partitions never contend.
     subroutine compute_pspec_partitions( params, build, part_ids, part_ranges, sel_pinds, sig2_mul )
         use simple_matcher_ptcl_io, only: prepimgbatch, ptcl_read_session
         type(parameters), intent(in)    :: params
@@ -384,7 +384,7 @@ contains
 
     contains
 
-        !>  Index of the partition owning iptcl, 0 when none does
+        !  Index of the partition owning iptcl, 0 when none does
         integer function slot_of( iptcl_here )
             integer, intent(in) :: iptcl_here
             integer :: jslot
@@ -397,8 +397,8 @@ contains
             end do
         end function slot_of
 
-        !>  Reduces work items [run_lo,run_hi], all owned by partition islot, into that partition's
-        !!  Fourier sum and its image count. batch_base maps work index to batch slot.
+        !  Reduces work items [run_lo,run_hi], all owned by partition islot, into that partition's
+        !  Fourier sum and its image count. batch_base maps work index to batch slot.
         subroutine accumulate_run( islot_here, run_lo_here, run_hi_here, batch_base )
             integer, intent(in) :: islot_here, run_lo_here, run_hi_here, batch_base
             integer :: j, iwork, imatch, nrun, eo_here, ithr_here, iptcl_here, nadd
@@ -535,9 +535,9 @@ contains
         deallocate(candidates, pinds)
     end subroutine write_sigma2_bootstrap_selection
 
-    !>  Reads the global bootstrap selection shared by every partition. The
-    !!  returned indices are sorted and span the whole particle range; callers
-    !!  slice them to their own [fromp,top].
+    !  Reads the global bootstrap selection shared by every partition. The
+    !  returned indices are sorted and span the whole particle range; callers
+    !  slice them to their own [fromp,top].
     subroutine read_sigma2_bootstrap_selection(params, build, sel_pinds, sig2_mul)
         type(parameters),     intent(in)    :: params
         type(builder),        intent(inout) :: build

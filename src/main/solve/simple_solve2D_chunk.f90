@@ -61,7 +61,7 @@ contains
         endif
     end subroutine debug_print
 
-    !>  Instantiator
+    !  Instantiator
     subroutine init_chunk( self, params, cline, id, master_spproj )
         class(solve2D_chunk),      intent(inout) :: self
         class(parameters), target, intent(in)    :: params
@@ -143,7 +143,7 @@ contains
         dest%p_ptr        => src%p_ptr
     end subroutine copy
 
-    !>  \brief  assign, polymorphic assignment (=)
+    ! assign, polymorphic assignment (=)
     subroutine assign( selfout, selfin )
         class(solve2D_chunk), intent(inout) :: selfout
         class(solve2D_chunk), intent(in)    :: selfin

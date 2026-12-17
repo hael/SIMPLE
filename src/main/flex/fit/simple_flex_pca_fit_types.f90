@@ -1,10 +1,10 @@
 !@descr: flex_pca fit state: the composed per-fit value, its lifecycle, and the distributed payload value
-!!
-!! What a probe EM fit IS, as data: identity and resolved policy (spec), the model handles
-!! (model), the cross-iteration state (history), the E-step bank (estep), the M-step system
-!! (mstep), diagnostics (diag) and the per-iteration workspace (iter). Each piece frees itself;
-!! the fit's kill runs the pieces in dependency order. The probe fit (simple_flex_probe_fit) extends
-!! this type with its iteration procedures; nothing here computes.
+!
+! What a probe EM fit IS, as data: identity and resolved policy (spec), the model handles
+! (model), the cross-iteration state (history), the E-step bank (estep), the M-step system
+! (mstep), diagnostics (diag) and the per-iteration workspace (iter). Each piece frees itself;
+! the fit's kill runs the pieces in dependency order. The probe fit (simple_flex_probe_fit) extends
+! this type with its iteration procedures; nothing here computes.
 module simple_flex_pca_fit_types
 use simple_core_module_api,   only: dp, fplane_type, simple_exception, string
 use simple_image,             only: image
@@ -22,16 +22,16 @@ public :: flex_probe_part, probe_part_borrow, probe_part_restore
 public :: xfsc_ctx_t
 public :: cleanup_plane
 
-!> Per-fit EM state, owned by the driver so one loop can advance two resident fits.
-!! Lifecycle: mix_* and their work arrays (rhs0th, mkth, lwth, rkth, mxa_*) live across
-!! iterations; only kill_probe_fit or the rank-change resize in fit_iter_begin may free them.
-!> identity, selection and artifact namespaces
+! Per-fit EM state, owned by the driver so one loop can advance two resident fits.
+! Lifecycle: mix_* and their work arrays (rhs0th, mkth, lwth, rkth, mxa_*) live across
+! iterations; only kill_probe_fit or the rank-change resize in fit_iter_begin may free them.
+! identity, selection and artifact namespaces
 type :: flex_fit_spec
-    integer              :: id = 0     !< 1 = fit A, 2 = fit B, 0 = single fit
-    type(string)         :: fprefix    !< eigenvolume namespace (default 'flex_pca_pc')
-    type(string)         :: meta_fname !< probe-state file (default COV_PROBE_META)
-    type(flex_selection) :: sel        !< this fit's half of the master's selection
-    integer, allocatable :: ppinds(:)  !< probe-stage subsample; owned per fit (the banked-
+    integer              :: id = 0     ! 1 = fit A, 2 = fit B, 0 = single fit
+    type(string)         :: fprefix    ! eigenvolume namespace (default 'flex_pca_pc')
+    type(string)         :: meta_fname ! probe-state file (default COV_PROBE_META)
+    type(flex_selection) :: sel        ! this fit's half of the master's selection
+    integer, allocatable :: ppinds(:)  ! probe-stage subsample; owned per fit (the banked-
     integer              :: npp         = 0
     real(dp)             :: conv_thresh = 0.d0
     logical              :: l_mix_req   = .false.
@@ -44,11 +44,11 @@ type :: flex_fit_spec
     procedure :: kill => flex_fit_spec_kill
 end type flex_fit_spec
 
-!> cross-iteration state: convergence, the previous basis, and the MCFA mixture with its work arrays and distributed-reduce buffers (freed only here or by the rank-change resize)
+! cross-iteration state: convergence, the previous basis, and the MCFA mixture with its work arrays and distributed-reduce buffers (freed only here or by the rank-change resize)
 type :: flex_fit_history
     real(dp)                 :: nll_prev    = 0.d0
     logical                  :: l_converged = .false.
-    type(image), allocatable :: prev_real(:) !< previous iteration's orthonormal basis
+    type(image), allocatable :: prev_real(:) ! previous iteration's orthonormal basis
     logical                  :: l_mix_active = .false.
     logical                  :: l_mix_used   = .false.
     real(dp)                 :: ldOm_mix     = 0.d0, ldOm_used = 0.d0
@@ -62,7 +62,7 @@ type :: flex_fit_history
     procedure :: kill => flex_fit_history_kill
 end type flex_fit_history
 
-!> cross-fit-FSC payloads and ridge, and the per-thread timings
+! cross-fit-FSC payloads and ridge, and the per-thread timings
 type :: flex_fit_diag
     real(dp), allocatable :: gam_dbg(:,:)
     real(dp), allocatable :: sec_bank_thr(:), sec_ring_thr(:), sec_exact_thr(:), sec_solve_thr(:)
@@ -70,13 +70,13 @@ type :: flex_fit_diag
     ! fit_iter_finish harvests the writer payloads when l_xf_harvest is set (H from kpk_e/kpk_o) and sets
     ! xf_invtau2 (record t-1, xfsc_prep_iter) as the operator's ridge before the solves, once.
     logical               :: l_xf_harvest = .false.
-    real,     allocatable :: xf_h_e(:,:), xf_h_o(:,:) !< (filtsz,ncomp) per-shell H, pre-ridge
-    real,     allocatable :: xf_invtau2(:,:)          !< (ncomp,filtsz) ridge from record t-1
+    real,     allocatable :: xf_h_e(:,:), xf_h_o(:,:) ! (filtsz,ncomp) per-shell H, pre-ridge
+    real,     allocatable :: xf_invtau2(:,:)          ! (ncomp,filtsz) ridge from record t-1
   contains
     procedure :: kill => flex_fit_diag_kill
 end type flex_fit_diag
 
-!> per-iteration workspace: prior, thread scratch, batch rows, Gamma and likelihood accumulators, projection planes
+! per-iteration workspace: prior, thread scratch, batch rows, Gamma and likelihood accumulators, projection planes
 type :: flex_fit_iter
     real(dp),          allocatable :: prior(:)
     real(dp),          allocatable :: Gth(:,:,:), Ath(:,:,:), bth(:,:), cth(:,:), zth(:,:)
@@ -90,34 +90,34 @@ type :: flex_fit_iter
     real(dp)                       :: nll_tot = 0.d0
     integer                        :: nval    = 0
     type(fplane_type), allocatable :: basis_fpls(:,:), mean_fpl(:)
-    type(rec_samples), allocatable :: mean_es(:) !< per-thread sample sets of the E-step's projections
+    type(rec_samples), allocatable :: mean_es(:) ! per-thread sample sets of the E-step's projections
   contains
     procedure :: kill => flex_fit_iter_kill
 end type flex_fit_iter
 
-!> One probe iteration's distributed payload: what a worker ships and a master folds. NOT fit
-!! state: Gamma, the packed pair kernels and right-hand sides and the mixture buffers are BORROWED
-!! from the fit around the codec call (probe_part_borrow / probe_part_restore, by move_alloc,
-!! never a copy) so the value describes exactly what the codec reads or writes.
+! One probe iteration's distributed payload: what a worker ships and a master folds. NOT fit
+! state: Gamma, the packed pair kernels and right-hand sides and the mixture buffers are BORROWED
+! from the fit around the codec call (probe_part_borrow / probe_part_restore, by move_alloc,
+! never a copy) so the value describes exactly what the codec reads or writes.
 type :: flex_probe_part
     integer               :: ncomp          = 0, nval = 0
     real(dp)              :: nll_sum = 0.d0
-    real(dp), allocatable :: gam_sum(:)               !< Gamma numerator (summed, divided by the reduced nval)
-    real,     allocatable :: kpk_e(:,:), kpk_o(:,:)   !< packed PCG pair kernels
-    complex,  allocatable :: rpk_e(:,:), rpk_o(:,:)   !< packed PCG right-hand sides
-    real(dp), allocatable :: mix_sr(:), mix_sm(:,:), mix_smm(:,:,:), mix_sainv(:,:) !< MCFA additive statistics
-    real(dp), allocatable :: z_sub(:,:)               !< writer: this part's latent subsample; reader: the pool
-    integer               :: nz             = 0       !< rows of z_sub in use (the pool's fill on the reader)
-    logical               :: l_mix_borrowed = .false. !< restore returns the mixture buffers to the fit
+    real(dp), allocatable :: gam_sum(:)               ! Gamma numerator (summed, divided by the reduced nval)
+    real,     allocatable :: kpk_e(:,:), kpk_o(:,:)   ! packed PCG pair kernels
+    complex,  allocatable :: rpk_e(:,:), rpk_o(:,:)   ! packed PCG right-hand sides
+    real(dp), allocatable :: mix_sr(:), mix_sm(:,:), mix_smm(:,:,:), mix_sainv(:,:) ! MCFA additive statistics
+    real(dp), allocatable :: z_sub(:,:)               ! writer: this part's latent subsample; reader: the pool
+    integer               :: nz             = 0       ! rows of z_sub in use (the pool's fill on the reader)
+    logical               :: l_mix_borrowed = .false. ! restore returns the mixture buffers to the fit
   contains
     procedure :: kill => probe_part_kill
 end type flex_probe_part
 
-!> One probe EM fit (the paired engine's per-fit state, composed). The pieces own their
-!! allocations and free them through their own kill; the fit's kill runs them in dependency order.
-!! LIFECYCLE CONTRACT (the MCFA free-on-iteration crash): history%mix_* and its work arrays must
-!! survive from one iteration's M-step to the next iteration's E-step -- they are freed ONLY by
-!! kill or by the rank-change resize at iteration start, never by per-iteration cleanup.
+! One probe EM fit (the paired engine's per-fit state, composed). The pieces own their
+! allocations and free them through their own kill; the fit's kill runs them in dependency order.
+! LIFECYCLE CONTRACT (the MCFA free-on-iteration crash): history%mix_* and its work arrays must
+! survive from one iteration's M-step to the next iteration's E-step -- they are freed ONLY by
+! kill or by the rank-change resize at iteration start, never by per-iteration cleanup.
 type :: flex_fit
     type(flex_fit_spec)                :: spec
     type(flex_fit_model)               :: model
@@ -131,17 +131,17 @@ type :: flex_fit
     procedure, pass(fit) :: kill => flex_fit_kill
 end type flex_fit
 
-!> Cross-fit-FSC driver context, one per driver loop (fit_engine_iterate, entered through
-!! probe_subspace_iteration or run_flex_pca_paired): the paired master's per-iteration record
-!! writer and the SSNR ridge (arm 1, hard-wired in xfsc_setup) built from record t-1. fit_iter_finish
-!! stashes the writer payloads in probe_fit_t; the driver owns every consumer decision.
+! Cross-fit-FSC driver context, one per driver loop (fit_engine_iterate, entered through
+! probe_subspace_iteration or run_flex_pca_paired): the paired master's per-iteration record
+! writer and the SSNR ridge (arm 1, hard-wired in xfsc_setup) built from record t-1. fit_iter_finish
+! stashes the writer payloads in probe_fit_t; the driver owns every consumer decision.
 type :: xfsc_ctx_t
-    logical                          :: l_writer = .false. !< this driver writes records (paired master)
-    logical                          :: l_any    = .false. !< ridge or writer live -> artifact state resident
-    logical                          :: l_loaded = .false. !< artifact reloaded from disk (restart-complete series)
-    logical                          :: l_paired = .false. !< this driver is the paired engine
-    integer                          :: v_reg    = 0       !< arms: 0 internal / 1 cross / 2 blend
-    integer                          :: klo      = 6       !< low-resolution exemption index (reslim_ind analog)
+    logical                          :: l_writer = .false. ! this driver writes records (paired master)
+    logical                          :: l_any    = .false. ! ridge or writer live -> artifact state resident
+    logical                          :: l_loaded = .false. ! artifact reloaded from disk (restart-complete series)
+    logical                          :: l_paired = .false. ! this driver is the paired engine
+    integer                          :: v_reg    = 0       ! arms: 0 internal / 1 cross / 2 blend
+    integer                          :: klo      = 6       ! low-resolution exemption index (reslim_ind analog)
     integer                          :: filtsz   = 0
     type(crossfsc_file), allocatable :: xf
   contains
@@ -168,9 +168,9 @@ contains
         self%klo = 6; self%filtsz = 0
     end subroutine xfsc_ctx_kill
 
-    !> Construct a fit shell: identity, file namespaces and the fit's particle selection.
-    !! Model handles (basis/eigvals/sig2), the stage subsample and all iteration state are
-    !! populated by the driver, mirroring the single-fit initialisation order.
+    ! Construct a fit shell: identity, file namespaces and the fit's particle selection.
+    ! Model handles (basis/eigvals/sig2), the stage subsample and all iteration state are
+    ! populated by the driver, mirroring the single-fit initialisation order.
     subroutine flex_fit_new( fit, id, fprefix, meta_fname, sel )
         class(flex_fit),      intent(inout) :: fit
         integer,              intent(in)    :: id
@@ -184,11 +184,11 @@ contains
         allocate(fit%estep)
     end subroutine flex_fit_new
 
-    !> Free everything a fit may hold, in dependency order: the per-iteration workspace first (in
-    !! case a crash or early exit left it allocated), the diagnostics, the M-step system with its
-    !! paired-merge stash, the polar bank, the cross-iteration history (the MCFA state is freed
-    !! ONLY here or by the rank-change resize -- see the lifecycle contract), the model handles,
-    !! and finally the identity and selection.
+    ! Free everything a fit may hold, in dependency order: the per-iteration workspace first (in
+    ! case a crash or early exit left it allocated), the diagnostics, the M-step system with its
+    ! paired-merge stash, the polar bank, the cross-iteration history (the MCFA state is freed
+    ! ONLY here or by the rank-change resize -- see the lifecycle contract), the model handles,
+    ! and finally the identity and selection.
     subroutine flex_fit_kill( fit )
         class(flex_fit), intent(inout) :: fit
         call fit%iter%kill
@@ -307,9 +307,9 @@ contains
         self%nll_tot = 0.d0; self%nval = 0
     end subroutine flex_fit_iter_kill
 
-    !> Hand the fit's reducible sums to the payload value without copying: Gamma, the packed kernels and
-    !! right-hand sides, the scalars, and (on a reducing master) the mixture reduce buffers.
-    !! probe_part_restore gives them back.
+    ! Hand the fit's reducible sums to the payload value without copying: Gamma, the packed kernels and
+    ! right-hand sides, the scalars, and (on a reducing master) the mixture reduce buffers.
+    ! probe_part_restore gives them back.
     subroutine probe_part_borrow( part, fit, l_mix_buffers )
         type(flex_probe_part), intent(inout) :: part
         class(flex_fit),       intent(inout) :: fit

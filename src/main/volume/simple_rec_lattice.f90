@@ -18,43 +18,43 @@ public :: plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, scatte
 public :: scatter_window_pair_nowrap, scatter_window_cmplx_nowrap
 public :: rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 
-!> padded boxes from here may get measured FFTW plans for an operator's work image (the size from which the
-!! image threads its plans); below it the estimate heuristic keeps small fixtures run-to-run identical
+! padded boxes from here may get measured FFTW plans for an operator's work image (the size from which the
+! image threads its plans); below it the estimate heuristic keeps small fixtures run-to-run identical
 integer, parameter :: REC_FFT_MEASURE_MIN_BOXPD = 200
 
-!> A solve whose unknown lives on the native box while every Fourier operation runs on the padf-times
-!! padded lattice (centre-pad in, centre-crop out): the KB window, the OpenMP colouring stride of the
-!! scatter, the array and period-box wrap limits, the radius below which a window cannot wrap, the wrap
-!! table, the deposition envelope, and the solve support (soft window, hard mask window > 0). The PCG
-!! operators extend it. A plane is the full both-sign-h disk of native frequencies (h,k), h^2+k^2 <= R^2,
-!! R = box/2; its point (h,k) sits at padf*[h,k,kz] R_i on the padded lattice, kz = curv*(h^2+k^2): the
-!! central section for curv = 0, the Ewald paraboloid of a wave model otherwise (ewald_curv). The gather
-!! reads a plane through the KB window, the scatter is its literal transpose, coloured over h for threads
-!! with a serial pass over the windows that wrap, so it is reproducible at any thread count.
+! A solve whose unknown lives on the native box while every Fourier operation runs on the padf-times
+! padded lattice (centre-pad in, centre-crop out): the KB window, the OpenMP colouring stride of the
+! scatter, the array and period-box wrap limits, the radius below which a window cannot wrap, the wrap
+! table, the deposition envelope, and the solve support (soft window, hard mask window > 0). The PCG
+! operators extend it. A plane is the full both-sign-h disk of native frequencies (h,k), h^2+k^2 <= R^2,
+! R = box/2; its point (h,k) sits at padf*[h,k,kz] R_i on the padded lattice, kz = curv*(h^2+k^2): the
+! central section for curv = 0, the Ewald paraboloid of a wave model otherwise (ewald_curv). The gather
+! reads a plane through the KB window, the scatter is its literal transpose, coloured over h for threads
+! with a serial pass over the windows that wrap, so it is reproducible at any thread count.
 type :: rec_lattice
-    integer              :: box        = 0   !< native box: the solver unknown lives here
-    integer              :: boxpd      = 0   !< padf*box: every Fourier operation happens here
-    integer              :: padf       = 1   !< oversampling factor, OSMPL_PAD_FAC
-    integer              :: pad_off    = 0   !< centred pad/crop offset, (boxpd-box)/2
-    integer              :: Rnat       = 0   !< native Nyquist radius, box/2
-    integer              :: lims2(2,2) = 0   !< (h/k, lo/hi) plane bounds, full symmetric disk
-    integer              :: sqlp       = 0   !< squared native Nyquist radius
-    real                 :: padsc      = 1.0 !< padf**3, undoes fwd_ft's 1/product(ldim)
+    integer              :: box        = 0   ! native box: the solver unknown lives here
+    integer              :: boxpd      = 0   ! padf*box: every Fourier operation happens here
+    integer              :: padf       = 1   ! oversampling factor, OSMPL_PAD_FAC
+    integer              :: pad_off    = 0   ! centred pad/crop offset, (boxpd-box)/2
+    integer              :: Rnat       = 0   ! native Nyquist radius, box/2
+    integer              :: lims2(2,2) = 0   ! (h/k, lo/hi) plane bounds, full symmetric disk
+    integer              :: sqlp       = 0   ! squared native Nyquist radius
+    real                 :: padsc      = 1.0 ! padf**3, undoes fwd_ft's 1/product(ldim)
     real                 :: smpd       = 1.0
     type(kbinterpol)     :: kbwin
     integer              :: iwinsz     = 0
     integer              :: wdim       = 0
-    integer              :: stride     = 0   !< OpenMP colouring stride of the scatter
-    integer              :: lims3(3,2) = 0   !< (h/k/m, lo/hi) volume array bounds of the padded lattice
-    integer              :: cdim(3)    = 0   !< complex array shape of the padded lattice
-    integer              :: wlims(2)   = 0   !< [lo,hi] canonical period-box wrap range
-    integer              :: sq_rim     = 0   !< below this h^2+k^2 a KB window cannot wrap
-    integer, allocatable :: wrap(:)          !< cyci_1d over every index a KB window can reach
-    integer              :: hlims(2) = 0     !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
-    integer, allocatable :: hrow(:)          !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
-    real,    allocatable :: dep1d(:)         !< 1D deposition envelope of the padded lattice
-    real,    allocatable :: mask(:,:,:)      !< hard solve support P (window > 0)
-    real,    allocatable :: window(:,:,:)    !< soft output window; the shipped map is window*u
+    integer              :: stride     = 0   ! OpenMP colouring stride of the scatter
+    integer              :: lims3(3,2) = 0   ! (h/k/m, lo/hi) volume array bounds of the padded lattice
+    integer              :: cdim(3)    = 0   ! complex array shape of the padded lattice
+    integer              :: wlims(2)   = 0   ! [lo,hi] canonical period-box wrap range
+    integer              :: sq_rim     = 0   ! below this h^2+k^2 a KB window cannot wrap
+    integer, allocatable :: wrap(:)          ! cyci_1d over every index a KB window can reach
+    integer              :: hlims(2) = 0     ! first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
+    integer, allocatable :: hrow(:)          ! a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
+    real,    allocatable :: dep1d(:)         ! 1D deposition envelope of the padded lattice
+    real,    allocatable :: mask(:,:,:)      ! hard solve support P (window > 0)
+    real,    allocatable :: window(:,:,:)    ! soft output window; the shipped map is window*u
     logical              :: l_mask = .false.
   contains
     procedure :: new_lattice
@@ -78,9 +78,9 @@ end type rec_lattice
 
 contains
 
-    !> whether an operator's padded work image is planned by measurement: from REC_FFT_MEASURE_MIN_BOXPD and only
-    !! for a size with a prime factor above 5, where the estimate heuristic picks poor plans; a 5-smooth size
-    !! plans well by estimate, and measuring it costs more than it gains
+    ! whether an operator's padded work image is planned by measurement: from REC_FFT_MEASURE_MIN_BOXPD and only
+    ! for a size with a prime factor above 5, where the estimate heuristic picks poor plans; a 5-smooth size
+    ! plans well by estimate, and measuring it costs more than it gains
     pure logical function rec_fft_measured( boxpd )
         integer, intent(in) :: boxpd
         integer, parameter :: SMALL_PRIMES(3) = [2, 3, 5]
@@ -96,9 +96,9 @@ contains
         rec_fft_measured = n > 1
     end function rec_fft_measured
 
-    !> The geometry of a solve at box: KB window, colouring stride, padded box, limits, rim radius,
-    !! wrap table and deposition envelope. winsz is the KB window's half-width (KBWINSZ, three taps,
-    !! unless a caller needs a more accurate gather)
+    ! The geometry of a solve at box: KB window, colouring stride, padded box, limits, rim radius,
+    ! wrap table and deposition envelope. winsz is the KB window's half-width (KBWINSZ, three taps,
+    ! unless a caller needs a more accurate gather)
     subroutine new_lattice( self, box, smpd, winsz )
         class(rec_lattice), intent(inout) :: self
         integer,            intent(in)    :: box
@@ -172,11 +172,11 @@ contains
         call kb_stencil_envelope_1d(self%kbwin, self%boxpd, self%dep1d)
     end subroutine new_lattice
 
-    !> Spherical support as a CONSTRAINT ON THE SOLVE: the window is image%mask3D_soft of radius mskrad
-    !! (pixels) on a unit volume (backgr=0.), the soft mask the gridding restoration applies; the solve runs
-    !! on the domain window > 0 and the shipped map is window*u. It removes the solvent, where
-    !! deapodization amplifies hardest, and shrinks the problem. No consumer masks a second time.
-    !! mskrad <= 0 clears the support.
+    ! Spherical support as a CONSTRAINT ON THE SOLVE: the window is image%mask3D_soft of radius mskrad
+    ! (pixels) on a unit volume (backgr=0.), the soft mask the gridding restoration applies; the solve runs
+    ! on the domain window > 0 and the shipped map is window*u. It removes the solvent, where
+    ! deapodization amplifies hardest, and shrinks the problem. No consumer masks a second time.
+    ! mskrad <= 0 clears the support.
     subroutine set_window_sphere( self, mskrad )
         class(rec_lattice), intent(inout) :: self
         real,               intent(in)    :: mskrad
@@ -196,7 +196,7 @@ contains
         call install_support(self)
     end subroutine set_window_sphere
 
-    !> A caller-supplied real-space [0,1] window on the native box (clipped) and its hard support
+    ! A caller-supplied real-space [0,1] window on the native box (clipped) and its hard support
     subroutine set_window_volume( self, mskvol )
         class(rec_lattice), intent(inout) :: self
         class(image),       intent(in)    :: mskvol
@@ -212,14 +212,14 @@ contains
         call install_support(self)
     end subroutine set_window_volume
 
-    !> The soft output window installed, unallocated on the full box (no support)
+    ! The soft output window installed, unallocated on the full box (no support)
     pure function get_window(self) result(window)
         class(rec_lattice), intent(in) :: self
         real, allocatable :: window(:,:,:)
         if( allocated(self%window) ) window = self%window
     end function get_window
 
-    !> Same solve domain and soft output taper at every voxel.
+    ! Same solve domain and soft output taper at every voxel.
     pure logical function same_window(self, other)
         class(rec_lattice), intent(in) :: self, other
         same_window = .false.
@@ -229,9 +229,9 @@ contains
         if( allocated(self%window) ) same_window = all(self%window == other%window)
     end function same_window
 
-    !> The solve domain is window > 0: P^2 = P, so the projections in operator, right-hand side and
-    !! preconditioner are exact, u is the estimate on that domain and the shipped map window*u is one
-    !! estimate times one soft window, exactly what the gridding restoration ships
+    ! The solve domain is window > 0: P^2 = P, so the projections in operator, right-hand side and
+    ! preconditioner are exact, u is the estimate on that domain and the shipped map window*u is one
+    ! estimate times one soft window, exactly what the gridding restoration ships
     subroutine install_support( self )
         class(rec_lattice), intent(inout) :: self
         if( allocated(self%mask) ) deallocate(self%mask)
@@ -239,7 +239,7 @@ contains
         self%l_mask = .true.
     end subroutine install_support
 
-    !> v = P v on the native box (identity without a support)
+    ! v = P v on the native box (identity without a support)
     pure subroutine mask_mul( self, v )
         class(rec_lattice), intent(in)    :: self
         real,               intent(inout) :: v(self%box,self%box,self%box)
@@ -247,7 +247,7 @@ contains
         v = v * self%mask
     end subroutine mask_mul
 
-    !> The deposition envelope of the padded lattice cropped to the native box, unnormalized
+    ! The deposition envelope of the padded lattice cropped to the native box, unnormalized
     function native_deposition_envelope( self ) result( env )
         class(rec_lattice), intent(in) :: self
         real, allocatable :: env(:,:,:)
@@ -265,10 +265,10 @@ contains
         !$omp end parallel do
     end function native_deposition_envelope
 
-    !> Divide the deposition envelope out of plane k of a real-space kernel on the padded lattice
-    !! (zero where the envelope vanishes); r is 1-based and at least boxpd on every axis (an image
-    !! buffer with its FFT padding rows is fine; only 1..boxpd is touched). Serial, so callers thread
-    !! over planes or kernels.
+    ! Divide the deposition envelope out of plane k of a real-space kernel on the padded lattice
+    ! (zero where the envelope vanishes); r is 1-based and at least boxpd on every axis (an image
+    ! buffer with its FFT padding rows is fine; only 1..boxpd is touched). Serial, so callers thread
+    ! over planes or kernels.
     subroutine divide_deposition_plane( self, r, k )
         class(rec_lattice), intent(in)    :: self
         real,               intent(inout) :: r(:,:,:)
@@ -287,11 +287,11 @@ contains
         end do
     end subroutine divide_deposition_plane
 
-    !> The curvature coefficient of the Ewald paraboloid, kz = curv*(h^2+k^2) in native Fourier voxels:
-    !! kappa*wl/(2*box), kappa = -1, +1, 0 for ewald=neg, pos, no and wl the wavelength in pixels
-    !! (ctfvars%wl). Refused when the paraboloid would carry a window past the wrap table: the padded
-    !! point must leave the Nyquist sphere by less than half a voxel, so that it rounds onto the lattice's
-    !! Nyquist index at most. gather_plane and scatter_plane take curv from here.
+    ! The curvature coefficient of the Ewald paraboloid, kz = curv*(h^2+k^2) in native Fourier voxels:
+    ! kappa*wl/(2*box), kappa = -1, +1, 0 for ewald=neg, pos, no and wl the wavelength in pixels
+    ! (ctfvars%wl). Refused when the paraboloid would carry a window past the wrap table: the padded
+    ! point must leave the Nyquist sphere by less than half a voxel, so that it rounds onto the lattice's
+    ! Nyquist index at most. gather_plane and scatter_plane take curv from here.
     real function ewald_curv( self, kappa, wl ) result( curv )
         class(rec_lattice), intent(in) :: self
         integer,            intent(in) :: kappa
@@ -305,9 +305,9 @@ contains
         if( excess >= 0.49 ) THROW_HARD('the Ewald paraboloid leaves the padded lattice; ewald_curv')
     end function ewald_curv
 
-    !> The padded-lattice location of plane point (h,k) under rotation rot: padf*[h,k,kz] rot,
-    !! kz = curv*(h^2+k^2); curv = 0 is the central section, evaluated as it always was. Module-level,
-    !! like the window helpers below: no dispatch in the ~1e8 calls of an accumulation
+    ! The padded-lattice location of plane point (h,k) under rotation rot: padf*[h,k,kz] rot,
+    ! kz = curv*(h^2+k^2); curv = 0 is the central section, evaluated as it always was. Module-level,
+    ! like the window helpers below: no dispatch in the ~1e8 calls of an accumulation
     pure function plane_loc( self, h, k, rot, curv ) result( loc )
         class(rec_lattice), intent(in) :: self
         integer,            intent(in) :: h, k
@@ -320,8 +320,8 @@ contains
         endif
     end function plane_loc
 
-    !> Can the KB window of plane point (h,k) provably not wrap? |loc| = padf*sqrt(h^2+k^2+kz^2) for
-    !! every rotation, so the plane point alone decides (conservative, see sq_rim)
+    ! Can the KB window of plane point (h,k) provably not wrap? |loc| = padf*sqrt(h^2+k^2+kz^2) for
+    ! every rotation, so the plane point alone decides (conservative, see sq_rim)
     pure logical function rim_free( self, h, k, curv )
         class(rec_lattice), intent(in) :: self
         integer,            intent(in) :: h, k
@@ -335,8 +335,8 @@ contains
         endif
     end function rim_free
 
-    !> G_i: gathers the plane of rotation rot (and curvature curv) from cmat, the padded lattice's packed
-    !! transform; padsc restores the native scale. Threaded over the plane
+    ! G_i: gathers the plane of rotation rot (and curvature curv) from cmat, the padded lattice's packed
+    ! transform; padsc restores the native scale. Threaded over the plane
     subroutine gather_plane( self, cmat, rot, curv, plane )
         class(rec_lattice), intent(in)  :: self
         complex,            intent(in)  :: cmat(:,:,:)
@@ -361,10 +361,10 @@ contains
         !$omp end parallel do
     end subroutine gather_plane
 
-    !> G_i^dagger, accumulate form: the literal transpose of gather_plane, replicated over the rotations
-    !! rots(:,:,g) (R_i S_g for a point group), into the full-range accumulator. h-strided colouring keeps
-    !! the windows of one sweep disjoint (rows a stride apart stay a window apart under any rotation and
-    !! curvature, since |loc_1 - loc_2| >= padf |h_1 - h_2|), the windows that wrap go in a serial pass
+    ! G_i^dagger, accumulate form: the literal transpose of gather_plane, replicated over the rotations
+    ! rots(:,:,g) (R_i S_g for a point group), into the full-range accumulator. h-strided colouring keeps
+    ! the windows of one sweep disjoint (rows a stride apart stay a window apart under any rotation and
+    ! curvature, since |loc_1 - loc_2| >= padf |h_1 - h_2|), the windows that wrap go in a serial pass
     subroutine scatter_plane( self, plane, rots, curv, vol_accum )
         class(rec_lattice), intent(in)    :: self
         complex,            intent(in)    :: plane(self%lims2(1,1):self%lims2(1,2),&
@@ -397,8 +397,8 @@ contains
         call scatter_rim(self, plane, rots, curv, vol_accum)
     end subroutine scatter_plane
 
-    !> the serial pass of a plane over the wrapping rim (see win_wraps): confined to the outermost shell,
-    !! reproducible unlike an atomic; each row visits only its two segments outside the free middle |k| < kb
+    ! the serial pass of a plane over the wrapping rim (see win_wraps): confined to the outermost shell,
+    ! reproducible unlike an atomic; each row visits only its two segments outside the free middle |k| < kb
     subroutine scatter_rim( self, plane, rots, curv, vol_accum )
         class(rec_lattice), intent(in)    :: self
         complex,            intent(in)    :: plane(self%lims2(1,1):self%lims2(1,2),&
@@ -435,7 +435,7 @@ contains
         end do
     end subroutine scatter_rim
 
-    !> the first k >= 0 of row h that rim_free does not exempt: |k| < kb is free
+    ! the first k >= 0 of row h that rim_free does not exempt: |k| < kb is free
     pure integer function rim_row_start( self, h, curv ) result( kb )
         class(rec_lattice), intent(in) :: self
         integer,            intent(in) :: h
@@ -449,7 +449,7 @@ contains
         kb = kb + 1
     end function rim_row_start
 
-    !> floor(sqrt(n)), -1 for n < 0
+    ! floor(sqrt(n)), -1 for n < 0
     pure integer function isqrt( n ) result( r )
         integer, intent(in) :: n
         if( n < 0 )then
@@ -465,11 +465,11 @@ contains
         end do
     end function isqrt
 
-    !> The native spectrum of the volume rotated by rot, the cube cube(h,k,l) = padsc * gather(padf [h,k,l] rot)
-    !! on the native sphere h^2+k^2+l^2 <= R^2 with |l| < R (the plane disk lims2 times l = -(R-1):(R-1); a
-    !! z sampled at N points has one Nyquist value, which the sphere holds only at the origin of the plane, so
-    !! it is left out), zero elsewhere: the rotated cube of multislice, the planes l = 0 its central section.
-    !! Threaded over the cube unless a caller's particle loop already is
+    ! The native spectrum of the volume rotated by rot, the cube cube(h,k,l) = padsc * gather(padf [h,k,l] rot)
+    ! on the native sphere h^2+k^2+l^2 <= R^2 with |l| < R (the plane disk lims2 times l = -(R-1):(R-1); a
+    ! z sampled at N points has one Nyquist value, which the sphere holds only at the origin of the plane, so
+    ! it is left out), zero elsewhere: the rotated cube of multislice, the planes l = 0 its central section.
+    ! Threaded over the cube unless a caller's particle loop already is
     subroutine gather_cube( self, cmat, rot, cube )
         class(rec_lattice), intent(in)  :: self
         complex,            intent(in)  :: cmat(:,:,:)
@@ -496,9 +496,9 @@ contains
         !$omp end parallel do
     end subroutine gather_cube
 
-    !> The literal transpose of gather_cube, replicated over rots(:,:,g), accumulated into the full-range
-    !! accumulator: the coloured scatter of scatter_plane (points of different h stay padf |h_1 - h_2| apart
-    !! under any rotation), the windows that wrap in a serial pass
+    ! The literal transpose of gather_cube, replicated over rots(:,:,g), accumulated into the full-range
+    ! accumulator: the coloured scatter of scatter_plane (points of different h stay padf |h_1 - h_2| apart
+    ! under any rotation), the windows that wrap in a serial pass
     subroutine scatter_cube( self, cube, rots, vol_accum )
         class(rec_lattice), intent(in)    :: self
         complex,            intent(in)    :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
@@ -561,13 +561,13 @@ contains
         end do
     end subroutine scatter_cube
 
-    !> The real volume of a full-range accumulator: laid on the half-complex lattice of the work image
-    !! wimg (boxpd^3, the caller's, so that its plans persist), inverse transformed and cropped to the
-    !! native box. l_hermitian = .false. takes the h >= 0 half as it is, exact for the accumulator of
-    !! Hermitian planes (the PCG backend's, the central section of real images); .true. lays
-    !! (A(q) + conj(A(-q)))/2 instead, which makes the result the real part of the full complex inverse
-    !! transform, as the two-cap planes of a curved wave model need. A caller that extends the lattice
-    !! passes its parent component as self and its own work image, disjoint subobjects
+    ! The real volume of a full-range accumulator: laid on the half-complex lattice of the work image
+    ! wimg (boxpd^3, the caller's, so that its plans persist), inverse transformed and cropped to the
+    ! native box. l_hermitian = .false. takes the h >= 0 half as it is, exact for the accumulator of
+    ! Hermitian planes (the PCG backend's, the central section of real images); .true. lays
+    ! (A(q) + conj(A(-q)))/2 instead, which makes the result the real part of the full complex inverse
+    ! transform, as the two-cap planes of a curved wave model need. A caller that extends the lattice
+    ! passes its parent component as self and its own work image, disjoint subobjects
     function fold_lattice_accum( self, vol_accum, wimg, l_hermitian ) result( z )
         class(rec_lattice), intent(in)    :: self
         complex,            intent(in)    :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
@@ -620,8 +620,8 @@ contains
         !$omp end parallel do
     end function fold_lattice_accum
 
-    !> fold_lattice_accum without l_hermitian for a half accumulator (hlims, the mate at h = lims3(1,2)): its rows
-    !! h = 0 to lims3(1,2) as they are, the same values the full accumulator's fold lays
+    ! fold_lattice_accum without l_hermitian for a half accumulator (hlims, the mate at h = lims3(1,2)): its rows
+    ! h = 0 to lims3(1,2) as they are, the same values the full accumulator's fold lays
     function fold_half_accum( self, half, wimg ) result( z )
         class(rec_lattice), intent(in)    :: self
         complex,            intent(in)    :: half(self%hlims(1):self%hlims(2),&
@@ -683,32 +683,32 @@ contains
         self%wlims = 0; self%sq_rim = 0; self%hlims = 0
     end subroutine kill_lattice
 
-    !> does the window straddle the periodic wrap boundary? The h-strided colouring
-    !! separates same-colour h-lines by more than a window only in unwrapped
-    !! coordinates; after folding two such windows can overlap at the Nyquist rim
-    !! and the sum becomes thread-order dependent. Callers scatter the interior in
-    !! the coloured parallel pass and the wrapping rim serially. Module-level, not
-    !! type-bound (no dispatch, ~1e8 calls per accumulation), like the scatters
+    ! does the window straddle the periodic wrap boundary? The h-strided colouring
+    ! separates same-colour h-lines by more than a window only in unwrapped
+    ! coordinates; after folding two such windows can overlap at the Nyquist rim
+    ! and the sum becomes thread-order dependent. Callers scatter the interior in
+    ! the coloured parallel pass and the wrapping rim serially. Module-level, not
+    ! type-bound (no dispatch, ~1e8 calls per accumulation), like the scatters
     pure logical function win_wraps( self, i0 )
         class(rec_lattice), intent(in) :: self
         integer,            intent(in) :: i0(3)
         win_wraps = any(i0 < self%wlims(1)) .or. any(i0 + self%wdim - 1 > self%wlims(2))
     end function win_wraps
 
-    !> does the window lie wholly in the h < 0 half, clear of the wrapped Nyquist mate at wlims(1)?
-    !! The accumulator of Hermitian planes is read as its h >= 0 half (fold_lattice_accum with
-    !! l_hermitian = .false.), so such a window deposits nothing that is ever read: the Friedel
-    !! mate of its plane point deposits the conjugate at the mirrored window. Not for the
-    !! two-cap planes of a wave model, whose fold reads both halves
+    ! does the window lie wholly in the h < 0 half, clear of the wrapped Nyquist mate at wlims(1)?
+    ! The accumulator of Hermitian planes is read as its h >= 0 half (fold_lattice_accum with
+    ! l_hermitian = .false.), so such a window deposits nothing that is ever read: the Friedel
+    ! mate of its plane point deposits the conjugate at the mirrored window. Not for the
+    ! two-cap planes of a wave model, whose fold reads both halves
     pure logical function win_below_fold( self, i0 )
         class(rec_lattice), intent(in) :: self
         integer,            intent(in) :: i0(3)
         win_below_fold = i0(1) + self%wdim - 1 < 0 .and. i0(1) > self%wlims(1)
     end function win_below_fold
 
-    !> the k-interval [klo, khi] of plane row h holding every sample whose loc(idx) lies in [flo, fhi], clipped to the
-    !! disk: the computed loc departs from the line a + b k by its rounding, so the interval is widened by that in
-    !! k-steps, and is the whole row when the slope is lost in it; klo > khi when the row misses
+    ! the k-interval [klo, khi] of plane row h holding every sample whose loc(idx) lies in [flo, fhi], clipped to the
+    ! disk: the computed loc departs from the line a + b k by its rounding, so the interval is widened by that in
+    ! k-steps, and is the whole row when the slope is lost in it; klo > khi when the row misses
     pure subroutine row_k_interval( self, h, rot, idx, flo, fhi, klo, khi )
         class(rec_lattice), intent(in)  :: self
         integer,            intent(in)  :: h, idx
@@ -739,7 +739,7 @@ contains
         khi  = min( kmax, ceiling(max(t1, t2)) + m)
     end subroutine row_k_interval
 
-    !> KB-weighted scatter of one complex value into the full-range accumulator
+    ! KB-weighted scatter of one complex value into the full-range accumulator
     pure subroutine scatter_window( self, i0, w, val, vol_accum )
         class(rec_lattice), intent(in)    :: self
         integer,            intent(in)    :: i0(3)
@@ -761,7 +761,7 @@ contains
         end do
     end subroutine scatter_window
 
-    !> B and D through one wrapped KB-window traversal
+    ! B and D through one wrapped KB-window traversal
     pure subroutine scatter_window_pair( self, i0, w, bval, dval, bacc, dacc )
         class(rec_lattice), intent(in)    :: self
         integer,            intent(in)    :: i0(3)
@@ -787,7 +787,7 @@ contains
         end do
     end subroutine scatter_window_pair
 
-    !> B and D through one non-wrapping, contiguous KB-window traversal
+    ! B and D through one non-wrapping, contiguous KB-window traversal
     pure subroutine scatter_window_pair_nowrap( self, i0, w, bval, dval, bacc, dacc )
         class(rec_lattice), intent(in)    :: self
         integer,            intent(in)    :: i0(3)
@@ -813,8 +813,8 @@ contains
         end do
     end subroutine scatter_window_pair_nowrap
 
-    !> interior-only complex scatter for windows proven not to wrap: self%wrap is the identity there,
-    !! so direct indexing is bit-identical and the inner run contiguous
+    ! interior-only complex scatter for windows proven not to wrap: self%wrap is the identity there,
+    ! so direct indexing is bit-identical and the inner run contiguous
     pure subroutine scatter_window_cmplx_nowrap( self, i0, w, val, vol_accum )
         class(rec_lattice), intent(in)    :: self
         integer,            intent(in)    :: i0(3)
@@ -844,9 +844,9 @@ contains
     ! sink). They take the window's separable factors (kbinterpol's apod_vecs_3d_fast) and form apod_mat_3d_fast's
     ! weight wx(i) * (wy(j) * wz(k)) per tap, the same value
 
-    !> the k-interval [klo, khi] of plane row h (flat section at rot) holding every window that reaches the layers [lo, hi]
-    !! along lattice index idx (2 or 3): nint(loc(idx)) - iwinsz in [lo - wdim + 1, hi]. A superset (row_k_interval);
-    !! klo > khi when the row misses the range
+    ! the k-interval [klo, khi] of plane row h (flat section at rot) holding every window that reaches the layers [lo, hi]
+    ! along lattice index idx (2 or 3): nint(loc(idx)) - iwinsz in [lo - wdim + 1, hi]. A superset (row_k_interval);
+    ! klo > khi when the row misses the range
     pure subroutine range_k_interval( self, h, rot, idx, lo, hi, klo, khi )
         class(rec_lattice), intent(in)  :: self
         integer,            intent(in)  :: h, idx, lo, hi
@@ -856,8 +856,8 @@ contains
             &klo, khi)
     end subroutine range_k_interval
 
-    !> scatter_window_pair into a half accumulator (h through hrow), restricted to the taps whose wrapped layer along
-    !! lattice index idx (2 or 3) lies in [lo, hi]
+    ! scatter_window_pair into a half accumulator (h through hrow), restricted to the taps whose wrapped layer along
+    ! lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(rec_lattice), intent(in)    :: self
         integer,            intent(in)    :: i0(3), idx, lo, hi
@@ -892,8 +892,8 @@ contains
         end do
     end subroutine scatter_window_pair_range
 
-    !> scatter_window_pair_nowrap into a half accumulator for a window starting above wlims(1), restricted to the taps
-    !! whose layer along lattice index idx (2 or 3) lies in [lo, hi]
+    ! scatter_window_pair_nowrap into a half accumulator for a window starting above wlims(1), restricted to the taps
+    ! whose layer along lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_nowrap_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(rec_lattice), intent(in)    :: self
         integer,            intent(in)    :: i0(3), idx, lo, hi

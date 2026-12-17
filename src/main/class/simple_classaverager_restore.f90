@@ -13,24 +13,24 @@ implicit none
 #include "simple_local_flags.inc"
 
 ! restoration state
-type(ptcl_record), allocatable :: precs(:)        !< Particle records
-type(image),       allocatable :: tmp_pad_imgs(:) !< Temporary images for on-the-fly classes update
-type(cavgs_set) :: cavgs !< Class averages
-type(builder), pointer     :: b_ptr => null()     !< active builder instance
-integer,       allocatable :: eo_pops(:,:)        !< Even/odd class populations
-real,          allocatable :: center_offsets(:,:) !< Class-centering offsets of the references (2,ncls)
-integer :: ncls            = 0       !< # classes
-integer :: ldim(3)         = [0,0,0] !< logical dimension of image
-integer :: ldim_crop(3)    = [0,0,0] !< logical dimension of cropped image
-integer :: ldim_pd(3)      = [0,0,0] !< logical dimension of image, padded
-integer :: ldim_croppd(3)  = [0,0,0] !< logical dimension of cropped image, padded
-real    :: smpd            = 0.      !< sampling distance
-real    :: smpd_crop       = 0.      !< cropped sampling distance
-logical :: l_cropped_ptcls = .false. !< particles handed to cavger_update_sums are at box_crop
+type(ptcl_record), allocatable :: precs(:)        ! Particle records
+type(image),       allocatable :: tmp_pad_imgs(:) ! Temporary images for on-the-fly classes update
+type(cavgs_set) :: cavgs ! Class averages
+type(builder), pointer     :: b_ptr => null()     ! active builder instance
+integer,       allocatable :: eo_pops(:,:)        ! Even/odd class populations
+real,          allocatable :: center_offsets(:,:) ! Class-centering offsets of the references (2,ncls)
+integer :: ncls            = 0       ! # classes
+integer :: ldim(3)         = [0,0,0] ! logical dimension of image
+integer :: ldim_crop(3)    = [0,0,0] ! logical dimension of cropped image
+integer :: ldim_pd(3)      = [0,0,0] ! logical dimension of image, padded
+integer :: ldim_croppd(3)  = [0,0,0] ! logical dimension of cropped image, padded
+real    :: smpd            = 0.      ! sampling distance
+real    :: smpd_crop       = 0.      ! cropped sampling distance
+logical :: l_cropped_ptcls = .false. ! particles handed to cavger_update_sums are at box_crop
 
 contains
 
-    !>  \brief  Constructor
+    ! Constructor
     module subroutine cavger_new( params, build )
         class(parameters), target, intent(inout) :: params
         class(builder),    target, intent(inout) :: build
@@ -56,7 +56,7 @@ contains
 
     ! setters/getters
 
-    !>  \brief  transfers metadata to the instance for a subset of particles
+    ! transfers metadata to the instance for a subset of particles
     module subroutine cavger_transf_oridat( nptcls, pinds, updated_only )
         integer,           intent(in) :: nptcls
         integer,           intent(in) :: pinds(nptcls)
@@ -108,7 +108,7 @@ contains
         nullify(spproj_field)
     end subroutine cavger_transf_oridat
 
-    !>  \brief  for loading sigma2
+    ! for loading sigma2
     module subroutine cavger_read_euclid_sigma2
         type(string) :: fname
         logical      :: found
@@ -122,8 +122,8 @@ contains
         end if
     end subroutine cavger_read_euclid_sigma2
 
-    !>  \brief prepares a 2D class document with class index, resolution,
-    !!         population and average correlation
+    ! prepares a 2D class document with class index, resolution,
+    ! population and average correlation
     module subroutine cavger_gen2Dclassdoc()
         class(oris), pointer :: ptcl_field, cls_field
         integer  :: pops(p_ptr%ncls)
@@ -218,11 +218,11 @@ contains
         endif
     end subroutine cavger_dealloc_online
 
-    !> the batch's particles added to their classes' sums. Each (class, half) is a task, the largest first, under a
-    !! dynamic schedule; a task sums its particles in batch order, so the sums do not depend on the thread count.
-    !! ts_sum and wall_region accumulate the thread-seconds and the wall time of the region (bench load balance).
-    !! ent_n, ent_e3 and ent_w, given together, sum a particle with entries at each of them with its weight, on the data
-    !! and the CTF^2 terms alike, in entry order; a particle without entries is summed at its committed angle.
+    ! the batch's particles added to their classes' sums. Each (class, half) is a task, the largest first, under a
+    ! dynamic schedule; a task sums its particles in batch order, so the sums do not depend on the thread count.
+    ! ts_sum and wall_region accumulate the thread-seconds and the wall time of the region (bench load balance).
+    ! ent_n, ent_e3 and ent_w, given together, sum a particle with entries at each of them with its weight, on the data
+    ! and the CTF^2 terms alike, in entry order; a particle without entries is summed at its committed angle.
     subroutine cavger_update_sums( nptcls, ptcl_imgs, ts_sum, wall_region, ent_n, ent_e3, ent_w )
         integer,            intent(in)    :: nptcls
         class(image),       intent(inout) :: ptcl_imgs(nptcls)
@@ -371,7 +371,7 @@ contains
 
     contains
 
-        !> the (class, half) bucket of batch particle i, 0 when it is in no sum (cavger_transf_oridat refused other halves)
+        ! the (class, half) bucket of batch particle i, 0 when it is in no sum (cavger_transf_oridat refused other halves)
         integer function bucket_of( i ) result( ib )
             integer, intent(in) :: i
             integer :: icls_loc
@@ -387,7 +387,7 @@ contains
             end select
         end function bucket_of
 
-        !> the non-empty buckets, the most populated first (a stable insertion sort: equal ones by bucket index)
+        ! the non-empty buckets, the most populated first (a stable insertion sort: equal ones by bucket index)
         subroutine order_tasks
             integer :: k, kk, ib_loc, pop
             allocate(tasks(nbuckets))
@@ -408,7 +408,7 @@ contains
 
     end subroutine cavger_update_sums
 
-    !>  \brief  is for generating class averages offline
+    ! is for generating class averages offline
     module subroutine cavger_assemble_sums()
         use simple_matcher_ptcl_io, only: prepimgbatch, ptcl_read_session, killimgbatch, &
             &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since
@@ -491,7 +491,7 @@ contains
             &rt_init, rt_transf, rt_sums, toc(t_tot), ts_sums, wall_sums)
     end subroutine cavger_assemble_sums
 
-    !> The bench record of a part's offline class sums, in its partition's CAVGSUMS file
+    ! The bench record of a part's offline class sums, in its partition's CAVGSUMS file
     subroutine write_assemble_sums_bench( nptcls, reads, rt_init, rt_transf, rt_sums, rt_tot, ts_sums, wall_sums )
         use simple_matcher_ptcl_io, only: ptcl_read_counts, write_ptcl_read_bench_context, write_mem_bench_context
         integer,                intent(in) :: nptcls
@@ -525,8 +525,8 @@ contains
         call fclose(fnr)
     end subroutine write_assemble_sums_bench
 
-    !> the class sums' lines of a THREAD-SECONDS section: busy time summed over the team, the region's wall time,
-    !! and their ratio to the team's wall time (1 when every thread is busy throughout)
+    ! the class sums' lines of a THREAD-SECONDS section: busy time summed over the team, the region's wall time,
+    ! and their ratio to the team's wall time (1 when every thread is busy throughout)
     module subroutine cavger_write_sums_load( fnr, prefix, ts_sums, wall_sums )
         integer,          intent(in) :: fnr
         character(len=*), intent(in) :: prefix
@@ -546,7 +546,7 @@ contains
         endif
     end subroutine cavger_write_sums_load
 
-    !>  \brief  merges the even/odd pairs and normalises the sums, merge low resolution
+    ! merges the even/odd pairs and normalises the sums, merge low resolution
     !    frequencies, calculates & writes FRCs and optionally applies regularization
     module subroutine cavger_restore_cavgs( frcs_fname )
         class(string), intent(in) :: frcs_fname
@@ -686,7 +686,7 @@ contains
         endif
     end subroutine cavger_read_all
 
-    !>  \brief  submodule utility for reading class averages (image type)
+    ! submodule utility for reading class averages (image type)
     subroutine read_cavgs( fname, which )
         use simple_imgarr_utils, only: read_stk_into_imgarr
         class(string),    intent(in) :: fname
@@ -727,9 +727,9 @@ contains
         nullify(pcavgs)
     end subroutine read_cavgs
 
-    !>  \brief  writes this worker's current-iteration class sums, accumulated from zero, with
-    !!         its class-centering offsets and populations (distributed execution). Workers never
-    !!         read carried state; the assembly owner blends (cavger_assemble_sums_from_parts)
+    ! writes this worker's current-iteration class sums, accumulated from zero, with
+    ! its class-centering offsets and populations (distributed execution). Workers never
+    ! read carried state; the assembly owner blends (cavger_assemble_sums_from_parts)
     module subroutine cavger_write_contribution( l_frac )
         logical, intent(in) :: l_frac
         type(cavg_sums) :: contrib
@@ -740,9 +740,9 @@ contains
         call contrib%kill
     end subroutine cavger_write_contribution
 
-    !>  \brief  shared-memory assembly owner: blends the carried sums into the current ones
-    !!         (when l_frac), publishes the new carried set and leaves the blended sums and
-    !!         their populations in place for cavger_restore_cavgs
+    ! shared-memory assembly owner: blends the carried sums into the current ones
+    ! (when l_frac), publishes the new carried set and leaves the blended sums and
+    ! their populations in place for cavger_restore_cavgs
     module subroutine cavger_commit_carryover( l_frac )
         logical, intent(in) :: l_frac
         type(cavg_sums) :: cur
@@ -830,9 +830,9 @@ contains
         cavgs%odd%slices(:)%ft  = .true.
     end subroutine sums2cavgs
 
-    !>  \brief  Fourier-pads the carried class sums in the current directory once to a larger crop
-    !!         box of the same physical extent (the streaming pool's crop-box upsample). Without a
-    !!         usable carried set there is nothing to pad: the next iteration is a full update.
+    ! Fourier-pads the carried class sums in the current directory once to a larger crop
+    ! box of the same physical extent (the streaming pool's crop-box upsample). Without a
+    ! usable carried set there is nothing to pad: the next iteration is a full update.
     module subroutine cavger_pad_carried_sums( box_crop, smpd_crop )
         integer, intent(in) :: box_crop
         real,    intent(in) :: smpd_crop
@@ -846,18 +846,18 @@ contains
         call carried%kill
     end subroutine cavger_pad_carried_sums
 
-    !>  \brief  records the class-centering offset applied to the reference of class icls, so that
-    !!         the assembly owner shifts the carried sums once, before blending
+    ! records the class-centering offset applied to the reference of class icls, so that
+    ! the assembly owner shifts the carried sums once, before blending
     module subroutine cavger_set_center_offset( offset, icls )
         real,    intent(in) :: offset(2)
         integer, intent(in) :: icls
         center_offsets(:,icls) = offset
     end subroutine cavger_set_center_offset
 
-    !>  \brief  distributed assembly owner: sums the workers' current contributions in ascending
-    !!         part order, checks that they agree on the class-centering offsets and on the
-    !!         carry-over mode, blends and publishes the carried sums, restores the class averages
-    !!         and deletes the contributions
+    ! distributed assembly owner: sums the workers' current contributions in ascending
+    ! part order, checks that they agree on the class-centering offsets and on the
+    ! carry-over mode, blends and publishes the carried sums, restores the class averages
+    ! and deletes the contributions
     module subroutine cavger_assemble_sums_from_parts
         real,    allocatable :: offsets(:,:)
         integer, allocatable :: part_pops(:,:)
@@ -932,14 +932,14 @@ contains
 
     ! DESTRUCTOR
 
-    !>  \brief  is a destructor
+    ! is a destructor
     module subroutine cavger_kill()
         call dealloc_cavgs
         if( allocated(eo_pops)        ) deallocate(eo_pops)
         if( allocated(center_offsets) ) deallocate(center_offsets)
     end subroutine cavger_kill
 
-    !>  \brief submodule private destructor utility
+    ! submodule private destructor utility
     subroutine dealloc_cavgs
         call dealloc_imgarr(cavgs_even)
         call dealloc_imgarr(cavgs_odd)
@@ -969,8 +969,8 @@ contains
         type(image),       optional,              intent(inout) :: cavg
         type(image),       optional, allocatable, intent(inout) :: imgs_ori(:)
         integer,           optional,              intent(in)    :: pinds_in(:)
-        logical,           optional,              intent(in)    :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
-        type(image),       optional,              intent(inout) :: gridcorr !< the gridding-correction image, for the caller
+        logical,           optional,              intent(in)    :: keep_ft  ! return the class-frame Fourier planes (no ifft, no gridding correction)
+        type(image),       optional,              intent(inout) :: gridcorr ! the gridding-correction image, for the caller
         class(oris), pointer     :: pos
         type(image), allocatable :: img(:)
         real,        allocatable :: kbw(:,:)

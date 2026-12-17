@@ -14,7 +14,7 @@ character(len=*), parameter :: FIXTURE_DIR = SIMPLE_SOURCE_PATH//'/testdata/cavg
 real(sp),         parameter :: T1_LOGITS   = 3.361e-6
 ! a convolution output sums at most 9 cin products of order-one values in single precision
 real(sp),         parameter :: TOL_CONV    = 1.e-5
-integer,          parameter :: NFIX        = 3 !< the fixture's inputs
+integer,          parameter :: NFIX        = 3 ! the fixture's inputs
 
 contains
 
@@ -34,7 +34,7 @@ contains
 
     ! ===== FIXTURE =====
 
-    !> the fixture's inputs (64, 64 and 96 pixels, 3 channels) and PyTorch's logits: plain, averaged over the symmetries
+    ! the fixture's inputs (64, 64 and 96 pixels, 3 channels) and PyTorch's logits: plain, averaged over the symmetries
     subroutine read_fixture( x1, x2, x3, lplain, lsym )
         real(sp), allocatable, intent(out) :: x1(:,:,:), x2(:,:,:), x3(:,:,:)
         real(sp),              intent(out) :: lplain(2,NFIX), lsym(2,NFIX)
@@ -78,7 +78,7 @@ contains
 
     ! ===== THE LAYERS =====
 
-    !> the 3x3 convolution at strides 1 and 2 and the 1x1 at stride 2 against PyTorch's formula evaluated directly
+    ! the 3x3 convolution at strides 1 and 2 and the 1x1 at stride 2 against PyTorch's formula evaluated directly
     subroutine test_conv_brute_force( l_blas )
         logical, intent(in) :: l_blas
         integer,  parameter   :: N = 9, CIN = 2, COUT = 3
@@ -142,7 +142,7 @@ contains
         call assert_true(err <= TOL_CONV, 'the 1x1 convolution at stride 2 samples the even pixels (0-based) of the input')
     end subroutine test_conv_brute_force
 
-    !> a delta at the centre returns the flipped kernel around it, exactly
+    ! a delta at the centre returns the flipped kernel around it, exactly
     subroutine test_conv_delta()
         integer,  parameter   :: N = 7, D = 4
         real(sp), allocatable :: y(:,:)
@@ -162,7 +162,7 @@ contains
         call assert_true(all(y(:,1) == expected), 'a delta convolved at stride 1 is the kernel flipped in both axes')
     end subroutine test_conv_delta
 
-    !> constant channels normalise to the bias; with unit weight and zero bias each group has mean 0 and variance 1
+    ! constant channels normalise to the bias; with unit weight and zero bias each group has mean 0 and variance 1
     subroutine test_group_norm()
         integer, parameter :: NP = 50, NC = 16
         real(sp) :: a(NP,NC), g(NC), b(NC)
@@ -194,8 +194,8 @@ contains
         enddo
     end subroutine test_group_norm
 
-    !> the 8 transforms are distinct, include the identity, form a set closed under transposition, and the quarter
-    !! turn applied four times is the identity
+    ! the 8 transforms are distinct, include the identity, form a set closed under transposition, and the quarter
+    ! turn applied four times is the identity
     subroutine test_symmetries()
         integer, parameter :: N = 5
         real(sp) :: x(N,N,1), y(N,N,1,0:7), t(N,N,1), r(N,N,1)
@@ -239,7 +239,7 @@ contains
 
     ! ===== THE NETWORK =====
 
-    !> PyTorch's logits of the committed fixture, plain and averaged over the symmetries, with either product
+    ! PyTorch's logits of the committed fixture, plain and averaged over the symmetries, with either product
     subroutine test_fixture_parity( l_blas )
         logical, intent(in) :: l_blas
         real(sp), allocatable :: x1(:,:,:), x2(:,:,:), x3(:,:,:)
@@ -278,8 +278,8 @@ contains
         call net%kill
     end subroutine test_fixture_parity
 
-    !> the averaged logits do not depend on the input's orientation; the plain logits do (a transposed input misses
-    !! PyTorch's by far more than T1, so the parity above checks the orientation)
+    ! the averaged logits do not depend on the input's orientation; the plain logits do (a transposed input misses
+    ! PyTorch's by far more than T1, so the parity above checks the orientation)
     subroutine test_symmetry_average_invariance()
         real(sp), allocatable :: x1(:,:,:), x2(:,:,:), x3(:,:,:), xt(:,:,:)
         type(cavg_cnn) :: net
@@ -299,8 +299,8 @@ contains
         call net%kill
     end subroutine test_symmetry_average_invariance
 
-    !> predict's probabilities follow from the averaged logits (P(protein) = sigmoid(l1), P(ss | protein) =
-    !! sigmoid(l2)), and are the same bit for bit at one thread and in a team of three
+    ! predict's probabilities follow from the averaged logits (P(protein) = sigmoid(l1), P(ss | protein) =
+    ! sigmoid(l2)), and are the same bit for bit at one thread and in a team of three
     subroutine test_predict()
         integer,  parameter   :: NTEAM = 3
         real(sp), allocatable :: x1(:,:,:), x2(:,:,:), x3(:,:,:), xb(:,:,:,:)
@@ -350,7 +350,7 @@ contains
 
     ! ===== THE READER =====
 
-    !> the reader refuses a file cut short, a wrong version, a wrong magic and data after the last tensor
+    ! the reader refuses a file cut short, a wrong version, a wrong magic and data after the last tensor
     subroutine test_reader_refusals()
         character(len=*), parameter   :: TMP = 'tmp_cavg_cnn_tester_weights.bin'
         character(len=:), allocatable :: msg

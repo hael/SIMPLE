@@ -25,34 +25,34 @@ private
 #include "simple_local_flags.inc"
 
 integer,          parameter :: FIX_SEARCH      = 1, FIX_KNOWN = 2, FIX_VIEWS = 3
-integer,          parameter :: FIXTURE_VERSION = 2 !< part of the cache key: raise it when the fixture or simulator changes its output
+integer,          parameter :: FIXTURE_VERSION = 2 ! part of the cache key: raise it when the fixture or simulator changes its output
 character(len=6), parameter :: MODE_NAMES(3)   = ['search', 'known ', 'views ']
 integer,          parameter :: BLOB_BOX        = 64, BETAGAL_BOX = 96
 real,             parameter :: BLOB_SMPD       = 2.0, BETAGAL_SMPD = 2.2
 real,             parameter :: BLOB_MSKDIAM    = 100., BETAGAL_MSKDIAM = 200.
 real,             parameter :: KV              = 300., CS = 2.7, FRACA = 0.1
 
-!> what to build; dir, the truths and the point groups are set by build
+! what to build; dir, the truths and the point groups are set by build
 type :: state_fixture
-    character(len=16)   :: family        = 'blob'     !< blob | betagal
-    character(len=16)   :: kind          = 'distinct' !< blob: distinct | identical; betagal: compositional | conformational | identical
+    character(len=16)   :: family        = 'blob'     ! blob | betagal
+    character(len=16)   :: kind          = 'distinct' ! blob: distinct | identical; betagal: compositional | conformational | identical
     integer             :: mode          = FIX_SEARCH
     integer             :: nstates       = 3
-    real                :: pops(8)       = 0.         !< population fractions (0: equal)
+    real                :: pops(8)       = 0.         ! population fractions (0: equal)
     integer             :: nptcls        = 600
-    integer             :: nviews        = 0          !< views mode: distinct directions
-    logical             :: state_classes = .false.    !< views mode: the 2D class is the view and the true state
+    integer             :: nviews        = 0          ! views mode: distinct directions
+    logical             :: state_classes = .false.    ! views mode: the 2D class is the view and the true state
     real                :: snr           = 1.
-    real                :: defocus       = 1.5        !< microns
-    real                :: dferr         = 0.5        !< defocus spread (microns)
+    real                :: defocus       = 1.5        ! microns
+    real                :: dferr         = 0.5        ! defocus spread (microns)
     real                :: astigerr      = 0.1
-    real                :: sherr         = 2.5        !< shift range (pixels) of the search and known modes
-    real                :: conf_angle    = 10.        !< betagal conformational: rotation of chain D (deg)
+    real                :: sherr         = 2.5        ! shift range (pixels) of the search and known modes
+    real                :: conf_angle    = 10.        ! betagal conformational: rotation of chain D (deg)
     integer             :: seed          = 20261017
     integer             :: nthr          = 1
-    character(len=1024) :: dir           = ''         !< the cache directory, set by build
-    character(len=4)    :: pgrps(8)      = ''         !< the declared point group of each truth
-    logical             :: reused        = .false.    !< build found the dataset in the cache
+    character(len=1024) :: dir           = ''         ! the cache directory, set by build
+    character(len=4)    :: pgrps(8)      = ''         ! the declared point group of each truth
+    logical             :: reused        = .false.    ! build found the dataset in the cache
   contains
     procedure          :: new
     procedure          :: kill
@@ -70,7 +70,7 @@ end type state_fixture
 
 contains
 
-    !> describes the dataset to build; the rest keeps its defaults, and build sets dir, pgrps and reused
+    ! describes the dataset to build; the rest keeps its defaults, and build sets dir, pgrps and reused
     subroutine new( self, family, mode, nstates, nptcls, snr, nthr, kind, pops, nviews, state_classes, sherr, &
         &conf_angle, seed )
         class(state_fixture),       intent(inout) :: self
@@ -98,7 +98,7 @@ contains
         if( present(seed)          ) self%seed          = seed
     end subroutine new
 
-    !> back to the defaults of the type
+    ! back to the defaults of the type
     subroutine kill( self )
         class(state_fixture), intent(inout) :: self
         select type(self)
@@ -149,9 +149,9 @@ contains
         fname = trim(self%dir)//'/particles.mrcs'
     end function stack_fname
 
-    !> The text that keys the cache: the build's commit, every parameter of the dataset, the seed with
-    !! its offset and whether the dataset is one of exact views (the search and known modes share a
-    !! dataset)
+    ! The text that keys the cache: the build's commit, every parameter of the dataset, the seed with
+    ! its offset and whether the dataset is one of exact views (the search and known modes share a
+    ! dataset)
     function key_text( self ) result( key )
         use simple_test_utils, only: offset_seed
         use simple_defs,       only: SIMPLE_GIT_VERSION
@@ -172,10 +172,10 @@ contains
         enddo
     end function key_text
 
-    !> Builds the dataset, or finds it in the cache <SIMPLE_PATH>/test_runs/fixture_cache/<family>_<hash>,
-    !! where hash is the FNV-1a hash of key_text (the cache directory holds key.txt), in a temporary
-    !! directory renamed into place; then writes the project of the mode into the working directory.
-    !! The process seed is left at the front door's either way: a test sets its own seeds after build.
+    ! Builds the dataset, or finds it in the cache <SIMPLE_PATH>/test_runs/fixture_cache/<family>_<hash>,
+    ! where hash is the FNV-1a hash of key_text (the cache directory holds key.txt), in a temporary
+    ! directory renamed into place; then writes the project of the mode into the working directory.
+    ! The process seed is left at the front door's either way: a test sets its own seeds after build.
     subroutine build( self )
         use simple_test_utils, only: fix_test_seed
         class(state_fixture), intent(inout) :: self
@@ -220,7 +220,7 @@ contains
         call write_project(self)
     end subroutine build
 
-    !> the truth of state k low-pass filtered to lp (A), written to fname
+    ! the truth of state k low-pass filtered to lp (A), written to fname
     subroutine write_lowpassed( self, k, lp, fname )
         class(state_fixture), intent(in) :: self
         integer,              intent(in) :: k
@@ -237,7 +237,7 @@ contains
 
     ! ---- truths ----------------------------------------------------------------------------------
 
-    !> truth_state<k>.mrc and pgrps.txt in the working directory
+    ! truth_state<k>.mrc and pgrps.txt in the working directory
     subroutine make_truths( self )
         use simple_test_flex_phantom_fixture, only: write_phantom_truths
         class(state_fixture), intent(inout) :: self
@@ -270,10 +270,10 @@ contains
         call write_pgrps(self)
     end subroutine make_truths
 
-    !> The D2 frame of 1JYX from the centres of its four chains (C-alpha atoms of the residues all
-    !! four chains hold): the centre o and the rotation f whose rows are the 2-fold axes, z relating
-    !! chains A and B, x relating A and C (y = z cross x). A 2-fold axis through o carries the
-    !! midpoint of a point and its image, so it runs along the sum of two related chain centres.
+    ! The D2 frame of 1JYX from the centres of its four chains (C-alpha atoms of the residues all
+    ! four chains hold): the centre o and the rotation f whose rows are the 2-fold axes, z relating
+    ! chains A and B, x relating A and C (y = z cross x). A 2-fold axis through o carries the
+    ! midpoint of a point and its image, so it runs along the sum of two related chain centres.
     subroutine betagal_frame( mol, o, f )
         use simple_molecule_data, only: molecule_data
         type(molecule_data), intent(in)  :: mol
@@ -322,8 +322,8 @@ contains
 
     end subroutine betagal_frame
 
-    !> the beta-galactosidase states in one frame: the D2 axes on x, y, z, the tetramer's centre on
-    !! the box centre (its density centre checked and corrected once), then each state's atoms
+    ! the beta-galactosidase states in one frame: the D2 axes on x, y, z, the tetramer's centre on
+    ! the box centre (its density centre checked and corrected once), then each state's atoms
     subroutine make_betagal_truths( self )
         use simple_molecule_data,         only: molecule_data
         use simple_test_molecule_fixture, only: betagal_1jyx
@@ -398,8 +398,8 @@ contains
 
     contains
 
-        !> pdb2mrc centres a model with a negative coordinate on its own centre, which would move this
-        !! state out of the frame the states share
+        ! pdb2mrc centres a model with a negative coordinate on its own centre, which would move this
+        ! state out of the frame the states share
         subroutine assert_in_frame( m )
             type(molecule_data), intent(in) :: m
             if( any(m%xyz(1:m%n,:) < 0.) ) THROW_HARD('a beta-galactosidase state has a negative coordinate')
@@ -407,7 +407,7 @@ contains
 
     end subroutine make_betagal_truths
 
-    !> the atoms of mol where keep holds
+    ! the atoms of mol where keep holds
     function subset( mol, keep ) result( sub )
         use simple_molecule_data, only: molecule_data
         type(molecule_data), intent(in) :: mol
@@ -432,8 +432,8 @@ contains
 
     ! ---- simulation and projects -----------------------------------------------------------------
 
-    !> one simulate_particles call with every state: random poses and shifts within sherr, or exact
-    !! views; the states drawn by the program with the fixture's populations
+    ! one simulate_particles call with every state: random poses and shifts within sherr, or exact
+    ! views; the states drawn by the program with the fixture's populations
     subroutine simulate( self )
         use simple_commanders_sim, only: commander_simulate_particles
         use simple_test_utils,     only: set_fixed_seed
@@ -502,9 +502,9 @@ contains
         deallocate(cl)
     end subroutine simulate
 
-    !> the project of the mode: the stack with each particle's CTF; known and views: the true poses
-    !! (and shifts); views: the 2D class is the view (or, with state_classes, the view and the true
-    !! state), scored 1 as a finished 2D solution; every particle in state 1
+    ! the project of the mode: the stack with each particle's CTF; known and views: the true poses
+    ! (and shifts); views: the 2D class is the view (or, with state_classes, the view and the true
+    ! state), scored 1 as a finished 2D solution; every particle in state 1
     subroutine write_project( self )
         use simple_sp_project, only: sp_project
         use simple_type_defs,  only: CTFFLAG_YES, ctfparams
@@ -587,9 +587,9 @@ contains
 
     ! ---- checks and helpers ----------------------------------------------------------------------
 
-    !> The self-correlation of the map in fname under the operators ops (rotvol, about the box
-    !! centre): the smallest of them in cc_group; and under the extra operator of the next larger
-    !! group of its family in cc_larger
+    ! The self-correlation of the map in fname under the operators ops (rotvol, about the box
+    ! centre): the smallest of them in cc_group; and under the extra operator of the next larger
+    ! group of its family in cc_larger
     subroutine point_group_check( fname, ops, larger, cc_group, cc_larger )
         use simple_simple_volinterp, only: rotvol
         use simple_ori,              only: ori

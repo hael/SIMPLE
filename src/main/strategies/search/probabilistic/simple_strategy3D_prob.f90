@@ -101,7 +101,7 @@ contains
         endif
     end subroutine srch_prob
 
-    !> Commit the batch's drawn view solution; write only this particle's in-memory row.
+    ! Commit the batch's drawn view solution; write only this particle's in-memory row.
     subroutine commit_batch_view( self )
         class(strategy3D_prob), intent(inout) :: self
         type(view_solve) :: vs
@@ -131,11 +131,11 @@ contains
         end select
     end subroutine commit_batch_view
 
-    !> The particle's extra poses for the weighted insertion: the part's table entries (reference, in-plane index,
-    !! native shift increment, weight) as Euler triplets and absolute stored shifts through candidate_pose, the
-    !! committed pose's route, into the particle's slots of the part's structure (disjoint slots per particle: safe
-    !! across the search's threads). With l_cont_refine each extra first takes the continuous in-plane route from its own
-    !! cell and shift, as the committed pose does after it; its weight stays the table's
+    ! The particle's extra poses for the weighted insertion: the part's table entries (reference, in-plane index,
+    ! native shift increment, weight) as Euler triplets and absolute stored shifts through candidate_pose, the
+    ! committed pose's route, into the particle's slots of the part's structure (disjoint slots per particle: safe
+    ! across the search's threads). With l_cont_refine each extra first takes the continuous in-plane route from its own
+    ! cell and shift, as the committed pose does after it; its weight stays the table's
     subroutine resolve_extra_poses( self, iptcl_map, l_cont_refine )
         class(strategy3D_prob), intent(inout) :: self
         integer,                intent(in)    :: iptcl_map
@@ -166,9 +166,9 @@ contains
         enddo
     end subroutine resolve_extra_poses
 
-    !> True only when this search committed a valid probabilistic assignment.
-    !! A missing assignment must not seed a later local pose refinement from
-    !! the particle's stale incoming orientation.
+    ! True only when this search committed a valid probabilistic assignment.
+    ! A missing assignment must not seed a later local pose refinement from
+    ! the particle's stale incoming orientation.
     pure logical function has_valid_assignment(self) result(valid)
         class(strategy3D_prob), intent(in) :: self
         valid = self%assignment_valid

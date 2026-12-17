@@ -1,11 +1,11 @@
 !@descr: flex_pca embedding artifact: the raw embedding and the state stage's trailing block, published atomically
-!!
-!! One binary file per run (flex_pca_embedding.bin): the raw MAP embedding with its posterior
-!! moments and provenance (the working lattice), followed by a trailing block once the state stage
-!! has calibrated the noise scale: the noise scale and, after the latent deconvolution, the
-!! deconvolved coordinates, precisions and mixture labels. Every write goes to a temporary name that
-!! is flushed and then atomically renamed over the artifact (the destination is never deleted first),
-!! so a crash leaves the previous complete artifact, never a torn one. A states-only resume (infile=) reads the raw block and adopts the trailing block when present.
+!
+! One binary file per run (flex_pca_embedding.bin): the raw MAP embedding with its posterior
+! moments and provenance (the working lattice), followed by a trailing block once the state stage
+! has calibrated the noise scale: the noise scale and, after the latent deconvolution, the
+! deconvolved coordinates, precisions and mixture labels. Every write goes to a temporary name that
+! is flushed and then atomically renamed over the artifact (the destination is never deleted first),
+! so a crash leaves the previous complete artifact, never a torn one. A states-only resume (infile=) reads the raw block and adopts the trailing block when present.
 module simple_flex_pca_embedding_io
 use simple_core_module_api,  only: del_file, dp, file_exists, logfhandle, simple_copy_file, simple_exception, string
 use simple_syslib,           only: simple_atomic_replace, simple_sync_file
@@ -20,21 +20,21 @@ public :: write_noise_scale, read_noise_scale, write_deconv_block, read_deconv_b
 character(len=8), parameter :: COV_CACHE_MAGIC   = 'SIMPLFXC'
 ! Bump whenever the artifact layout changes; read_embedding_cache rejects any other version.
 integer,          parameter :: COV_CACHE_VERSION = 6 ! 6: precision = posterior precision (5 held the MAP estimator precision)
-!> trailing block of the SAME file: the noise scale, then (flag 1) the deconvolved coordinates and
-!! precisions and the mixture labels; a resume adopts it from infile, so no second file and no K ladder
+! trailing block of the SAME file: the noise scale, then (flag 1) the deconvolved coordinates and
+! precisions and the mixture labels; a resume adopts it from infile, so no second file and no K ladder
 character(len=8), parameter :: COV_TRAIL_MAGIC   = 'SIMPLFXD'
 character(len=*), parameter :: PART_SUFFIX       = '.part'
 
 contains
 
-    !> Binary cache of the state stages' inputs, so a different state count / bandwidth / placement can
-    !! be tried without re-fitting the basis and re-embedding every particle.
+    ! Binary cache of the state stages' inputs, so a different state count / bandwidth / placement can
+    ! be tried without re-fitting the basis and re-embedding every particle.
     subroutine write_embedding_cache( fname, box_crop, smpd_crop, sel, model, latent )
         type(flex_selection), intent(in) :: sel
         type(flex_fit_model), intent(in) :: model
         type(flex_latent),    intent(in) :: latent
         character(len=*),     intent(in) :: fname
-        integer,              intent(in) :: box_crop !< the working lattice the embedding was made on (provenance)
+        integer,              intent(in) :: box_crop ! the working lattice the embedding was made on (provenance)
         real,                 intent(in) :: smpd_crop
         character(len=:), allocatable :: tmp
         integer :: u
@@ -62,10 +62,10 @@ contains
 
     subroutine read_embedding_cache( fname, box_crop, smpd_crop, sel, model, latent )
         type(flex_selection), intent(in)    :: sel
-        type(flex_fit_model), intent(inout) :: model    !< ncomp, eigvals, sig2_eff read
-        type(flex_latent),    intent(inout) :: latent   !< z, contrast, residual energies, precision read
+        type(flex_fit_model), intent(inout) :: model    ! ncomp, eigvals, sig2_eff read
+        type(flex_latent),    intent(inout) :: latent   ! z, contrast, residual energies, precision read
         character(len=*),     intent(in)    :: fname
-        integer,              intent(in)    :: box_crop !< the run's working lattice; 0 skips the lattice check
+        integer,              intent(in)    :: box_crop ! the run's working lattice; 0 skips the lattice check
         real,                 intent(in)    :: smpd_crop
         integer, allocatable :: pinds_cached(:)
         character(len=len(COV_CACHE_MAGIC)) :: magic
@@ -110,9 +110,9 @@ contains
         deallocate(pinds_cached)
     end subroutine read_embedding_cache
 
-    !> Byte offset of the first byte after the raw block of an artifact written by write_embedding_cache
-    !! (stream access: magic(8) ver(4) nptcls(4) ncomp(4) box(4) smpd(4) pinds(4n) z(8nk) eigvals(8k)
-    !! contrast(8n) resid(8n) resid_mean(8n) precision(8kkn) sig2(8)).
+    ! Byte offset of the first byte after the raw block of an artifact written by write_embedding_cache
+    ! (stream access: magic(8) ver(4) nptcls(4) ncomp(4) box(4) smpd(4) pinds(4n) z(8nk) eigvals(8k)
+    ! contrast(8n) resid(8n) resid_mean(8n) precision(8kkn) sig2(8)).
     pure function raw_block_end( nptcls, ncomp ) result( pos )
         integer, intent(in) :: nptcls, ncomp
         integer(kind=8) :: pos, n, k
@@ -120,8 +120,8 @@ contains
         pos = 8_8 + 4_8 + 4_8 + 4_8 + 4_8 + 4_8 + 4_8*n + 8_8*n*k + 8_8*k + 3_8*8_8*n + 8_8*k*k*n + 8_8 + 1_8
     end function raw_block_end
 
-    !> The calibrated noise scale as the artifact's trailing block, replacing any earlier one; a resume
-    !! that finds no deconvolution re-runs it at this scale
+    ! The calibrated noise scale as the artifact's trailing block, replacing any earlier one; a resume
+    ! that finds no deconvolution re-runs it at this scale
     subroutine write_noise_scale( fname, nptcls, ncomp, noise_scale )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: nptcls, ncomp
@@ -129,15 +129,15 @@ contains
         call write_trailing_block(fname, nptcls, ncomp, noise_scale)
     end subroutine write_noise_scale
 
-    !> The deconvolved coordinates, precisions, mixture labels (0 when absent) and noise scale (1 when
-    !! absent) as the artifact's trailing block, replacing any earlier one
+    ! The deconvolved coordinates, precisions, mixture labels (0 when absent) and noise scale (1 when
+    ! absent) as the artifact's trailing block, replacing any earlier one
     subroutine write_deconv_block( fname, nptcls, ncomp, z, precision, labels, noise_scale, resp )
         character(len=*),   intent(in) :: fname
         integer,            intent(in) :: nptcls, ncomp
         real(dp),           intent(in) :: z(:,:), precision(:,:,:)
         integer,  optional, intent(in) :: labels(:)
         real(dp), optional, intent(in) :: noise_scale
-        real(dp), optional, intent(in) :: resp(:,:) !< mixture responsibilities (particle, component)
+        real(dp), optional, intent(in) :: resp(:,:) ! mixture responsibilities (particle, component)
         integer, allocatable :: lab(:)
         real(dp) :: ns
         allocate(lab(nptcls), source=0)
@@ -150,7 +150,7 @@ contains
         deallocate(lab)
     end subroutine write_deconv_block
 
-    !> A copy of the artifact with the new trailing block after its raw block, renamed over the artifact
+    ! A copy of the artifact with the new trailing block after its raw block, renamed over the artifact
     subroutine write_trailing_block( fname, nptcls, ncomp, noise_scale, z, precision, labels, resp )
         character(len=*),   intent(in) :: fname
         integer,            intent(in) :: nptcls, ncomp
@@ -184,8 +184,8 @@ contains
         call simple_atomic_replace(tmp, fname)
     end subroutine write_trailing_block
 
-    !> Open the artifact and position it at its trailing block: found=.false. when the file is absent,
-    !! of another layout or (nptcls, ncomp), or has no trailing block yet
+    ! Open the artifact and position it at its trailing block: found=.false. when the file is absent,
+    ! of another layout or (nptcls, ncomp), or has no trailing block yet
     subroutine open_trailing_block( fname, nptcls, ncomp, u, found )
         character(len=*), intent(in)  :: fname
         integer,          intent(in)  :: nptcls, ncomp
@@ -217,7 +217,7 @@ contains
         endif
     end subroutine open_trailing_block
 
-    !> The noise scale of the artifact's trailing block; found=.false. (and 1.0) when it has none
+    ! The noise scale of the artifact's trailing block; found=.false. (and 1.0) when it has none
     subroutine read_noise_scale( fname, nptcls, ncomp, noise_scale, found )
         character(len=*), intent(in)  :: fname
         integer,          intent(in)  :: nptcls, ncomp
@@ -233,8 +233,8 @@ contains
         if( .not. found ) noise_scale = 1.d0
     end subroutine read_noise_scale
 
-    !> The deconvolution of the artifact's trailing block if present and consistent with (nptcls, ncomp);
-    !! found=.false. otherwise (no trailing block, or the noise scale alone)
+    ! The deconvolution of the artifact's trailing block if present and consistent with (nptcls, ncomp);
+    ! found=.false. otherwise (no trailing block, or the noise scale alone)
     subroutine read_deconv_block( fname, nptcls, ncomp, z, precision, labels, noise_scale, found, resp )
         character(len=*),      intent(in)  :: fname
         integer,               intent(in)  :: nptcls, ncomp
@@ -242,7 +242,7 @@ contains
         integer,  allocatable, intent(out) :: labels(:)
         real(dp),              intent(out) :: noise_scale
         logical,               intent(out) :: found
-        !> the mixture responsibilities; left unallocated when the artifact holds none
+        ! the mixture responsibilities; left unallocated when the artifact holds none
         real(dp), allocatable, optional, intent(out) :: resp(:,:)
         integer :: u, io, l_deconv, n_b, k_b, k_mix
         noise_scale = 1.d0

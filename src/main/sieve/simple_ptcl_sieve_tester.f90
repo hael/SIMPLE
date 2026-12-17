@@ -16,7 +16,7 @@ integer,          parameter :: NCLASSES   = 2
 integer,          parameter :: NPARTICLES = 8
 integer,          parameter :: NPER_CLASS = NPARTICLES / NCLASSES
 
-!> chunks a record list whose included records are not a prefix, which must stop
+! chunks a record list whose included records are not a prefix, which must stop
 type, extends(forked_process) :: gapped_chunker
   contains
     procedure :: execute => chunk_gapped_list
@@ -46,8 +46,8 @@ contains
         call test_included_prefix_stop()
     end subroutine run_all_ptcl_sieve_tests
 
-    !> the cleanup after a rejection keeps what the chunk took (chunk_mics.txt, consumed_coarse.txt), so a
-    !! crash between a later chunk's project and chunked_mics.txt is still repaired by the rebuild
+    ! the cleanup after a rejection keeps what the chunk took (chunk_mics.txt, consumed_coarse.txt), so a
+    ! crash between a later chunk's project and chunked_mics.txt is still repaired by the rebuild
     subroutine test_rejected_chunk_keeps_its_lists()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params_sieve
@@ -86,8 +86,8 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_rejected_chunk_keeps_its_lists
 
-    !> chunking a record list whose included records are not a prefix stops (it would chunk them again);
-    !! a prefix chunks nothing amiss
+    ! chunking a record list whose included records are not a prefix stops (it would chunk them again);
+    ! a prefix chunks nothing amiss
     subroutine test_included_prefix_stop()
         type(gapped_chunker) :: child
         type(string)         :: ws_dir, cwd_saved
@@ -125,8 +125,8 @@ contains
         call sieve%generate_chunks_coarse(project_list)
     end subroutine chunk_gapped_list
 
-    !> a final flush of only the staged chunk (no class averages, so no FRCs and no class map)
-    !! merges its particles, without classes, and writes no FRC file
+    ! a final flush of only the staged chunk (no class averages, so no FRCs and no class map)
+    ! merges its particles, without classes, and writes no FRC file
     subroutine test_merge_staged_chunk_only()
         type(sp_project) :: merged
         type(string)     :: ws_dir, cwd_saved, fnames(1)
@@ -144,8 +144,8 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_merge_staged_chunk_only
 
-    !> a chunk whose 2D run left no class averages fails: the first time it is retried, its
-    !! folder kept as <folder>_attempt1 and the chunk started again from its input project
+    ! a chunk whose 2D run left no class averages fails: the first time it is retried, its
+    ! folder kept as <folder>_attempt1 and the chunk started again from its input project
     subroutine test_failed_chunk_retried_once()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params
@@ -170,8 +170,8 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_failed_chunk_retried_once
 
-    !> a chunk that has used its retry and fails again is marked failed and complete, and its
-    !! particles are counted as dropped
+    ! a chunk that has used its retry and fails again is marked failed and complete, and its
+    ! particles are counted as dropped
     subroutine test_failed_chunk_dropped_after_retry()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params
@@ -275,9 +275,9 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_import_existing_chunks_and_counts
 
-    !> a restart imports every chunk folder past a missing one, skips a folder without its project,
-    !! marks complete the coarse chunks a fine chunk that exists merged, and rebuilds the counters
-    !! as the run counted them (two tiers: the fine chunks and the empty coarse ones are terminal)
+    ! a restart imports every chunk folder past a missing one, skips a folder without its project,
+    ! marks complete the coarse chunks a fine chunk that exists merged, and rebuilds the counters
+    ! as the run counted them (two tiers: the fine chunks and the empty coarse ones are terminal)
     subroutine test_restart_reconciles_and_counts()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params
@@ -323,9 +323,9 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_restart_reconciles_and_counts
 
-    !> chunked_mics.txt rebuilt from the lists of the coarse chunks that exist, in id order (a chunk
-    !! whose project was not written does not count); kept as it is when a chunk that exists has
-    !! no list
+    ! chunked_mics.txt rebuilt from the lists of the coarse chunks that exist, in id order (a chunk
+    ! whose project was not written does not count); kept as it is when a chunk that exists has
+    ! no list
     subroutine test_rebuild_chunked_mics()
         type(string), allocatable :: projnames(:)
         integer,      allocatable :: micinds(:)
@@ -358,9 +358,9 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_rebuild_chunked_mics
 
-    !> a coarse chunk final ingestion staged for pass 2 is restored on a restart as it was staged:
-    !! classified and rejection-complete, so its particles wait for the fine tier instead of a
-    !! coarse 2D run
+    ! a coarse chunk final ingestion staged for pass 2 is restored on a restart as it was staged:
+    ! classified and rejection-complete, so its particles wait for the fine tier instead of a
+    ! coarse 2D run
     subroutine test_import_restores_final_ingestion_chunk()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params
@@ -492,9 +492,9 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_new_accepts_tuning_overrides
 
-    !> a starting low-pass limit given on the command line reaches the chunks; without one the
-    !! chunks get none (their solve2D derives it from the mask diameter), although parameter
-    !! validation has lifted the unset value to Nyquist
+    ! a starting low-pass limit given on the command line reaches the chunks; without one the
+    ! chunks get none (their solve2D derives it from the mask diameter), although parameter
+    ! validation has lifted the unset value to Nyquist
     subroutine test_lpstart_given_or_derived()
         class(parameters), allocatable :: params
         type(string) :: ws_dir, cwd_saved
@@ -511,8 +511,8 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_lpstart_given_or_derived
 
-    !> the settings a parameters object gives the sieve: the mask, resources, mode and every tier
-    !! override, the population thresholds among them
+    ! the settings a parameters object gives the sieve: the mask, resources, mode and every tier
+    ! override, the population thresholds among them
     subroutine test_settings_from_params()
         class(parameters), allocatable :: params
         type(ptcl_sieve_settings) :: settings
@@ -562,9 +562,9 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_cycle_empty_project_list
 
-    !> collect_and_reject on one completed coarse chunk, single pass, without the learned model:
-    !! a class average with a strong centred component passes the hard gates, a blank one is
-    !! rejected, and the selection reaches particles, sentinels, export, previews and latest product
+    ! collect_and_reject on one completed coarse chunk, single pass, without the learned model:
+    ! a class average with a strong centred component passes the hard gates, a blank one is
+    ! rejected, and the selection reaches particles, sentinels, export, previews and latest product
     subroutine test_collect_and_reject_hard_gates()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params_sieve
@@ -660,9 +660,9 @@ contains
         call teardown_workspace(ws_dir, cwd_saved)
     end subroutine test_collect_and_reject_hard_gates
 
-    !> with an optics directory, the chunk handed to the completed directory carries the groups of
-    !! the newest optics map (import index 1 in group 2 of two), while the chunk's own project
-    !! stays without them
+    ! with an optics directory, the chunk handed to the completed directory carries the groups of
+    ! the newest optics map (import index 1 in group 2 of two), while the chunk's own project
+    ! stays without them
     subroutine test_hand_off_applies_optics_map()
         class(ptcl_sieve), allocatable :: sieve
         class(parameters), allocatable :: params_sieve
@@ -872,7 +872,7 @@ contains
         call exec_cmdline('rm -rf ' // ws_dir%to_char())
     end subroutine teardown_workspace
 
-    !> up to two lines to @p fname
+    ! up to two lines to fname
     subroutine write_text( fname, line1, line2 )
         character(len=*),           intent(in) :: fname, line1
         character(len=*), optional, intent(in) :: line2

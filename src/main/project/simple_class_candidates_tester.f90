@@ -26,8 +26,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_all_class_candidates_tests
 
-    !> rows 3..10 predicted: the even ones seeded with candidates (row mod NCLS + 1, then the next classes), the odd
-    !! ones dense with one candidate
+    ! rows 3..10 predicted: the even ones seeded with candidates (row mod NCLS + 1, then the next classes), the odd
+    ! ones dense with one candidate
     subroutine prediction_table( pinds, routes, ncands, cands )
         integer, allocatable, intent(out) :: pinds(:), routes(:), ncands(:), cands(:,:)
         integer :: i, j, n
@@ -84,8 +84,8 @@ contains
         call project%kill
     end subroutine test_round_trip
 
-    !> three parts (rows 1-2 with no predicted row, 3-7, 8-NP), each writing its range, merge into the bytes the
-    !! whole prediction publishes
+    ! three parts (rows 1-2 with no predicted row, 3-7, 8-NP), each writing its range, merge into the bytes the
+    ! whole prediction publishes
     subroutine test_parts()
         integer,           parameter   :: NPARTS           = 3
         integer,           parameter   :: RANGES(2,NPARTS) = reshape([1,2, 3,7, 8,NP], [2,NPARTS])
@@ -158,7 +158,7 @@ contains
         call other%kill
     end subroutine test_refusals
 
-    !> NP particle rows of one stack named stkname, all selected, in both particle fields
+    ! NP particle rows of one stack named stkname, all selected, in both particle fields
     subroutine make_project( project, stkname )
         class(sp_project), intent(inout) :: project
         character(len=*),  intent(in)    :: stkname

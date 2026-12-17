@@ -7,56 +7,56 @@ public :: opt_spec, costfun
 private
 #include "simple_local_flags.inc"
 
-!> struct for all opt specifications
+! struct for all opt specifications
 type :: opt_spec
-    procedure(costfun),      pointer, nopass :: costfun      => null() !< defines cost function
-    procedure(gcostfun),     pointer, nopass :: gcostfun     => null() !< defines the gradient of the cost function
-    procedure(fdfcostfun),   pointer, nopass :: fdfcostfun   => null() !< defines the gradient of the cost function
-    procedure(costfun_8),    pointer, nopass :: costfun_8    => null() !< defines cost function, double precision
-    procedure(gcostfun_8),   pointer, nopass :: gcostfun_8   => null() !< defines the gradient of the cost function, double precision
-    procedure(fdfcostfun_8), pointer, nopass :: fdfcostfun_8 => null() !< defines the gradient of the cost function, double precision
-    procedure(fdfcurvfun_8), pointer, nopass :: fdfcurvfun_8 => null() !< cost, gradient and PSD curvature, double precision ('lm')
-    procedure(opt_callback), pointer, nopass :: opt_callback => null() !< callback function for in-between iteration steps
-    character(len=STDLEN)                    :: str_opt      = ''      !< string descriptor (of optimization routine to be used)
-    character(len=STDLEN)                    :: str_mode     = ''      !< mode string descriptor
-    integer                                  :: ndim             = 0, ldim=0       !< dimension parameters
-    real                                     :: ftol             = 1e-5, gtol=1e-5 !< fractional convergence tolerance to be achieved in costfun/gradient
-    real(dp)                                 :: factr = 1.0d+7   !< f-tolerance for lbfgsb
-    real(dp)                                 :: pgtol = 1.0d-5   !< g-tolerance for lbfgsb
-    real                                     :: eps   = 0.5      !< learning rate
-    real                                     :: cfac  = 0.1      !< convergence factor bfgs
-    real                                     :: yb               !< best cost obtained so far
-    real                                     :: max_step  = 0.01 !< maximum step size
-    integer                                  :: maxits    = 100  !< maximum number of iterations
-    integer                                  :: nbest     = 0    !< number of best solutions used to re-estimate the model in CE
-    integer                                  :: niter     = 0    !< actual number of iterations
-    integer                                  :: nrestarts = 1    !< number of restarts
-    integer                                  :: nevals    = 0    !< total number of cost function evaluations
-    integer                                  :: ngevals   = 0    !< total number of gradient function evaluations
-    integer                                  :: nstates   = 1    !< number of states
-    integer                                  :: npeaks    = 0    !< number of peaks (local optima to identify)
-    integer                                  :: npop      = 0    !< population size (4 evolutionary optimizers)
-    integer                                  :: nnn       = 0    !< number of nearest neighbors
-    integer                                  :: peakcnt   = 0    !< peak counter
-    integer                                  :: lbfgsb_m  = 15   !< m-parameter for lbfgsb algorithm (default: 15)
-    logical,                 allocatable     :: cyclic(:)        !< to indicate which variables are cyclic (Euler angles)
-    real,                    allocatable     :: limits(:,:)      !< variable bounds
-    real,                    allocatable     :: limits_init(:,:) !< variable bounds for initialisation (randomized bounds)
-    real,                    allocatable     :: stepsz(:)        !< step sizes for brute force search
-    real,                    allocatable     :: x(:)             !< best/final solution
-    real(dp),                allocatable     :: x_8(:)           !< double precision value for best/final solution
-    real,                    allocatable     :: xi(:)            !< search direction used in linmin
-    real,                    allocatable     :: xt(:)            !< test point, used in linmin
-    real,                    allocatable     :: population(:,:)  !< output solution population from the evolutionary approaches
-    real,                    allocatable     :: peaks(:,:)       !< output peaks (local optimal solutions)
-    real,                    allocatable     :: grad_4_tmp(:)    !< temporary storage for single precision gradient
-    real,                    allocatable     :: x_4_tmp(:)       !< temporary storage for single precision function value
+    procedure(costfun),      pointer, nopass :: costfun      => null() ! defines cost function
+    procedure(gcostfun),     pointer, nopass :: gcostfun     => null() ! defines the gradient of the cost function
+    procedure(fdfcostfun),   pointer, nopass :: fdfcostfun   => null() ! defines the gradient of the cost function
+    procedure(costfun_8),    pointer, nopass :: costfun_8    => null() ! defines cost function, double precision
+    procedure(gcostfun_8),   pointer, nopass :: gcostfun_8   => null() ! defines the gradient of the cost function, double precision
+    procedure(fdfcostfun_8), pointer, nopass :: fdfcostfun_8 => null() ! defines the gradient of the cost function, double precision
+    procedure(fdfcurvfun_8), pointer, nopass :: fdfcurvfun_8 => null() ! cost, gradient and PSD curvature, double precision ('lm')
+    procedure(opt_callback), pointer, nopass :: opt_callback => null() ! callback function for in-between iteration steps
+    character(len=STDLEN)                    :: str_opt      = ''      ! string descriptor (of optimization routine to be used)
+    character(len=STDLEN)                    :: str_mode     = ''      ! mode string descriptor
+    integer                                  :: ndim             = 0, ldim=0       ! dimension parameters
+    real                                     :: ftol             = 1e-5, gtol=1e-5 ! fractional convergence tolerance to be achieved in costfun/gradient
+    real(dp)                                 :: factr = 1.0d+7   ! f-tolerance for lbfgsb
+    real(dp)                                 :: pgtol = 1.0d-5   ! g-tolerance for lbfgsb
+    real                                     :: eps   = 0.5      ! learning rate
+    real                                     :: cfac  = 0.1      ! convergence factor bfgs
+    real                                     :: yb               ! best cost obtained so far
+    real                                     :: max_step  = 0.01 ! maximum step size
+    integer                                  :: maxits    = 100  ! maximum number of iterations
+    integer                                  :: nbest     = 0    ! number of best solutions used to re-estimate the model in CE
+    integer                                  :: niter     = 0    ! actual number of iterations
+    integer                                  :: nrestarts = 1    ! number of restarts
+    integer                                  :: nevals    = 0    ! total number of cost function evaluations
+    integer                                  :: ngevals   = 0    ! total number of gradient function evaluations
+    integer                                  :: nstates   = 1    ! number of states
+    integer                                  :: npeaks    = 0    ! number of peaks (local optima to identify)
+    integer                                  :: npop      = 0    ! population size (4 evolutionary optimizers)
+    integer                                  :: nnn       = 0    ! number of nearest neighbors
+    integer                                  :: peakcnt   = 0    ! peak counter
+    integer                                  :: lbfgsb_m  = 15   ! m-parameter for lbfgsb algorithm (default: 15)
+    logical,                 allocatable     :: cyclic(:)        ! to indicate which variables are cyclic (Euler angles)
+    real,                    allocatable     :: limits(:,:)      ! variable bounds
+    real,                    allocatable     :: limits_init(:,:) ! variable bounds for initialisation (randomized bounds)
+    real,                    allocatable     :: stepsz(:)        ! step sizes for brute force search
+    real,                    allocatable     :: x(:)             ! best/final solution
+    real(dp),                allocatable     :: x_8(:)           ! double precision value for best/final solution
+    real,                    allocatable     :: xi(:)            ! search direction used in linmin
+    real,                    allocatable     :: xt(:)            ! test point, used in linmin
+    real,                    allocatable     :: population(:,:)  ! output solution population from the evolutionary approaches
+    real,                    allocatable     :: peaks(:,:)       ! output peaks (local optimal solutions)
+    real,                    allocatable     :: grad_4_tmp(:)    ! temporary storage for single precision gradient
+    real,                    allocatable     :: x_4_tmp(:)       ! temporary storage for single precision function value
     logical                                  :: debug            = .false.
     logical                                  :: warn             = .false.
-    logical                                  :: converged        = .false. !< converged status
-    logical                                  :: callback_changed = .true.  !< 'lm': opt_callback clears it when the objective is unchanged
-    logical                                  :: nostart          = .false. !< x is no start: simplex draws one, DE keeps its random population
-    logical                                  :: exists           = .false. !< to indicate existence
+    logical                                  :: converged        = .false. ! converged status
+    logical                                  :: callback_changed = .true.  ! 'lm': opt_callback clears it when the objective is unchanged
+    logical                                  :: nostart          = .false. ! x is no start: simplex draws one, DE keeps its random population
+    logical                                  :: exists           = .false. ! to indicate existence
   contains
     procedure :: specify
     procedure :: set_limits
@@ -80,7 +80,7 @@ type :: opt_spec
     procedure :: kill
 end type opt_spec
 
-!>  \brief  defines the cost function interface
+! defines the cost function interface
 abstract interface
     function costfun( fun_self, vec, D ) result( cost )
         class(*), intent(inout) :: fun_self
@@ -90,7 +90,7 @@ abstract interface
     end function
 end interface
 
-!>  \brief  defines the cost function gradient interface
+! defines the cost function gradient interface
 abstract interface
     subroutine gcostfun( fun_self, vec, grad, D )
         class(*), intent(inout) :: fun_self
@@ -100,7 +100,7 @@ abstract interface
     end subroutine
 end interface
 
-!>  \brief  defines the cost function with simultaneous gradient interface
+! defines the cost function with simultaneous gradient interface
 abstract interface
     subroutine fdfcostfun( fun_self, vec, f, grad, D )
         class(*), intent(inout) :: fun_self
@@ -110,7 +110,7 @@ abstract interface
     end subroutine
 end interface
 
-!>  \brief  defines the cost function interface, double precision
+! defines the cost function interface, double precision
 abstract interface
     function costfun_8( fun_self, vec, D ) result( cost )
         class(*),     intent(inout) :: fun_self
@@ -120,7 +120,7 @@ abstract interface
     end function
 end interface
 
-!>  \brief  defines the cost function gradient interface, double precision
+! defines the cost function gradient interface, double precision
 abstract interface
     subroutine gcostfun_8( fun_self, vec, grad, D )
         class(*),     intent(inout) :: fun_self
@@ -130,7 +130,7 @@ abstract interface
     end subroutine
 end interface
 
-!>  \brief  defines the cost function with simultaneous gradient interface, double precision
+! defines the cost function with simultaneous gradient interface, double precision
 abstract interface
     subroutine fdfcostfun_8( fun_self, vec, f, grad, D )
         class(*),     intent(inout) :: fun_self
@@ -140,8 +140,8 @@ abstract interface
     end subroutine
 end interface
 
-!>  \brief  defines the cost function with its gradient and a symmetric positive semi-definite curvature
-!! (the Gauss-Newton matrix of a least-squares cost, or a Fisher matrix), double precision
+! defines the cost function with its gradient and a symmetric positive semi-definite curvature
+! (the Gauss-Newton matrix of a least-squares cost, or a Fisher matrix), double precision
 abstract interface
     subroutine fdfcurvfun_8( fun_self, vec, f, grad, curv, D )
         class(*),     intent(inout) :: fun_self
@@ -151,7 +151,7 @@ abstract interface
     end subroutine
 end interface
 
-!>  \brief  defines a callback routine that can be invoked in-between iteration steps
+! defines a callback routine that can be invoked in-between iteration steps
 abstract interface
     subroutine opt_callback( fun_self )
         class(*), intent(inout) :: fun_self
@@ -160,35 +160,35 @@ end interface
 
 contains
 
-    !>  \brief  specifies the optimization parameters
+    ! specifies the optimization parameters
     subroutine specify( self, str_opt, ndim, mode, ldim, ftol, gtol, maxits,&
         &nrestarts, limits, limits_init, cyclic, verbose_arg, debug_arg, npop,&
         &cfac, warn_arg, nbest, nstates, stepsz, npeaks, nnn, max_step, factr, pgtol )
-        class(opt_spec),            intent(inout) :: self      !< instance
-        character(len=*),           intent(in)    :: str_opt   !< string descriptor (of optimization routine to be used)
-        integer,                    intent(in)    :: ndim      !< problem dimensionality
-        character(len=*), optional, intent(in)    :: mode      !< mode string descriptor
-        integer,          optional, intent(in)    :: ldim      !< second problem dimensionality
-        real,             optional, intent(in)    :: ftol      !< fractional convergence tolerance to be achieved in costfun
-        real,             optional, intent(in)    :: gtol      !< fractional convergence tolerance to be achieved in gradient
-        integer,          optional, intent(in)    :: maxits    !< maximum number of iterations
-        integer,          optional, intent(in)    :: nbest     !< nr of best solutions used to update the CE model
-        integer,          optional, intent(in)    :: nrestarts !< number of restarts
-        integer,          optional, intent(in)    :: nstates   !< nr of states
-        real,             optional, intent(in)    :: limits(ndim,2)      !< variable bounds
-        real,             optional, intent(in)    :: limits_init(ndim,2) !< variable bounds for initialisation (randomized bounds)
-        logical,          optional, intent(in)    :: cyclic(ndim)        !< to indicate which variables are cyclic (Euler angles)
-        logical,          optional, intent(in)    :: verbose_arg         !< verbose output of optimizer
-        logical,          optional, intent(in)    :: debug_arg           !< debugging mode
-        logical,          optional, intent(in)    :: warn_arg            !< warning mode
-        integer,          optional, intent(in)    :: npop                !< population size (4 evolutionary optimizers)
-        integer,          optional, intent(in)    :: npeaks              !< number of peaks (local optima to identify)
-        integer,          optional, intent(in)    :: nnn                 !< number of nearest neighbors
-        real,             optional, intent(in)    :: cfac                !< convergence factor (bfgs)
-        real,             optional, intent(in)    :: stepsz(ndim)        !< step sizes for brute force search
-        real,             optional, intent(in)    :: max_step            !< initial step size
-        real(dp),         optional, intent(in)    :: factr               !< factr (f-tolerance) for lbfgsb optimizer
-        real(dp),         optional, intent(in)    :: pgtol               !< pgtol (g-tolerance) for lbfgsb optimizer
+        class(opt_spec),            intent(inout) :: self      ! instance
+        character(len=*),           intent(in)    :: str_opt   ! string descriptor (of optimization routine to be used)
+        integer,                    intent(in)    :: ndim      ! problem dimensionality
+        character(len=*), optional, intent(in)    :: mode      ! mode string descriptor
+        integer,          optional, intent(in)    :: ldim      ! second problem dimensionality
+        real,             optional, intent(in)    :: ftol      ! fractional convergence tolerance to be achieved in costfun
+        real,             optional, intent(in)    :: gtol      ! fractional convergence tolerance to be achieved in gradient
+        integer,          optional, intent(in)    :: maxits    ! maximum number of iterations
+        integer,          optional, intent(in)    :: nbest     ! nr of best solutions used to update the CE model
+        integer,          optional, intent(in)    :: nrestarts ! number of restarts
+        integer,          optional, intent(in)    :: nstates   ! nr of states
+        real,             optional, intent(in)    :: limits(ndim,2)      ! variable bounds
+        real,             optional, intent(in)    :: limits_init(ndim,2) ! variable bounds for initialisation (randomized bounds)
+        logical,          optional, intent(in)    :: cyclic(ndim)        ! to indicate which variables are cyclic (Euler angles)
+        logical,          optional, intent(in)    :: verbose_arg         ! verbose output of optimizer
+        logical,          optional, intent(in)    :: debug_arg           ! debugging mode
+        logical,          optional, intent(in)    :: warn_arg            ! warning mode
+        integer,          optional, intent(in)    :: npop                ! population size (4 evolutionary optimizers)
+        integer,          optional, intent(in)    :: npeaks              ! number of peaks (local optima to identify)
+        integer,          optional, intent(in)    :: nnn                 ! number of nearest neighbors
+        real,             optional, intent(in)    :: cfac                ! convergence factor (bfgs)
+        real,             optional, intent(in)    :: stepsz(ndim)        ! step sizes for brute force search
+        real,             optional, intent(in)    :: max_step            ! initial step size
+        real(dp),         optional, intent(in)    :: factr               ! factr (f-tolerance) for lbfgsb optimizer
+        real(dp),         optional, intent(in)    :: pgtol               ! pgtol (g-tolerance) for lbfgsb optimizer
         call self%kill
         ! take care of optimizer specifics
         select case(str_opt)
@@ -272,10 +272,10 @@ contains
         self%exists   = .true.
     end subroutine specify
 
-    !>  \brief  sets the optimizer limits
+    ! sets the optimizer limits
     subroutine set_limits( self, lims )
-        class(opt_spec), intent(inout) :: self      !< instance
-        real,            intent(in)    :: lims(:,:) !< new limits (ndim,2); a section is not copied
+        class(opt_spec), intent(inout) :: self      ! instance
+        real,            intent(in)    :: lims(:,:) ! new limits (ndim,2); a section is not copied
         integer :: i
         do i=1,self%ndim
             if(lims(i,2) >= lims(i,1)) then
@@ -290,10 +290,10 @@ contains
         allocate( self%limits(self%ndim,2), source=lims(1:self%ndim,1:2) )
     end subroutine set_limits
 
-    !>  \brief  sets the limits for initialisation (randomized bounds)
+    ! sets the limits for initialisation (randomized bounds)
     subroutine set_limits_init( self, lims_init )
-        class(opt_spec), intent(inout) :: self                   !< instance
-        real,            intent(in)    :: lims_init(self%ndim,2) !< new limits
+        class(opt_spec), intent(inout) :: self                   ! instance
+        real,            intent(in)    :: lims_init(self%ndim,2) ! new limits
         integer :: i
         do i=1,self%ndim
             if(lims_init(i,2) >= lims_init(i,1)) then
@@ -308,7 +308,7 @@ contains
         allocate( self%limits_init(self%ndim,2), source=lims_init )
     end subroutine set_limits_init
 
-    !> \brief  evaluate the cost function
+    ! evaluate the cost function
     function eval_f_4( self, fun_self, x ) result(f)
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -323,7 +323,7 @@ contains
         self%nevals = self%nevals  + 1
     end function eval_f_4
 
-    !> \brief  evaluate the gradient
+    ! evaluate the gradient
     subroutine eval_df_4( self, fun_self, x, grad )
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -338,7 +338,7 @@ contains
         self%ngevals = self%ngevals  + 1
     end subroutine eval_df_4
 
-    !> \brief  evaluate the cost function and gradient simultaneously, if associated, or subsequently otherwise
+    ! evaluate the cost function and gradient simultaneously, if associated, or subsequently otherwise
     subroutine eval_fdf_4( self, fun_self, x, f, gradient )
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -360,7 +360,7 @@ contains
         self%ngevals = self%ngevals + 1
     end subroutine eval_fdf_4
 
-    !> \brief  evaluate the cost function, double precision
+    ! evaluate the cost function, double precision
     function eval_f_8( self, fun_self, x ) result(f)
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -380,7 +380,7 @@ contains
         self%nevals = self%nevals  + 1
     end function eval_f_8
 
-    !> \brief  evaluate the gradient, double precision
+    ! evaluate the gradient, double precision
     subroutine eval_df_8( self, fun_self, x, grad )
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -401,7 +401,7 @@ contains
         self%ngevals = self%ngevals  + 1
     end subroutine eval_df_8
 
-    !> \brief  evaluate the cost function and gradient simultaneously, if associated, or subsequently otherwise, double precision
+    ! evaluate the cost function and gradient simultaneously, if associated, or subsequently otherwise, double precision
     subroutine eval_fdf_8( self, fun_self, x, f, gradient )
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -437,7 +437,7 @@ contains
         self%ngevals = self%ngevals + 1
     end subroutine eval_fdf_8
 
-    !> cost, gradient and curvature at x, double precision; counts one cost and one gradient evaluation
+    ! cost, gradient and curvature at x, double precision; counts one cost and one gradient evaluation
     subroutine eval_fdfcurv_8( self, fun_self, x, f, gradient, curvature )
         class(opt_spec), intent(inout) :: self
         class(*),        intent(inout) :: fun_self
@@ -449,11 +449,11 @@ contains
         self%ngevals = self%ngevals + 1
     end subroutine eval_fdfcurv_8
 
-    !>  \brief  sets the cost function in the spec object
+    ! sets the cost function in the spec object
     subroutine set_costfun( self, fun )
-        class(opt_spec), intent(inout) :: self !< instance
+        class(opt_spec), intent(inout) :: self ! instance
         interface
-            !< defines cost function interface
+            ! defines cost function interface
             function fun( fun_self, vec, D ) result(cost)
                 class(*), intent(inout) :: fun_self
                 integer,  intent(in)    :: D
@@ -464,11 +464,11 @@ contains
         self%costfun => fun
     end subroutine set_costfun
 
-    !>  \brief  sets the cost and simultaneous gradient function in the spec object
+    ! sets the cost and simultaneous gradient function in the spec object
     subroutine set_fdfcostfun( self, fun )
-        class(opt_spec), intent(inout) :: self !< instance
+        class(opt_spec), intent(inout) :: self ! instance
         interface
-            !< defines cost function gradient interface
+            ! defines cost function gradient interface
             subroutine fun( fun_self, vec, f, grad, D )
                 class(*), intent(inout) :: fun_self
                 integer,  intent(in)    :: D
@@ -479,11 +479,11 @@ contains
         self%fdfcostfun => fun
     end subroutine set_fdfcostfun
 
-    !>  \brief  sets the cost function in the spec object
+    ! sets the cost function in the spec object
     subroutine set_costfun_8( self, fun )
-        class(opt_spec), intent(inout) :: self !< instance
+        class(opt_spec), intent(inout) :: self ! instance
         interface
-            !< defines cost function interface
+            ! defines cost function interface
             function fun( fun_self, vec, D ) result(cost)
                 class(*),     intent(inout) :: fun_self
                 integer,      intent(in)    :: D
@@ -494,11 +494,11 @@ contains
         self%costfun_8 => fun
     end subroutine set_costfun_8
 
-    !>  \brief  sets the gradient function in the spec object
+    ! sets the gradient function in the spec object
     subroutine set_gcostfun_8( self, fun )
-        class(opt_spec), intent(inout) :: self !< instance
+        class(opt_spec), intent(inout) :: self ! instance
         interface
-            !< defines cost function gradient interface
+            ! defines cost function gradient interface
             subroutine fun( fun_self, vec, grad, D )
                 class(*),     intent(inout) :: fun_self
                 integer,      intent(in)    :: D
@@ -509,11 +509,11 @@ contains
         self%gcostfun_8 => fun
     end subroutine set_gcostfun_8
 
-    !>  \brief  sets the cost and simultaneous gradient function in the spec object
+    ! sets the cost and simultaneous gradient function in the spec object
     subroutine set_fdfcostfun_8( self, fun )
-        class(opt_spec), intent(inout) :: self !< instance
+        class(opt_spec), intent(inout) :: self ! instance
         interface
-            !< defines cost function gradient interface
+            ! defines cost function gradient interface
             subroutine fun( fun_self, vec, f, grad, D )
                 class(*),     intent(inout) :: fun_self
                 integer,      intent(in)    :: D
@@ -524,16 +524,16 @@ contains
         self%fdfcostfun_8 => fun
     end subroutine set_fdfcostfun_8
 
-    !> sets the cost, gradient and curvature function the 'lm' optimiser requires
+    ! sets the cost, gradient and curvature function the 'lm' optimiser requires
     subroutine set_fdfcurvfun_8( self, fun )
         class(opt_spec), intent(inout) :: self
         procedure(fdfcurvfun_8)        :: fun
         self%fdfcurvfun_8 => fun
     end subroutine set_fdfcurvfun_8
 
-    !>  \brief  is a destructor
+    ! is a destructor
     subroutine kill( self )
-        class(opt_spec), intent(inout) :: self !< instance
+        class(opt_spec), intent(inout) :: self ! instance
         if( self%exists )then
             if( allocated(self%cyclic)        ) deallocate(self%cyclic)
             if( allocated(self%limits)        ) deallocate(self%limits)

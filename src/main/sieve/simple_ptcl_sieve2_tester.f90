@@ -5,8 +5,8 @@ use simple_cmdline,        only: cmdline
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
 implicit none
 
-!> a check run in a child process: with l_violate the input breaks the rule and the child must stop, else it must
-!! end normally
+! a check run in a child process: with l_violate the input breaks the rule and the child must stop, else it must
+! end normally
 type, extends(forked_process) :: classes_left_run
     logical :: l_violate = .false.
   contains
@@ -41,8 +41,8 @@ contains
         call test_none_pending_stop()
     end subroutine run_all_ptcl_sieve2_tests
 
-    !> without the particle cap the seed takes the first nmics stacks with selected particles; batches close at
-    !! batch_nptcls in project order, the tail is the last batch; a stack without selected particles is in none
+    ! without the particle cap the seed takes the first nmics stacks with selected particles; batches close at
+    ! batch_nptcls in project order, the tail is the last batch; a stack without selected particles is in none
     subroutine test_plan_batches()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: stk_batch(:)
@@ -61,7 +61,7 @@ contains
         deallocate(sieve)
     end subroutine test_plan_batches
 
-    !> no more stacks than the seed takes: no batch
+    ! no more stacks than the seed takes: no batch
     subroutine test_plan_without_batches()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: stk_batch(:)
@@ -77,8 +77,8 @@ contains
         deallocate(sieve)
     end subroutine test_plan_without_batches
 
-    !> the seed stops at whichever limit comes first: once it holds seed_nptcls particles (the stack that reaches the
-    !! cap is its last), or at nmics stacks; what follows goes to the batches
+    ! the seed stops at whichever limit comes first: once it holds seed_nptcls particles (the stack that reaches the
+    ! cap is its last), or at nmics stacks; what follows goes to the batches
     subroutine test_plan_seed_cap()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: stk_batch(:)
@@ -104,7 +104,7 @@ contains
         deallocate(sieve)
     end subroutine test_plan_seed_cap
 
-    !> the student is trained again after exactly the listed rounds; without a list after none
+    ! the student is trained again after exactly the listed rounds; without a list after none
     subroutine test_retrains_after()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: rounds(:)
@@ -117,8 +117,8 @@ contains
         deallocate(sieve)
     end subroutine test_retrains_after
 
-    !> junk: populated, not empty and p_junk above the threshold (strictly); a threshold above 1 marks none, one below
-    !! 0 every populated class that is not empty
+    ! junk: populated, not empty and p_junk above the threshold (strictly); a threshold above 1 marks none, one below
+    ! 0 every populated class that is not empty
     subroutine test_class_labels()
         class(ptcl_sieve2), allocatable :: sieve
         logical,            allocatable :: bad(:)
@@ -137,8 +137,8 @@ contains
         deallocate(sieve)
     end subroutine test_class_labels
 
-    !> the new particles and old_frac of the earlier ones, at least as many earlier as new, at most every particle;
-    !! old_frac 0 is twice the new particles
+    ! the new particles and old_frac of the earlier ones, at least as many earlier as new, at most every particle;
+    ! old_frac 0 is twice the new particles
     subroutine test_greedy_frac()
         class(ptcl_sieve2), allocatable :: sieve
         write(*,'(A)') 'test_greedy_frac'
@@ -152,7 +152,7 @@ contains
         deallocate(sieve)
     end subroutine test_greedy_frac
 
-    !> a round's low-pass limit is the class FRCs' estimate, held at lpstop when the FRCs reach finer
+    ! a round's low-pass limit is the class FRCs' estimate, held at lpstop when the FRCs reach finer
     subroutine test_round_lowpass()
         class(ptcl_sieve2), allocatable :: sieve
         write(*,'(A)') 'test_round_lowpass'
@@ -162,9 +162,9 @@ contains
         deallocate(sieve)
     end subroutine test_round_lowpass
 
-    !> the round's agreement: new particles (no update before) that kept their class, also among those whose class was
-    !! junk, earlier ones searched again that kept theirs; particles the round did not search and inactive ones count
-    !! in neither
+    ! the round's agreement: new particles (no update before) that kept their class, also among those whose class was
+    ! junk, earlier ones searched again that kept theirs; particles the round did not search and inactive ones count
+    ! in neither
     subroutine test_round_agreement()
         class(ptcl_sieve2), allocatable :: sieve
         logical,            parameter   :: ACTIVE(7) = [.true., .true., .true., .true., .true., .true., .false.]
@@ -187,8 +187,8 @@ contains
         deallocate(sieve)
     end subroutine test_round_agreement
 
-    !> the class counts: a new particle searched counts in its predicted class (kept when the round left it there) and
-    !! in the class the round put it in; an earlier, an unsearched and an inactive particle in none
+    ! the class counts: a new particle searched counts in its predicted class (kept when the round left it there) and
+    ! in the class the round put it in; an earlier, an unsearched and an inactive particle in none
     subroutine test_class_agreement()
         class(ptcl_sieve2), allocatable :: sieve
         logical,            parameter   :: ACTIVE(5) = [.true., .true., .true., .true., .false.]
@@ -209,7 +209,7 @@ contains
         deallocate(sieve)
     end subroutine test_class_agreement
 
-    !> the classes by the share kept, best first, ties in class order, those without a prediction last
+    ! the classes by the share kept, best first, ties in class order, those without a prediction last
     subroutine test_kept_order()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: order(:)
@@ -220,7 +220,7 @@ contains
         deallocate(sieve)
     end subroutine test_kept_order
 
-    !> the populations count the masked rows by class; classes outside 1..ncls count in none
+    ! the populations count the masked rows by class; classes outside 1..ncls count in none
     subroutine test_class_pops()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: pops(:)
@@ -231,8 +231,8 @@ contains
         deallocate(sieve)
     end subroutine test_class_pops
 
-    !> the freeze: rounds at the threshold or above count up, one below starts again; a frozen round's fraction is the
-    !! new particles over the ingested ones
+    ! the freeze: rounds at the threshold or above count up, one below starts again; a frozen round's fraction is the
+    ! new particles over the ingested ones
     subroutine test_freeze_rules()
         class(ptcl_sieve2), allocatable :: sieve
         write(*,'(A)') 'test_freeze_rules'
@@ -246,8 +246,8 @@ contains
         deallocate(sieve)
     end subroutine test_freeze_rules
 
-    !> the montages' frames: red for junk, orange for a populated class whose most probable group is junk below the
-    !! threshold, none for the rest (an empty or unpopulated class included)
+    ! the montages' frames: red for junk, orange for a populated class whose most probable group is junk below the
+    ! threshold, none for the rest (an empty or unpopulated class included)
     subroutine test_frame_codes()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: codes(:)
@@ -265,7 +265,7 @@ contains
         deallocate(sieve)
     end subroutine test_frame_codes
 
-    !> accepted: selected, ingested and of a class that is not junk; a particle without a class is rejected
+    ! accepted: selected, ingested and of a class that is not junk; a particle without a class is rejected
     subroutine test_final_states()
         class(ptcl_sieve2), allocatable :: sieve
         integer,            allocatable :: states(:)
@@ -281,7 +281,7 @@ contains
         deallocate(sieve)
     end subroutine test_final_states
 
-    !> every populated class junk stops the run; one good populated class does not
+    ! every populated class junk stops the run; one good populated class does not
     subroutine test_classes_left_stop()
         type(classes_left_run) :: child
         write(*,'(A)') 'test_classes_left_stop'
@@ -297,7 +297,7 @@ contains
         call child%destroy
     end subroutine test_classes_left_stop
 
-    !> a selected particle never ingested stops the result; none pending does not
+    ! a selected particle never ingested stops the result; none pending does not
     subroutine test_none_pending_stop()
         type(none_pending_run) :: child
         write(*,'(A)') 'test_none_pending_stop'

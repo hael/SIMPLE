@@ -22,7 +22,7 @@ implicit none
 private
 public :: run_all_binoris_tests
 
-!> writes a particle segment one of whose rows carries a key no named slot holds
+! writes a particle segment one of whose rows carries a key no named slot holds
 type, extends(forked_process) :: nonslot_writer
   contains
     procedure :: execute => write_nonslot_row
@@ -185,8 +185,8 @@ contains
         call os3%kill
     end subroutine test_particle_segment_roundtrip
 
-    !> a particle row carries only its named slots: nonslot_key names another key, strip_nonslot_keys removes it,
-    !! and writing a row that still carries one drops the key
+    ! a particle row carries only its named slots: nonslot_key names another key, strip_nonslot_keys removes it,
+    ! and writing a row that still carries one drops the key
     subroutine test_nonslot_key_on_particle_row()
         type(oris)           :: os
         type(binoris)        :: bos
@@ -232,9 +232,9 @@ contains
         call bos%close
     end subroutine write_nonslot_row
 
-    !> A particle holds the named slots 1-59 in memory; its record on disk is 64
-    !! reals, slots 60-64 being zero padding. The record round-trips the Cartesian diagnostic
-    !! slots; spare slots are never "there".
+    ! A particle holds the named slots 1-59 in memory; its record on disk is 64
+    ! reals, slots 60-64 being zero padding. The record round-trips the Cartesian diagnostic
+    ! slots; spare slots are never "there".
     subroutine test_cartesian_record_slots()
         type(binoris) :: bos
         type(oris)    :: os, os2
@@ -283,8 +283,8 @@ contains
         call os%kill
     end subroutine test_cartesian_record_slots
 
-    !> Projects outlive releases: a particle record narrower than the current width reads back
-    !! with its own slots intact and zeros in the slots it lacks.
+    ! Projects outlive releases: a particle record narrower than the current width reads back
+    ! with its own slots intact and zeros in the slots it lacks.
     subroutine test_earlier_release_particle_records()
         type(binoris)   :: bos
         type(oris)      :: os, os2
@@ -500,8 +500,8 @@ contains
         call stk_new%kill
     end subroutine test_project_write_segment_inside
 
-    !> emptying a segment in place: the stk segment between mic and the particle segments goes, every other
-    !! segment reads back unchanged; emptying a segment that is already empty changes nothing
+    ! emptying a segment in place: the stk segment between mic and the particle segments goes, every other
+    ! segment reads back unchanged; emptying a segment that is already empty changes nothing
     subroutine test_project_clear_segment_inside()
         type(sp_project) :: proj, before, after
         integer          :: i

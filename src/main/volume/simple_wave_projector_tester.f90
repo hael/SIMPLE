@@ -143,7 +143,7 @@ contains
         deallocate(wp)
     end subroutine test_adjoint_and_gradient
 
-    !> J(0) dV = 2 g sigma a N * build_transfer * the PCG plane gather of the deapodised dV
+    ! J(0) dV = 2 g sigma a N * build_transfer * the PCG plane gather of the deapodised dV
     subroutine test_weak_phase_identity()
         class(wave_projector), allocatable :: wp
         class(reconstructor),  allocatable :: rp
@@ -291,8 +291,8 @@ contains
         call os%kill
     end subroutine test_line_losses
 
-    !> a point z0 voxels along the beam (identity pose, no shift): on the paraboloid, first Born, it
-    !! images as the flat first Born at defocus df - kappa z0; the other sign is far off
+    ! a point z0 voxels along the beam (identity pose, no shift): on the paraboloid, first Born, it
+    ! images as the flat first Born at defocus df - kappa z0; the other sign is far off
     subroutine test_point_scatterer()
         integer,               parameter   :: Z0 = 4
         class(wave_projector), allocatable :: wc, wf
@@ -392,8 +392,8 @@ contains
         call os%kill
     end subroutine test_thread_identity
 
-    !> the image formation on the native grid itself (oversampling 1, for measurement): still an exact
-    !! transpose, the disk's Nyquist pairs folded onto their bins
+    ! the image formation on the native grid itself (oversampling 1, for measurement): still an exact
+    ! transpose, the disk's Nyquist pairs folded onto their bins
     subroutine test_oversampling_one()
         ! a potential of a few volts: the test is of the transpose's structure on the coarse grid; at 300 V
         ! the unoversampled chain's single-precision rounding reaches 1.2e-5 (4e-7 at 30 V, 1.7e-7 at 3 V),
@@ -426,8 +426,8 @@ contains
         call os%kill
     end subroutine test_oversampling_one
 
-    !> specter's golden images (simple_test_wave_projector_golden_fixture): the interior relative intensity of the same
-    !! tapered blob potential, poses and CTF, per particle, within TOL_GOLDEN
+    ! specter's golden images (simple_test_wave_projector_golden_fixture): the interior relative intensity of the same
+    ! tapered blob potential, poses and CTF, per particle, within TOL_GOLDEN
     subroutine test_golden()
         real    :: err(8)
         integer :: iw
@@ -701,7 +701,7 @@ contains
         end subroutine interior
     end subroutine test_multislice_orientation
 
-    !> n particles at random poses, shifts up to 2 pixels, astigmatic underfocus 0.8-1.6 um
+    ! n particles at random poses, shifts up to 2 pixels, astigmatic underfocus 0.8-1.6 um
     function particles( n ) result( os )
         integer, intent(in) :: n
         type(oris) :: os
@@ -737,8 +737,8 @@ contains
         call o%kill
     end subroutine set_particle
 
-    !> five Gaussian blobs of the given peak (volts) and standard deviation (voxels, 1 by default) at random
-    !! places within the central half
+    ! five Gaussian blobs of the given peak (volts) and standard deviation (voxels, 1 by default) at random
+    ! places within the central half
     function blobs( peak, sdev ) result( v )
         real,           intent(in) :: peak
         real, optional, intent(in) :: sdev

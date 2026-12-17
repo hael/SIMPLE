@@ -29,9 +29,9 @@ end type commander_validate_class_student
 
 contains
 
-    !> The teacher's rows of the project's selected particles against the class averages refs at the band lp, with
-    !! their features, and the student trained on them, written as the model fname with its weights beside it
-    !! (simple_private_exec). The dense table's mode and objective are set here: the student has no key of its own
+    ! The teacher's rows of the project's selected particles against the class averages refs at the band lp, with
+    ! their features, and the student trained on them, written as the model fname with its weights beside it
+    ! (simple_private_exec). The dense table's mode and objective are set here: the student has no key of its own
     subroutine exec_learn_class_student( self, cline )
         class(commander_learn_class_student), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
@@ -49,10 +49,10 @@ contains
         call run_learn_class_student(cline)
     end subroutine exec_learn_class_student
 
-    !> The student's prediction for the project's selected particles under the model infile: per particle the class,
-    !! its in-plane angle, the candidates holding 99% of the posterior and the confidence, and, given the class averages
-    !! refs, the alignment over the reference pass's disk (simple_private_exec). With nparts it is the master of that
-    !! many parts; a part is given its range as the master hands it (part, nparts, fromp, top, outfile)
+    ! The student's prediction for the project's selected particles under the model infile: per particle the class,
+    ! its in-plane angle, the candidates holding 99% of the posterior and the confidence, and, given the class averages
+    ! refs, the alignment over the reference pass's disk (simple_private_exec). With nparts it is the master of that
+    ! many parts; a part is given its range as the master hands it (part, nparts, fromp, top, outfile)
     subroutine exec_predict_classes( self, cline )
         use simple_error, only: simple_exception
         class(commander_predict_classes), intent(inout) :: self
@@ -77,9 +77,9 @@ contains
         call run_predict_classes(cline)
     end subroutine exec_predict_classes
 
-    !> validate_class_student: solve2D on a random nsample (the teacher), the student trained, the unseen predicted and
-    !! aligned at their picked positions and searched densely, the class averages, the reads and the timings.
-    !! Every step but the training runs over nparts when given
+    ! validate_class_student: solve2D on a random nsample (the teacher), the student trained, the unseen predicted and
+    ! aligned at their picked positions and searched densely, the class averages, the reads and the timings.
+    ! Every step but the training runs over nparts when given
     subroutine exec_validate_class_student( self, cline )
         use simple_core_module_api
         use simple_parameters,         only: parameters
@@ -89,15 +89,15 @@ contains
         use simple_eul_prob_tab_utils, only: disk_radius_px
         class(commander_validate_class_student), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
-        integer,          parameter   :: NPHASES = 9 !< the validation's timed phases
-        integer,          parameter   :: NARM    = 6 !< arm_stats' reads
-        integer,          parameter   :: NALN    = 6 !< aln_stats' reads
+        integer,          parameter   :: NPHASES = 9 ! the validation's timed phases
+        integer,          parameter   :: NARM    = 6 ! arm_stats' reads
+        integer,          parameter   :: NALN    = 6 ! aln_stats' reads
         character(len=*), parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'Drawing the training set', 'Teacher: solve2D on the training set', &
             &'Training the student (learn_class_student)', 'Prediction and alignment (predict_classes)', &
             &'Reference: the physical posterior''s best class', 'Class averages of the student''s alignment', &
             &'Statistics', 'Project copies and bookkeeping', 'Prediction at the reference''s shifts (details)']
-        integer,          parameter   :: PHASE_ORDER(NPHASES) = [1, 2, 3, 4, 5, 9, 6, 7, 8] !< the run's order
+        integer,          parameter   :: PHASE_ORDER(NPHASES) = [1, 2, 3, 4, 5, 9, 6, 7, 8] ! the run's order
         integer,          allocatable :: pinds(:), cls_s(:), cls_d(:), ncand(:), route(:), cands(:,:)
         integer,          allocatable :: cls_i(:), ncand_i(:), route_i(:), cands_i(:,:)
         logical,          allocatable :: active(:), train(:), unseen(:)
@@ -334,7 +334,7 @@ contains
 
     contains
 
-        !> a step's command line given the entry's parts (the teacher's solve2D inherits them with the entry's line)
+        ! a step's command line given the entry's parts (the teacher's solve2D inherits them with the entry's line)
         subroutine set_parts( cl_here )
             type(cmdline), intent(inout) :: cl_here
             if( cline_entry%defined('nparts') ) call cl_here%set('nparts', params%nparts)
@@ -347,7 +347,7 @@ contains
             call simple_chdir(string(dir))
         end subroutine enter_subdir
 
-        !> the rows of mask in state 1, the others in state 0, in both particle fields
+        ! the rows of mask in state 1, the others in state 0, in both particle fields
         subroutine select_rows( proj, mask )
             type(sp_project), intent(inout) :: proj
             logical,          intent(in)    :: mask(nptcls)
@@ -358,8 +358,8 @@ contains
             enddo
         end subroutine select_rows
 
-        !> the project written as fname in the working directory with its own copy of the teacher's sigma2 state (a
-        !! child may commit to it; the teacher's stays frozen)
+        ! the project written as fname in the working directory with its own copy of the teacher's sigma2 state (a
+        ! child may commit to it; the teacher's stays frozen)
         subroutine write_copy( proj, fname_here )
             type(sp_project), intent(inout) :: proj
             character(len=*), intent(in)    :: fname_here
@@ -373,7 +373,7 @@ contains
             call proj%write(string(fname_here))
         end subroutine write_copy
 
-        !> the class averages of the working directory's unseen project as refs_here
+        ! the class averages of the working directory's unseen project as refs_here
         subroutine make_cavgs_here( refs_here )
             character(len=*), intent(in) :: refs_here
             call cl%set('prg',      'make_cavgs')
@@ -388,7 +388,7 @@ contains
             call cl%kill
         end subroutine make_cavgs_here
 
-        !> the candidates, their count and the route of every predicted row
+        ! the candidates, their count and the route of every predicted row
         subroutine read_pred_table( table, ncand_o, route_o, cands_o )
             class(string), intent(in)    :: table
             integer,       intent(inout) :: ncand_o(nptcls), route_o(nptcls), cands_o(KMAX_CLASS,nptcls)
@@ -408,7 +408,7 @@ contains
             call fclose(u)
         end subroutine read_pred_table
 
-        !> the prediction's wall times (a shared-memory run's file; parts write none)
+        ! the prediction's wall times (a shared-memory run's file; parts write none)
         subroutine read_pred_times( fname_t, tp, ta, l_found )
             class(string), intent(in)  :: fname_t
             real,          intent(out) :: tp, ta
@@ -430,8 +430,8 @@ contains
             call fclose(u)
         end subroutine read_pred_times
 
-        !> the verdict (can the student replace the full search?) with how to read it and the run time, to unit u and the
-        !! log; the diagnostics to unit ud
+        ! the verdict (can the student replace the full search?) with how to read it and the run time, to unit u and the
+        ! log; the diagnostics to unit ud
         subroutine report_statistics( u, ud )
             use simple_class_student, only: class_student
             integer, intent(in) :: u, ud
@@ -567,7 +567,7 @@ contains
             write(ud,'(a)') 'reference''s shift from the picked position. Costs of -1: a run over parts.'
         end subroutine report_statistics
 
-        !> a goal's verdict
+        ! a goal's verdict
         function met( l_met ) result( str )
             logical, intent(in) :: l_met
             character(len=:), allocatable :: str
@@ -575,7 +575,7 @@ contains
             if( l_met ) str = 'met'
         end function met
 
-        !> x with nd decimals (1 to 3) and its leading zero, without blanks (f0.d drops the zero)
+        ! x with nd decimals (1 to 3) and its leading zero, without blanks (f0.d drops the zero)
         function r2s( x, nd ) result( str )
             real,    intent(in) :: x
             integer, intent(in) :: nd
@@ -592,7 +592,7 @@ contains
             str = trim(adjustl(buf))
         end function r2s
 
-        !> str left-justified in n characters (an aw edit descriptor right-justifies)
+        ! str left-justified in n characters (an aw edit descriptor right-justifies)
         pure function lj( str, n ) result( r )
             character(len=*), intent(in) :: str
             integer,          intent(in) :: n
@@ -600,9 +600,9 @@ contains
             r = str
         end function lj
 
-        !> one prediction's reads against the reference's classes, in %: the most likely class (the list's first) the
-        !! reference's, the reference's class among the candidates (all, seeded), the seeded share; and the median
-        !! candidate count (all, seeded; 0 without seeds)
+        ! one prediction's reads against the reference's classes, in %: the most likely class (the list's first) the
+        ! reference's, the reference's class among the candidates (all, seeded), the seeded share; and the median
+        ! candidate count (all, seeded; 0 without seeds)
         function arm_stats( ncand_a, route_a, cands_a ) result( v )
             integer, intent(in) :: ncand_a(nptcls), route_a(nptcls), cands_a(KMAX_CLASS,nptcls)
             real    :: v(NARM), nc(nunseen), ncs(nunseen)
@@ -635,9 +635,9 @@ contains
             if( nseed > 0 ) v(6) = median(ncs(1:nseed))
         end function arm_stats
 
-        !> one alignment's reads against the reference: the aligned class the reference's (%); the shift's distance to the
-        !! reference's (A) on the particles of the same class (median, 90th percentile) and on all (median, 90th
-        !! percentile); the in-plane angle's distance on the same class (degrees, median)
+        ! one alignment's reads against the reference: the aligned class the reference's (%); the shift's distance to the
+        ! reference's (A) on the particles of the same class (median, 90th percentile) and on all (median, 90th
+        ! percentile); the in-plane angle's distance on the same class (degrees, median)
         function aln_stats( cls_a, e3_a, sh_a ) result( v )
             integer, intent(in) :: cls_a(nptcls)
             real,    intent(in) :: e3_a(nptcls), sh_a(2,nptcls)
@@ -668,7 +668,7 @@ contains
             endif
         end function aln_stats
 
-        !> the picking error: the reference's shift from the picked position (A; median, 90th percentile)
+        ! the picking error: the reference's shift from the picked position (A; median, 90th percentile)
         function picking_error() result( v )
             real    :: v(2), d(nunseen)
             integer :: j, m
@@ -682,7 +682,7 @@ contains
             if( m > 0 ) v = [median(d(1:m)), pct90(d(1:m))]
         end function picking_error
 
-        !> the 90th percentile of v: the sorted value at rank ceiling(0.9 n)
+        ! the 90th percentile of v: the sorted value at rank ceiling(0.9 n)
         function pct90( v ) result( p )
             real, intent(in) :: v(:)
             real :: p, w(size(v))
@@ -691,9 +691,9 @@ contains
             p = w(max(1, ceiling(0.9 * real(size(w)))))
         end function pct90
 
-        !> the class averages of the student and of the reference against the teacher's, on the classes holding at least
-        !! CLASS_MINPOP_FRC unseen particles in both assignments: per assignment the medians of the FRC 0.5 crossing
-        !! (whole shells; interpolated between the shells about it) and the mean FRC over the shells to the band's limit
+        ! the class averages of the student and of the reference against the teacher's, on the classes holding at least
+        ! CLASS_MINPOP_FRC unseen particles in both assignments: per assignment the medians of the FRC 0.5 crossing
+        ! (whole shells; interpolated between the shells about it) and the mean FRC over the shells to the band's limit
         subroutine cavgs_frc( frc_o, ncmp )
             use simple_image, only: image
             real,    intent(out) :: frc_o(3,2)
@@ -760,7 +760,7 @@ contains
             call a%kill
         end subroutine cavgs_frc
 
-        !> the phases' wall times and their shares, in the run's order, to unit uu
+        ! the phases' wall times and their shares, in the run's order, to unit uu
         subroutine write_timings( uu )
             integer, intent(in) :: uu
             integer :: j, k
@@ -776,7 +776,7 @@ contains
 
     end subroutine exec_validate_class_student
 
-    !> the classes are the class averages in refs
+    ! the classes are the class averages in refs
     subroutine set_ncls_from_refs( cline )
         use simple_error,   only: simple_exception
         use simple_string,  only: string

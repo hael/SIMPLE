@@ -31,7 +31,7 @@ end type commander_tseries_prep4tracking
 
 contains
 
-    !> Prepare tracking products and update the copied project's mic segment once.
+    ! Prepare tracking products and update the copied project's mic segment once.
     subroutine exec_tseries_prep4tracking( self, cline )
         use simple_cmdline,               only: cmdline
         use simple_jiffys,                only: simple_end

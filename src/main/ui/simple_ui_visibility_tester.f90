@@ -53,7 +53,7 @@ contains
         call assert_char('developer', ui_visibility_name(UI_VIS_DEVELOPER), 'developer visibility name')
     end subroutine test_visibility_levels
 
-    !> labels, help, unit inference, placeholders, choices and CLI summaries of single parameters
+    ! labels, help, unit inference, placeholders, choices and CLI summaries of single parameters
     subroutine test_param_descriptors()
         type(ui_param) :: param
         write(*,'(A)') 'test_param_descriptors'
@@ -137,7 +137,7 @@ contains
         call assert_char('Binary parameter (yes|no)', cli_text%to_char(), 'CLI binary summary has no default marker')
     end subroutine test_param_descriptors
 
-    !> a program descriptor: display name, category, input visibility, groups, activation, overrides, requirements
+    ! a program descriptor: display name, category, input visibility, groups, activation, overrides, requirements
     subroutine test_program_descriptor()
         type(string), allocatable :: supplied_keys(:)
         type(ui_param)   :: param
@@ -195,7 +195,7 @@ contains
         deallocate(supplied_keys)
     end subroutine test_program_descriptor
 
-    !> categories, requirements and CLI summaries of the registered programs
+    ! categories, requirements and CLI summaries of the registered programs
     subroutine test_registered_programs()
         write(*,'(A)') 'test_registered_programs'
         call make_ui
@@ -249,7 +249,7 @@ contains
         call assert_registered_search_cli_summary('ctf_estimate', 'dfmax', 'Expected maximum defocus; e.g. 5.0 microns')
     end subroutine test_registered_programs
 
-    !> Storage is selectable for extraction, but fixed for motion-model fractions.
+    ! Storage is selectable for extraction, but fixed for motion-model fractions.
     subroutine test_particle_storage_contract()
         write(*,'(A)') 'test_particle_storage_contract'
         call make_ui
@@ -262,7 +262,7 @@ contains
             &'fractionate_model does not offer a particle-stack format switch')
     end subroutine test_particle_storage_contract
 
-    !> the registered test programs
+    ! the registered test programs
     subroutine test_registered_test_programs()
         write(*,'(A)') 'test_registered_test_programs'
         call make_test_ui
@@ -286,7 +286,7 @@ contains
         call assert_false(associated(registered_prg), 'the retired detect_calpha_molecules test program is gone')
     end subroutine test_registered_test_programs
 
-    !> the five CTF-fitting programs expose fit_phshift (binary, default no) with the phase-shift window
+    ! the five CTF-fitting programs expose fit_phshift (binary, default no) with the phase-shift window
     subroutine test_phshift_contract()
         character(len=16), parameter :: FITTING_PROGRAMS(5) = [character(len=16) :: &
             &'ctf_estimate', 'preprocess', 'preproc', 'mini_stream', 'check_refpick']
@@ -306,7 +306,7 @@ contains
         enddo
     end subroutine test_phshift_contract
 
-    !> N21: the continuous-pose surface
+    ! N21: the continuous-pose surface
     subroutine test_cont_surface_contract()
         character(len=14), parameter :: REFINE3D_PROGRAMS(2) = &
             &[character(len=14) :: 'refine3D', 'refine3D_auto']
@@ -441,7 +441,7 @@ contains
         call assert_char('ptcl3D', trim(default_value), 'fractionate_model defaults to 3D products')
     end subroutine test_fractionate_model_contract
 
-    !> tracking preparation stays a project workflow with existing FLEX controls
+    ! tracking preparation stays a project workflow with existing FLEX controls
     subroutine test_tseries_prep4tracking_contract()
         write(*,'(A)') 'test_tseries_prep4tracking_contract'
         call make_ui
@@ -459,7 +459,7 @@ contains
         call assert_false(program_has_key(registered_prg, 'pca_mode'), 'tracking preparation has no retired PCA selector')
     end subroutine test_tseries_prep4tracking_contract
 
-    !> whether any input list of the program holds `key`
+    ! whether any input list of the program holds `key`
     logical function program_has_key( prg, key )
         type(ui_program), intent(in) :: prg
         character(len=*), intent(in) :: key
@@ -476,7 +476,7 @@ contains
         call choices%kill
     end function program_has_key
 
-    !> whether the input `key` is in `params`, and its choices joined as |c1|c2|...
+    ! whether the input `key` is in `params`, and its choices joined as |c1|c2|...
     subroutine find_ui_param( params, key, found, choices )
         type(linked_list), intent(in)  :: params
         character(len=*),  intent(in)  :: key
@@ -566,8 +566,8 @@ contains
         endif
     end subroutine assert_registered_test_category
 
-    !> a public program's executable and its required keys, in any order (the private worker of the same
-    !! name is checked against them)
+    ! a public program's executable and its required keys, in any order (the private worker of the same
+    ! name is checked against them)
     subroutine assert_registered_required_keys( name, expected_keys )
         character(len=*), intent(in) :: name
         character(len=*), intent(in) :: expected_keys(:)
@@ -768,7 +768,7 @@ contains
         call assert_int(1, 0, 'UI input binding exists')
     end subroutine assert_input_binding
 
-    !> the input `key` exists in `params`, with the expected type and default when given
+    ! the input `key` exists in `params`, with the expected type and default when given
     subroutine assert_ui_param( params, key, prg_name, expected_type, expected_default, expected_visibility )
         type(linked_list), intent(in)           :: params
         character(len=*),  intent(in)           :: key, prg_name

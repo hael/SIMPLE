@@ -16,14 +16,14 @@ public :: eul_prob_fill_tiles
 private
 #include "simple_local_flags.inc"
 
-!> the device's route: the fill's stages tile by tile, the dense rows and the joint in-plane screen of a tile on the calculator's device
+! the device's route: the fill's stages tile by tile, the dense rows and the joint in-plane screen of a tile on the calculator's device
 type, extends(eul_prob_fill) :: eul_prob_fill_tiles
     private
-    type(eul_prob_slot),       allocatable :: slots(:)                  !< a thread's slot
-    type(eul_prob_candidates), allocatable :: candidates(:,:)           !< a particle's record, of the tile searched and of the tile in its device lane
-    class(pftc_tile),          allocatable :: tile                      !< the open tile
-    logical,                   allocatable :: l_disk(:,:), l_prior(:,:) !< a particle of either tile: the disk's box, the shift prior
-    integer                                :: capacity = 0              !< the particles of one half a tile holds
+    type(eul_prob_slot),       allocatable :: slots(:)                  ! a thread's slot
+    type(eul_prob_candidates), allocatable :: candidates(:,:)           ! a particle's record, of the tile searched and of the tile in its device lane
+    class(pftc_tile),          allocatable :: tile                      ! the open tile
+    logical,                   allocatable :: l_disk(:,:), l_prior(:,:) ! a particle of either tile: the disk's box, the shift prior
+    integer                                :: capacity = 0              ! the particles of one half a tile holds
   contains
     procedure          :: run
     procedure          :: route_name
@@ -33,11 +33,11 @@ end type eul_prob_fill_tiles
 
 contains
 
-    !> Fills the rows of particles i_first:i_last, tile by tile. A tile's device lane first (device_lane), then
-    !! each particle's budget and refinements on the team, a slot a thread. While the team searches a tile the
-    !! primary thread runs the next tile's device lane and joins the searches after it; the two tiles keep their
-    !! particles' records and row minima in the two sets k. Every draw is keyed on the particle and the reference,
-    !! so tile, team and thread change nothing
+    ! Fills the rows of particles i_first:i_last, tile by tile. A tile's device lane first (device_lane), then
+    ! each particle's budget and refinements on the team, a slot a thread. While the team searches a tile the
+    ! primary thread runs the next tile's device lane and joins the searches after it; the two tiles keep their
+    ! particles' records and row minima in the two sets k. Every draw is keyed on the particle and the reference,
+    ! so tile, team and thread change nothing
     subroutine run( self, tab, i_first, i_last )
         class(eul_prob_fill_tiles), intent(inout) :: self
         class(eul_prob_tab),        intent(inout) :: tab
@@ -119,11 +119,11 @@ contains
         call self%kill
     end subroutine run
 
-    !> The device lane of the open tile, particles t0:t1 of the batch's order, into set k: the seeds, the dense
-    !! rows submitted to the device and collected, the candidate pools, the joint in-plane screen submitted and
-    !! collected, the tile killed. Its loops take the team when the lane runs alone; on the primary thread of a
-    !! region they stay on that thread, whatever nesting OpenMP allows: a second team would take the searches'
-    !! thread slots
+    ! The device lane of the open tile, particles t0:t1 of the batch's order, into set k: the seeds, the dense
+    ! rows submitted to the device and collected, the candidate pools, the joint in-plane screen submitted and
+    ! collected, the tile killed. Its loops take the team when the lane runs alone; on the primary thread of a
+    ! region they stay on that thread, whatever nesting OpenMP allows: a second team would take the searches'
+    ! thread slots
     subroutine device_lane( self, tab, t0, t1, k )
         class(eul_prob_fill_tiles), intent(inout) :: self
         class(eul_prob_tab),        intent(inout) :: tab
@@ -166,7 +166,7 @@ contains
         name = 'tiles (the dense rows and the joint in-plane screen on the GPU)'
     end function route_name
 
-    !> the open tile, the slots and the tile's flags, then the fill's own
+    ! the open tile, the slots and the tile's flags, then the fill's own
     subroutine kill( self )
         class(eul_prob_fill_tiles), intent(inout) :: self
         integer :: ithr, k

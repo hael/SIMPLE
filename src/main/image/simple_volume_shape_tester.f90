@@ -46,10 +46,10 @@ contains
         call test_vol_shape_descr_components()
     end subroutine run_all_volume_shape_tests
 
-    !> the components vol_shape_descr counts: one blob is one object; two blobs of a size are two;
-    !! a blob outside the mask does not count; a speck below the size fraction does not count. The
-    !! largest component's share is 1 for one blob, a half for two of a size, near 1 with a speck;
-    !! dense solvent outside the mask does not move the thresholds
+    ! the components vol_shape_descr counts: one blob is one object; two blobs of a size are two;
+    ! a blob outside the mask does not count; a speck below the size fraction does not count. The
+    ! largest component's share is 1 for one blob, a half for two of a size, near 1 with a speck;
+    ! dense solvent outside the mask does not move the thresholds
     subroutine test_vol_shape_descr_components()
         integer, parameter   :: NB       = 48, C = NB / 2 + 1, HW = 4, SHIFT = 14
         real,    parameter   :: SMPD_VOL = 2.0, LP = 6.0, FRAC = 0.1

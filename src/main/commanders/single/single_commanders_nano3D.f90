@@ -315,7 +315,7 @@ contains
 
     contains
 
-        !> atoms are detected on the prior-free map: after a prior'd stage that is the _base map
+        ! atoms are detected on the prior-free map: after a prior'd stage that is the _base map
         subroutine set_detection_inputs( from_atomic_stage )
             logical, intent(in) :: from_atomic_stage
             if( from_atomic_stage )then
@@ -364,7 +364,7 @@ contains
             call stem%kill
         end subroutine copy_atomic_prior_products
 
-        !> the density model's products beside _ATMS.pdb
+        ! the density model's products beside _ATMS.pdb
         subroutine copy_model_products( destination, iteration )
             type(string), intent(in) :: destination
             integer,      intent(in) :: iteration

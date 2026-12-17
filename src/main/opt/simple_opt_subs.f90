@@ -12,20 +12,20 @@ logical :: warn = .false.
 
 contains
 
-    !> \brief Nelder-Mead downhill simplex minimisation of func in ndim dimensions. p holds the ndim+1
-    !!          starting vertices (rows), y their pre-evaluated costs. On convergence (fractional range
-    !!          of y below ftol) the best vertex is swapped into slot 1; pb/yb take slot 1 if it beats yb.
+    ! Nelder-Mead downhill simplex minimisation of func in ndim dimensions. p holds the ndim+1
+    !   starting vertices (rows), y their pre-evaluated costs. On convergence (fractional range
+    !   of y below ftol) the best vertex is swapped into slot 1; pb/yb take slot 1 if it beats yb.
     subroutine amoeba(p,y,pb,yb,ftol,func,fun_self,iter,itmax,nevals)
-        real, intent(inout) :: p(:,:) !< the ndim+1 rows of p are ndim vec:s which are the vertices of the starting simplex
-        !! the best point is put in slot 1 upon convergence
-        real,     intent(inout) :: y(:)     !< must be pre-initialized to the values of func evaluated at the ndim+1 vertices (rows) of p
-        real,     intent(inout) :: pb(:)    !< for updating the best point
-        real,     intent(inout) :: yb       !< for updating the cost of best point
-        real,     intent(in)    :: ftol     !< fractional convergence tolerance to be achieved in the function value (0.0005)
-        class(*), intent(inout) :: fun_self !< self-pointer for cost function
-        integer,  intent(out)   :: iter     !< number of exectuted iterations
-        integer,  intent(in)    :: itmax    !< maximum number of iterations
-        integer,  intent(inout) :: nevals   !< number of costfun evals counter
+        real, intent(inout) :: p(:,:) ! the ndim+1 rows of p are ndim vec:s which are the vertices of the starting simplex
+        ! the best point is put in slot 1 upon convergence
+        real,     intent(inout) :: y(:)     ! must be pre-initialized to the values of func evaluated at the ndim+1 vertices (rows) of p
+        real,     intent(inout) :: pb(:)    ! for updating the best point
+        real,     intent(inout) :: yb       ! for updating the cost of best point
+        real,     intent(in)    :: ftol     ! fractional convergence tolerance to be achieved in the function value (0.0005)
+        class(*), intent(inout) :: fun_self ! self-pointer for cost function
+        integer,  intent(out)   :: iter     ! number of exectuted iterations
+        integer,  intent(in)    :: itmax    ! maximum number of iterations
+        integer,  intent(inout) :: nevals   ! number of costfun evals counter
         procedure(costfun), pointer              :: func
         real,               parameter            :: tiny = 1.0e-10
         real,               dimension(size(p,2)) :: psum, pvtx
@@ -100,8 +100,8 @@ contains
             endif
         end subroutine amoeba_private
 
-        !>  \brief  extrapolates by a factor fac through the face of the simplex across from the
-        !!          high point, tries it, and replaces the high point if the new point is better
+        ! extrapolates by a factor fac through the face of the simplex across from the
+        ! high point, tries it, and replaces the high point if the new point is better
         function amotry(fac)
             real, intent(in) :: fac
             real, dimension(size(p,2)) :: ptry

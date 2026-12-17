@@ -44,7 +44,7 @@ contains
 
     ! ===== LEARN_CLASS_STUDENT =====
 
-    !> learn_class_student on its own parameters and builder, built from cline
+    ! learn_class_student on its own parameters and builder, built from cline
     subroutine run_learn_class_student( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target :: params
@@ -56,11 +56,11 @@ contains
         call simple_end('**** SIMPLE_LEARN_CLASS_STUDENT NORMAL STOP ****', print_simple=.false.)
     end subroutine run_learn_class_student
 
-    !> The physical posterior's best class of the project's selected particles against the class averages refs, as the
-    !! hard assignment at the end of a solve2D run takes it (validate_class_student's reference): the dense
-    !! table filled as learn_class_student fills it at the caller's prob_beta (1: the physical posterior), each
-    !! particle's class of largest in-plane marginal mass exp(lnz - T dmin), its in-plane mode and its refined shift
-    !! written as refine2D writes a pose. Project: writes the particle field; no student is trained
+    ! The physical posterior's best class of the project's selected particles against the class averages refs, as the
+    ! hard assignment at the end of a solve2D run takes it (validate_class_student's reference): the dense
+    ! table filled as learn_class_student fills it at the caller's prob_beta (1: the physical posterior), each
+    ! particle's class of largest in-plane marginal mass exp(lnz - T dmin), its in-plane mode and its refined shift
+    ! written as refine2D writes a pose. Project: writes the particle field; no student is trained
     subroutine run_class_posterior_mode( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target :: params
@@ -72,10 +72,10 @@ contains
         call simple_end('**** SIMPLE_CLASS_POSTERIOR_MODE NORMAL STOP ****', print_simple=.false.)
     end subroutine run_class_posterior_mode
 
-    !> The dense 2D table's rows of the selected particles against the class averages refs at the band lp (refine2D's
-    !! preparation and fill), written beside fname, and the student trained on them and written as fname. Project:
-    !! reads the particle field; writes what refine2D's setup writes (the halves, the sigma2 bootstrap). With mode, the
-    !! physical posterior's best class of every particle written to the particle field instead (run_class_posterior_mode)
+    ! The dense 2D table's rows of the selected particles against the class averages refs at the band lp (refine2D's
+    ! preparation and fill), written beside fname, and the student trained on them and written as fname. Project:
+    ! reads the particle field; writes what refine2D's setup writes (the halves, the sigma2 bootstrap). With mode, the
+    ! physical posterior's best class of every particle written to the particle field instead (run_class_posterior_mode)
     subroutine learn_class_student_exec( params, build, cline, mode )
         type(parameters), target,   intent(inout) :: params
         type(builder),    target,   intent(inout) :: build
@@ -89,9 +89,9 @@ contains
         logical,          allocatable :: held(:), recov(:,:)
         integer,          allocatable :: pinds(:), batches(:,:), mode_all(:), held_inds(:), group_held(:), group_of(:), stkinds(:)
         integer,          allocatable :: k99_held(:), ncand_held(:), mode_held_s(:), states(:)
-        integer,          allocatable :: inpl_cls(:,:)    !< the rotation loss: each row's KMAX_INPL_ROW heaviest classes
-        real,             allocatable :: inpl_rows(:,:,:) !< and their in-plane posteriors on the teacher's rotation grid
-        real,             allocatable :: rot_t(:)         !< the teacher's rotation grid's angles (the mapping's audit)
+        integer,          allocatable :: inpl_cls(:,:)    ! the rotation loss: each row's KMAX_INPL_ROW heaviest classes
+        real,             allocatable :: inpl_rows(:,:,:) ! and their in-plane posteriors on the teacher's rotation grid
+        real,             allocatable :: rot_t(:)         ! the teacher's rotation grid's angles (the mapping's audit)
         character(len=:), allocatable :: msg
         type(eul_prob_tab2D)    :: tab
         type(ptcl_read_session) :: reads
@@ -349,10 +349,10 @@ contains
 
     contains
 
-        !> the class distribution the student trains on (polar_student_targets of the row at its temperature) against
-        !! the physical posterior over the classes, exp(lnz - T dmin) normalised at the physical T, for row
-        !! i: mass_rep(1) the rows, (2) those read at another temperature than T, (3) the largest difference of a class's
-        !! mass, (4) its largest ratio to the rounding bound of the single-precision losses
+        ! the class distribution the student trains on (polar_student_targets of the row at its temperature) against
+        ! the physical posterior over the classes, exp(lnz - T dmin) normalised at the physical T, for row
+        ! i: mass_rep(1) the rows, (2) those read at another temperature than T, (3) the largest difference of a class's
+        ! mass, (4) its largest ratio to the rounding bound of the single-precision losses
         subroutine audit_class_masses
             real(dp) :: lm(ncls), m(ncls), bound, tphys
             real     :: t(ncls), dmax
@@ -379,10 +379,10 @@ contains
             mass_rep(4) = max(mass_rep(4), maxval(abs(real(t,dp) - m)) / bound)
         end subroutine audit_class_masses
 
-        !> the mode's pass: every batch filled, each particle's class of largest in-plane marginal mass (the row read
-        !! at the physical temperature: its argmin is the marginal's mode) at its in-plane mode and shift, as refine2D's
-        !! assignment writes a pose (the stored shift plus the refined increment, e3 = 360 - rot), the first batch
-        !! audited against the insertion's route; the particle field written once
+        ! the mode's pass: every batch filled, each particle's class of largest in-plane marginal mass (the row read
+        ! at the physical temperature: its argmin is the marginal's mode) at its in-plane mode and shift, as refine2D's
+        ! assignment writes a pose (the stored shift plus the refined increment, e3 = 360 - rot), the first batch
+        ! audited against the insertion's route; the particle field written once
         subroutine write_physical_modes
             real(dp) :: lm_k, lm_best, lm_mode, d_mode, tol
             real     :: sh_prev(2)
@@ -463,8 +463,8 @@ contains
                 &' near-ties within the losses'' rounding)'
         end subroutine write_physical_modes
 
-        !> design iw (choose_student_design's trial): built with the class averages as its templates, trained on the
-        !! rows, and judged on the held-out rows, recov_iw the particles it recovers
+        ! design iw (choose_student_design's trial): built with the class averages as its templates, trained on the
+        ! rows, and judged on the held-out rows, recov_iw the particles it recovers
         subroutine try_design( iw_here, recov_iw )
             integer, intent(in)    :: iw_here
             logical, intent(inout) :: recov_iw(:)
@@ -505,14 +505,14 @@ contains
                 &time_train_s, ' s'
         end subroutine try_design
 
-        !> design iw kept (choose_student_design): its model written
+        ! design iw kept (choose_student_design): its model written
         subroutine keep_design( iw_here )
             integer, intent(in) :: iw_here
             call student%write(params%fname)
         end subroutine keep_design
 
-        !> the student's prediction of every held-out row: the candidates, the confidence, the mode and its in-plane angle;
-        !! recov_here whether the teacher's class lies among the candidates of a particle whose candidates fit the cap
+        ! the student's prediction of every held-out row: the candidates, the confidence, the mode and its in-plane angle;
+        ! recov_here whether the teacher's class lies among the candidates of a particle whose candidates fit the cap
         subroutine predict_held( recov_here )
             logical, intent(inout) :: recov_here(:)
             integer :: jj, ii, ithr_loc, c
@@ -539,8 +539,8 @@ contains
             !$omp end parallel do
         end subroutine predict_held
 
-        !> the confidence threshold on the held-out rows whose candidates fit the cap (student_conf_threshold), the seeded
-        !! share of the held-out rows and the recovered share among them
+        ! the confidence threshold on the held-out rows whose candidates fit the cap (student_conf_threshold), the seeded
+        ! share of the held-out rows and the recovered share among them
         subroutine set_conf_threshold
             integer :: nrec
             call student_conf_threshold(nheld, conf_held, k99_held <= KMAX_CLASS, recov(:,iw_best), STUDENT_CONF_FRACTION, &
@@ -550,7 +550,7 @@ contains
             if( nsel > 0 ) heldout_recovered = real(nrec) / real(nsel)
         end subroutine set_conf_threshold
 
-        !> the model read back from its file seeds exactly the calibrated held-out rows
+        ! the model read back from its file seeds exactly the calibrated held-out rows
         subroutine check_reread_population
             real :: thr, cf, hs, hr
             call reread%read(params%fname)
@@ -560,8 +560,8 @@ contains
                 &THROW_HARD('the model read back seeds other held-out rows than the calibration; learn_class_student')
         end subroutine check_reread_population
 
-        !> the held-out table of the kept design: per held-out row its micrograph, confidence, 99% set and candidates,
-        !! the teacher's and the student's classes and in-plane angles, and whether it is recovered
+        ! the held-out table of the kept design: per held-out row its micrograph, confidence, 99% set and candidates,
+        ! the teacher's and the student's classes and in-plane angles, and whether it is recovered
         subroutine write_heldout_table
             type(string) :: fname_held
             integer      :: jj, ii, held_unit
@@ -579,7 +579,7 @@ contains
             call fname_held%kill
         end subroutine write_heldout_table
 
-        !> the student's in-plane angle against the teacher's on the held-out rows where their classes agree
+        ! the student's in-plane angle against the teacher's on the held-out rows where their classes agree
         subroutine log_inpl_error
             real, allocatable :: d(:)
             integer :: jj, ii, n
@@ -597,7 +597,7 @@ contains
             deallocate(d)
         end subroutine log_inpl_error
 
-        !> the rows' provenance and cost and the training's record
+        ! the rows' provenance and cost and the training's record
         subroutine write_header
             integer :: iw
             call fopen(head_unit, fname_header, status='replace', action='write', iostat=io_stat)
@@ -662,8 +662,8 @@ contains
 
     ! ===== PREDICT_CLASSES =====
 
-    !> predict_classes on its own parameters and builder: the model's classes and band are set on the command line from
-    !! its header before the parameters are made
+    ! predict_classes on its own parameters and builder: the model's classes and band are set on the command line from
+    ! its header before the parameters are made
     subroutine run_predict_classes( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target :: params
@@ -691,8 +691,8 @@ contains
         call simple_end('**** SIMPLE_PREDICT_CLASSES NORMAL STOP ****', print_simple=.false.)
     end subroutine run_predict_classes
 
-    !> predict_classes over nparts parts: given refs, the halves and sigma2 made first; the parts' records merged and
-    !! written once, their tables joined, their candidates published as one artifact
+    ! predict_classes over nparts parts: given refs, the halves and sigma2 made first; the parts' records merged and
+    ! written once, their tables joined, their candidates published as one artifact
     subroutine predict_classes_master( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target      :: params
@@ -726,9 +726,9 @@ contains
         call simple_end('**** SIMPLE_PREDICT_CLASSES NORMAL STOP ****', print_simple=.false.)
     end subroutine predict_classes_master
 
-    !> The student's class, in-plane angle, candidates and confidence for the selected particles; given the class averages
-    !! refs, each particle aligned over the disk about its stored shift against its candidates; to <fname>_pred.txt,
-    !! <fname>_times.txt, the records (class, e3, shift, pconf, route) and the class_candidates artifact
+    ! The student's class, in-plane angle, candidates and confidence for the selected particles; given the class averages
+    ! refs, each particle aligned over the disk about its stored shift against its candidates; to <fname>_pred.txt,
+    ! <fname>_times.txt, the records (class, e3, shift, pconf, route) and the class_candidates artifact
     subroutine predict_classes_exec( params, build, cline )
         type(parameters), target, intent(inout) :: params
         type(builder),    target, intent(inout) :: build
@@ -972,8 +972,8 @@ contains
 
     contains
 
-        !> a part whose range holds no selected particle: the table's header, the range's records unchanged and its
-        !! empty candidates, the contributions the master's merges expect
+        ! a part whose range holds no selected particle: the table's header, the range's records unchanged and its
+        ! empty candidates, the contributions the master's merges expect
         subroutine write_empty_part
             integer :: none(0), none2(KMAX_CLASS,0)
             call fopen(pred_unit, fname_pred, status='replace', action='write', iostat=io_stat)
@@ -991,8 +991,8 @@ contains
             deallocate(pinds, wk)
         end subroutine write_empty_part
 
-        !> one particle's features, forward pass, candidates and read-out angle on the calling thread; without the class
-        !! averages its committed pose is the mode at that angle and the stored shift
+        ! one particle's features, forward pass, candidates and read-out angle on the calling thread; without the class
+        ! averages its committed pose is the mode at that angle and the stored shift
         subroutine predict_one( i_here, iptcl_here, islot )
             integer, intent(in) :: i_here, iptcl_here, islot
             integer :: ithr_here
@@ -1008,7 +1008,7 @@ contains
             e3_aln(i_here)       = e3_pred(i_here)
         end subroutine predict_one
 
-        !> the particle aligned against every class of its candidate list, the best alignment kept
+        ! the particle aligned against every class of its candidate list, the best alignment kept
         subroutine align_one( i_here, iptcl_here )
             integer, intent(in) :: i_here, iptcl_here
             integer :: ithr_here, irot

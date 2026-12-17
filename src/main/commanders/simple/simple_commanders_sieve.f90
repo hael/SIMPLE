@@ -117,8 +117,8 @@ contains
         call simple_end('**** SIMPLE_SIEVE_PTCLS NORMAL STOP ****')
     end subroutine exec_sieve_ptcls
 
-    !> particle_sieving_2: the seed's solve2D, the CNN's junk labels and the class student for the rest
-    !! (simple_ptcl_sieve2); the work project is the execution directory's copy, written once at the end
+    ! particle_sieving_2: the seed's solve2D, the CNN's junk labels and the class student for the rest
+    ! (simple_ptcl_sieve2); the work project is the execution directory's copy, written once at the end
     subroutine exec_sieve_ptcls2( self, cline )
         use simple_ptcl_sieve2,  only: ptcl_sieve2, sieve2_settings
         use simple_defs_sieve2,  only: SIEVE2_NMICS, SIEVE2_NCLS, SIEVE2_LPSTOP

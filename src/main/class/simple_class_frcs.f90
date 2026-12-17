@@ -166,10 +166,10 @@ contains
         endif
     end subroutine set_frc
 
-    !> \brief  re-samples a filter array
+    ! re-samples a filter array
     function resample_filter( filt_orig, res_orig, res_new ) result( filt_resamp )
         real, intent(in) :: filt_orig(:), res_orig(:), res_new(:)
-        real, allocatable :: filt_resamp(:) !< output filter array
+        real, allocatable :: filt_resamp(:) ! output filter array
         integer :: filtsz_orig, filtsz_resamp, k, ind
         real    :: dist
         filtsz_orig   = size(filt_orig)
@@ -181,7 +181,7 @@ contains
         end do
     end function resample_filter
 
-    !>  getter for values interepreted as FRCs
+    !  getter for values interepreted as FRCs
     function get_frc( self, cls, box, state ) result( frc )
         class(class_frcs), intent(in) :: self
         integer,           intent(in) :: cls, box
@@ -200,7 +200,7 @@ contains
         endif
     end function get_frc
 
-    !>  getter for values interepreted as FRCs
+    !  getter for values interepreted as FRCs
     subroutine frc_getter( self, cls, frc, state )
         class(class_frcs), intent(in)  :: self
         integer,           intent(in)  :: cls
@@ -227,7 +227,7 @@ contains
         frcs_avg = frcs_avg / real(count(states > 0))
     end subroutine avg_frc_getter
 
-    !>  getter for raw values
+    !  getter for raw values
     subroutine getter( self, cls, frc, state )
         class(class_frcs), intent(in)  :: self
         integer,           intent(in)  :: cls

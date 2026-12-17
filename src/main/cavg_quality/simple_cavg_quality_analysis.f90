@@ -398,7 +398,7 @@ contains
         write(funit,*)
     end subroutine write_feature_table_class_row
 
-    !> the lattice grade of a nano table and the median particle diameter over the accepted classes
+    ! the lattice grade of a nano table and the median particle diameter over the accepted classes
     subroutine write_lattice_comments( funit, quality )
         integer,                   intent(in) :: funit
         type(cavg_quality_result), intent(in) :: quality

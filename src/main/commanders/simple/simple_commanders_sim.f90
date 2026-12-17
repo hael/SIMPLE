@@ -555,7 +555,7 @@ contains
 
     contains
 
-        !> \brief  generate mutually exclusive positions
+        ! generate mutually exclusive positions
         function gen_ptcl_pos( npos, xdim, ydim, box ) result( pos )
             integer, intent(in)           :: npos, xdim, ydim
             integer, intent(in), optional :: box
@@ -1065,7 +1065,7 @@ contains
         call simple_end('**** SIMPLE_SIMULATE_NANOPARTICLE NORMAL STOP ****')
     end subroutine exec_simulate_nanoparticle
 
-    !> whether the orientation document fname gives particles a state (a state= key on a line)
+    ! whether the orientation document fname gives particles a state (a state= key on a line)
     logical function oritab_holds_states( fname )
         class(string), intent(in) :: fname
         character(len=4096) :: line
@@ -1084,8 +1084,8 @@ contains
         close(funit)
     end function oritab_holds_states
 
-    !> The population fractions of nstates states: the comma-separated list pops, or equal when it is
-    !! blank; they are non-negative and sum to 1 (within 1e-3)
+    ! The population fractions of nstates states: the comma-separated list pops, or equal when it is
+    ! blank; they are non-negative and sum to 1 (within 1e-3)
     function state_fractions( pops, nstates ) result( fracs )
         use simple_string_utils, only: parsestr
         character(len=*), intent(in) :: pops
@@ -1107,9 +1107,9 @@ contains
         if( abs(sum(fracs) - 1.) > 1.e-3 ) THROW_HARD('the fractions of state_pops must sum to 1')
     end function state_fractions
 
-    !> The states of n particles in exact counts: each fraction times n, rounded, the remainder given
-    !! to (or taken from) the states in order of decreasing fraction; the order of the labels is
-    !! shuffled with the seeded generator
+    ! The states of n particles in exact counts: each fraction times n, rounded, the remainder given
+    ! to (or taken from) the states in order of decreasing fraction; the order of the labels is
+    ! shuffled with the seeded generator
     function draw_states( n, fracs ) result( states )
         use simple_rnd, only: shuffle
         integer, intent(in) :: n
@@ -1147,9 +1147,9 @@ contains
         call shuffle(states)
     end function draw_states
 
-    !> simulate_particles in wave mode: the wave operator's image of each state's map, converted to volts with
-    !! the scale link, detected with shot and detector noise (simimg_wave); the particles of the part in
-    !! output order, cnt of them, recthres applied as in the flat mode
+    ! simulate_particles in wave mode: the wave operator's image of each state's map, converted to volts with
+    ! the scale link, detected with shot and detector noise (simimg_wave); the particles of the part in
+    ! output order, cnt of them, recthres applied as in the flat mode
     subroutine simulate_particles_wave( params, build, cline, o_thres, o_mirr, cnt )
         use simple_wave_imaging,   only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
         use simple_wave_projector, only: wave_projector

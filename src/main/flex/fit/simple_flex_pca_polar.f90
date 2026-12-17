@@ -18,23 +18,23 @@ public :: polar_assign_directions, polar_sample_particle_fused
 
 integer, parameter :: POLAR_NANG_MIN = 6
 
-!> Polar sampling grid over the half-plane k<=0, ring by ring.
-!! `nsamp` samples carry the model at one-lattice-unit angular spacing.
+! Polar sampling grid over the half-plane k<=0, ring by ring.
+! `nsamp` samples carry the model at one-lattice-unit angular spacing.
 type :: polar_grid_t
     integer              :: kfrom  = 0, kto = 0, nk = 0, nsamp = 0
-    integer              :: hlo    = 0, hhi = 0, klo = 0 !< particle-plane bounds (native lattice, as stored)
-    integer, allocatable :: rbeg(:), rend(:)             !< (nk) sample range of each ring
-    real,    allocatable :: rad(:), cs(:), sn(:), wq(:)  !< (nsamp)
-    real,    allocatable :: sqwq(:)                      !< (nsamp) sqrt(wq), hoisted out of the inner loop
-    real,    allocatable :: wq_ring(:)                   !< (nk) per-sample weight of that ring
+    integer              :: hlo    = 0, hhi = 0, klo = 0 ! particle-plane bounds (native lattice, as stored)
+    integer, allocatable :: rbeg(:), rend(:)             ! (nk) sample range of each ring
+    real,    allocatable :: rad(:), cs(:), sn(:), wq(:)  ! (nsamp)
+    real,    allocatable :: sqwq(:)                      ! (nsamp) sqrt(wq), hoisted out of the inner loop
+    real,    allocatable :: wq_ring(:)                   ! (nk) per-sample weight of that ring
     logical              :: exists = .false.
   contains
     procedure :: build => polar_grid_build
     procedure :: kill  => polar_grid_kill
 end type polar_grid_t
 
-!> One fit's polar E-step service. The fit owns this bank explicitly; no ring geometry,
-!! projected basis, direction assignment or thread scratch is shared through module state.
+! One fit's polar E-step service. The fit owns this bank explicitly; no ring geometry,
+! projected basis, direction assignment or thread scratch is shared through module state.
 type :: flex_polar_bank
     logical               :: l_pol_grid = .false.
     logical               :: l_pol_bank_it = .false., l_pol_hyb = .false.
@@ -60,8 +60,8 @@ end type flex_polar_bank
 
 contains
 
-    !> Ring-wise polar grid over kfrom..kto. gate_lo makes the measure exclude h^2+k^2 <= gate_lo
-    !! (nint shells: above shell r starts at r*(r+1)+1) instead of h^2+k^2 < kfrom^2.
+    ! Ring-wise polar grid over kfrom..kto. gate_lo makes the measure exclude h^2+k^2 <= gate_lo
+    ! (nint shells: above shell r starts at r*(r+1)+1) instead of h^2+k^2 < kfrom^2.
     subroutine polar_grid_build( g, kfrom, kto, hlo, hhi, klo, gate_lo )
         class(polar_grid_t), intent(inout) :: g
         integer,             intent(in)    :: kfrom, kto, hlo, hhi, klo
@@ -178,15 +178,15 @@ contains
         self%sec_bank = 0.
     end subroutine flex_polar_bank_kill
 
-    !> Polar central sections (S) of the mean and `nrec` basis volumes at ONE direction, all at once: one
-    !! sample set (window geometry once per sample), gathered from every volume
+    ! Polar central sections (S) of the mean and `nrec` basis volumes at ONE direction, all at once: one
+    ! sample set (window geometry once per sample), gathered from every volume
     subroutine polar_project_recs( rec0, recs, nrec, rotmat, g, out )
-        type(flex_lattice_volume), intent(in)  :: rec0       !< slot 0 (the mean)
-        type(flex_lattice_volume), intent(in)  :: recs(nrec) !< slots 1..nrec (the basis)
+        type(flex_lattice_volume), intent(in)  :: rec0       ! slot 0 (the mean)
+        type(flex_lattice_volume), intent(in)  :: recs(nrec) ! slots 1..nrec (the basis)
         integer,                   intent(in)  :: nrec
         real,                      intent(in)  :: rotmat(3,3)
         type(polar_grid_t),        intent(in)  :: g
-        complex,                   intent(out) :: out(:,0:)  !< (nsamp, 0:nrec)
+        complex,                   intent(out) :: out(:,0:)  ! (nsamp, 0:nrec)
         real, allocatable :: locs(:,:)
         type(rec_samples) :: samples
         real              :: hb, kb
@@ -208,11 +208,11 @@ contains
         deallocate(locs)
     end subroutine polar_project_recs
 
-    !> Relative in-plane angle alpha between a particle orientation and a bank direction, defined by
-    !!     R_ptcl(1,:) = cos(alpha) R_bank(1,:) + sin(alpha) R_bank(2,:).
-    !! A bank sample at plane angle phi then corresponds to particle-plane angle phi + alpha. Taken
-    !! from the matrices rather than from e3 so it is independent of the Euler convention and stays
-    !! correct when the bank direction is not exactly the particle direction.
+    ! Relative in-plane angle alpha between a particle orientation and a bank direction, defined by
+    !     R_ptcl(1,:) = cos(alpha) R_bank(1,:) + sin(alpha) R_bank(2,:).
+    ! A bank sample at plane angle phi then corresponds to particle-plane angle phi + alpha. Taken
+    ! from the matrices rather than from e3 so it is independent of the Euler convention and stays
+    ! correct when the bank direction is not exactly the particle direction.
     pure subroutine polar_relative_inplane( rot_p, rot_b, ca, sa )
         real, intent(in)  :: rot_p(3,3), rot_b(3,3)
         real, intent(out) :: ca, sa
@@ -227,8 +227,8 @@ contains
         endif
     end subroutine polar_relative_inplane
 
-    !> Allocation-free polar sampler for the shared-direction E-step: one KB window per ring sample
-    !! serves the data and transfer gathers, and xws is written sqrt(wq)-packed.
+    ! Allocation-free polar sampler for the shared-direction E-step: one KB window per ring sample
+    ! serves the data and transfer gathers, and xws is written sqrt(wq)-packed.
     subroutine polar_sample_particle_fused( cplane, tplane, g, ca, sa, xws, wr, tazim )
         complex,            intent(in)  :: cplane(:,:)
         complex,            intent(in)  :: tplane(:,:)
@@ -312,9 +312,9 @@ contains
         tazim = tazim / real(max(1,g%nk))
     end subroutine polar_sample_particle_fused
 
-    !> Nearest bank direction for every particle, by the plane normal (row 3 of the rotation matrix): the normals'
-    !! dot products as one product per chunk of ASSIGN_CHUNK particles, the chunks on the team, each product on its
-    !! thread. A chunk's shape follows the particles alone, so the assignment is the same on any team
+    ! Nearest bank direction for every particle, by the plane normal (row 3 of the rotation matrix): the normals'
+    ! dot products as one product per chunk of ASSIGN_CHUNK particles, the chunks on the team, each product on its
+    ! thread. A chunk's shape follows the particles alone, so the assignment is the same on any team
     subroutine polar_assign_directions( nrm_p, nptcls, nrm_b, ndir, dir_of )
         use simple_linalg, only: sgemm
         !$ use omp_lib,    only: omp_get_max_threads, omp_get_thread_num
@@ -322,7 +322,7 @@ contains
         integer, intent(in)  :: nptcls, ndir
         real,    intent(in)  :: nrm_b(3,ndir)
         integer, intent(out) :: dir_of(nptcls)
-        integer, parameter   :: ASSIGN_CHUNK = 128 !< particles per product: the products of a thread stay in its cache
+        integer, parameter   :: ASSIGN_CHUNK = 128 ! particles per product: the products of a thread stay in its cache
         real,    allocatable :: dots(:,:,:)
         integer :: nthr, ithr, ic, i0, nc, i, j, jbest
         real    :: best

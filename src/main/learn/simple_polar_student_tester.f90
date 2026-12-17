@@ -17,7 +17,7 @@ contains
         call test_header_roundtrip()
     end subroutine run_all_polar_student_tests
 
-    !> a core of the tiny geometry with random positive shell weights and random templates
+    ! a core of the tiny geometry with random positive shell weights and random templates
     subroutine make_core( core, seed, lse )
         type(polar_student), intent(inout) :: core
         integer(int64),      intent(in)    :: seed
@@ -54,8 +54,8 @@ contains
         enddo
     end subroutine random_tensor
 
-    !> The soft targets of a row: every finite entry keeps its mass (the tails are not cut), the mode is the
-    !! smallest loss, invalid entries get none, and a zero temperature gives the mode alone
+    ! The soft targets of a row: every finite entry keeps its mass (the tails are not cut), the mode is the
+    ! smallest loss, invalid entries get none, and a zero temperature gives the mode alone
     subroutine test_targets()
         integer, parameter :: N = 10
         real(sp) :: dists(N), t(N)
@@ -76,8 +76,8 @@ contains
         call assert_real(0., sum(t(2:N)), 0., 'and nothing else')
     end subroutine test_targets
 
-    !> A weights name resolves in the header's directory; a name with a directory, or none, is refused; a network
-    !! of another seed, width or weight count than the header's is refused
+    ! A weights name resolves in the header's directory; a name with a directory, or none, is refused; a network
+    ! of another seed, width or weight count than the header's is refused
     subroutine test_weights_helpers()
         character(len=:), allocatable :: msg
         type(polar_student) :: core
@@ -110,9 +110,9 @@ contains
         call wfile%kill
     end subroutine test_weights_helpers
 
-    !> The core's model file: the owner's keys come back in order, the core's geometry and records travel, and a core
-    !! rebuilt from the header and loaded predicts bit for bit as the written one; the log-sum-exp readout is recorded,
-    !! the maximum (the pose student's) writes no readout key, so its model files are the base's
+    ! The core's model file: the owner's keys come back in order, the core's geometry and records travel, and a core
+    ! rebuilt from the header and loaded predicts bit for bit as the written one; the log-sum-exp readout is recorded,
+    ! the maximum (the pose student's) writes no readout key, so its model files are the base's
     subroutine test_header_roundtrip()
         real(sp), allocatable :: x(:,:,:)
         type(polar_student)        :: core, back, core_max

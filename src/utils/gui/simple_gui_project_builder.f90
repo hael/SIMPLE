@@ -91,8 +91,8 @@ end type gui_project_builder
 
 contains
 
-    !> The update of the sections of @p spproj that @p oritype selects, for @p stage (0 the final
-    !! one); @p selection adds the selected counts. Writes the previews; touches no shared state.
+    ! The update of the sections of spproj that oritype selects, for `stage` (0 the final
+    ! one); `selection` adds the selected counts. Writes the previews; touches no shared state.
     subroutine build( self, spproj, oritype, stage, selection, vol_kind )
         class(gui_project_builder), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
@@ -120,9 +120,9 @@ contains
         endif
     end subroutine build
 
-    !> Copies the update into @p meta: the project's name, then start_update (the lists dropped,
-    !! and at stage 1 the 2D and 3D stages), the counts and sizes it sets, and its sections. Cheap:
-    !! the communicator holds the metadata mutex for it.
+    ! Copies the update into `meta`: the project's name, then start_update (the lists dropped,
+    ! and at stage 1 the 2D and 3D stages), the counts and sizes it sets, and its sections. Cheap:
+    ! the communicator holds the metadata mutex for it.
     subroutine apply( self, meta )
         class(gui_project_builder), intent(in)    :: self
         type(gui_metadata_project), intent(inout) :: meta
@@ -144,7 +144,7 @@ contains
         if( self%l_vols3D      ) call meta%set_vols3D(self%stage, self%vols)
     end subroutine apply
 
-    !> Back to an empty update.
+    ! Back to an empty update.
     subroutine kill( self )
         class(gui_project_builder), intent(inout) :: self
         type(gui_project_builder) :: fresh
@@ -199,7 +199,7 @@ contains
     end subroutine add_movies
 
     ! The first micrographs with their CTF fit and their picks (from their box files), when the
-    ! micrographs have thumbnails; @p l_ptcl adds the stack and particle counts
+    ! micrographs have thumbnails; l_ptcl adds the stack and particle counts
     subroutine add_micrographs( self, spproj, l_ptcl, l_selection )
         class(gui_project_builder), intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
@@ -488,7 +488,7 @@ contains
         self%l_vols3D = .true.
     end subroutine add_vols3D
 
-    ! @p fname when it exists, '' otherwise. For a non-final @p stage, a copy named after the
+    ! fname when it exists, '' otherwise. For a non-final `stage`, a copy named after the
     ! stage (e.g. ..._state01_stage03.jpg), since the next stage overwrites the file
     function stage_jpeg( fname, stage ) result( path )
         type(string), intent(in) :: fname

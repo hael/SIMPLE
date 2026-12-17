@@ -17,7 +17,7 @@ character(len=80), parameter :: pdbfmt_write  = "(A6,I5,1X,A4,A1,A3,1X,A1,I4,A1,
 character(len=80), parameter :: xpdbfmt_write = "(A4,I7,1X,A4,A1,A3,1X,A1,I5,3X,3F8.3,2F6.2,10X,A2,A2)"
 character(len=78), parameter :: pdbfmt_anisou = "(A6,I5,1X,A4,A1,A3,1X,A1,I4,A1,1X,6I7,5X,A2)"
 
-!>  \brief type for dealing with atomic structures
+! type for dealing with atomic structures
 type :: atoms
     private
     integer                       :: n    = 0
@@ -594,7 +594,7 @@ contains
 
     ! CHECKERS
 
-    !>brief check if PDB coordinates are off centered with respect to the volume - mostly PDBs from X-ray
+    ! brief check if PDB coordinates are off centered with respect to the volume - mostly PDBs from X-ray
     logical function check_center( self )
         class(atoms), intent(inout) :: self
         if( any(self%xyz(:,:) < 0.) )then
@@ -1434,7 +1434,7 @@ contains
         write(logfhandle,'(A,3I6,A)') "3D MRC simulated volume created (", ldim," ) voxels"
     end subroutine pdb2mrc
 
-    !>brief translate PDB coordinates to center of the volume
+    ! brief translate PDB coordinates to center of the volume
     subroutine center_pdbcoord( self, ldim, smpd )
         class(atoms), intent(inout) :: self
         integer,      intent(in)    :: ldim(3)
@@ -1623,7 +1623,7 @@ contains
         endif
     end subroutine atom_validate
 
-    !> Fourier-oversample an atom-centered cube without rescaling the complete input volume.
+    ! Fourier-oversample an atom-centered cube without rescaling the complete input volume.
     subroutine sample_atom_window( vol, atom_coord, box, smpd_out, vol_out, outside )
         use simple_image, only: image
         type(image), intent(in)    :: vol

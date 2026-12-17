@@ -1,7 +1,7 @@
 !@descr: class-average compatibility analysis, support-model fitting, and size-based rejection
-!@header: Builds a size-based support model from class averages, then applies
-!         fitted Feret-axis bounds (c, b, a) to reject incompatible classes.
-!         Includes convergence and metric reporting helpers for monitoring.
+! Builds a size-based support model from class averages, then applies
+! fitted Feret-axis bounds (c, b, a) to reject incompatible classes.
+! Includes convergence and metric reporting helpers for monitoring.
 
 module simple_class_compatibility
 
@@ -100,7 +100,7 @@ type :: class_compatibility
 end type class_compatibility
 
 interface
-    !> white-box tests (submodule simple_class_compatibility_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_class_compatibility_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_class_compatibility_tests()
     end subroutine run_all_class_compatibility_tests
 end interface

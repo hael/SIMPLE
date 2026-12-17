@@ -145,10 +145,10 @@ contains
         deallocate(clspops)
     end subroutine remap_cls
 
-    !> Re-seeds ncls_target balanced classes from the accepted parent classes clsinds (metadata only): seeds per
-    !! parent in proportion to its active population (largest remainder; at least one if ncls_target >= size(clsinds)),
-    !! a parent's particles dealt round-robin in corr rank. All other particles, state=0 included, get class=0; e3/shift
-    !! are untouched. parent_of_seed(k)/seed_pops(k): parent/population of seed k; ndropped: parents left without a seed.
+    ! Re-seeds ncls_target balanced classes from the accepted parent classes clsinds (metadata only): seeds per
+    ! parent in proportion to its active population (largest remainder; at least one if ncls_target >= size(clsinds)),
+    ! a parent's particles dealt round-robin in corr rank. All other particles, state=0 included, get class=0; e3/shift
+    ! are untouched. parent_of_seed(k)/seed_pops(k): parent/population of seed k; ndropped: parents left without a seed.
     module subroutine reseed_classes( self, clsinds, ncls_target, parent_of_seed, seed_pops, ndropped )
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: clsinds(:)

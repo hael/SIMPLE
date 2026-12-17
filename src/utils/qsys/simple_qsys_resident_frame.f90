@@ -14,9 +14,9 @@ private
 
 integer, parameter :: DECODE_OK = 0, DECODE_BAD_KIND = 1, DECODE_BAD_SIZE = 2, DECODE_BAD_FIELD = 3
 integer, parameter :: I4 = 4, I8 = 8
-integer, parameter :: READY_BYTES = 3 * I4          !< kind, lane, pid
-integer, parameter :: JOB_FIXED   = 6 * I4 + 2 * I8 !< kind, part, seed flag, log, allocation and command lengths; pass, seed
-integer, parameter :: DONE_BYTES  = 3 * I4 + 8 * I8 !< kind, part, status; pass, two RSS, two GPU sizes, three times
+integer, parameter :: READY_BYTES = 3 * I4          ! kind, lane, pid
+integer, parameter :: JOB_FIXED   = 6 * I4 + 2 * I8 ! kind, part, seed flag, log, allocation and command lengths; pass, seed
+integer, parameter :: DONE_BYTES  = 3 * I4 + 8 * I8 ! kind, part, status; pass, two RSS, two GPU sizes, three times
 integer, parameter :: STOP_BYTES  = I4
 
 type :: qsys_resident_frame
@@ -31,13 +31,13 @@ type :: qsys_resident_frame
     integer(int64)                :: seed         = 0_int64
     integer(int64)                :: rss_start    = -1_int64
     integer(int64)                :: rss_end      = -1_int64
-    integer(int64)                :: gpu_active   = -1_int64 !< device memory in use at DONE, -1 where not measured
-    integer(int64)                :: gpu_cached   = -1_int64 !< device cache held at DONE, -1 where not measured
-    integer(int64)                :: t_entry      = -1_int64 !< monotonic ns: the handler entered
-    integer(int64)                :: t_return     = -1_int64 !< monotonic ns: the handler returned
-    integer(int64)                :: t_release    = -1_int64 !< monotonic ns: the part's freed memory given back
+    integer(int64)                :: gpu_active   = -1_int64 ! device memory in use at DONE, -1 where not measured
+    integer(int64)                :: gpu_cached   = -1_int64 ! device cache held at DONE, -1 where not measured
+    integer(int64)                :: t_entry      = -1_int64 ! monotonic ns: the handler entered
+    integer(int64)                :: t_return     = -1_int64 ! monotonic ns: the handler returned
+    integer(int64)                :: t_release    = -1_int64 ! monotonic ns: the part's freed memory given back
     character(len=:), allocatable :: log
-    character(len=:), allocatable :: alloc                   !< the part's allocation record as text, blank without one
+    character(len=:), allocatable :: alloc                   ! the part's allocation record as text, blank without one
     character(len=:), allocatable :: command
   contains
     procedure :: new_ready
@@ -79,7 +79,7 @@ contains
         self%pid  = pid
     end subroutine new_ready
 
-    !> a JOB: the part's log, its allocation record as text (blank: none) and its private command
+    ! a JOB: the part's log, its allocation record as text (blank: none) and its private command
     subroutine new_job( self, pass_id, part, seed_present, seed, log, alloc, command )
         class(qsys_resident_frame), intent(inout) :: self
         integer(int64),             intent(in)    :: pass_id, seed
@@ -97,7 +97,7 @@ contains
         self%command      = command
     end subroutine new_job
 
-    !> a DONE; gpu_active and gpu_cached are the GPU library's bytes after the part, -1 where not measured
+    ! a DONE; gpu_active and gpu_cached are the GPU library's bytes after the part, -1 where not measured
     subroutine new_done( self, pass_id, part, status, rss_start, rss_end, t_entry, t_return, t_release, gpu_active,&
         &gpu_cached )
         class(qsys_resident_frame), intent(inout) :: self
@@ -124,7 +124,7 @@ contains
         self%kind = RESIDENT_FRAME_STOP
     end subroutine new_stop
 
-    !> the payload of the frame; blank for a frame that was never made
+    ! the payload of the frame; blank for a frame that was never made
     function encode( self ) result( payload )
         class(qsys_resident_frame), intent(in) :: self
         character(len=:), allocatable :: payload
@@ -155,8 +155,8 @@ contains
         end select
     end function encode
 
-    !> the frame of payload: DECODE_OK, DECODE_BAD_KIND, DECODE_BAD_SIZE (not exactly its fields' size) or
-    !! DECODE_BAD_FIELD (a JOB's strings outside their bounds)
+    ! the frame of payload: DECODE_OK, DECODE_BAD_KIND, DECODE_BAD_SIZE (not exactly its fields' size) or
+    ! DECODE_BAD_FIELD (a JOB's strings outside their bounds)
     integer function decode( self, payload ) result( status )
         class(qsys_resident_frame), intent(inout) :: self
         character(len=*),           intent(in)    :: payload
@@ -226,8 +226,8 @@ contains
         self%kind = kind
     end function decode
 
-    !> whether a JOB's command fits the private parser: at most RESIDENT_MAX_COMMAND_CHARS characters in at most
-    !! RESIDENT_MAX_COMMAND_ARGS arguments separated by blanks or tabs
+    ! whether a JOB's command fits the private parser: at most RESIDENT_MAX_COMMAND_CHARS characters in at most
+    ! RESIDENT_MAX_COMMAND_ARGS arguments separated by blanks or tabs
     logical function command_fits( self )
         class(qsys_resident_frame), intent(in) :: self
         integer :: i, nargs

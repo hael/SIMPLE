@@ -69,8 +69,8 @@ contains
         call assert_true(status/=0,'flat ceiling refuses nonpositive variance')
     end subroutine test_log_blend
 
-    !> Below weight 0 the scoring spectra blend each half's white ceiling over the matching band
-    !! into the anchor; the measured spectra stay untouched.
+    ! Below weight 0 the scoring spectra blend each half's white ceiling over the matching band
+    ! into the anchor; the measured spectra stay untouched.
     subroutine test_flat_start_scoring( oritype )
         use simple_type_defs,     only: OBJFUN_EUCLID
         use simple_parameters,    only: parameters
@@ -203,7 +203,7 @@ contains
         call assert_true(all(abs(again-10.*anchor)<2.e-5), 'rebuilt bootstrap supplies the new anchor spectra')
     end subroutine test_smoothing_and_persistence
 
-    !> A refinement controller's start smooths the committed spectra of any provenance and replaces the companion.
+    ! A refinement controller's start smooths the committed spectra of any provenance and replaces the companion.
     subroutine test_current_anchor()
         real(real32), allocatable :: anchor(:,:)
         real(real32)       :: input(NSH,2)
@@ -290,8 +290,8 @@ contains
         call assert_true(status/=0,'an invalid diagnostic band is refused')
     end subroutine test_band_readout
 
-    !> Analytic radial fields: loss = sum(k/sigma2 * residual**2) / sum(k/sigma2).
-    !! Recreate a worker with a wider search band, as staged solves do between stages.
+    ! Analytic radial fields: loss = sum(k/sigma2 * residual**2) / sum(k/sigma2).
+    ! Recreate a worker with a wider search band, as staged solves do between stages.
     subroutine test_matching_separation( oritype )
         use simple_defs,          only: DPI
         use simple_type_defs,     only: OBJFUN_EUCLID
@@ -402,8 +402,8 @@ contains
         call pose%kill()
     end subroutine test_matching_separation
 
-    !> A quarter-turn maps 1 + A cos(2 theta) to 1 - A cos(2 theta): zero residual at either pole.
-    !! Reading the normalized e3 alone instead gives mean squared residual / 2 = A**2.
+    ! A quarter-turn maps 1 + A cos(2 theta) to 1 - A cos(2 theta): zero residual at either pole.
+    ! Reading the normalized e3 alone instead gives mean squared residual / 2 = A**2.
     subroutine test_pole_residuals()
         use simple_defs,          only: PI
         use simple_type_defs,     only: OBJFUN_EUCLID
@@ -486,9 +486,9 @@ contains
         call esig%kill()
     end subroutine test_pole_residuals
 
-    !> A pose's shift is the search's increment as stored (the particle frame): the residual is gen_sigma_contrib's at
-    !! that shift converted to the reference frame at the pose's rotation (shift_ptcl2ref), and differs from the
-    !! unconverted shift's
+    ! A pose's shift is the search's increment as stored (the particle frame): the residual is gen_sigma_contrib's at
+    ! that shift converted to the reference frame at the pose's rotation (shift_ptcl2ref), and differs from the
+    ! unconverted shift's
     subroutine test_shift_frame()
         use simple_defs,          only: PI
         use simple_type_defs,     only: OBJFUN_EUCLID

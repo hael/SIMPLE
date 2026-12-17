@@ -20,11 +20,11 @@ end type projector_device
 
 abstract interface
 
-    !> The polar sections of nproj directions from the expanded Fourier volume cmat_exp (bounds lb:ub), by the
-    !! interpolation window of half-width winsz and oversampling alpha: sample (irot, k, iproj) is read at the padded
-    !! coordinate hkcoords(:,irot,k) under rotmats(:,:,iproj), the first two rows of the direction's rotation matrix,
-    !! and written to refs(irot,k,iproj). status 0: refs(:,:,:nproj) is the bank; otherwise refs is untouched and
-    !! message says why
+    ! The polar sections of nproj directions from the expanded Fourier volume cmat_exp (bounds lb:ub), by the
+    ! interpolation window of half-width winsz and oversampling alpha: sample (irot, k, iproj) is read at the padded
+    ! coordinate hkcoords(:,irot,k) under rotmats(:,:,iproj), the first two rows of the direction's rotation matrix,
+    ! and written to refs(irot,k,iproj). status 0: refs(:,:,:nproj) is the bank; otherwise refs is untouched and
+    ! message says why
     subroutine project_port( self, lb, ub, cmat_exp, winsz, alpha, pftsz, nk, hkcoords, nproj, rotmats, refs, status, message )
         import :: projector_device
         class(projector_device),       intent(inout) :: self
@@ -36,7 +36,7 @@ abstract interface
         character(len=:), allocatable, intent(out)   :: message
     end subroutine project_port
 
-    !> one line for the log: what the device is and what it has projected
+    ! one line for the log: what the device is and what it has projected
     function describe_port( self ) result( line )
         import :: projector_device
         class(projector_device), intent(in) :: self

@@ -20,7 +20,7 @@ character(len=*), parameter :: TMP_PDB    = 'tmp_atoms_tester.pdb'
 character(len=*), parameter :: TMP_ANISO  = 'tmp_atoms_tester_aniso.pdb'
 character(len=*), parameter :: TMP_PSEUDO = 'tmp_atoms_tester_pseudo.pdb'
 
-!> a lattice lookup of an element the table lacks, which must stop
+! a lattice lookup of an element the table lacks, which must stop
 type, extends(forked_process) :: lattice_lookup
   contains
     procedure :: execute => lookup_missing_lattice
@@ -47,7 +47,7 @@ contains
         call test_graphene_keeps_process()
     end subroutine run_all_atoms_tests
 
-    !> graphene subtraction runs on the caller's parameters: the process keeps its threads and random stream
+    ! graphene subtraction runs on the caller's parameters: the process keeps its threads and random stream
     subroutine test_graphene_keeps_process()
         use simple_parameters,             only: parameters
         use simple_tseries_graphene_subtr, only: init_graphene_subtr, kill_graphene_subtr
@@ -83,7 +83,7 @@ contains
         !$ call omp_set_num_threads(nteam_saved)
     end subroutine test_graphene_keeps_process
 
-    !> an element without lattice parameters stops instead of being analysed as fcc with a = 3.76 A
+    ! an element without lattice parameters stops instead of being analysed as fcc with a = 3.76 A
     subroutine test_lattice_params_missing()
         type(lattice_lookup) :: child
         write(*,'(A)') 'test_lattice_params_missing'

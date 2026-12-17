@@ -75,56 +75,56 @@ logical        :: l_run_seed_cached = .false.
 ! any of them changes every probabilistic trajectory and bumps RND_KEYED_VERSION.
 integer,        parameter :: RND_KEYED_VERSION = 1
 integer,        parameter :: RND_KEY_NLANES    = 9
-integer(int64), parameter :: RND_MASK32        = 4294967295_int64     !< 2^32 - 1
-integer(int64), parameter :: RND_MIX_C1        = 569420461_int64      !< 0x21f0aaad, the mixer's first multiplier (lowbias32)
-integer(int64), parameter :: RND_MIX_C2        = 1935289751_int64     !< 0x735a2d97, its second
-integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64     !< 0x6a09e667, the first lane's initial value (fractional part of sqrt 2)
-integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64     !< 0x510e527f, the second lane's (fractional part of sqrt 11)
-real(dp),       parameter :: RND_TWO53         = 9007199254740992._dp !< 2^53
+integer(int64), parameter :: RND_MASK32        = 4294967295_int64     ! 2^32 - 1
+integer(int64), parameter :: RND_MIX_C1        = 569420461_int64      ! 0x21f0aaad, the mixer's first multiplier (lowbias32)
+integer(int64), parameter :: RND_MIX_C2        = 1935289751_int64     ! 0x735a2d97, its second
+integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64     ! 0x6a09e667, the first lane's initial value (fractional part of sqrt 2)
+integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64     ! 0x510e527f, the second lane's (fractional part of sqrt 11)
+real(dp),       parameter :: RND_TWO53         = 9007199254740992._dp ! 2^53
 ! the draw families
-integer,        parameter :: RND_FAM_SAMPLE    = 1 !< the sample (the project owner's draws: particle 0, the sampler's ordinal)
-integer,        parameter :: RND_FAM_INPL      = 2 !< the in-plane draw per scored reference (keyed on the reference)
-integer,        parameter :: RND_FAM_DISK      = 3 !< the polar shift map's disk draw (the joint in-plane screen's ordinal)
-integer,        parameter :: RND_FAM_CAND      = 4 !< the sparse fills' candidate picks (the swap's ordinal of the keyed permutation)
-integer,        parameter :: RND_FAM_ASSIGN    = 5 !< the assignment draw (ordinal 0); the view seed draw every state shares (ordinal 1)
-integer,        parameter :: RND_FAM_DIAG      = 6 !< the diagnostics' draws (their own ordinals)
-integer,        parameter :: RND_FAM_INPLQ     = 7 !< the phase of a particle's in-plane quadrature (the 2D class sums; the 3D insertion, per inserted pose with its reference)
+integer,        parameter :: RND_FAM_SAMPLE    = 1 ! the sample (the project owner's draws: particle 0, the sampler's ordinal)
+integer,        parameter :: RND_FAM_INPL      = 2 ! the in-plane draw per scored reference (keyed on the reference)
+integer,        parameter :: RND_FAM_DISK      = 3 ! the polar shift map's disk draw (the joint in-plane screen's ordinal)
+integer,        parameter :: RND_FAM_CAND      = 4 ! the sparse fills' candidate picks (the swap's ordinal of the keyed permutation)
+integer,        parameter :: RND_FAM_ASSIGN    = 5 ! the assignment draw (ordinal 0); the view seed draw every state shares (ordinal 1)
+integer,        parameter :: RND_FAM_DIAG      = 6 ! the diagnostics' draws (their own ordinals)
+integer,        parameter :: RND_FAM_INPLQ     = 7 ! the phase of a particle's in-plane quadrature (the 2D class sums; the 3D insertion, per inserted pose with its reference)
 ! the scope of a logical pass: the program and the pass kind, packed by rnd_scope
-integer,        parameter :: RND_PROG_REFINE3D = 1, RND_PROG_REFINE2D = 2, RND_PROG_FSC = 3 !< FSC: reference=state, family=even/odd (1/2), iteration/particle/ordinal=h/k/l.
-integer,        parameter :: RND_PASS_ALIGN   = 1  !< the discrete alignment
-integer,        parameter :: RND_PASS_CONT    = 2  !< the pose_cont follow-up
-integer,        parameter :: RND_PASS_FINAL   = 3  !< the final full-population assignment
-integer,        parameter :: RND_PASS_DIAG    = 4  !< a diagnostic evaluation
+integer,        parameter :: RND_PROG_REFINE3D = 1, RND_PROG_REFINE2D = 2, RND_PROG_FSC = 3 ! FSC: reference=state, family=even/odd (1/2), iteration/particle/ordinal=h/k/l.
+integer,        parameter :: RND_PASS_ALIGN   = 1  ! the discrete alignment
+integer,        parameter :: RND_PASS_CONT    = 2  ! the pose_cont follow-up
+integer,        parameter :: RND_PASS_FINAL   = 3  ! the final full-population assignment
+integer,        parameter :: RND_PASS_DIAG    = 4  ! a diagnostic evaluation
 integer,        parameter :: RND_SCOPE_STRIDE = 16
 
-!> the key of one draw; a field the family has no use for stays 0
+! the key of one draw; a field the family has no use for stays 0
 type :: rnd_key
-    integer(int64) :: seed      = 0_int64           !< the run's seed (SIMPLE_SEED)
-    integer        :: version   = RND_KEYED_VERSION !< the generator's schema version
-    integer        :: scope     = 0                 !< the logical pass: rnd_scope(program, pass)
-    integer        :: iteration = 0                 !< which_iter within the scope
-    integer        :: particle  = 0                 !< the particle's row in the run's particle field (0: the project owner's draws)
-    integer        :: family    = 0                 !< RND_FAM_*
-    integer        :: reference = 0                 !< the canonical reference (state, direction or class), where the family has one
-    integer        :: ordinal   = 0                 !< the sub-draw's ordinal within the family for the particle
+    integer(int64) :: seed      = 0_int64           ! the run's seed (SIMPLE_SEED)
+    integer        :: version   = RND_KEYED_VERSION ! the generator's schema version
+    integer        :: scope     = 0                 ! the logical pass: rnd_scope(program, pass)
+    integer        :: iteration = 0                 ! which_iter within the scope
+    integer        :: particle  = 0                 ! the particle's row in the run's particle field (0: the project owner's draws)
+    integer        :: family    = 0                 ! RND_FAM_*
+    integer        :: reference = 0                 ! the canonical reference (state, direction or class), where the family has one
+    integer        :: ordinal   = 0                 ! the sub-draw's ordinal within the family for the particle
 end type rnd_key
 
 interface
-    !> white-box tests (submodule simple_rnd_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_rnd_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_rnd_tests()
     end subroutine run_all_rnd_tests
 end interface
 
 contains
 
-    !>  \brief  random seed
-    !>  solution from https://stackoverflow.com/questions/34797938/random-number-generator-in-pgi-fortran-not-so-random
-    !>  the old version was replaced because the bug described in the thread was observed with GCC and PGI
-    !>  When the environment variable SIMPLE_SEED holds an integer, the seed is fixed instead:
-    !>  SIMPLE_SEED advanced by 7919 for every earlier call since the last seed_rnd_fixed, so that
-    !>  successive commanders in one process draw different but reproducible numbers. simple_test_exec
-    !>  sets it (fix_test_seed); distributed workers inherit it. Calls from an OpenMP team take distinct
-    !>  counts, in no fixed order, so only a one-thread run is reproducible.
+    ! random seed
+    ! solution from https://stackoverflow.com/questions/34797938/random-number-generator-in-pgi-fortran-not-so-random
+    ! the old version was replaced because the bug described in the thread was observed with GCC and PGI
+    ! When the environment variable SIMPLE_SEED holds an integer, the seed is fixed instead:
+    ! SIMPLE_SEED advanced by 7919 for every earlier call since the last seed_rnd_fixed, so that
+    ! successive commanders in one process draw different but reproducible numbers. simple_test_exec
+    ! sets it (fix_test_seed); distributed workers inherit it. Calls from an OpenMP team take distinct
+    ! counts, in no fixed order, so only a one-thread run is reproducible.
     subroutine seed_rnd
         use iso_fortran_env, only: int64
         integer, allocatable :: seed(:)
@@ -187,9 +187,9 @@ contains
 
     end subroutine seed_rnd
 
-    !> Seed the intrinsic generator and restart the library reseed counter.
-    !! propagate exports the root seed for subsequent library reseeds and child processes.
-    !! Without propagation, only the calling thread's intrinsic state is seeded.
+    ! Seed the intrinsic generator and restart the library reseed counter.
+    ! propagate exports the root seed for subsequent library reseeds and child processes.
+    ! Without propagation, only the calling thread's intrinsic state is seeded.
     subroutine seed_rnd_fixed_i4( base, propagate )
         use iso_fortran_env, only: int64
         integer,           intent(in) :: base
@@ -197,7 +197,7 @@ contains
         call seed_rnd_fixed_i8(int(base, int64), propagate)
     end subroutine seed_rnd_fixed_i4
 
-    !> as seed_rnd_fixed_i4, for a 64-bit base (SIMPLE_SEED and the generator take one)
+    ! as seed_rnd_fixed_i4, for a 64-bit base (SIMPLE_SEED and the generator take one)
     subroutine seed_rnd_fixed_i8( base, propagate )
         use iso_fortran_env, only: int64
         integer(int64),    intent(in) :: base
@@ -230,8 +230,8 @@ contains
         l_run_seed_cached = .true.
     end subroutine put_simple_seed
 
-    !> the intrinsic generator's state and the reseed count: a routine that must build a parameters object
-    !! (which reseeds) puts them back, so its caller's stream is as if it had not
+    ! the intrinsic generator's state and the reseed count: a routine that must build a parameters object
+    ! (which reseeds) puts them back, so its caller's stream is as if it had not
     subroutine get_rnd_state( seed, ncalls )
         integer, allocatable, intent(out) :: seed(:)
         integer,              intent(out) :: ncalls
@@ -262,8 +262,8 @@ contains
         call random_seed(put=seed)
     end subroutine put_fixed_seed
 
-    !>  \brief  .true. with the base when SIMPLE_SEED is set; unset or empty leaves seed_rnd on
-    !>  /dev/urandom, anything that is not an integer stops with an error
+    ! .true. with the base when SIMPLE_SEED is set; unset or empty leaves seed_rnd on
+    ! /dev/urandom, anything that is not an integer stops with an error
     logical function simple_seed_base( base )
         use iso_fortran_env, only: int64
         integer(int64), intent(out) :: base
@@ -278,33 +278,33 @@ contains
         simple_seed_base = .true.
     end function simple_seed_base
 
-    !> Whether the process has opted into a reproducible library root seed.
+    ! Whether the process has opted into a reproducible library root seed.
     logical function has_global_seed()
         use iso_fortran_env, only: int64
         integer(int64) :: base
         has_global_seed = simple_seed_base(base)
     end function has_global_seed
 
-    !>  \brief  wrapper for the intrinsic Fortran random number generator
+    ! wrapper for the intrinsic Fortran random number generator
     function ran3( ) result( harvest )
         real :: harvest
         call random_number(harvest)
     end function ran3
 
-    !>  \brief  returns a random matrix
+    ! returns a random matrix
     subroutine ran3arr_1d( harvest )
         real, intent(inout) :: harvest(:)
         call random_number(harvest)
     end subroutine ran3arr_1d
 
-    !>  \brief  returns a random matrix
+    ! returns a random matrix
     subroutine ran3arr_2d( harvest )
         real, intent(inout) :: harvest(:,:)
         call random_number(harvest)
     end subroutine ran3arr_2d
 
-    !>  \brief  returns a random array [-1,1]
-    !! \param n dimension of required rand array
+    ! returns a random array [-1,1]
+    ! n: dimension of required rand array
     function randn_1d( n ) result( a )
         integer, intent(in) :: n
         real, allocatable :: a(:)
@@ -313,8 +313,8 @@ contains
         a = a * 2. - 1.
     end function randn_1d
 
-    !>  \brief  returns a random matrix [-1,1]
-    !! \param n1,n2 dimensions of required rand array
+    ! returns a random matrix [-1,1]
+    ! n1,n2: dimensions of required rand array
     function randn_2d( n1, n2 ) result( a )
         integer, intent(in) :: n1, n2
         real, allocatable :: a(:,:)
@@ -323,7 +323,7 @@ contains
         a = a * 2. - 1.
     end function randn_2d
 
-    !>  \brief  shuffles an integer array using Fisher-Yates
+    ! shuffles an integer array using Fisher-Yates
     subroutine shuffle_int( shuffled )
         integer, intent(inout) :: shuffled(:)
         integer :: tmp, irnd, i
@@ -335,7 +335,7 @@ contains
         enddo
     end subroutine shuffle_int
 
-    !>  \brief  shuffles a real array using Fisher-Yates
+    ! shuffles a real array using Fisher-Yates
     subroutine shuffle_real( shuffled )
         real, intent(inout) :: shuffled(:)
         real    :: tmp
@@ -348,9 +348,9 @@ contains
         enddo
     end subroutine shuffle_real
 
-    !>  \brief  partially shuffles an integer array using Fisher-Yates
-    !!  The first nshuffle positions form a uniformly ordered sample without
-    !!  replacement. The unselected elements remain in the trailing positions.
+    ! partially shuffles an integer array using Fisher-Yates
+    ! The first nshuffle positions form a uniformly ordered sample without
+    ! replacement. The unselected elements remain in the trailing positions.
     subroutine partial_shuffle_int( shuffled, nshuffle )
         integer, intent(inout) :: shuffled(:)
         integer, intent(in)    :: nshuffle
@@ -366,9 +366,9 @@ contains
         enddo
     end subroutine partial_shuffle_int
 
-    !>  \brief  partially shuffles a real array using Fisher-Yates
-    !!  The first nshuffle positions form a uniformly ordered sample without
-    !!  replacement. The unselected elements remain in the trailing positions.
+    ! partially shuffles a real array using Fisher-Yates
+    ! The first nshuffle positions form a uniformly ordered sample without
+    ! replacement. The unselected elements remain in the trailing positions.
     subroutine partial_shuffle_real( shuffled, nshuffle )
         real,    intent(inout) :: shuffled(:)
         integer, intent(in)    :: nshuffle
@@ -385,8 +385,8 @@ contains
         enddo
     end subroutine partial_shuffle_real
 
-    !> A Poisson deviate of the given mean: multiplication of uniforms below 30, the transformed
-    !! rejection of Hormann (1993, PTRS) above
+    ! A Poisson deviate of the given mean: multiplication of uniforms below 30, the transformed
+    ! rejection of Hormann (1993, PTRS) above
     integer function poisson_rnd( mean )
         real, intent(in) :: mean
         ! the smallest normal single (tiny(1.0); simple_defs' TINY shadows the intrinsic here)
@@ -427,11 +427,11 @@ contains
         endif
     end function poisson_rnd
 
-    !>  \brief  generates a multinomal 1-of-K random number according to the
-    !!          distribution in pvec
+    ! generates a multinomal 1-of-K random number according to the
+    ! distribution in pvec
     function multinomal( pvec ) result( which )
         use simple_math, only: hpsort
-        real, intent(in) :: pvec(:) !< probabilities
+        real, intent(in) :: pvec(:) ! probabilities
         real,    allocatable :: pvec_sorted(:)
         integer, allocatable :: inds(:)
         integer :: i, n, which
@@ -452,7 +452,7 @@ contains
     ! using the multinomal sampling idea to be more greedy towards the best probabilistic candidates
     function greedy_sampling_alloc( pvec, nsmpl_ub, nsmpl_lb ) result( which )
         use simple_math, only: hpsort
-        real,              intent(in) :: pvec(:) !< probabilities
+        real,              intent(in) :: pvec(:) ! probabilities
         integer,           intent(in) :: nsmpl_ub
         integer, optional, intent(in) :: nsmpl_lb
         real,    allocatable :: pvec_sorted(:)
@@ -465,8 +465,8 @@ contains
 
     function greedy_sampling_prealloc( pvec, pvec_sorted, sorted_inds, nsmpl_ub, nsmpl_lb_in ) result( which )
         use simple_math, only: hpsort
-        real,              intent(in)    :: pvec(:)        !< probabilities
-        real,              intent(inout) :: pvec_sorted(:) !< sorted probabilities
+        real,              intent(in)    :: pvec(:)        ! probabilities
+        real,              intent(inout) :: pvec_sorted(:) ! sorted probabilities
         integer,           intent(inout) :: sorted_inds(:)
         integer,           intent(in)    :: nsmpl_ub
         integer, optional, intent(in)    :: nsmpl_lb_in
@@ -495,9 +495,9 @@ contains
         endif
     end function greedy_sampling_prealloc
 
-    !>  \brief  random number generator yielding normal distribution
-    !!          with zero mean and unit variance (from NR)
-    !!  Edited for thread safety
+    ! random number generator yielding normal distribution
+    ! with zero mean and unit variance (from NR)
+    ! Edited for thread safety
     real function gasdev_std()
         real     :: v1, v2, r, fac
         real(dp) :: v1_dp
@@ -515,18 +515,18 @@ contains
         gasdev_std = v2*fac
     end function gasdev_std
 
-    !>  \brief  random number generator yielding normal distribution
-    !!          with given _mean_ and _stdev_ (from NR). standard _mean_
-    !!          and _stdev_ values are 0 and 1, respectively
+    ! random number generator yielding normal distribution
+    ! with given _mean_ and _stdev_ (from NR). standard _mean_
+    ! and _stdev_ values are 0 and 1, respectively
     function gasdev_mean_sdev( mean, stdev ) result( harvest )
         real, intent(in) :: mean, stdev
         real :: harvest
         harvest = stdev * gasdev( ) + mean
     end function gasdev_mean_sdev
 
-    !>  \brief  random number generator yielding normal distribution with
-    !!          given mean and stdev (from NR). Added acceptance-rejection
-    !!          according to limits (for constrained CE optimization)
+    ! random number generator yielding normal distribution with
+    ! given mean and stdev (from NR). Added acceptance-rejection
+    ! according to limits (for constrained CE optimization)
     function gasdev_bounded( mean, stdev, limits ) result( harvest )
         real, intent(in) :: mean, stdev
         real, intent(in) :: limits(2)
@@ -545,7 +545,7 @@ contains
         end do
     end function gasdev_bounded
 
-    !>  \brief  generate a uniformly distributed random integer [_1_,_NP_]
+    ! generate a uniformly distributed random integer [_1_,_NP_]
     function irnd_uni( NP ) result( irnd )
         integer, intent(in) :: NP
         integer  :: irnd
@@ -564,7 +564,7 @@ contains
         endif
     end function irnd_uni
 
-    !>  \brief  generate a pair of disjoint uniformly distributed random integers [_1_,_NP_]
+    ! generate a pair of disjoint uniformly distributed random integers [_1_,_NP_]
     function irnd_uni_pair( NP ) result( rp )
         integer, intent(in) :: NP
         integer :: rp(2)
@@ -575,7 +575,7 @@ contains
         end do
     end function irnd_uni_pair
 
-    !>  \brief  generates a normally distributed random integer [_1_,_NP_]
+    ! generates a normally distributed random integer [_1_,_NP_]
     function irnd_gasdev( mean, stdev, NP )result( irnd )
         real,    intent(in) :: mean, stdev
         integer, intent(in) :: NP
@@ -595,7 +595,7 @@ contains
         endif
     end function irnd_gasdev
 
-    !>  \brief  pick a random point on the surface of the 4-dimensional sphere
+    ! pick a random point on the surface of the 4-dimensional sphere
     function rnd_4dim_sphere_pnt( ) result( rsph )
         real :: u0, u1, u2, u3, rsph(4), sca
         ! generate 4 uniform random deviates in [-1,1]
@@ -612,7 +612,7 @@ contains
         rsph(4) = u3*sca
     end function rnd_4dim_sphere_pnt
 
-    !>  \brief  pick a random improving correlation, given the previous
+    ! pick a random improving correlation, given the previous
     function shcloc( ncorrs, corrs, corr_prev ) result( this )
         integer, intent(in) :: ncorrs
         real,    intent(in) :: corrs(ncorrs)
@@ -637,7 +637,7 @@ contains
         endif
     end function shcloc
 
-    !>  \brief  return integer array of random values 1 to num.
+    ! return integer array of random values 1 to num.
     function rnd_inds( num ) result(array)
         integer, intent(in) :: num
         integer, allocatable :: array(:)
@@ -658,14 +658,14 @@ contains
         enddo
     end function rnd_inds
 
-    !>  \brief  mnorm_smp samples a multivariate normal distribution.
-    !!          The multivariate normal distribution for the M dimensional vector X has the form:
-    !!          pdf(X) = (2*pi*det(A))**(-M/2) * exp(-0.5*(X-MU)'*inverse(A)*(X-MU))
-    !!          where MU is the mean vector, and A is a positive definite symmetric
-    !!          matrix called the variance-covariance matrix. M=the dimension of the space.
-    !!          N=the number of points. Input, real A(M,M), the variance-covariance
-    !!          matrix.  A must be positive definite symmetric. Input, real MU(M), the mean vector.
-    !!          Output, real X(M), the points.
+    ! mnorm_smp samples a multivariate normal distribution.
+    ! The multivariate normal distribution for the M dimensional vector X has the form:
+    ! pdf(X) = (2*pi*det(A))**(-M/2) * exp(-0.5*(X-MU)'*inverse(A)*(X-MU))
+    ! where MU is the mean vector, and A is a positive definite symmetric
+    ! matrix called the variance-covariance matrix. M=the dimension of the space.
+    ! N=the number of points. Input, real A(M,M), the variance-covariance
+    ! matrix.  A must be positive definite symmetric. Input, real MU(M), the mean vector.
+    ! Output, real X(M), the points.
     function mnorm_smp( cov, m, means ) result( x )
         integer, intent(in) :: m
         real,    intent(in) :: cov(m,m), means(m)
@@ -689,9 +689,9 @@ contains
         x = xtmp(1,:)+means
     end function mnorm_smp
 
-    !>  \brief  In-place Cholesky factorisation A = R'R of a symmetric positive definite matrix from its diagonal
-    !!          and upper triangle; R overwrites A and the lower triangle is zeroed. info = j > 0 if the leading
-    !!          minor of order j is not positive definite. After LINPACK (Dongarra et al., SIAM 1979).
+    ! In-place Cholesky factorisation A = R'R of a symmetric positive definite matrix from its diagonal
+    ! and upper triangle; R overwrites A and the lower triangle is zeroed. info = j > 0 if the leading
+    ! minor of order j is not positive definite. After LINPACK (Dongarra et al., SIAM 1979).
     subroutine r8po_fa( n, a, info )
         integer, intent(in)    :: n
         real,    intent(inout) :: a(n,n)
@@ -721,14 +721,14 @@ contains
 
     ! ---- the keyed generator ----
 
-    !> the scope of a logical pass: the program (RND_PROG_*) and the pass kind (RND_PASS_*)
+    ! the scope of a logical pass: the program (RND_PROG_*) and the pass kind (RND_PASS_*)
     pure integer function rnd_scope( program, pass )
         integer, intent(in) :: program, pass
         rnd_scope = RND_SCOPE_STRIDE * program + pass
     end function rnd_scope
 
-    !> the key's nine 32-bit lanes in the pinned order, each as a non-negative 64-bit integer below 2^32 (a negative
-    !! field contributes its two's-complement low word)
+    ! the key's nine 32-bit lanes in the pinned order, each as a non-negative 64-bit integer below 2^32 (a negative
+    ! field contributes its two's-complement low word)
     pure function rnd_key_lanes( key ) result( lanes )
         type(rnd_key), intent(in) :: key
         integer(int64) :: lanes(RND_KEY_NLANES)
@@ -743,8 +743,8 @@ contains
         lanes(9) = iand(int(key%ordinal,   int64), RND_MASK32)
     end function rnd_key_lanes
 
-    !> the 32-bit mixer (lowbias32): two multiply-xor-shift rounds on a lane below 2^32; each product is below
-    !! 2^32 x 2^31 = 2^63, so it fits the signed 64-bit integer and the low 32 bits are taken by a mask
+    ! the 32-bit mixer (lowbias32): two multiply-xor-shift rounds on a lane below 2^32; each product is below
+    ! 2^32 x 2^31 = 2^63, so it fits the signed 64-bit integer and the low 32 bits are taken by a mask
     pure integer(int64) function rnd_mix32( x_in ) result( x )
         integer(int64), intent(in) :: x_in
         x = ieor(x_in, shiftr(x_in, 16))
@@ -754,8 +754,8 @@ contains
         x = ieor(x, shiftr(x, 15))
     end function rnd_mix32
 
-    !> the 64-bit word of a key: the lanes absorbed in order into two 32-bit lanes (a takes the lane, b chains on a
-    !! and the lane's position), then cross-finalised; a is the word's high 32 bits
+    ! the 64-bit word of a key: the lanes absorbed in order into two 32-bit lanes (a takes the lane, b chains on a
+    ! and the lane's position), then cross-finalised; a is the word's high 32 bits
     pure integer(int64) function rnd_keyed_bits( key ) result( word )
         type(rnd_key), intent(in) :: key
         integer(int64) :: lanes(RND_KEY_NLANES), a, b
@@ -772,19 +772,19 @@ contains
         word = ior(shiftl(a, 32), b)
     end function rnd_keyed_bits
 
-    !> the unit variate of a 64-bit word: its top 53 bits over 2^53, in [0,1)
+    ! the unit variate of a 64-bit word: its top 53 bits over 2^53, in [0,1)
     pure real(dp) function rnd_bits_to_unit( word )
         integer(int64), intent(in) :: word
         rnd_bits_to_unit = real(shiftr(word, 11), dp) / RND_TWO53
     end function rnd_bits_to_unit
 
-    !> the keyed uniform variate in [0,1)
+    ! the keyed uniform variate in [0,1)
     pure real(dp) function rnd_keyed( key )
         type(rnd_key), intent(in) :: key
         rnd_keyed = rnd_bits_to_unit(rnd_keyed_bits(key))
     end function rnd_keyed
 
-    !> the keyed uniform integer in 1..n: the variate's equal-width bin, as irnd_uni
+    ! the keyed uniform integer in 1..n: the variate's equal-width bin, as irnd_uni
     integer function rnd_keyed_int( key, n )
         type(rnd_key), intent(in) :: key
         integer,       intent(in) :: n
@@ -792,10 +792,10 @@ contains
         rnd_keyed_int = min(n, 1 + int(rnd_keyed(key) * real(n, dp)))
     end function rnd_keyed_int
 
-    !> the keyed partial Fisher-Yates permutation: the first nshuffle positions of arr become a uniformly ordered
-    !! sample without replacement of its values (as partial_shuffle), the rest keep the unselected values; the
-    !! swap's ordinal keys its uniform (key%ordinal is overridden by the swap index), so the permutation depends on
-    !! the key alone, never on the order of other draws
+    ! the keyed partial Fisher-Yates permutation: the first nshuffle positions of arr become a uniformly ordered
+    ! sample without replacement of its values (as partial_shuffle), the rest keep the unselected values; the
+    ! swap's ordinal keys its uniform (key%ordinal is overridden by the swap index), so the permutation depends on
+    ! the key alone, never on the order of other draws
     subroutine rnd_keyed_partial_shuffle( key, arr, nshuffle )
         type(rnd_key), intent(in)    :: key
         integer,       intent(inout) :: arr(:)
@@ -817,10 +817,10 @@ contains
 
     ! ---- the run's seed and the scope of a logical pass ----
 
-    !> the run's 64-bit seed: SIMPLE_SEED, which the project owner sets before any draw (ensure_run_seed) and the
-    !! parts inherit, cached when it is set or first read in serial code (seed_rnd at every commander's start
-    !! primes it), so a call inside a parallel region reads no environment and takes no lock; unset is a
-    !! programming error, not a fallback
+    ! the run's 64-bit seed: SIMPLE_SEED, which the project owner sets before any draw (ensure_run_seed) and the
+    ! parts inherit, cached when it is set or first read in serial code (seed_rnd at every commander's start
+    ! primes it), so a call inside a parallel region reads no environment and takes no lock; unset is a
+    ! programming error, not a fallback
     integer(int64) function rnd_run_seed()
         if( .not. l_run_seed_cached )then
             if( omp_in_parallel() )&
@@ -832,9 +832,9 @@ contains
         rnd_run_seed = run_seed_cache
     end function rnd_run_seed
 
-    !> the project owner's call at the start of a run: when SIMPLE_SEED is unset, draw a 64-bit seed (from the
-    !! operating system's generator, else the clock and the process id) and export it, so that every part and
-    !! every keyed draw of the run reads the same seed; a set SIMPLE_SEED is kept. Returns the run's seed.
+    ! the project owner's call at the start of a run: when SIMPLE_SEED is unset, draw a 64-bit seed (from the
+    ! operating system's generator, else the clock and the process id) and export it, so that every part and
+    ! every keyed draw of the run reads the same seed; a set SIMPLE_SEED is kept. Returns the run's seed.
     integer(int64) function ensure_run_seed() result( seed )
         integer(int64) :: t
         integer        :: un, istat, dt(8)
@@ -858,8 +858,8 @@ contains
         call put_simple_seed(seed)
     end function ensure_run_seed
 
-    !> the project owner's call when a run continues from recorded restart metadata: the recorded seed becomes the
-    !! run's; a SIMPLE_SEED already set to another value is inconsistent restart metadata and stops the run
+    ! the project owner's call when a run continues from recorded restart metadata: the recorded seed becomes the
+    ! run's; a SIMPLE_SEED already set to another value is inconsistent restart metadata and stops the run
     subroutine set_run_seed( seed )
         integer(int64), intent(in) :: seed
         integer(int64)     :: current
@@ -876,8 +876,8 @@ contains
         call put_simple_seed(seed)
     end subroutine set_run_seed
 
-    !> back to the state of a process that was given no seed: SIMPLE_SEED unset, no cached run seed and no
-    !! reseed counted, so the next run draws and exports a seed of its own (ensure_run_seed), as a fresh process does
+    ! back to the state of a process that was given no seed: SIMPLE_SEED unset, no cached run seed and no
+    ! reseed counted, so the next run draws and exports a seed of its own (ensure_run_seed), as a fresh process does
     subroutine unset_run_seed
         use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
         integer(c_int) :: status
@@ -895,8 +895,8 @@ contains
         nseed_rnd_calls   = 0
     end subroutine unset_run_seed
 
-    !> the scope of a logical pass of a run: the seed, the generator's version, the program and pass kind, the
-    !! iteration; the draw sites complete it with the particle, the family, the reference and the ordinal
+    ! the scope of a logical pass of a run: the seed, the generator's version, the program and pass kind, the
+    ! iteration; the draw sites complete it with the particle, the family, the reference and the ordinal
     function rnd_scope_key( seed, program, pass, iteration ) result( key )
         integer(int64), intent(in) :: seed
         integer,        intent(in) :: program, pass, iteration
@@ -907,7 +907,7 @@ contains
         key%iteration = iteration
     end function rnd_scope_key
 
-    !> the key of one draw within a scope
+    ! the key of one draw within a scope
     pure function rnd_draw_key( scope, particle, family, reference, ordinal ) result( key )
         type(rnd_key),     intent(in) :: scope
         integer,           intent(in) :: particle, family

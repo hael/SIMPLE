@@ -231,8 +231,8 @@ contains
         if( present(io_stat) ) io_stat = ios
     end function to_dble
 
-    !> The 64-bit FNV-1a hash of the trimmed string, as 16 hexadecimal digits. The product by the
-    !! prime 2**40 + 435 is taken modulo 2**64 in 32-bit halves, so no signed integer overflows.
+    ! The 64-bit FNV-1a hash of the trimmed string, as 16 hexadecimal digits. The product by the
+    ! prime 2**40 + 435 is taken modulo 2**64 in 32-bit halves, so no signed integer overflows.
     function to_fnv1a_hash64(self) result( hash )
         class(string), intent(in) :: self
         integer(kind=8), parameter :: FNV_OFFSET = int(z'CBF29CE484222325', 8)
@@ -375,9 +375,9 @@ contains
 
     contains
 
-        !>  Replace all occurrences of s1 in str with s2
-        !!  Optionally one occurence (one=.true.) and
-        !!  optionally starting from end of string (back=.true.)
+        !  Replace all occurrences of s1 in str with s2
+        !  Optionally one occurence (one=.true.) and
+        !  optionally starting from end of string (back=.true.)
         pure subroutine rpl_substr( str, s1, s2, one, back )
             character(len=:), allocatable, intent(inout) :: str
             character(len=*),              intent(in)    :: s1, s2

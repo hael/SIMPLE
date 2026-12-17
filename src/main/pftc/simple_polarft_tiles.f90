@@ -11,7 +11,7 @@ implicit none
 
 contains
 
-    !> whether the caller is outside every parallel region or the primary thread of every region that encloses it
+    ! whether the caller is outside every parallel region or the primary thread of every region that encloses it
     logical function on_primary_thread()
         integer :: lev
         on_primary_thread = .true.
@@ -20,14 +20,14 @@ contains
         end do
     end function on_primary_thread
 
-    !> the particles of one half the device scores in one tile
+    ! the particles of one half the device scores in one tile
     module integer function tile_capacity( self )
         class(polarft_calc), intent(in) :: self
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; tile_capacity')
         tile_capacity = max(1, self%device%tile_capacity())
     end function tile_capacity
 
-    !> a new tile for particles of one half, against the references as memoised now
+    ! a new tile for particles of one half, against the references as memoised now
     module subroutine open_tile( self, l_even, tile )
         class(polarft_calc),           intent(inout) :: self
         logical,                       intent(in)    :: l_even
@@ -38,8 +38,8 @@ contains
         call tile%opened(int(self%ref_life), l_even)
     end subroutine open_tile
 
-    !> Submits the dense rows of the tile's particles iptcls (all of the tile's half) against the references irefs
-    !! at the stored shift: score_block_posterior's rows, the keyed in-plane draw of every pair and its row minimum
+    ! Submits the dense rows of the tile's particles iptcls (all of the tile's half) against the references irefs
+    ! at the stored shift: score_block_posterior's rows, the keyed in-plane draw of every pair and its row minimum
     module subroutine submit_tile_rows( self, tile, nptcls, iptcls, nrefs, irefs, temps )
         class(polarft_calc), intent(inout) :: self
         class(pftc_tile),    intent(inout) :: tile
@@ -79,7 +79,7 @@ contains
         deallocate(terms, norms, variates)
     end subroutine submit_tile_rows
 
-    !> fetches each pair's drawn distance, drawn rotation and row minimum of the tile's submitted rows
+    ! fetches each pair's drawn distance, drawn rotation and row minimum of the tile's submitted rows
     module subroutine collect_tile_rows( self, tile, nrefs, nptcls, dists, irots, dmins )
         class(polarft_calc), intent(inout) :: self
         class(pftc_tile),    intent(inout) :: tile
@@ -94,13 +94,13 @@ contains
         call tile%collect_rows(nrefs, nptcls, dists, irots, dmins)
     end subroutine collect_tile_rows
 
-    !> Submits the joint in-plane screen of the tile's candidate pairs, the stage after its rows were collected: particle iptcls(b)
-    !! (of the tile's half) on map imaps(b) at temps(:,b) (the mode's temperature, the map's prior weight, the physical
-    !! temperature), pairs grouped by particle. No copy is made here: the tile gets what the shifted memo makes a
-    !! copy from (the rows that do not depend on the shift, the particle's transform under its transfer function, the
-    !! half's weights and each map's shift phases). centres(:,b) moves the particle's lattice to that shift in its
-    !! axes (zero: the map's own). A tile takes the stage again after a collect: the centring disk first, then the
-    !! boxes. A tile without a candidate pair takes the step and asks nothing of the device
+    ! Submits the joint in-plane screen of the tile's candidate pairs, the stage after its rows were collected: particle iptcls(b)
+    ! (of the tile's half) on map imaps(b) at temps(:,b) (the mode's temperature, the map's prior weight, the physical
+    ! temperature), pairs grouped by particle. No copy is made here: the tile gets what the shifted memo makes a
+    ! copy from (the rows that do not depend on the shift, the particle's transform under its transfer function, the
+    ! half's weights and each map's shift phases). centres(:,b) moves the particle's lattice to that shift in its
+    ! axes (zero: the map's own). A tile takes the stage again after a collect: the centring disk first, then the
+    ! boxes. A tile without a candidate pair takes the step and asks nothing of the device
     module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, centres, npairs, pair_ptcl, irefs )
         class(polarft_calc), target, intent(inout) :: self
         class(pftc_tile),            intent(inout) :: tile
@@ -224,8 +224,8 @@ contains
         deallocate(shared, ptcl_ctf, weights, phases, rnorms, geo, xys)
     end subroutine submit_tile_joint_inpl_screen
 
-    !> fetches each screened pair's mode (rotation, shift in the reference's frame, loss) and physical width; a pair
-    !! without a finite loss stops, as the host's joint in-plane screen does. The shift is the copy's, from its particle's centre
+    ! fetches each screened pair's mode (rotation, shift in the reference's frame, loss) and physical width; a pair
+    ! without a finite loss stops, as the host's joint in-plane screen does. The shift is the copy's, from its particle's centre
     module subroutine collect_tile_joint_inpl_screen( self, tile, npairs, irots, xys, losses, sdevs )
         class(polarft_calc), intent(inout) :: self
         class(pftc_tile),    intent(inout) :: tile

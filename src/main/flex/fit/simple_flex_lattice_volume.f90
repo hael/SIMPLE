@@ -16,9 +16,9 @@ type :: flex_lattice_volume
     private
     integer              :: box  = 0
     real                 :: smpd = 1.0
-    type(rec_lattice)    :: lat         !< the padded lattice of the gather (geometry only, no support)
-    real,    allocatable :: u(:,:,:)    !< (box,box,box) the model volume
-    complex, allocatable :: cmat(:,:,:) !< the padded transform of u / dep, the lattice's packed layout
+    type(rec_lattice)    :: lat         ! the padded lattice of the gather (geometry only, no support)
+    real,    allocatable :: u(:,:,:)    ! (box,box,box) the model volume
+    complex, allocatable :: cmat(:,:,:) ! the padded transform of u / dep, the lattice's packed layout
     logical              :: l_prep = .false.
   contains
     procedure :: new
@@ -41,7 +41,7 @@ end type flex_lattice_volume
 
 contains
 
-    !> a zero volume at the native box
+    ! a zero volume at the native box
     subroutine new( self, box, smpd )
         class(flex_lattice_volume), intent(inout) :: self
         integer,                    intent(in)    :: box
@@ -61,7 +61,7 @@ contains
         self%l_prep = .false.
     end subroutine set_rmat
 
-    !> u from a real-space image at the native box
+    ! u from a real-space image at the native box
     subroutine set_image( self, img )
         class(flex_lattice_volume), intent(inout) :: self
         class(image),               intent(inout) :: img
@@ -72,7 +72,7 @@ contains
         call self%set_rmat(rp)
     end subroutine set_image
 
-    !> u = the volume of fname, Fourier-cropped to (box_crop, smpd_crop)
+    ! u = the volume of fname, Fourier-cropped to (box_crop, smpd_crop)
     subroutine read_and_crop( self, fname, smpd, box_crop, smpd_crop )
         class(flex_lattice_volume), intent(inout) :: self
         class(string),              intent(in)    :: fname
@@ -92,7 +92,7 @@ contains
         rmat(1:self%box,1:self%box,1:self%box) = self%u
     end subroutine get_rmat
 
-    !> img = u (constructed at the native box, real space)
+    ! img = u (constructed at the native box, real space)
     subroutine to_image( self, img )
         class(flex_lattice_volume), intent(in)    :: self
         class(image),               intent(inout) :: img
@@ -100,7 +100,7 @@ contains
         call img%set_rmat(self%u, .false.)
     end subroutine to_image
 
-    !> u's native transform times the per-shell filter (image%apply_filter's shells)
+    ! u's native transform times the per-shell filter (image%apply_filter's shells)
     subroutine apply_shell_filter( self, filt )
         class(flex_lattice_volume), intent(inout) :: self
         real,                       intent(in)    :: filt(:)
@@ -113,7 +113,7 @@ contains
         call img%kill
     end subroutine apply_shell_filter
 
-    !> the padded transform of u / dep (call outside parallel regions: it plans a transform)
+    ! the padded transform of u / dep (call outside parallel regions: it plans a transform)
     subroutine prepare( self )
         class(flex_lattice_volume), intent(inout) :: self
         real, allocatable :: dep(:,:,:), emb(:,:,:)
@@ -139,8 +139,8 @@ contains
         is_prepared = self%l_prep
     end function is_prepared
 
-    !> samples = the plane samples of fpl_ref at orientation o on this volume's lattice (any volume of the
-    !! same box gathers from them)
+    ! samples = the plane samples of fpl_ref at orientation o on this volume's lattice (any volume of the
+    ! same box gathers from them)
     subroutine plane_samples( self, samples, o, fpl_ref )
         class(flex_lattice_volume), intent(in)    :: self
         class(rec_samples),         intent(inout) :: samples
@@ -149,7 +149,7 @@ contains
         call samples%new_plane(self%lat, o, fpl_ref)
     end subroutine plane_samples
 
-    !> samples = the native Fourier locations locs(3,n) on this volume's lattice
+    ! samples = the native Fourier locations locs(3,n) on this volume's lattice
     subroutine point_samples( self, samples, locs )
         class(flex_lattice_volume), intent(in)    :: self
         class(rec_samples),         intent(inout) :: samples
@@ -157,7 +157,7 @@ contains
         call samples%new(self%lat, locs)
     end subroutine point_samples
 
-    !> vals = S u at the samples of the set
+    ! vals = S u at the samples of the set
     subroutine gather( self, samples, vals )
         class(flex_lattice_volume), intent(in)  :: self
         class(rec_samples),         intent(in)  :: samples
@@ -166,7 +166,7 @@ contains
         call samples%gather(self%lat, self%cmat, vals)
     end subroutine gather
 
-    !> the plane samples of the set (plane_samples) gathered into fpl_out
+    ! the plane samples of the set (plane_samples) gathered into fpl_out
     subroutine put_plane( self, samples, fpl_ref, fpl_out, apply_ctf_amp )
         class(flex_lattice_volume), intent(in)    :: self
         class(rec_samples),         intent(inout) :: samples
@@ -177,7 +177,7 @@ contains
         call samples%gather_put_plane(self%lat, self%cmat, fpl_ref, fpl_out, apply_ctf_amp)
     end subroutine put_plane
 
-    !> the plane of fpl_ref at orientation o (rec_samples project_plane; samples is the thread's set)
+    ! the plane of fpl_ref at orientation o (rec_samples project_plane; samples is the thread's set)
     subroutine project_plane( self, samples, o, fpl_ref, fpl_out, apply_ctf_amp )
         class(flex_lattice_volume), intent(in)    :: self
         class(rec_samples),         intent(inout) :: samples
@@ -189,7 +189,7 @@ contains
         call samples%project_plane(self%lat, self%cmat, o, fpl_ref, fpl_out, apply_ctf_amp)
     end subroutine project_plane
 
-    !> the native Nyquist index, box/2
+    ! the native Nyquist index, box/2
     pure integer function get_nyq( self )
         class(flex_lattice_volume), intent(in) :: self
         get_nyq = self%lat%Rnat

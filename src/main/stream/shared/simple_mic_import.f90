@@ -28,8 +28,8 @@ private
 
 contains
 
-    !> Appends to @p os_mic the micrographs of the project files @p fnames, all of them or,
-    !! with @p l_accepted_only, those with state > 0; @p nappended is the number appended.
+    ! Appends to os_mic the micrographs of the project files fnames, all of them or,
+    ! with l_accepted_only, those with state > 0; nappended is the number appended.
     subroutine append_mics_from_projects( os_mic, fnames, l_accepted_only, nappended )
         class(oris),   intent(inout) :: os_mic
         class(string), intent(in)    :: fnames(:)

@@ -33,7 +33,7 @@ end type qsys_lanes
 
 contains
 
-    !> nlanes lanes, all admitted
+    ! nlanes lanes, all admitted
     subroutine new( self, nlanes )
         class(qsys_lanes), intent(inout) :: self
         integer,           intent(in)    :: nlanes
@@ -45,7 +45,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> nlanes lanes of nthr threads and kind label ('gpu', 'cpu' or blank); no allocation records
+    ! nlanes lanes of nthr threads and kind label ('gpu', 'cpu' or blank); no allocation records
     subroutine new_even( self, nlanes, nthr, label )
         class(qsys_lanes), intent(inout) :: self
         integer,           intent(in)    :: nlanes, nthr
@@ -57,7 +57,7 @@ contains
         end do
     end subroutine new_even
 
-    !> lane i: its label, threads and the text of its record
+    ! lane i: its label, threads and the text of its record
     subroutine set_lane( self, i, label, nthr, record )
         class(qsys_lanes), intent(inout) :: self
         integer,           intent(in)    :: i, nthr
@@ -67,7 +67,7 @@ contains
         self%records(i) = record
     end subroutine set_lane
 
-    !> the lanes 1 to n take parts from now on; a lane past n finishes the part it holds
+    ! the lanes 1 to n take parts from now on; a lane past n finishes the part it holds
     subroutine set_admitted( self, n )
         class(qsys_lanes), intent(inout) :: self
         integer,           intent(in)    :: n
@@ -97,7 +97,7 @@ contains
         label = self%labels(i)%to_char()
     end function lane_label
 
-    !> the text of lane i's allocation record, blank without one
+    ! the text of lane i's allocation record, blank without one
     function lane_record( self, i ) result( record )
         class(qsys_lanes), intent(in) :: self
         integer,           intent(in) :: i

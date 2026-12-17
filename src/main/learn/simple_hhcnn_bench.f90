@@ -4,20 +4,20 @@ use simple_rnd, only: gasdev, ran3
 !$ use omp_lib, only: omp_set_num_threads
 implicit none
 
-integer, parameter :: BENCH_BATCH = 256  !< the training step's mini-batch, the production size
-integer, parameter :: BENCH_NONE  = 32   !< samples of each single-thread pass measurement
-integer, parameter :: BENCH_NPRED = 2048 !< samples of the team's prediction throughput
+integer, parameter :: BENCH_BATCH = 256  ! the training step's mini-batch, the production size
+integer, parameter :: BENCH_NONE  = 32   ! samples of each single-thread pass measurement
+integer, parameter :: BENCH_NPRED = 2048 ! samples of the team's prediction throughput
 
 contains
 
-    !> One table row per ring count and width: pftsz angles, nks rings, nclasses templates; nthr_team the team of
-    !! the multi-threaded measurements, nrep the repetitions averaged after one warm-up (the single-thread step is the
-    !! identity check's, timed once); rows to funit and the log. ok_identity: a training step from the same weights
-    !! gives the same weights at one thread and at the team. A second table gives per row the operation counts from
-    !! the shapes (the blocks' products 2 cout 9 cin 2 npos per block and pass, the readout's class products and
-    !! rotation scores; the gates, the pooling, im2col and the softmax are not counted), the arithmetic rates of the
-    !! kernels timed alone at one thread (the blocks' products, the class products, the rotation scores) and of the
-    !! passes and steps, and the training step's chunks against the team
+    ! One table row per ring count and width: pftsz angles, nks rings, nclasses templates; nthr_team the team of
+    ! the multi-threaded measurements, nrep the repetitions averaged after one warm-up (the single-thread step is the
+    ! identity check's, timed once); rows to funit and the log. ok_identity: a training step from the same weights
+    ! gives the same weights at one thread and at the team. A second table gives per row the operation counts from
+    ! the shapes (the blocks' products 2 cout 9 cin 2 npos per block and pass, the readout's class products and
+    ! rotation scores; the gates, the pooling, im2col and the softmax are not counted), the arithmetic rates of the
+    ! kernels timed alone at one thread (the blocks' products, the class products, the rotation scores) and of the
+    ! passes and steps, and the training step's chunks against the team
     module subroutine run_hhcnn_bench( pftsz, nks, widths, nclasses, nthr_team, nrep, funit, ok_identity )
         integer, intent(in)  :: pftsz, nks(:), widths(:), nclasses, nthr_team, nrep, funit
         logical, intent(out) :: ok_identity
@@ -221,8 +221,8 @@ contains
             call net%backward_sample(net%work(1), t(:,ii), net%gchunk(1), l, 1)
         end subroutine bwd_one
 
-        !> the blocks' forward products of the sample in net's first workspace, as forward_sample computes them (blocks 2
-        !! and 3 tile by tile)
+        ! the blocks' forward products of the sample in net's first workspace, as forward_sample computes them (blocks 2
+        ! and 3 tile by tile)
         subroutine blocks_gemm_fwd
             integer :: bb, cin, cout, npos, nq, q0
             do bb = 1,CNN_NBLK
@@ -242,8 +242,8 @@ contains
             enddo
         end subroutine blocks_gemm_fwd
 
-        !> one of the blocks' other kernels over all blocks, as forward_sample and backward_sample call them: 1 im2col,
-        !! 2 the gate's forward, 3 the pooling, 4 the pooling's backward, 5 the gate's backward, 6 col2im
+        ! one of the blocks' other kernels over all blocks, as forward_sample and backward_sample call them: 1 im2col,
+        ! 2 the gate's forward, 3 the pooling, 4 the pooling's backward, 5 the gate's backward, 6 col2im
         subroutine blocks_other( which )
             integer, intent(in) :: which
             integer :: bb, cin, cout, nkin, nkout
@@ -276,8 +276,8 @@ contains
             enddo
         end subroutine blocks_other
 
-        !> the blocks' other kernels' row: each kernel, and the remainders of the blocks' forward and backward
-        !! (normalisation, copies, the readout's backward)
+        ! the blocks' other kernels' row: each kernel, and the remainders of the blocks' forward and backward
+        ! (normalisation, copies, the readout's backward)
         subroutine other_row
             character(len=256) :: line
             write(line,'(I4,1X,I5,A,4(1X,F8.1),A,4(1X,F8.1))') nk, width, ' |', us_k(1), us_k(2), us_k(3), &
@@ -286,8 +286,8 @@ contains
             other_rows(nrow) = line
         end subroutine other_row
 
-        !> the blocks' backward products (the weights' gradient, and the input's except in the first block), as
-        !! backward_sample computes them, into the first chunk's buffer
+        ! the blocks' backward products (the weights' gradient, and the input's except in the first block), as
+        ! backward_sample computes them, into the first chunk's buffer
         subroutine blocks_gemm_bwd
             integer :: bb, cin, cout, npos, nq, q0
             do bb = 1,CNN_NBLK
@@ -309,7 +309,7 @@ contains
             enddo
         end subroutine blocks_gemm_bwd
 
-        !> the operation counts per sample (and per step) from the shapes
+        ! the operation counts per sample (and per step) from the shapes
         subroutine count_flops
             real(dp) :: f_one, nterm
             integer  :: nkout_last
@@ -351,7 +351,7 @@ contains
             rate_rows(nrow) = line
         end subroutine rate_row
 
-        !> GFLOP/s of f operations in us microseconds
+        ! GFLOP/s of f operations in us microseconds
         real(dp) function gflops( f, us )
             real(dp), intent(in) :: f, us
             gflops = 0.d0

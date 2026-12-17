@@ -12,7 +12,7 @@ private
 
 contains
 
-    !> Return decoded EER sampling and dimensions from physical input values.
+    ! Return decoded EER sampling and dimensions from physical input values.
     ! Mode 1 leaves both unchanged; mode 2 doubles X/Y and halves sampling.
     subroutine eer_scale_movie_convention( smpd, ldim, eer_upsampling, smpd_out, ldim_out )
         real,    intent(in)  :: smpd
@@ -32,14 +32,14 @@ contains
         end select
     end subroutine eer_scale_movie_convention
 
-    !> Converts a pixel coordinate to the normalized stage coordinate
+    ! Converts a pixel coordinate to the normalized stage coordinate
     pure real(dp) function pix2polycoords( pixel_coord, image_dim )
         real(dp), intent(in) :: pixel_coord
         integer,  intent(in) :: image_dim
         pix2polycoords = (pixel_coord-1.d0) / real(image_dim-1,dp) - 0.5d0
     end function pix2polycoords
 
-    !> Polynomial basis for the 18-parameter local-motion model
+    ! Polynomial basis for the 18-parameter local-motion model
     pure function patch_poly( p, n ) result( res )
         real(dp), intent(in) :: p(:)
         integer,  intent(in) :: n
@@ -58,7 +58,7 @@ contains
         res(16:18) = y * res( 4: 6) ! x*y * {t,t^2,t^3}
     end function patch_poly
 
-    !> Evaluates the 18-parameter local-motion polynomial
+    ! Evaluates the 18-parameter local-motion polynomial
     pure function apply_patch_poly( c, x, y, t ) result( res_sp )
         real(dp), intent(in) :: c(18), x, y, t
         real(sp) :: res_sp
@@ -167,7 +167,7 @@ contains
         call ext%kill
     end subroutine flip_gain
 
-    !>  Utility to calculate the number fractions, # eer frames per fraction and adjusted total_dose
+    !  Utility to calculate the number fractions, # eer frames per fraction and adjusted total_dose
     !   while minimizing the number of leftover frames given total dose, total # of eer frames & a dose target
     subroutine calc_eer_fraction(n_eer_frames, fraction_dose_target, tot_dose, nfractions, eerfraction)
         integer, intent(in)    :: n_eer_frames
@@ -192,9 +192,9 @@ contains
         tot_dose           = dose_per_eer_frame * real(eerfraction) * real(nfractions)
     end subroutine calc_eer_fraction
 
-    !> The alignment weights of the frame aligners on the Fourier grid of @p reference (frames of
-    !! @p ldim at @p smpd): the squared B-factor (@p bfactor) weight times the squared band-pass between
-    !! @p hp and @p lp, with 3-index cosine edges; zero outside the band and at the origin.
+    ! The alignment weights of the frame aligners on the Fourier grid of `reference` (frames of
+    ! ldim at smpd): the squared B-factor (bfactor) weight times the squared band-pass between
+    ! hp and lp, with 3-index cosine edges; zero outside the band and at the origin.
     subroutine motion_align_weights( reference, ldim, smpd, hp, lp, bfactor, weights )
         class(image), intent(in)    :: reference
         integer,      intent(in)    :: ldim(3)
@@ -245,7 +245,7 @@ contains
         !$omp end parallel do
     end subroutine motion_align_weights
 
-    !> root mean square over frames of the change between two shift tracks (frames x 2, pixels)
+    ! root mean square over frames of the change between two shift tracks (frames x 2, pixels)
     pure real function shifts_rmsd( prev_shifts, shifts )
         real, intent(in) :: prev_shifts(:,:), shifts(:,:)
         integer :: iframe

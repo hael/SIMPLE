@@ -132,7 +132,7 @@ type(cavg_quality_feature_def), parameter :: FEATURE_DEFS_NANO(LAT_NFEATS) = [ &
 
 contains
 
-    !> the number of features in the bank of a context
+    ! the number of features in the bank of a context
     integer function cavg_quality_bank_size( context )
         character(len=*), intent(in) :: context
         call validate_quality_context(context)
@@ -426,7 +426,7 @@ contains
         end select
     end function cavg_hard_reject_for_context
 
-    !> the nano context keeps the validity gates only: an empty class, invalid pixels, both local variances at EPS
+    ! the nano context keeps the validity gates only: an empty class, invalid pixels, both local variances at EPS
     logical function nano_hard_reject( pop, bad_pixels, locvar_fg, locvar_bg, reason )
         integer, intent(in)  :: pop
         logical, intent(in)  :: bad_pixels
@@ -445,8 +445,8 @@ contains
         endif
     end function nano_hard_reject
 
-    !> normalized features of the context's bank: the median and MAD of the non-hard-rejected rows, except that the
-    !! nano context's lattice_peak, a log10 ratio normalized by its own ring, enters raw (its threshold is absolute)
+    ! normalized features of the context's bank: the median and MAD of the non-hard-rejected rows, except that the
+    ! nano context's lattice_peak, a log10 ratio normalized by its own ring, enters raw (its threshold is absolute)
     subroutine normalize_cavg_quality_features( quality, context )
         type(cavg_quality_result), intent(inout) :: quality
         character(len=*),          intent(in)    :: context
@@ -592,8 +592,8 @@ contains
         call img_bp%kill()
     end subroutine measure_cavg_image_metrics
 
-    !> nano validity: the local variances (LOCVAR_WINDOW) inside and outside the Otsu mask of the unfiltered class
-    !! average, its edge mean removed
+    ! nano validity: the local variances (LOCVAR_WINDOW) inside and outside the Otsu mask of the unfiltered class
+    ! average, its edge mean removed
     subroutine measure_nano_locvar( img_src, locvar_fg, locvar_bg )
         class(image), intent(inout) :: img_src
         real,         intent(out)   :: locvar_fg, locvar_bg

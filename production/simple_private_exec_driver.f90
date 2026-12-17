@@ -66,8 +66,8 @@ contains
         call cline%kill
     end subroutine run_private_exec_line_unredirected
 
-    !> simple_private_exec --resident <lane> <master pid>: a resident lane of the local queue, serving its master's
-    !! parts until STOP or the end of its JOB pipe; ends the process with the lane's status
+    ! simple_private_exec --resident <lane> <master pid>: a resident lane of the local queue, serving its master's
+    ! parts until STOP or the end of its JOB pipe; ends the process with the lane's status
     subroutine run_resident_lane
         use simple_qsys_resident_lane, only: qsys_resident_lane, LANE_EXIT_OK
         type(qsys_resident_lane) :: lane
@@ -78,9 +78,9 @@ contains
         call exit(status)
     end subroutine run_resident_lane
 
-    !> one part on a resident lane: the part's log must lie in the lane's run directory, which it inherited from the
-    !! master; the private command runs there with its output in that log, then a lane that spoke to the GPU library
-    !! gives its buffer cache back before DONE
+    ! one part on a resident lane: the part's log must lie in the lane's run directory, which it inherited from the
+    ! master; the private command runs there with its output in that log, then a lane that spoke to the GPU library
+    ! gives its buffer cache back before DONE
     subroutine run_resident_job( frame, status, gpu_active, gpu_cached )
         use, intrinsic :: iso_fortran_env, only: int64
         use simple_qsys_resident_frame,    only: qsys_resident_frame
@@ -105,8 +105,8 @@ contains
         status = RESIDENT_JOB_OK
     end subroutine run_resident_job
 
-    !> Coarray backend entry point. Each image executes its assigned private
-    !! command lines in-process while redirecting stdout/stderr per partition.
+    ! Coarray backend entry point. Each image executes its assigned private
+    ! command lines in-process while redirecting stdout/stderr per partition.
     subroutine run_coarray_direct
 #ifdef USE_COARRAYS
         character(len=XLONGSTRLEN), allocatable :: part_job_args(:)
@@ -151,7 +151,7 @@ contains
 #endif
     end subroutine run_coarray_direct
 
-    !> Minimal launcher check that deliberately avoids remote coarray access.
+    ! Minimal launcher check that deliberately avoids remote coarray access.
     subroutine run_coarray_smoke
 #ifdef USE_COARRAYS
         integer :: syncstat

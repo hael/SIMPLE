@@ -24,7 +24,7 @@ type :: ptcl_extractor
     type(image), allocatable :: particles_frames(:,:)
     type(motion_model)       :: mmodel
     real,        allocatable :: weights(:), isoshifts(:,:)
-    real(dp),    allocatable :: frac_c(:), frac_b(:) !< (nframes) contrast and B-factor of the measured dose curve
+    real(dp),    allocatable :: frac_c(:), frac_b(:) ! (nframes) contrast and B-factor of the measured dose curve
     integer,     allocatable :: hotpix_coords(:,:)
     logical,     allocatable :: particle_mask(:,:,:)
     type(string)             :: gainrefname, moviename, docname
@@ -86,7 +86,7 @@ type :: ptcl_extractor
 end type ptcl_extractor
 
 interface
-    !> white-box tests (submodule simple_particle_extractor_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_particle_extractor_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_particle_extractor_tests()
     end subroutine run_all_particle_extractor_tests
 end interface
@@ -126,7 +126,7 @@ contains
         self%exists = .true.
     end subroutine init_model
 
-    !>  Constructor; with a measured dose curve the fractions take its weights instead of Grant & Grigorieff's
+    !  Constructor; with a measured dose curve the fractions take its weights instead of Grant & Grigorieff's
     subroutine init_mov( self, omic, params, curve )
         use simple_ori,        only: ori
         use simple_parameters, only: parameters
@@ -521,7 +521,7 @@ contains
         !$omp end parallel do
     end subroutine extract_all_particles_frames
 
-    !> Sum one interval, or two overlapping intervals, into consecutive blocks of particle images.
+    ! Sum one interval, or two overlapping intervals, into consecutive blocks of particle images.
     subroutine extract_interval_sums( self, coords, frame_ranges, particles, stack_stats )
         !$ use omp_lib, only: omp_get_max_threads
         class(ptcl_extractor), intent(inout) :: self
@@ -581,7 +581,7 @@ contains
         enddo
     end subroutine extract_interval_sums
 
-    !> Sum the supplied inclusive range from an existing cache.
+    ! Sum the supplied inclusive range from an existing cache.
     subroutine generate_cumulative_particles_stack( self, nptcls, particles, ffromto, vmin, vmax, vmean, vsdev )
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: nptcls
@@ -681,7 +681,7 @@ contains
         call self%particle(ithr)%clip(ptcl_out)
     end subroutine extract_single_particle_frame
 
-    !>  on a single thread
+    !  on a single thread
     subroutine extract_ptcl( self, ptcl_pos_in, ptcl_out)
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: ptcl_pos_in(2) ! top left corner, scaled
@@ -738,7 +738,7 @@ contains
         call self%particle(ithr)%clip(ptcl_out)
     end subroutine extract_ptcl
 
-    !>  Sign change & normalizations
+    !  Sign change & normalizations
     subroutine post_process( self, img )
         class(ptcl_extractor), intent(in)    :: self
         class(image),          intent(inout) :: img
@@ -759,7 +759,7 @@ contains
         endif
     end subroutine cure_movie_outliers
 
-    !> Identify statistical outliers and cure them together with EER gain defects.
+    ! Identify statistical outliers and cure them together with EER gain defects.
     subroutine cure_outliers( self )
         class(ptcl_extractor), intent(inout) :: self
         real,    allocatable :: rsum(:,:)
@@ -811,7 +811,7 @@ contains
         deallocate(rsum)
     end subroutine cure_outliers
 
-    !> Add zero-valued EER gain pixels to the known detector outlier coordinates.
+    ! Add zero-valued EER gain pixels to the known detector outlier coordinates.
     subroutine add_eer_gain_defects( self )
         class(ptcl_extractor), intent(inout) :: self
         logical, allocatable :: outliers(:,:)
@@ -854,7 +854,7 @@ contains
         deallocate(outliers)
     end subroutine add_eer_gain_defects
 
-    !> Cure the supplied one-based detector coordinates without detecting outliers.
+    ! Cure the supplied one-based detector coordinates without detecting outliers.
     subroutine cure_outliers_from_coords( self, outlier_coords )
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: outlier_coords(:,:)
@@ -883,7 +883,7 @@ contains
         call self%cure_outlier_coords(outlier_coords, ave, sdev)
     end subroutine cure_outliers_from_coords
 
-    !> Replace the supplied outliers using non-outlier values from their neighborhoods.
+    ! Replace the supplied outliers using non-outlier values from their neighborhoods.
     subroutine cure_outlier_coords( self, outlier_coords, sum_ave, sum_sdev )
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: outlier_coords(:,:)

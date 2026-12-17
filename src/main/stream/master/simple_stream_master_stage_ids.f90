@@ -47,7 +47,7 @@ integer, parameter :: OP_CLOSE_OTHER = 3 ! close the ends that are not kept
 
 contains
 
-    !> The job name: the stage's folder, and its log is <name>.log.
+    ! The job name: the stage's folder, and its log is <name>.log.
     function stage_job_name( id ) result( name )
         integer, intent(in) :: id
         character(len=:), allocatable :: name
@@ -63,7 +63,7 @@ contains
         end select
     end function stage_job_name
 
-    !> The stem of the stage's GUI keys: terminate_<key>, restart_<key>.
+    ! The stem of the stage's GUI keys: terminate_<key>, restart_<key>.
     function stage_gui_key( id ) result( key )
         integer, intent(in) :: id
         character(len=:), allocatable :: key
@@ -79,7 +79,7 @@ contains
         end select
     end function stage_gui_key
 
-    !> The stage's name in the master's log.
+    ! The stage's name in the master's log.
     function stage_label( id ) result( label )
         integer, intent(in) :: id
         character(len=:), allocatable :: label
@@ -95,20 +95,20 @@ contains
         end select
     end function stage_label
 
-    !> Creates the stage's two pipes with every end non-blocking.
+    ! Creates the stage's two pipes with every end non-blocking.
     subroutine open_stage_pipes( id )
         integer, intent(in) :: id
         call pipe_op(id, OP_OPEN, [-1, -1])
     end subroutine open_stage_pipes
 
-    !> Closes the stage's pipe ends this process holds.
+    ! Closes the stage's pipe ends this process holds.
     subroutine close_stage_pipes( id )
         integer, intent(in) :: id
         call pipe_op(id, OP_CLOSE, [-1, -1])
     end subroutine close_stage_pipes
 
-    !> In the forked process of stage @p id: closes every pipe end of every stage but the two
-    !! this stage uses, so a stage that exits closes its pipes for good.
+    ! In the forked process of stage `id`: closes every pipe end of every stage but the two
+    ! this stage uses, so a stage that exits closes its pipes for good.
     subroutine close_other_pipe_ends( id )
         integer, intent(in) :: id
         integer :: keep(2), jd
@@ -118,7 +118,7 @@ contains
         enddo
     end subroutine close_other_pipe_ends
 
-    !> The ends the master uses: it reads what the stage sends and writes the GUI updates.
+    ! The ends the master uses: it reads what the stage sends and writes the GUI updates.
     subroutine master_fds( id, fd_read, fd_write )
         integer, intent(in)  :: id
         integer, intent(out) :: fd_read, fd_write
@@ -128,7 +128,7 @@ contains
         fd_write = fds_out(2)
     end subroutine master_fds
 
-    !> The ends the stage uses: it writes its messages and reads the GUI updates.
+    ! The ends the stage uses: it writes its messages and reads the GUI updates.
     subroutine stage_fds( id, fd_write, fd_read )
         integer, intent(in)  :: id
         integer, intent(out) :: fd_write, fd_read

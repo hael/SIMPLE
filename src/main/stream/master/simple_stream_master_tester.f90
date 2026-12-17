@@ -30,7 +30,7 @@ implicit none
 private
 public :: run_all_stream_master_tests, run_stream_heartbeat_tests
 
-!> a stage's commander for the tests, which never fork the stage
+! a stage's commander for the tests, which never fork the stage
 type, extends(commander_base) :: noop_commander
   contains
     procedure :: execute => execute_noop
@@ -66,7 +66,7 @@ contains
         call assert_int(7, NSTAGES, 'seven stages')
     end subroutine test_stage_names
 
-    !> a stop of one stage, a restart of another, and updates
+    ! a stop of one stage, a restart of another, and updates
     subroutine test_gui_commands()
         integer, allocatable :: selection(:)
         type(stream_master_gui_commands) :: commands
@@ -93,7 +93,7 @@ contains
         call commands%kill()
     end subroutine test_gui_commands
 
-    !> an answer carries only its own updates: what an earlier one brought is not sent again
+    ! an answer carries only its own updates: what an earlier one brought is not sent again
     subroutine test_gui_commands_fresh_each_answer()
         type(stream_master_gui_commands) :: commands
         write(*,'(A)') 'test_gui_commands_fresh_each_answer'
@@ -116,8 +116,8 @@ contains
         call commands%kill()
     end subroutine test_gui_commands_invalid
 
-    !> selections larger than the update holds are dropped whole, and the master does not stop;
-    !! the rest of the answer is applied
+    ! selections larger than the update holds are dropped whole, and the master does not stop;
+    ! the rest of the answer is applied
     subroutine test_gui_commands_oversized()
         type(stream_master_gui_commands) :: commands
         write(*,'(A)') 'test_gui_commands_oversized'
@@ -133,8 +133,8 @@ contains
         call commands%kill()
     end subroutine test_gui_commands_oversized
 
-    !> a snapshot whose name is not a bare *.simple file name is dropped (p06 makes a folder of
-    !! it), and the rest of the answer is applied
+    ! a snapshot whose name is not a bare *.simple file name is dropped (p06 makes a folder of
+    ! it), and the rest of the answer is applied
     subroutine test_gui_commands_snapshot_name()
         character(len=:), allocatable :: long_name
         type(stream_master_gui_commands) :: commands
@@ -162,9 +162,9 @@ contains
 
     end subroutine test_gui_commands_snapshot_name
 
-    !> a 3D snapshot request keeps its states apart from the 2D request; one of no state, of too
-    !! many states, of a state out of range or with an unsafe name is dropped, and the rest of the
-    !! answer is applied
+    ! a 3D snapshot request keeps its states apart from the 2D request; one of no state, of too
+    ! many states, of a state out of range or with an unsafe name is dropped, and the rest of the
+    ! answer is applied
     subroutine test_gui_commands_snapshot3D()
         integer, allocatable :: selection(:)
         type(stream_master_gui_commands) :: commands
@@ -200,7 +200,7 @@ contains
 
     end subroutine test_gui_commands_snapshot3D
 
-    !> a stage's status replaces the previous one
+    ! a stage's status replaces the previous one
     subroutine test_store_status()
         character(len=:), allocatable :: buffer
         type(stream_master_meta_store)   :: store
@@ -237,8 +237,8 @@ contains
         call store%kill()
     end subroutine test_store_status
 
-    !> list items go to slot i of a list of i_max, remade when i_max changes; an item out of range
-    !! is dropped
+    ! list items go to slot i of a list of i_max, remade when i_max changes; an item out of range
+    ! is dropped
     subroutine test_store_list()
         type(stream_master_meta_store) :: store
         write(*,'(A)') 'test_store_list'
@@ -258,7 +258,7 @@ contains
         call assert_false(allocated(store%pool2D_cavgs), 'kill releases the lists')
     end subroutine test_store_list
 
-    !> a volume sent with reprojection tiles arrives without them (they are not serialised)
+    ! a volume sent with reprojection tiles arrives without them (they are not serialised)
     subroutine test_store_volume()
         character(len=:), allocatable :: buffer
         type(stream_master_meta_store) :: store
@@ -284,7 +284,7 @@ contains
         call store%kill()
     end subroutine test_store_volume
 
-    !> multistate 3D's snapshot report is kept, and dropped when the stage is started again
+    ! multistate 3D's snapshot report is kept, and dropped when the stage is started again
     subroutine test_store_snapshot3D()
         character(len=:), allocatable :: buffer
         integer,          allocatable :: states(:)
@@ -306,7 +306,7 @@ contains
         call store%kill()
     end subroutine test_store_snapshot3D
 
-    !> a restarted stage's lists are dropped, and only that stage's
+    ! a restarted stage's lists are dropped, and only that stage's
     subroutine test_store_clear_stage()
         character(len=:), allocatable :: buffer
         type(stream_master_meta_store) :: store
@@ -328,8 +328,8 @@ contains
         call store%kill()
     end subroutine test_store_clear_stage
 
-    !> a stage keeps the commander it is given; its messages reach the master's reader, the master's
-    !! updates reach the stage, and a restart's discard empties both pipes
+    ! a stage keeps the commander it is given; its messages reach the master's reader, the master's
+    ! updates reach the stage, and a restart's discard empties both pipes
     subroutine test_stage_pipes()
         class(stream_master_stage), allocatable :: proc
         class(cmdline),             allocatable :: cline
@@ -365,8 +365,8 @@ contains
         call cline%kill()
     end subroutine test_stage_pipes
 
-    !> an update goes to a stage only when it differs from the last one the stage was sent; a stop
-    !! request is remembered (no more updates until the next start), and kill forgets both
+    ! an update goes to a stage only when it differs from the last one the stage was sent; a stop
+    ! request is remembered (no more updates until the next start), and kill forgets both
     subroutine test_update_dedupe()
         class(stream_master_stage), allocatable :: proc
         class(cmdline),             allocatable :: cline
@@ -390,7 +390,7 @@ contains
         call cline%kill()
     end subroutine test_update_dedupe
 
-    !> a skipped stage is never started: start() leaves it skipped and forks nothing
+    ! a skipped stage is never started: start() leaves it skipped and forks nothing
     subroutine test_skipped_stays_skipped()
         class(stream_master_stage), allocatable :: proc
         class(cmdline),             allocatable :: cline
@@ -413,15 +413,15 @@ contains
 
     ! ---- the GUI heartbeat over live processes ---------------------------------
 
-    !> Reads live forked processes into the GUI heartbeat's records. They fork real children, so
-    !! they run in the forked_process platform entry, not with the other master tests.
+    ! Reads live forked processes into the GUI heartbeat's records. They fork real children, so
+    ! they run in the forked_process platform entry, not with the other master tests.
     subroutine run_stream_heartbeat_tests()
         write(*,'(A)') '**** running all stream heartbeat tests ****'
         call test_fork_gui_status()
     end subroutine run_stream_heartbeat_tests
 
-    !> a running child reports running, with its pid and start time and no stop time; once
-    !! stopped, finished, with its stop time
+    ! a running child reports running, with its pid and start time and no stop time; once
+    ! stopped, finished, with its stop time
     subroutine test_fork_gui_status()
         type(forked_process)   :: fork
         type(gui_stage_status) :: stage_status

@@ -30,14 +30,14 @@ character(len=*), parameter :: START_NAMES(NSTART) = [character(len=15) :: 'look
 type :: gpu_traffic
     private
     integer(int64) :: ncalls            = 0_int64
-    integer(int64) :: nlook             = 0_int64   !< the calls of the pass's look at the node
+    integer(int64) :: nlook             = 0_int64   ! the calls of the pass's look at the node
     integer(int64) :: sent(NSENT)       = 0_int64
     integer(int64) :: fetched(NFETCHED) = 0_int64
     real(real64)   :: startup(NSTART)   = 0._real64
-    real(real64)   :: wait              = 0._real64 !< the seconds the pass's thread waited in the library's evaluations: the device at work for this process, or queued behind another's
-    integer(int64) :: peak              = -1_int64  !< the largest peak of the library's memory a device noted (bytes); -1: none noted
-    integer(int64) :: active            = -1_int64  !< the library's active memory as a device last noted it (bytes); -1: none noted
-    integer(int64) :: cache             = -1_int64  !< the largest cache of freed buffers a device noted (bytes); -1: none noted
+    real(real64)   :: wait              = 0._real64 ! the seconds the pass's thread waited in the library's evaluations: the device at work for this process, or queued behind another's
+    integer(int64) :: peak              = -1_int64  ! the largest peak of the library's memory a device noted (bytes); -1: none noted
+    integer(int64) :: active            = -1_int64  ! the library's active memory as a device last noted it (bytes); -1: none noted
+    integer(int64) :: cache             = -1_int64  ! the largest cache of freed buffers a device noted (bytes); -1: none noted
   contains
     procedure :: new
     procedure :: called
@@ -68,14 +68,14 @@ contains
         call self%kill
     end subroutine new
 
-    !> n calls into the library, made by the one submitting thread
+    ! n calls into the library, made by the one submitting thread
     subroutine called( self, n )
         class(gpu_traffic), intent(inout) :: self
         integer,            intent(in)    :: n
         self%ncalls = self%ncalls + int(n, int64)
     end subroutine called
 
-    !> n calls into the library made by the pass's look at the node, before any device exists
+    ! n calls into the library made by the pass's look at the node, before any device exists
     subroutine called_by_look( self, n )
         class(gpu_traffic), intent(inout) :: self
         integer,            intent(in)    :: n
@@ -103,16 +103,16 @@ contains
         self%startup(step) = self%startup(step) + seconds
     end subroutine add_startup
 
-    !> seconds the calling thread spent inside one evaluation of the library (the device computes there)
+    ! seconds the calling thread spent inside one evaluation of the library (the device computes there)
     subroutine add_wait( self, seconds )
         class(gpu_traffic), intent(inout) :: self
         real(real64),       intent(in)    :: seconds
         self%wait = self%wait + max(0._real64, seconds)
     end subroutine add_wait
 
-    !> The library's memory figures as the device reads them at one of its steps (bytes): of the peaks and of the
-    !! cache sizes the largest is kept, the active figure replaces the one before. A negative figure was not read at
-    !! this step and changes nothing
+    ! The library's memory figures as the device reads them at one of its steps (bytes): of the peaks and of the
+    ! cache sizes the largest is kept, the active figure replaces the one before. A negative figure was not read at
+    ! this step and changes nothing
     subroutine note_memory( self, peak, active, cache )
         class(gpu_traffic),       intent(inout) :: self
         integer(int64),           intent(in)    :: peak, active
@@ -129,7 +129,7 @@ contains
         calls = self%ncalls
     end function calls
 
-    !> the device's calls and the look's
+    ! the device's calls and the look's
     integer(int64) function all_calls( self )
         class(gpu_traffic), intent(in) :: self
         all_calls = self%ncalls + self%nlook
@@ -153,15 +153,15 @@ contains
         startup_seconds = self%startup(step)
     end function startup_seconds
 
-    !> the seconds the pass waited in the library's evaluations
+    ! the seconds the pass waited in the library's evaluations
     real(real64) function wait_seconds( self )
         class(gpu_traffic), intent(in) :: self
         wait_seconds = self%wait
     end function wait_seconds
 
-    !> the share of wall seconds the device worked for this pass: its wait over the wall, -1 without a wall. With
-    !! several processes on one device a wait holds the queue behind the others, so the processes' shares summed
-    !! over one stretch of wall can exceed 1: the device is then the limit
+    ! the share of wall seconds the device worked for this pass: its wait over the wall, -1 without a wall. With
+    ! several processes on one device a wait holds the queue behind the others, so the processes' shares summed
+    ! over one stretch of wall can exceed 1: the device is then the limit
     real(real64) function busy_fraction( self, wall )
         class(gpu_traffic), intent(in) :: self
         real(real64),       intent(in) :: wall
@@ -169,26 +169,26 @@ contains
         if( wall > 0._real64 ) busy_fraction = self%wait / wall
     end function busy_fraction
 
-    !> the largest peak of the library's memory a device noted in this pass (bytes); -1 when none was
+    ! the largest peak of the library's memory a device noted in this pass (bytes); -1 when none was
     integer(int64) function peak_bytes( self )
         class(gpu_traffic), intent(in) :: self
         peak_bytes = self%peak
     end function peak_bytes
 
-    !> the library's active memory as a device last noted it (bytes); -1 when none did
+    ! the library's active memory as a device last noted it (bytes); -1 when none did
     integer(int64) function active_bytes( self )
         class(gpu_traffic), intent(in) :: self
         active_bytes = self%active
     end function active_bytes
 
-    !> the largest cache of freed buffers the library held when a device noted its memory (bytes); -1 when none did
+    ! the largest cache of freed buffers the library held when a device noted its memory (bytes); -1 when none did
     integer(int64) function cache_bytes( self )
         class(gpu_traffic), intent(in) :: self
         cache_bytes = self%cache
     end function cache_bytes
 
-    !> the pass's lines of a bench record: its calls with its look's always, the rest when its device made any;
-    !! with wall (the seconds of the step the device worked in) the device's busy fraction of it
+    ! the pass's lines of a bench record: its calls with its look's always, the rest when its device made any;
+    ! with wall (the seconds of the step the device worked in) the device's busy fraction of it
     subroutine write_bench( self, fnr, label, wall )
         class(gpu_traffic),     intent(in) :: self
         integer,                intent(in) :: fnr

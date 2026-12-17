@@ -478,7 +478,7 @@ contains
         call test_files_digest()
     end subroutine test_file_digest
 
-    !> a file of many words and a signed tail against the FNV computed byte by byte, field by field
+    ! a file of many words and a signed tail against the FNV computed byte by byte, field by field
     subroutine test_file_digest_words()
         use simple_file_digest,            only: file_digest
         use, intrinsic :: iso_fortran_env, only: int8, int64
@@ -523,7 +523,7 @@ contains
         end subroutine fnv8
     end subroutine test_file_digest_words
 
-    !> files digested concurrently, by a team of four and by one thread, equal each file's own digest
+    ! files digested concurrently, by a team of four and by one thread, equal each file's own digest
     subroutine test_files_digest()
         use simple_file_digest,            only: file_digest, files_digest
         use, intrinsic :: iso_fortran_env, only: int8, int64

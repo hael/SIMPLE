@@ -11,21 +11,21 @@ public :: prepare_pspec_cline, prepare_residual_sigma2_pass_cline
 private
 #include "simple_local_flags.inc"
 
-!> what calc_pspec takes from the command line it is derived from: the
-!! mask, scoring-anchor request, and compute and queue settings; the rest of the execution
-!! environment is the project's compenv
+! what calc_pspec takes from the command line it is derived from: the
+! mask, scoring-anchor request, and compute and queue settings; the rest of the execution
+! environment is the project's compenv
 character(len=*), parameter :: PSPEC_TEMPLATE_KEYS(6) = [character(len=13) :: &
     &'mskdiam', 'nthr', 'nparts', 'qsys_name', 'walltime', 'sigma2_anneal']
 
 contains
 
-    !> Can a euclid consumer of the given particle field (ptcl2D or ptcl3D) load the
-    !! project's canonical state: registered, file-valid, committed, global, with the
-    !! expected grid and particle layout? The store path is relative to the project's
-    !! directory, which every consumer takes from the project file's location
-    !! (update_projinfo); a copy of the project in a new execution directory still
-    !! records the previous run's cwd, so the check resolves the store the same way as
-    !! the consumers and a new execution directory rebuilds its own store
+    ! Can a euclid consumer of the given particle field (ptcl2D or ptcl3D) load the
+    ! project's canonical state: registered, file-valid, committed, global, with the
+    ! expected grid and particle layout? The store path is relative to the project's
+    ! directory, which every consumer takes from the project file's location
+    ! (update_projinfo); a copy of the project in a new execution directory still
+    ! records the previous run's cwd, so the check resolves the store the same way as
+    ! the consumers and a new execution directory rebuilds its own store
     logical function sigma2_estimate_available( projfile, oritype, box, smpd ) result( l_available )
         class(string),    intent(in) :: projfile
         character(len=*), intent(in) :: oritype
@@ -54,9 +54,9 @@ contains
         call spproj%kill
     end function sigma2_estimate_available
 
-    !> The one rebuild entry of every workflow that consumes or updates the canonical state: when
-    !! it is not consumable (missing, stale, another grid or layout, a header the format refuses), calc_pspec
-    !! seeds it from particle power spectra and publishes it; otherwise nothing happens.
+    ! The one rebuild entry of every workflow that consumes or updates the canonical state: when
+    ! it is not consumable (missing, stale, another grid or layout, a header the format refuses), calc_pspec
+    ! seeds it from particle power spectra and publishes it; otherwise nothing happens.
     subroutine ensure_sigma2_for_iteration( template_cline, projfile, oritype, iter, box, smpd, label, l_bootstrapped )
         class(cmdline),   intent(in)  :: template_cline
         class(string),    intent(in)  :: projfile
@@ -76,9 +76,9 @@ contains
         l_bootstrapped = .true.
     end subroutine ensure_sigma2_for_iteration
 
-    !> The calc_pspec command line that seeds the canonical sigma2 state of the given particle
-    !! field from particle image power at iteration iter: a fresh, sparse line with the
-    !! PSPEC_TEMPLATE_KEYS the template defines
+    ! The calc_pspec command line that seeds the canonical sigma2 state of the given particle
+    ! field from particle image power at iteration iter: a fresh, sparse line with the
+    ! PSPEC_TEMPLATE_KEYS the template defines
     subroutine prepare_pspec_cline( template_cline, projfile, oritype, iter, cline_pspec )
         class(cmdline),   intent(in)    :: template_cline
         class(string),    intent(in)    :: projfile
@@ -98,13 +98,13 @@ contains
         enddo
     end subroutine prepare_pspec_cline
 
-    !> refine3D command line for one residual sigma2 pass: no search, every
-    !! particle's sigma2 re-estimated from its residual against the given state
-    !! volumes at the template's sampling; no volume assembly, no orientation
-    !! output. The pass commits its candidate as the next canonical generation.
-    !! It is the template's refinement in another mode, so it keeps every key
-    !! that defines the scoring (limits, crop, mask, source, filtering) and
-    !! drops only what samples, assembles, trails or seeds.
+    ! refine3D command line for one residual sigma2 pass: no search, every
+    ! particle's sigma2 re-estimated from its residual against the given state
+    ! volumes at the template's sampling; no volume assembly, no orientation
+    ! output. The pass commits its candidate as the next canonical generation.
+    ! It is the template's refinement in another mode, so it keeps every key
+    ! that defines the scoring (limits, crop, mask, source, filtering) and
+    ! drops only what samples, assembles, trails or seeds.
     subroutine prepare_residual_sigma2_pass_cline( template_cline, iter, nstates, vols, cline_sigma )
         use simple_default_clines, only: strip_sigma2_anneal_args
         class(cmdline), intent(in)    :: template_cline

@@ -21,8 +21,8 @@ contains
         call test_rate_after_restored_history()
     end subroutine run_all_stream_watcher_tests
 
-    !> the history a restart restores before the first watch is not counted as movies detected
-    !! since: the rate counts only what is added after the first watch
+    ! the history a restart restores before the first watch is not counted as movies detected
+    ! since: the rate counts only what is added after the first watch
     subroutine test_rate_after_restored_history()
         integer,      parameter   :: NRESTORED = 100
         type(string), allocatable :: movies(:)
@@ -52,8 +52,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_rate_after_restored_history
 
-    !> files added in any order are found, by basename, whatever their directory; a file not added
-    !! is not; a file added twice is kept once; clearing empties the history
+    ! files added in any order are found, by basename, whatever their directory; a file not added
+    ! is not; a file added twice is kept once; clearing empties the history
     subroutine test_history_lookup()
         character(len=*), parameter :: NAMES(5) = [character(len=12) :: 'movie_c.mrc', 'movie_a.mrc',&
             &'movie_e.mrc', 'movie_b.mrc', 'movie_d.mrc']
@@ -86,7 +86,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_history_lookup
 
-    !> a history past its first capacity grows and keeps every file findable
+    ! a history past its first capacity grows and keeps every file findable
     subroutine test_history_growth()
         integer, parameter :: NFILES = 1500
         type(stream_watcher) :: watcher

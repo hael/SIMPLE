@@ -18,7 +18,7 @@ integer, parameter :: RECON_NPTCLS = 120
 
 contains
 
-    !> Run the dose consumer on a fresh producer fixture, independently of the producer test suite.
+    ! Run the dose consumer on a fresh producer fixture, independently of the producer test suite.
     subroutine run_all_dose_filter3D_tests()
         class(cmdline), allocatable :: filter_cline
         type(commander_dose_filter3D) :: filter

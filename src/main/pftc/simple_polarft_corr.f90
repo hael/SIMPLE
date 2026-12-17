@@ -10,8 +10,8 @@ implicit none
 
 contains
 
-    !> acc(p) = sum_k conj(g(k,p)) t(k,p) over n shell terms of the bins 1..np, one BLAS dot product per bin: the
-    !! reference terms g and the particle terms t keep the shells of a bin contiguous
+    ! acc(p) = sum_k conj(g(k,p)) t(k,p) over n shell terms of the bins 1..np, one BLAS dot product per bin: the
+    ! reference terms g and the particle terms t keep the shells of a bin contiguous
     module subroutine term_sums( n, np, g, ldg, t, ldt, acc )
         use, intrinsic :: iso_c_binding, only: c_int
         integer,     intent(in)    :: n, np, ldg, ldt
@@ -253,8 +253,8 @@ contains
         losses(1:self%nrots) = 1. + self%crvec1(ithr)%r(1:self%nrots) / A_sp
     end subroutine gen_raw_euclid_vals_impl
 
-    !> cross=.true. scores against the other half's reference; the particle's own noise weights (ih) and
-    !! self-term are unchanged (prob_post_diag: the posterior against a reference the particle did not enter)
+    ! cross=.true. scores against the other half's reference; the particle's own noise weights (ih) and
+    ! self-term are unchanged (prob_post_diag: the posterior against a reference the particle did not enter)
     subroutine gen_euclid_crvec( self, iref, iptcl, shift, norm, ithr, cross )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl
@@ -299,10 +299,10 @@ contains
         call fftwf_execute_dft_c2r(self%plan_bwd1_single, self%crvec1(ithr)%c, self%crvec1(ithr)%r)
     end subroutine gen_euclid_crvec
 
-    !> acc(p) = acc(p) - 2 sum_k w_k FT(X.CTF) x FT(REF)* over the angular bins 1..np, the cross term against a
-    !! reference transformed on the fly (ref: bins by shells), one shell per call of euclid_cross_shell: with the shell
-    !! loop around the bin loop in one procedure gcc unroll-and-jams two shells, which on x86 vectorizes with lane
-    !! permutes and reads twice the memory streams
+    ! acc(p) = acc(p) - 2 sum_k w_k FT(X.CTF) x FT(REF)* over the angular bins 1..np, the cross term against a
+    ! reference transformed on the fly (ref: bins by shells), one shell per call of euclid_cross_shell: with the shell
+    ! loop around the bin loop in one procedure gcc unroll-and-jams two shells, which on x86 vectorizes with lane
+    ! permutes and reads twice the memory streams
     subroutine euclid_cross_sums( np, n1, ldr, nk, xctf, ref, wk, acc )
         integer,     intent(in)    :: np, n1, ldr, nk
         complex(sp), intent(in)    :: xctf(n1,nk), ref(ldr,nk)
@@ -314,8 +314,8 @@ contains
         enddo
     end subroutine euclid_cross_sums
 
-    !> One shell of euclid_cross_sums: plain array dummies, unit stride and no overlap; the weight single precision
-    !! as the data (sigma2_wk), so the loop runs at the full single-precision vector width
+    ! One shell of euclid_cross_sums: plain array dummies, unit stride and no overlap; the weight single precision
+    ! as the data (sigma2_wk), so the loop runs at the full single-precision vector width
     subroutine euclid_cross_shell( np, xctf, ref, wk, acc )
         integer,     intent(in)    :: np
         complex(sp), intent(in)    :: xctf(np), ref(np)
@@ -327,8 +327,8 @@ contains
         enddo
     end subroutine euclid_cross_shell
 
-    !> The euclid distances of the n rotations from the inverse FFT r of gen_euclid_crvec, huge above -log(TINY).
-    !! Single precision, the reciprocal of norm and the bound rounded once; a select, not if/else, lets the loop vectorize
+    ! The euclid distances of the n rotations from the inverse FFT r of gen_euclid_crvec, huge above -log(TINY).
+    ! Single precision, the reciprocal of norm and the bound rounded once; a select, not if/else, lets the loop vectorize
     module subroutine euclid_dists_from_crvec( n, r, norm, dists )
         integer,  intent(in)  :: n
         real(sp), intent(in)  :: r(n)
@@ -384,8 +384,8 @@ contains
         enddo
     end subroutine gen_best_euclid_val_cross
 
-    !> The Euclidean loss at one grid rotation irot and shift (the kernel's own frame: the reference is
-    !! shifted, then rotated), own slot or, with cross, the other half's; huge outside 1..nrots
+    ! The Euclidean loss at one grid rotation irot and shift (the kernel's own frame: the reference is
+    ! shifted, then rotated), own slot or, with cross, the other half's; huge outside 1..nrots
     module subroutine gen_euclid_val_at( self, iref, iptcl, shift, irot, dist, cross )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl, irot
@@ -404,10 +404,10 @@ contains
         dist = self%heap_vars(ithr)%rot_dists(irot)
     end subroutine gen_euclid_val_at
 
-    !> The Euclidean loss of a bank entry (the particle shifted by its particle-frame seed, memoize_shifted_ptcl)
-    !! at its best grid rotation, own slot or, with cross, the other half's: the deterministic row of the
-    !! pose-posterior diagnostic at the seed the production search scored at. Every Euclidean kernel sums the
-    !! angular Nyquist bin.
+    ! The Euclidean loss of a bank entry (the particle shifted by its particle-frame seed, memoize_shifted_ptcl)
+    ! at its best grid rotation, own slot or, with cross, the other half's: the deterministic row of the
+    ! pose-posterior diagnostic at the seed the production search scored at. Every Euclidean kernel sums the
+    ! angular Nyquist bin.
     module subroutine gen_best_euclid_val_bank( self, iref, iptcl, bank, dist, irot, cross )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl
@@ -432,7 +432,7 @@ contains
         enddo
     end subroutine gen_best_euclid_val_bank
 
-    !> The Euclidean loss of a bank entry at one grid rotation, own slot or the other half's; huge outside 1..nrots
+    ! The Euclidean loss of a bank entry at one grid rotation, own slot or the other half's; huge outside 1..nrots
     module subroutine gen_euclid_val_at_bank( self, iref, iptcl, bank, irot, dist, cross )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl, irot
@@ -451,8 +451,8 @@ contains
         dist = self%heap_vars(ithr)%rot_dists(irot)
     end subroutine gen_euclid_val_at_bank
 
-    !> whether the two half slots of reference iref hold the same section (solve3D's LP-set stages put one
-    !! merged map in both, so a cross-slot score is then the same reference; prob_post_diag records it)
+    ! whether the two half slots of reference iref hold the same section (solve3D's LP-set stages put one
+    ! merged map in both, so a cross-slot score is then the same reference; prob_post_diag records it)
     module logical function ref_slots_identical( self, iref )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: iref
@@ -462,11 +462,11 @@ contains
         ref_slots_identical = all(self%pfts_refs(:,:,iref,REF_EVEN) == self%pfts_refs(:,:,iref,REF_ODD))
     end function ref_slots_identical
 
-    !> The temperature every in-plane posterior draw of particle iptcl runs at (the probability tables' fills): the
-    !! Gaussian noise model's pi wsqsum / (2 pftsz) from the memoized self-term under the current sigma2
-    !! (posterior_temperature) times the iteration's tempering factor prob_beta (T_eff = beta T, below one hotter),
-    !! the one factor every draw of the tables runs at, so the annealing tail cools the in-plane draws with the
-    !! direction and class draws. The tables keep the untempered value with the row
+    ! The temperature every in-plane posterior draw of particle iptcl runs at (the probability tables' fills): the
+    ! Gaussian noise model's pi wsqsum / (2 pftsz) from the memoized self-term under the current sigma2
+    ! (posterior_temperature) times the iteration's tempering factor prob_beta (T_eff = beta T, below one hotter),
+    ! the one factor every draw of the tables runs at, so the annealing tail cools the in-plane draws with the
+    ! direction and class draws. The tables keep the untempered value with the row
     module real function ptcl_posterior_temp( self, iptcl )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: iptcl
@@ -513,7 +513,7 @@ contains
     ! Nyquist bin (p = 1..pftsz+1), as every Euclidean kernel does, which makes the loss exact against the true
     ! shifted loss.
 
-    !> cross=.true. scores the bank entry against the other half's reference (prob_post_diag), as gen_euclid_crvec
+    ! cross=.true. scores the bank entry against the other half's reference (prob_post_diag), as gen_euclid_crvec
     subroutine gen_euclid_crvec_bank( self, iref, iptcl, bank, norm, ithr, cross )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
@@ -561,9 +561,9 @@ contains
             &sqrt(cc * real(self%sqsums_ptcls(i), sp) * real(2*self%nrots, sp))
     end subroutine gen_corrs_bank
 
-    !> sum_k a_k x b_k* over the n1 angular bins into acc, the cc cross term against a reference transformed on the
-    !! fly (b: bins by shells), two shells per call of cc_shells_sum (a shell loop here would be unroll-and-jammed,
-    !! see euclid_cross_sums)
+    ! sum_k a_k x b_k* over the n1 angular bins into acc, the cc cross term against a reference transformed on the
+    ! fly (b: bins by shells), two shells per call of cc_shells_sum (a shell loop here would be unroll-and-jammed,
+    ! see euclid_cross_sums)
     subroutine cc_sums( n1, ldb, nk, a, b, acc )
         integer,     intent(in)    :: n1, ldb, nk
         complex(sp), intent(in)    :: a(n1,nk), b(ldb,nk)
@@ -576,7 +576,7 @@ contains
         if( mod(nk,2) == 1 ) call cc_shells_sum(n1, ldb, 1, a(:,nk:nk), b(:,nk:nk), acc)
     end subroutine cc_sums
 
-    !> One or two shells of cc_sums in one pass over acc, summed in shell order; plain array dummies
+    ! One or two shells of cc_sums in one pass over acc, summed in shell order; plain array dummies
     subroutine cc_shells_sum( n1, ldb, ns, a, b, acc )
         integer,     intent(in)    :: n1, ldb, ns
         complex(sp), intent(in)    :: a(n1,ns), b(ldb,ns)
@@ -591,7 +591,7 @@ contains
         endif
     end subroutine cc_shells_sum
 
-    !> The objective over all rotations (gen_objfun_vals' convention: exp(-loss) for Euclid, cc) of a bank entry.
+    ! The objective over all rotations (gen_objfun_vals' convention: exp(-loss) for Euclid, cc) of a bank entry.
     module subroutine gen_objfun_vals_bank( self, iref, iptcl, bank, vals )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
@@ -613,10 +613,10 @@ contains
         end select
     end subroutine gen_objfun_vals_bank
 
-    !> The row the posterior draws run over: the Euclidean loss of reference iref against the particle shifted by
-    !! shift (the shifted-reference kernel) at every grid rotation, the invalid marker where the loss is not finite
-    !! (euclid_dists_from_crvec). The posterior draws below compute this row into the thread's buffer and draw
-    !! from it; the bench and the testers read it through here. objfun=euclid only.
+    ! The row the posterior draws run over: the Euclidean loss of reference iref against the particle shifted by
+    ! shift (the shifted-reference kernel) at every grid rotation, the invalid marker where the loss is not finite
+    ! (euclid_dists_from_crvec). The posterior draws below compute this row into the thread's buffer and draw
+    ! from it; the bench and the testers read it through here. objfun=euclid only.
     module subroutine gen_euclid_dists( self, iref, iptcl, shift, dists )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: iref, iptcl
@@ -629,7 +629,7 @@ contains
         call euclid_dists_from_crvec(self%nrots, self%crvec1(ithr)%r, norm, dists)
     end subroutine gen_euclid_dists
 
-    !> gen_euclid_dists for a bank entry (the particle shifted once by its seed, with the angular Nyquist bin)
+    ! gen_euclid_dists for a bank entry (the particle shifted once by its seed, with the angular Nyquist bin)
     module subroutine gen_euclid_dists_bank( self, iref, iptcl, bank, dists )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
@@ -642,15 +642,15 @@ contains
         call euclid_dists_from_crvec(self%nrots, self%crvec1(ithr)%r, norm, dists)
     end subroutine gen_euclid_dists_bank
 
-    !> One in-plane rotation drawn from the posterior over the nrots Euclidean losses of reference iref against
-    !! the particle shifted by shift (the shifted-reference kernel) at temperature temp (the probability tables'
-    !! fill): p_r proportional to
-    !! exp(-temp (L_r - L_min)) over every grid rotation, no angular threshold and no truncation to a best subset.
-    !! dist is the drawn rotation's loss. objfun=euclid only: the temperature is the Gaussian noise model's
-    !! (posterior_temperature). The draw's variate is keyed on the calculator's scope, the particle (the
-    !! project index) and the reference: the same pair in the same pass draws the same variate on any thread.
-    !! dmin, when present, takes the row's least loss over the rotations beside the draw (the map paths' origin:
-    !! minimize_in_cell's origin_corr, as score_block_posterior's dmins)
+    ! One in-plane rotation drawn from the posterior over the nrots Euclidean losses of reference iref against
+    ! the particle shifted by shift (the shifted-reference kernel) at temperature temp (the probability tables'
+    ! fill): p_r proportional to
+    ! exp(-temp (L_r - L_min)) over every grid rotation, no angular threshold and no truncation to a best subset.
+    ! dist is the drawn rotation's loss. objfun=euclid only: the temperature is the Gaussian noise model's
+    ! (posterior_temperature). The draw's variate is keyed on the calculator's scope, the particle (the
+    ! project index) and the reference: the same pair in the same pass draws the same variate on any thread.
+    ! dmin, when present, takes the row's least loss over the rotations beside the draw (the map paths' origin:
+    ! minimize_in_cell's origin_corr, as score_block_posterior's dmins)
     module subroutine gen_posterior_val( self, iref, iptcl, shift, temp, dist, irot, dmin )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl
@@ -668,7 +668,7 @@ contains
         if( present(dmin) ) dmin = minval(self%heap_vars(ithr)%rot_dists)
     end subroutine gen_posterior_val
 
-    !> gen_posterior_val for a bank entry (the particle shifted once by its seed, with the angular Nyquist bin)
+    ! gen_posterior_val for a bank entry (the particle shifted once by its seed, with the angular Nyquist bin)
     module subroutine gen_posterior_val_bank( self, iref, iptcl, bank, temp, dist, irot, dmin )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
@@ -687,8 +687,8 @@ contains
         if( present(dmin) ) dmin = minval(self%heap_vars(ithr)%rot_dists)
     end subroutine gen_posterior_val_bank
 
-    !> the posterior draw over the Euclidean distances of the calling thread's crvec1 (gen_euclid_crvec or its bank
-    !! form) with the variate u
+    ! the posterior draw over the Euclidean distances of the calling thread's crvec1 (gen_euclid_crvec or its bank
+    ! form) with the variate u
     subroutine draw_posterior_crvec( self, ithr, norm, temp, u, dist, irot )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: ithr
@@ -699,9 +699,9 @@ contains
         call draw_posterior_rvec(self, ithr, self%crvec1(ithr)%r, norm, temp, u, dist, irot)
     end subroutine draw_posterior_crvec
 
-    !> the posterior draw over the Euclidean distances of the inverse FFT r of one pair's sums (draw_posterior_crvec,
-    !! the block kernel) with the variate u, rot_cdf the work array; a row without a valid rotation (every loss above
-    !! -log(TINY)) returns rotation 1 at the invalid marker
+    ! the posterior draw over the Euclidean distances of the inverse FFT r of one pair's sums (draw_posterior_crvec,
+    ! the block kernel) with the variate u, rot_cdf the work array; a row without a valid rotation (every loss above
+    ! -log(TINY)) returns rotation 1 at the invalid marker
     module subroutine draw_posterior_rvec( self, ithr, r, norm, temp, u, dist, irot )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: ithr
@@ -1483,9 +1483,9 @@ contains
         dval = dval - frequency * aimag(z)
     end subroutine eval_series_at_rotind
 
-    !> The Levenberg-Marquardt terms of the shift search at grid rotation irot, with the reference load_ref_aln_8 holds:
-    !! euclid, the loss L/W the score exp(-L/W) is made of, its gradient and Gauss-Newton matrix (2/W) J^T W J; cc, -cc,
-    !! its gradient and the Gauss-Newton matrix of the equivalent least squares. Both matrices are shift-independent.
+    ! The Levenberg-Marquardt terms of the shift search at grid rotation irot, with the reference load_ref_aln_8 holds:
+    ! euclid, the loss L/W the score exp(-L/W) is made of, its gradient and Gauss-Newton matrix (2/W) J^T W J; cc, -cc,
+    ! its gradient and the Gauss-Newton matrix of the equivalent least squares. Both matrices are shift-independent.
     module subroutine gen_shift_curv_for_rot_8_aln( self, iref, iptcl, shvec, irot, f, grad, curv )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl, irot
@@ -1546,7 +1546,7 @@ contains
         curv(2,2) = g(3)
     end subroutine gen_shift_curv_for_rot_8_aln
 
-    !> the reference ring index paired with particle ring index p at grid rotation irot (as the shift evaluators pair them)
+    ! the reference ring index paired with particle ring index p at grid rotation irot (as the shift evaluators pair them)
     pure integer function ring_partner( self, p, irot ) result( rp )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: p, irot
@@ -1565,9 +1565,9 @@ contains
         endif
     end function ring_partner
 
-    !> the joint curvature's shift-independent terms of reference iref, of the parity of particle iptcl, into the calling
-    !! thread's buffer, once per solve: REF' is the derivative along the Friedel-extended ring by one FFT batch (the inverse
-    !! through the forward plan by conjugation)
+    ! the joint curvature's shift-independent terms of reference iref, of the parity of particle iptcl, into the calling
+    ! thread's buffer, once per solve: REF' is the derivative along the Friedel-extended ring by one FFT batch (the inverse
+    ! through the forward plan by conjugation)
     module subroutine load_ref_joint_curv_8( self, iref, iptcl )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: iref, iptcl
@@ -1614,9 +1614,9 @@ contains
         self%heap_vars(ithr)%jc_ieo  = ieo
     end subroutine load_ref_joint_curv_8
 
-    !> The Gauss-Newton matrix of the joint objective (x, y, rotation index) at a continuous rotation index, prior
-    !! excluded, from the terms load_ref_joint_curv_8 holds: |shift phase| = 1 leaves the shift only in the ring derivative
-    !! of the phase, and the CTF^2 is taken at the rotated position; euclid (1/W) J^T W J, cc the normalised J_n^T J_n.
+    ! The Gauss-Newton matrix of the joint objective (x, y, rotation index) at a continuous rotation index, prior
+    ! excluded, from the terms load_ref_joint_curv_8 holds: |shift phase| = 1 leaves the shift only in the ring derivative
+    ! of the phase, and the CTF^2 is taken at the rotated position; euclid (1/W) J^T W J, cc the normalised J_n^T J_n.
     module subroutine gen_joint_curv_at_angle( self, iref, iptcl, shvec, rotind_frac, curv )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: iref, iptcl
@@ -1714,11 +1714,11 @@ contains
         endif
     end subroutine gen_joint_curv_at_angle
 
-    !> The raw Euclidean loss of a section cut in the particle's frame: sect(p,k) is the reference at ring position
-    !! p - (rotind_frac - 1), so sample p meets particle sample p and nothing is interpolated along the ring. dsect holds
-    !! its derivatives in the rotation index and the two tilts. grad and the optional Gauss-Newton matrix are in
-    !! (shift x, shift y, rotation index, tilt 1, tilt 2); the shift is the reference frame's, its phase taken at the
-    !! rotated positions.
+    ! The raw Euclidean loss of a section cut in the particle's frame: sect(p,k) is the reference at ring position
+    ! p - (rotind_frac - 1), so sample p meets particle sample p and nothing is interpolated along the ring. dsect holds
+    ! its derivatives in the rotation index and the two tilts. grad and the optional Gauss-Newton matrix are in
+    ! (shift x, shift y, rotation index, tilt 1, tilt 2); the shift is the reference frame's, its phase taken at the
+    ! rotated positions.
     module subroutine gen_sect_euclid_inframe( self, iptcl, sect, dsect, shvec, rotind_frac, f, grad, curv )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iptcl
@@ -1812,8 +1812,8 @@ contains
         enddo
     end subroutine gen_sect_euclid_inframe
 
-    !> copies reference iref, of the parity of particle iptcl, to the calling thread's buffer of the shift search:
-    !! the reference is fixed during one minimisation and the copy to double precision is exact
+    ! copies reference iref, of the parity of particle iptcl, to the calling thread's buffer of the shift search:
+    ! the reference is fixed during one minimisation and the copy to double precision is exact
     module subroutine load_ref_aln_8( self, iref, iptcl )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, iptcl
@@ -1825,7 +1825,7 @@ contains
         self%heap_vars(ithr)%aln_ieo       = ieo
     end subroutine load_ref_aln_8
 
-    !> stops unless the calling thread's buffer holds reference iref of the parity of particle iptcl
+    ! stops unless the calling thread's buffer holds reference iref of the parity of particle iptcl
     subroutine check_ref_aln_8( self, ithr, iref, iptcl )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: ithr, iref, iptcl
@@ -1835,7 +1835,7 @@ contains
         endif
     end subroutine check_ref_aln_8
 
-    !> gen_corr_for_rot_8 with the reference load_ref_aln_8 holds
+    ! gen_corr_for_rot_8 with the reference load_ref_aln_8 holds
     module real(dp) function gen_corr_for_rot_8_aln( self, iref, iptcl, shvec, irot )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: iref, iptcl, irot
@@ -1854,7 +1854,7 @@ contains
         end select
     end function gen_corr_for_rot_8_aln
 
-    !> the objective and its shift gradient at one rotation, with the reference load_ref_aln_8 holds
+    ! the objective and its shift gradient at one rotation, with the reference load_ref_aln_8 holds
     module subroutine gen_corr_grad_for_rot_8_aln( self, iref, iptcl, shvec, irot, f, grad )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: iref, iptcl, irot
@@ -1873,13 +1873,13 @@ contains
         end select
     end subroutine gen_corr_grad_for_rot_8_aln
 
-    !> Evaluation of sigma2 noise particle contribution
-    !> Optional scale diagnostics at the SAME orientation:
-    !>   ref_pow(k)  mean |CTF*ref|^2 per polar component in shell k
-    !>   ptcl_pow(k) mean |ptcl|^2    per polar component in shell k
-    !>   v           the euclid objective value at this orientation,
-    !>               sum_k (k/sigma2_k) sum_p |ptcl - CTF*ref|^2 / sum_k (k/sigma2_k) sum_p |ptcl|^2,
-    !>               algebraically identical to 1 + crvec/norm in euclid_dists_from_crvec
+    ! Evaluation of sigma2 noise particle contribution
+    ! Optional scale diagnostics at the SAME orientation:
+    !   ref_pow(k)  mean |CTF*ref|^2 per polar component in shell k
+    !   ptcl_pow(k) mean |ptcl|^2    per polar component in shell k
+    !   v           the euclid objective value at this orientation,
+    !               sum_k (k/sigma2_k) sum_p |ptcl - CTF*ref|^2 / sum_k (k/sigma2_k) sum_p |ptcl|^2,
+    !               algebraically identical to 1 + crvec/norm in euclid_dists_from_crvec
     module subroutine gen_sigma_contrib( self, iref, iptcl, shvec, irot, sigma_contrib, ref_pow, ptcl_pow, v)
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iref, iptcl
@@ -1897,8 +1897,8 @@ contains
         call sigma_contrib_of_loaded_ref(self, iptcl, shvec, irot, sigma_contrib, ref_pow, ptcl_pow, v)
     end subroutine gen_sigma_contrib
 
-    !> gen_sigma_contrib against a supplied section instead of a bank reference (the continuous view refinement's final
-    !! section, polarft_cont_calc)
+    ! gen_sigma_contrib against a supplied section instead of a bank reference (the continuous view refinement's final
+    ! section, polarft_cont_calc)
     module subroutine gen_sigma_contrib_sect( self, iptcl, sect, shvec, irot, sigma_contrib )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: iptcl
@@ -1912,8 +1912,8 @@ contains
         call sigma_contrib_of_loaded_ref(self, iptcl, shvec, irot, sigma_contrib)
     end subroutine gen_sigma_contrib_sect
 
-    !> the residual of the reference in the calling thread's pft_ref_8 at (shvec, irot) per shell, with the optional
-    !! scale diagnostics of gen_sigma_contrib
+    ! the residual of the reference in the calling thread's pft_ref_8 at (shvec, irot) per shell, with the optional
+    ! scale diagnostics of gen_sigma_contrib
     subroutine sigma_contrib_of_loaded_ref( self, iptcl, shvec, irot, sigma_contrib, ref_pow, ptcl_pow, v )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: iptcl

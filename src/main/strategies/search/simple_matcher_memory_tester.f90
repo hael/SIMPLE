@@ -66,8 +66,8 @@ contains
         deallocate(params)
     end subroutine run_all_matcher_memory_tests
 
-    !> a pass that centres reserves the shift maps' work its route sets up, as the calculator sizes it from the disk of
-    !! three prior widths and the window of trs; a pass without the map reserves none
+    ! a pass that centres reserves the shift maps' work its route sets up, as the calculator sizes it from the disk of
+    ! three prior widths and the window of trs; a pass without the map reserves none
     subroutine test_shiftmap_bytes( params )
         use simple_defs,               only: dp
         use simple_polarft_calc,       only: shiftmap_work_bytes

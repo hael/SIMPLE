@@ -27,14 +27,14 @@ double precision, parameter :: CLOSE_TOL = 2.d-6, WIDTH_TOL = 1.d-3
 
 contains
 
-    !> the fast gate's case: two states, tile capacity 7, the tile fill at a team against the block fill at one thread
+    ! the fast gate's case: two states, tile capacity 7, the tile fill at a team against the block fill at one thread
     subroutine run_all_eul_prob_fill_tests()
         write(*,'(A)') '**** running all fill tests ****'
         call test_tile_fill_identity(2, [7], [NTHR_TEAM])
     end subroutine run_all_eul_prob_fill_tests
 
-    !> the nightly matrix: one, two and four states, capacities 1, 7 and a whole half, one thread and a team; the
-    !! tile fill on the GPU where this process can use one
+    ! the nightly matrix: one, two and four states, capacities 1, 7 and a whole half, one thread and a team; the
+    ! tile fill on the GPU where this process can use one
     subroutine run_all_eul_prob_fill_matrix_tests()
         write(*,'(A)') '**** running all fill matrix tests ****'
         call test_tile_fill_identity(1, [1, 7, NPTCLS], [1, NTHR_TEAM])
@@ -48,13 +48,13 @@ contains
         call test_tile_fill_gpu(2)
     end subroutine run_all_eul_prob_fill_matrix_tests
 
-    !> The tile fill on the GPU, nstates states (skipped where this process cannot use one): the table at one
-    !! thread, the same again, and at a team of four are the same bytes; against the block fill's table the rows are
-    !! float32-close, and a draw at a boundary of its distribution may change an in-plane index: at most
-    !! CHANGED_PER_10000 of 10,000 entries (the cap of the changed-draw rule) and CHANGED_SMALL more in a table
-    !! this small. The entries refined, the assigned poses and the extras are the same but for CHANGED_SMALL of
-    !! each, their distances, shifts and weights agree within CLOSE_TOL of max(1, their size), and an assignment's
-    !! shift width, which the device's joint in-plane screen gives, within WIDTH_TOL
+    ! The tile fill on the GPU, nstates states (skipped where this process cannot use one): the table at one
+    ! thread, the same again, and at a team of four are the same bytes; against the block fill's table the rows are
+    ! float32-close, and a draw at a boundary of its distribution may change an in-plane index: at most
+    ! CHANGED_PER_10000 of 10,000 entries (the cap of the changed-draw rule) and CHANGED_SMALL more in a table
+    ! this small. The entries refined, the assigned poses and the extras are the same but for CHANGED_SMALL of
+    ! each, their distances, shifts and weights agree within CLOSE_TOL of max(1, their size), and an assignment's
+    ! shift width, which the device's joint in-plane screen gives, within WIDTH_TOL
     subroutine test_tile_fill_gpu( nstates )
         integer, intent(in) :: nstates
         class(polar_matching_bench), allocatable, target :: bench
@@ -108,9 +108,9 @@ contains
         deallocate(bench)
     end subroutine test_tile_fill_gpu
 
-    !> nstates states: the joint in-plane screen of every particle's candidate pool through the calculator's port on the host stand-in, the
-    !! disk's maps and the window's, against the host's rows on the same pairs: every mode, shift, loss and width the
-    !! same bits, again and in tiles of one particle
+    ! nstates states: the joint in-plane screen of every particle's candidate pool through the calculator's port on the host stand-in, the
+    ! disk's maps and the window's, against the host's rows on the same pairs: every mode, shift, loss and width the
+    ! same bits, again and in tiles of one particle
     subroutine test_joint_inpl_screen_port_identity( nstates )
         integer, intent(in) :: nstates
         class(polar_matching_bench), allocatable, target :: bench
@@ -135,9 +135,9 @@ contains
         deallocate(bench)
     end subroutine test_joint_inpl_screen_port_identity
 
-    !> the tile fill at a team with OpenMP nesting allowed: a tile's device lane beside the searches stays on its one
-    !! thread, so the table is still the block fill's on the stand-in, and on the GPU the same bytes at one thread and
-    !! at a team
+    ! the tile fill at a team with OpenMP nesting allowed: a tile's device lane beside the searches stays on its one
+    ! thread, so the table is still the block fill's on the stand-in, and on the GPU the same bytes at one thread and
+    ! at a team
     subroutine test_tile_fill_nested( nstates )
         integer, intent(in) :: nstates
         integer :: levels_saved
@@ -149,9 +149,9 @@ contains
         call omp_set_max_active_levels(levels_saved)
     end subroutine test_tile_fill_nested
 
-    !> nstates states: the tile fill's table at each tile capacity of caps and each team of teams, against the block
-    !! fill's at one thread: every row's distance and in-plane index, every refined shift, temperature, seed,
-    !! assignment and extra pose the same
+    ! nstates states: the tile fill's table at each tile capacity of caps and each team of teams, against the block
+    ! fill's at one thread: every row's distance and in-plane index, every refined shift, temperature, seed,
+    ! assignment and extra pose the same
     subroutine test_tile_fill_identity( nstates, caps, teams )
         integer, intent(in) :: nstates, caps(:), teams(:)
         class(polar_matching_bench), allocatable, target :: bench

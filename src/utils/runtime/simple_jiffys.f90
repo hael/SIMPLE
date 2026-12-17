@@ -24,7 +24,7 @@ contains
         endif
     end subroutine progress
 
-    !> \brief is for printing a progress bar
+    ! is for printing a progress bar
     subroutine progress_gfortran(i, imax)
         integer, intent(in) :: i, imax
         integer          :: k, curr, prev
@@ -52,7 +52,7 @@ contains
         endif
     end subroutine progress_gfortran
 
-    !> \brief  is for pretty elapsed time printing
+    ! is for pretty elapsed time printing
     subroutine simple_print_timer( elapsed )
         real(timer_int_kind), intent(in) :: elapsed
         write(logfhandle,'(A,F7.1,A)') '**** Execution time: ', elapsed, ' seconds'
@@ -63,7 +63,7 @@ contains
         write(logfhandle,'(A,A)') "**** SIMPLE Git Commit:  ", trim(git_hash)
     end subroutine simple_print_git_version
 
-    !> \brief  is for pretty ending
+    ! is for pretty ending
     subroutine simple_end( str, print_simple, verbose_exit, verbose_exit_fname )
         use simple_syslib, only: simple_touch
         use simple_string
@@ -98,7 +98,7 @@ contains
         endif
     end subroutine simple_end
 
-    !> \brief  for pretty haloween ending
+    ! for pretty haloween ending
     subroutine haloween_end( str )
         character(len=*), intent(in) :: str
         write(logfhandle,'(A)') " #"

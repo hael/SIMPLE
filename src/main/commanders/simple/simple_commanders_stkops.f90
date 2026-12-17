@@ -33,7 +33,7 @@ end type commander_match_stacks
 
 contains
 
-    !> for converting between SPIDER and MRC formats
+    ! for converting between SPIDER and MRC formats
     subroutine exec_convert( self, cline )
         class(commander_convert), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
@@ -65,7 +65,7 @@ contains
         call simple_end('**** SIMPLE_CONVERT NORMAL STOP ****')
     end subroutine exec_convert
 
-    !>  for stacking individual images or multiple stacks into one
+    !  for stacking individual images or multiple stacks into one
     subroutine exec_stack( self, cline )
         class(commander_stack), intent(inout) :: self
         class(cmdline),         intent(inout) :: cline

@@ -73,8 +73,8 @@ public :: run_all_resource_plan_tests
 
 contains
 
-    !> the most lanes the allowance's cores give: teams of at least RES_LANE_MIN_NTHR threads, one lane on a
-    !! smaller node
+    ! the most lanes the allowance's cores give: teams of at least RES_LANE_MIN_NTHR threads, one lane on a
+    ! smaller node
     integer function most_lanes( allowed )
         use simple_defs_resources, only: RES_LANE_MIN_NTHR
         class(allowance), intent(in) :: allowed
@@ -82,12 +82,12 @@ contains
         if( allowed%cores() < 1 ) most_lanes = 0
     end function most_lanes
 
-    !> the plan of nlanes lanes from the allowance: the cores split evenly over the lanes, then as many GPU lanes as
-    !! host and device memory hold (none unless the step has a GPU route, l_gpu_route, and the allowance a GPU), the
-    !! others on the CPU. The demands are a part's on a CPU lane and on a GPU lane at the lanes' team, and the
-    !! master's; s_part and s_master are the safety factors of the roles; a part's batch is at most nptcls_part.
-    !! The plan does not fit when the lanes outnumber the cores or their charged estimates exceed the headroom: the
-    !! caller then asks for fewer lanes, from most_lanes down
+    ! the plan of nlanes lanes from the allowance: the cores split evenly over the lanes, then as many GPU lanes as
+    ! host and device memory hold (none unless the step has a GPU route, l_gpu_route, and the allowance a GPU), the
+    ! others on the CPU. The demands are a part's on a CPU lane and on a GPU lane at the lanes' team, and the
+    ! master's; s_part and s_master are the safety factors of the roles; a part's batch is at most nptcls_part.
+    ! The plan does not fit when the lanes outnumber the cores or their charged estimates exceed the headroom: the
+    ! caller then asks for fewer lanes, from most_lanes down
     subroutine new( self, allowed, nlanes, part_cpu, part_gpu, master, s_part, s_master, nptcls_part, l_gpu_route )
         use simple_defs_resources, only: RES_PARTS_PER_LANE, RES_GPU_RESERVE_BYTES
         use simple_defs,           only: BATCHTHRSZ
@@ -162,8 +162,8 @@ contains
         if( ngpu > 0 ) self%device_share = self%device_total / int(ngpu, int64) - RES_GPU_RESERVE_BYTES
     end subroutine new
 
-    !> the lanes an iteration admits against the current headroom (host bytes) at its charged demands, in lane
-    !! order (the GPU lanes first); never more than at the start. Returns the number admitted, 0 when none fits
+    ! the lanes an iteration admits against the current headroom (host bytes) at its charged demands, in lane
+    ! order (the GPU lanes first); never more than at the start. Returns the number admitted, 0 when none fits
     integer function admit( self, headroom, part_cpu, part_gpu, master, s_part, s_master )
         class(resource_plan), intent(inout) :: self
         integer(int64),       intent(in)    :: headroom
@@ -200,7 +200,7 @@ contains
         lanes = self%nlanes
     end function lanes
 
-    !> the GPU lanes: lanes 1 to gpu_lanes
+    ! the GPU lanes: lanes 1 to gpu_lanes
     integer function gpu_lanes( self )
         class(resource_plan), intent(in) :: self
         gpu_lanes = self%ngpu
@@ -221,7 +221,7 @@ contains
         lane_threads = self%team
     end function lane_threads
 
-    !> the master's threads: every core of the allowance (it computes only while no lane does)
+    ! the master's threads: every core of the allowance (it computes only while no lane does)
     integer function master_threads( self )
         class(resource_plan), intent(in) :: self
         master_threads = self%ncores
@@ -233,14 +233,14 @@ contains
         lane_on_gpu = i >= 1 .and. i <= self%ngpu
     end function lane_on_gpu
 
-    !> lane i's host bytes: its charged estimate and an even share of what the plan leaves
+    ! lane i's host bytes: its charged estimate and an even share of what the plan leaves
     integer(int64) function lane_host_bytes( self, i )
         class(resource_plan), intent(in) :: self
         integer,              intent(in) :: i
         lane_host_bytes = merge(self%charged_gpu, self%charged_cpu, self%lane_on_gpu(i)) + self%spare
     end function lane_host_bytes
 
-    !> a GPU lane's device bytes
+    ! a GPU lane's device bytes
     integer(int64) function lane_device_bytes( self )
         class(resource_plan), intent(in) :: self
         lane_device_bytes = self%device_share
@@ -251,13 +251,13 @@ contains
         batch_size = self%batch
     end function batch_size
 
-    !> whether the plan has a GPU lane
+    ! whether the plan has a GPU lane
     logical function on_gpu( self )
         class(resource_plan), intent(in) :: self
         on_gpu = self%ngpu > 0
     end function on_gpu
 
-    !> lane i's allocation record; a GPU lane's names the GPU lanes admitted, which share the device
+    ! lane i's allocation record; a GPU lane's names the GPU lanes admitted, which share the device
     subroutine allocation( self, i, rec )
         class(resource_plan),     intent(in)    :: self
         integer,                  intent(in)    :: i
@@ -270,8 +270,8 @@ contains
         endif
     end subroutine allocation
 
-    !> the lane table of the controller: every lane with its kind, threads and allocation record, the admitted ones
-    !! taking parts
+    ! the lane table of the controller: every lane with its kind, threads and allocation record, the admitted ones
+    ! taking parts
     subroutine fill_lanes( self, table )
         use simple_qsys_lanes, only: qsys_lanes
         class(resource_plan), intent(in)    :: self
@@ -287,7 +287,7 @@ contains
         call rec%kill
     end subroutine fill_lanes
 
-    !> the plan in one log line
+    ! the plan in one log line
     function describe( self, iter ) result( line )
         use simple_string_utils, only: int2str
         class(resource_plan), intent(in) :: self
@@ -308,9 +308,9 @@ contains
             &gb(int(nadm_gpu, int64) * self%charged_device)//'/'//gb(self%device_total)//' GB'
     end function describe
 
-    !> whether the plan holds together under the allowance: the lanes' teams within the cores, the GPU lanes among
-    !! the lanes and within the device, the host shares within the headroom beside the master's, admitted lanes
-    !! and parts as the plan says; why names the first breach
+    ! whether the plan holds together under the allowance: the lanes' teams within the cores, the GPU lanes among
+    ! the lanes and within the device, the host shares within the headroom beside the master's, admitted lanes
+    ! and parts as the plan says; why names the first breach
     logical function consistent( self, allowed, why )
         use simple_defs_resources, only: RES_PARTS_PER_LANE, RES_GPU_RESERVE_BYTES, RES_LANE_MIN_NTHR
         class(resource_plan),          intent(in)  :: self
@@ -397,8 +397,8 @@ contains
         self%exists         = .false.
     end subroutine kill
 
-    !> a master's command line under nparts=0: the plan owns the threads, the routes and the units, so nthr, mlx and
-    !! ncunits are refused; the caps are ncpus and ngpus
+    ! a master's command line under nparts=0: the plan owns the threads, the routes and the units, so nthr, mlx and
+    ! ncunits are refused; the caps are ncpus and ngpus
     subroutine check_plan_keys( cline )
         class(cmdline), intent(in) :: cline
         if( .not. cline%defined('nparts') ) return

@@ -17,34 +17,34 @@ private
 
 integer, parameter :: NAMELEN = 160
 
-!> one row of a gate table
+! one row of a gate table
 type :: gate_row
     character(len=NAMELEN) :: name  = ''
     real                   :: value = 0.
     real                   :: floor = 0.
     logical                :: pass  = .false.
-    character(len=8)       :: sense = '' !< min, max, check or report
+    character(len=8)       :: sense = '' ! min, max, check or report
 end type gate_row
 
-!> one metric over the executions of a profile
+! one metric over the executions of a profile
 type :: metric_dist
     character(len=NAMELEN) :: name         = ''
     character(len=8)       :: sense        = ''
-    integer                :: runs         = 0  !< executions that wrote it
-    integer                :: nexec        = 0  !< executions of the profile
-    real                   :: floor        = 0. !< median of the floors written
+    integer                :: runs         = 0  ! executions that wrote it
+    integer                :: nexec        = 0  ! executions of the profile
+    real                   :: floor        = 0. ! median of the floors written
     real                   :: med          = 0.
     real                   :: spread       = 0.
     real                   :: vmin         = 0.
     real                   :: vmax         = 0.
     real                   :: worst        = 0.
     real                   :: failure_rate = 0.
-    integer                :: successes    = 0  !< executions with the value 1 (success metrics)
+    integer                :: successes    = 0  ! executions with the value 1 (success metrics)
 end type metric_dist
 
 contains
 
-    !> the rows of a metrics.tsv; none when the file is absent or unreadable
+    ! the rows of a metrics.tsv; none when the file is absent or unreadable
     subroutine read_gate_table( fname, rows )
         character(len=*),            intent(in)  :: fname
         type(gate_row), allocatable, intent(out) :: rows(:)
@@ -81,7 +81,7 @@ contains
         rows = tmp(1:n)
     end subroutine read_gate_table
 
-    !> 1.4826 times the median absolute deviation; the range over 4 when that is zero
+    ! 1.4826 times the median absolute deviation; the range over 4 when that is zero
     real function robust_spread( vals )
         real, intent(in) :: vals(:)
         robust_spread = 0.
@@ -90,8 +90,8 @@ contains
         if( robust_spread <= 0. ) robust_spread = (maxval(vals) - minval(vals)) / 4.
     end function robust_spread
 
-    !> the distribution of one metric: vals over its rows and passes over the executions that wrote it
-    !! (a non-finite value has failed, and stays out of the statistics), nexec executions in all
+    ! the distribution of one metric: vals over its rows and passes over the executions that wrote it
+    ! (a non-finite value has failed, and stays out of the statistics), nexec executions in all
     function summarize_metric( name, sense, vals, floors, passes, nexec ) result( d )
         character(len=*), intent(in) :: name, sense
         real,             intent(in) :: vals(:), floors(:)
@@ -126,11 +126,11 @@ contains
         endif
     end function summarize_metric
 
-    !> the distribution of every metric of the gate tables of nexec executions (one table per file;
-    !! a missing file is an execution that wrote nothing), in order of first appearance; a metric
-    !! written several times by one execution passes there when every row passes and the execution
-    !! itself passed (exec_ok: it ended with exit code 0 inside its deadline), and takes the sense of
-    !! its bounded rows
+    ! the distribution of every metric of the gate tables of nexec executions (one table per file;
+    ! a missing file is an execution that wrote nothing), in order of first appearance; a metric
+    ! written several times by one execution passes there when every row passes and the execution
+    ! itself passed (exec_ok: it ended with exit code 0 inside its deadline), and takes the sense of
+    ! its bounded rows
     subroutine profile_table( fnames, exec_ok, dists )
         character(len=*),               intent(in)  :: fnames(:)
         logical,                        intent(in)  :: exec_ok(:)
@@ -193,7 +193,7 @@ contains
         close(funit)
     end subroutine write_profile
 
-    !> a table written by write_profile
+    ! a table written by write_profile
     subroutine read_profile( fname, dists )
         character(len=*),               intent(in)  :: fname
         type(metric_dist), allocatable, intent(out) :: dists(:)
@@ -228,8 +228,8 @@ contains
         close(funit)
     end subroutine read_profile
 
-    !> a success metric's successes reach its floor (the smallest fraction of the executions); any
-    !! other metric has no such floor
+    ! a success metric's successes reach its floor (the smallest fraction of the executions); any
+    ! other metric has no such floor
     logical function meets_success_floor( d )
         type(metric_dist), intent(in) :: d
         meets_success_floor = .true.
@@ -237,8 +237,8 @@ contains
         meets_success_floor = real(d%successes) >= d%floor * real(d%nexec) - 1.e-4
     end function meets_success_floor
 
-    !> the metrics of profile a and profile b side by side: the shift of the median in units of the
-    !! larger spread (signed so that positive is better), and both failure rates
+    ! the metrics of profile a and profile b side by side: the shift of the median in units of the
+    ! larger spread (signed so that positive is better), and both failure rates
     subroutine compare_profiles( a, b, fname )
         type(metric_dist), intent(in) :: a(:), b(:)
         character(len=*),  intent(in) :: fname

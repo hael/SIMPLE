@@ -86,7 +86,7 @@ contains
 
     contains
 
-        !> the support voxels of each colour, in mask order: colour c's are color_vox(color_offsets(c):color_offsets(c+1)-1)
+        ! the support voxels of each colour, in mask order: colour c's are color_vox(color_offsets(c):color_offsets(c+1)-1)
         subroutine pack_color_voxels
             integer, allocatable :: next(:)
             integer :: c

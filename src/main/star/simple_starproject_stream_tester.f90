@@ -30,8 +30,8 @@ contains
         call test_particles2D_origins()
     end subroutine run_all_starproject_stream_tests
 
-    !> every exported particle names its image in its stack (index@stack) and its micrograph; a
-    !! deselected particle is not exported
+    ! every exported particle names its image in its stack (index@stack) and its micrograph; a
+    ! deselected particle is not exported
     subroutine test_particles2D_names()
         type(starproject_stream) :: star
         type(parameters)         :: params
@@ -60,8 +60,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_particles2D_names
 
-    !> the exported origins are the particles' shifts (pixels of their stack) times the pixel size
-    !! of their stack, in Angstrom; the two stacks have different pixel sizes
+    ! the exported origins are the particles' shifts (pixels of their stack) times the pixel size
+    ! of their stack, in Angstrom; the two stacks have different pixel sizes
     subroutine test_particles2D_origins()
         real,    parameter :: SMPDS(2) = [1.3, 0.9]
         real,    parameter :: XS(4)       = [1.5, 0., -2.25, 4.], YS(4) = [-0.5, 0., 3.75, -1.]
@@ -116,7 +116,7 @@ contains
 
     ! ---- fixtures ------------------------------------------------------------
 
-    ! two micrographs in @p dir, each with a stack of two particles, with the stacks' image counts
+    ! two micrographs in `dir`, each with a stack of two particles, with the stacks' image counts
     ! (nptcls_stk) and the particles' image indices (indstk) that release 4 requires; particle 2 is
     ! deselected; one optics group
     subroutine make_two_stack_project( spproj, dir )
@@ -151,8 +151,8 @@ contains
         enddo
     end subroutine make_two_stack_project
 
-    ! the image and micrograph names of the particle rows of @p fname (the lines with an '@'),
-    ! in file order; @p n rows
+    ! the image and micrograph names of the particle rows of fname (the lines with an '@'),
+    ! in file order; n rows
     subroutine read_particle_rows( fname, images, mics, n )
         character(len=*),       intent(in)  :: fname
         character(len=LINELEN), intent(out) :: images(MAXROWS), mics(MAXROWS)
@@ -176,7 +176,7 @@ contains
         close(funit)
     end subroutine read_particle_rows
 
-    ! the blank-delimited field of @p line that contains @p key; '' when none does
+    ! the blank-delimited field of `line` that contains `key`; '' when none does
     function field_with( line, key ) result( field )
         character(len=*), intent(in) :: line, key
         character(len=LINELEN) :: field
@@ -202,7 +202,7 @@ contains
         is_blank = c == ' ' .or. c == achar(9)
     end function is_blank
 
-    ! @p field names image @p ind of a stack whose path ends in @p stk_suffix
+    ! `field` names image ind of a stack whose path ends in stk_suffix
     logical function is_image( field, ind, stk_suffix )
         character(len=*), intent(in) :: field, stk_suffix
         integer,          intent(in) :: ind

@@ -12,11 +12,11 @@ private
 
 type :: compute_route
     private
-    character(len=:), allocatable :: key               !< no, yes or auto
-    character(len=:), allocatable :: reason            !< why the route is what it is
+    character(len=:), allocatable :: key               ! no, yes or auto
+    character(len=:), allocatable :: reason            ! why the route is what it is
     logical                       :: gpu     = .false.
-    logical                       :: pending = .false. !< the node's GPU has to be looked at
-    logical                       :: refuse  = .false. !< mlx=yes and no GPU route: the owner stops
+    logical                       :: pending = .false. ! the node's GPU has to be looked at
+    logical                       :: refuse  = .false. ! mlx=yes and no GPU route: the owner stops
   contains
     procedure :: new
     procedure :: needs_look
@@ -33,12 +33,12 @@ end type compute_route
 
 contains
 
-    !> whether this build has a GPU route at all
+    ! whether this build has a GPU route at all
     logical function gpu_route_built()
         gpu_route_built = gpu_support_built()
     end function gpu_route_built
 
-    !> the route as far as the key and the build decide it; built is gpu_route_built() outside tests
+    ! the route as far as the key and the build decide it; built is gpu_route_built() outside tests
     subroutine new( self, key, built )
         class(compute_route), intent(inout) :: self
         character(len=*),     intent(in)    :: key
@@ -68,14 +68,14 @@ contains
         end select
     end subroutine new
 
-    !> whether the answer waits for a look at the node's GPU
+    ! whether the answer waits for a look at the node's GPU
     logical function needs_look( self )
         class(compute_route), intent(in) :: self
         needs_look = self%pending
     end function needs_look
 
-    !> the look's answer: whether this process can use the GPU, whether its driver runs custom kernels, whether the
-    !! step's GPU form needs them, and what was missing
+    ! the look's answer: whether this process can use the GPU, whether its driver runs custom kernels, whether the
+    ! step's GPU form needs them, and what was missing
     subroutine look( self, usable, kernels, needs_kernels, why_not )
         class(compute_route), intent(inout) :: self
         logical,              intent(in)    :: usable, kernels, needs_kernels
@@ -97,7 +97,7 @@ contains
         endif
     end subroutine look
 
-    !> the step has no GPU form: the CPU route under any key, with what the step is
+    ! the step has no GPU form: the CPU route under any key, with what the step is
     subroutine no_gpu_form( self, what )
         class(compute_route), intent(inout) :: self
         character(len=*),     intent(in)    :: what
@@ -107,8 +107,8 @@ contains
         self%reason  = 'mlx='//self%key//': '//trim(what)//' has no GPU route'
     end subroutine no_gpu_form
 
-    !> the GPU route could not be built (the device's construction or load was refused): the CPU route under
-    !! mlx=auto, a refusal under mlx=yes
+    ! the GPU route could not be built (the device's construction or load was refused): the CPU route under
+    ! mlx=auto, a refusal under mlx=yes
     subroutine fall_back( self, why_not )
         class(compute_route), intent(inout) :: self
         character(len=*),     intent(in)    :: why_not
@@ -127,14 +127,14 @@ contains
         on_gpu = self%gpu
     end function on_gpu
 
-    !> whether the key asks for the GPU route and no other (mlx=yes)
+    ! whether the key asks for the GPU route and no other (mlx=yes)
     logical function required( self )
         class(compute_route), intent(in) :: self
         required = .false.
         if( allocated(self%key) ) required = self%key == 'yes'
     end function required
 
-    !> whether the owner must stop: mlx=yes and the GPU route cannot be had
+    ! whether the owner must stop: mlx=yes and the GPU route cannot be had
     logical function refused( self )
         class(compute_route), intent(in) :: self
         refused = self%refuse
@@ -147,7 +147,7 @@ contains
         if( allocated(self%reason) ) reason = self%reason
     end function why
 
-    !> the route's line for a log or a bench record
+    ! the route's line for a log or a bench record
     function describe( self ) result( line )
         class(compute_route), intent(in) :: self
         character(len=:), allocatable :: line

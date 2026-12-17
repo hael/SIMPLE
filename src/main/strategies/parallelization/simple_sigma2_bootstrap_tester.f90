@@ -45,7 +45,7 @@ contains
         call test_pspec_sums()
     end subroutine run_all_sigma2_bootstrap_tests
 
-    !> the bootstrap in per-half sums against the row-wise assembly it replaces
+    ! the bootstrap in per-half sums against the row-wise assembly it replaces
     subroutine test_pspec_sums()
         integer,      parameter   :: NP          = 24, NSH = 6, NPART = 2
         integer,      parameter   :: SAMPLED(10) = [1, 2, 3, 4, 7, 8, 10, 13, 14, 20]
@@ -121,14 +121,14 @@ contains
         call assert_true(all(seeds > DTINY), 'the seed spectra are positive')
     end subroutine test_pspec_sums
 
-    !> a partition's sums file is refused, before anything is allocated, when it was summed over another
-    !! number of shells, when its image count lies outside its particle range, when its header claims a huge
-    !! shell count, and when it is longer than its header says
+    ! a partition's sums file is refused, before anything is allocated, when it was summed over another
+    ! number of shells, when its image count lies outside its particle range, when its header claims a huge
+    ! shell count, and when it is longer than its header says
     subroutine check_refused_sums( fname, nsh )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: nsh
-        integer,      parameter   :: NSHELL_POS = 25 !< after the magic (16 bytes), fromp and top
-        integer,      parameter   :: NIMGS_POS  = 29 !< after nshell
+        integer,      parameter   :: NSHELL_POS = 25 ! after the magic (16 bytes), fromp and top
+        integer,      parameter   :: NIMGS_POS  = 29 ! after nshell
         real(real64), allocatable :: sums(:,:)
         integer(int64)        :: fsize
         integer               :: funit, fromp, top, nimgs, nimgs_on_disk, status
@@ -156,7 +156,7 @@ contains
         call assert_true(status /= 0 .and. .not. allocated(sums), 'a file longer than its header says is refused')
     end subroutine check_refused_sums
 
-    !> a stage reconstruction command line with every kind of key it carries
+    ! a stage reconstruction command line with every kind of key it carries
     subroutine make_template( cl )
         type(cmdline), intent(inout) :: cl
         call cl%kill
@@ -244,7 +244,7 @@ contains
         call sval%kill
     end subroutine test_residual_pass_cline
 
-    !> NPTCLS particles in two stacks, written to PROJ_FNAME with SIGMA_FNAME registered
+    ! NPTCLS particles in two stacks, written to PROJ_FNAME with SIGMA_FNAME registered
     subroutine make_project( spproj )
         type(sp_project), intent(inout) :: spproj
         integer :: i, istk
@@ -272,8 +272,8 @@ contains
         call spproj%write(string(PROJ_FNAME))
     end subroutine make_project
 
-    !> a committed store for spproj; a layout digest off by one stands for a store of another
-    !! particle layout
+    ! a committed store for spproj; a layout digest off by one stands for a store of another
+    ! particle layout
     subroutine write_store( spproj, l_other_layout )
         type(sp_project), intent(inout) :: spproj
         logical,          intent(in)    :: l_other_layout
@@ -330,9 +330,9 @@ contains
         call spproj%kill
     end subroutine test_rebuild_entry
 
-    !> a copy of the project in a new execution directory still records the previous run's cwd,
-    !! where a valid store lies; the consumers resolve the store against the project file's
-    !! directory, so the entry must find none there and rebuild
+    ! a copy of the project in a new execution directory still records the previous run's cwd,
+    ! where a valid store lies; the consumers resolve the store against the project file's
+    ! directory, so the entry must find none there and rebuild
     subroutine test_new_exec_dir( spproj )
         type(sp_project), intent(inout) :: spproj
         character(len=*), parameter :: EXEC_DIR = 'tmp_sigma2_bootstrap_tester_exec'

@@ -9,17 +9,17 @@ private
 
 type :: ftiter
     private
-    integer :: clogi_lbounds(3)     = [0,0,0] !<  In each dimension, the lower bound of the complex image's logical addresses
-    integer :: clogi_ubounds(3)     = [0,0,0] !<  In each dimension, the upper bound of the complex image's logical addresses
-    integer :: clogi_lbounds_all(3) = [0,0,0] !<  In each dimension, the lower bound of the complex image's logical addresses,
-    !! including redundant Friedel mates in the negative frequencies of the first dimension
-    integer :: clogi_ubounds_all(3) = [0,0,0] !<  In each dimension, the upper bound of the complex image's logical addresses,
-    !! including redundant Friedel mates in the negative frequencies of the first dimension
-    integer :: ldim(3)              = [1,1,1] !< logical image dimensions
-    integer :: lfnys(3)             = 0       !< Nyqvist indices
-    integer :: lhps(3)              = 0       !< High-pass indices
-    real    :: dsteps(3)            = 0.      !< wavelengths of first components
-    real    :: smpd                 = 0.      !< sampling distance (Angstroms per pixel)
+    integer :: clogi_lbounds(3)     = [0,0,0] !  In each dimension, the lower bound of the complex image's logical addresses
+    integer :: clogi_ubounds(3)     = [0,0,0] !  In each dimension, the upper bound of the complex image's logical addresses
+    integer :: clogi_lbounds_all(3) = [0,0,0] !  In each dimension, the lower bound of the complex image's logical addresses,
+    ! including redundant Friedel mates in the negative frequencies of the first dimension
+    integer :: clogi_ubounds_all(3) = [0,0,0] !  In each dimension, the upper bound of the complex image's logical addresses,
+    ! including redundant Friedel mates in the negative frequencies of the first dimension
+    integer :: ldim(3)              = [1,1,1] ! logical image dimensions
+    integer :: lfnys(3)             = 0       ! Nyqvist indices
+    integer :: lhps(3)              = 0       ! High-pass indices
+    real    :: dsteps(3)            = 0.      ! wavelengths of first components
+    real    :: smpd                 = 0.      ! sampling distance (Angstroms per pixel)
   contains
     ! CONSTRUCTOR
     procedure :: new
@@ -46,7 +46,7 @@ end interface
 
 contains
 
-    !>  \brief is a parameterized constructor
+    ! is a parameterized constructor
     function constructor( ldim, smpd ) result( self )
         real,    intent(in) :: smpd
         integer, intent(in) :: ldim(:)
@@ -54,7 +54,7 @@ contains
         call self%new(ldim, smpd)
     end function constructor
 
-    !>  \brief  is a parameterized constructor
+    ! is a parameterized constructor
     subroutine new( self, ldim, smpd )
         class(ftiter), intent(inout) :: self
         real,          intent(in)    :: smpd
@@ -102,7 +102,7 @@ contains
 
     ! GETTERS
 
-    !>  \brief  is a getter
+    ! is a getter
     pure function get_lhp( self, which ) result( hpl )
         class(ftiter), intent(in) :: self
         integer,       intent(in) :: which
@@ -110,7 +110,7 @@ contains
         hpl = self%lhps(which)
     end function get_lhp
 
-    !>  \brief  is a getter
+    ! is a getter
     pure function get_find( self, which, res ) result( ind )
         class(ftiter), intent(in) :: self
         integer,       intent(in) :: which
@@ -119,7 +119,7 @@ contains
         ind = int(self%dsteps(which)/res)
     end function get_find
 
-    !>  \brief  is a getter
+    ! is a getter
     pure function get_lfny( self, which ) result( fnyl )
         class(ftiter), intent(in) :: self
         integer,       intent(in) :: which
@@ -127,7 +127,7 @@ contains
         fnyl = self%lfnys(which)
     end function get_lfny
 
-    !>  \brief  is a getter
+    ! is a getter
     pure function get_lp( self, which, ind ) result( lp )
         class(ftiter), intent(in) :: self
         integer,       intent(in) :: which, ind
@@ -135,7 +135,7 @@ contains
         lp = self%dsteps(which)/real(ind)
     end function get_lp
 
-    !>  \brief  is a getter
+    ! is a getter
     pure function get_spat_freq( self, which, ind ) result( spat_freq )
         class(ftiter), intent(in) :: self
         integer,       intent(in) :: which, ind
@@ -143,14 +143,14 @@ contains
         spat_freq = real(ind)/self%dsteps(which)
     end function get_spat_freq
 
-    !>  \brief  is a getter
+    ! is a getter
     pure function get_ldim( self  ) result( ldim )
         class(ftiter), intent(in) :: self
         integer :: ldim(3)
         ldim = self%ldim
     end function get_ldim
 
-    !>  \brief  is a getter
+    ! is a getter
     pure real function get_smpd( self  )
         class(ftiter), intent(in) :: self
         get_smpd = self%smpd
@@ -171,7 +171,7 @@ contains
 
     ! LOOPING LIMITS
 
-    !>  \brief is for determining loop limits for transforms
+    ! is for determining loop limits for transforms
     function loop_lims( self, mode, lp_dyn ) result( lims )
         class(ftiter),  intent(in) :: self
         integer,        intent(in) :: mode
@@ -224,8 +224,8 @@ contains
 
     pure function comp_addr_phys1(self, logi) result(phys)
         class(ftiter), intent(in) :: self
-        integer,       intent(in) :: logi(3) !< Logical address
-        integer :: phys(3) !< Physical address
+        integer,       intent(in) :: logi(3) ! Logical address
+        integer :: phys(3) ! Physical address
         if (logi(1) .ge. 0) then
             phys(1) = logi(1) + 1
             phys(2) = logi(2) + 1 + MERGE(self%ldim(2),0, logi(2) < 0)
@@ -254,8 +254,8 @@ contains
 
     pure function comp_addr_phys3(self,h,k) result(phys)
         class(ftiter), intent(in) :: self
-        integer,       intent(in) :: h,k !<  Logical address
-        integer :: phys(2) !<  Physical address
+        integer,       intent(in) :: h,k !  Logical address
+        integer :: phys(2) !  Physical address
         if (h .ge. 0) then
             phys(1) = h + 1
             phys(2) = k + 1 + MERGE(self%ldim(2),0, k < 0)
@@ -265,12 +265,12 @@ contains
         endif
     end function comp_addr_phys3
 
-    !> \brief Convert physical address to logical address. Complex image.
-    !! The stored half-space has h >= 0, where this inverts comp_addr_phys
+    ! Convert physical address to logical address. Complex image.
+    ! The stored half-space has h >= 0, where this inverts comp_addr_phys
     pure function comp_addr_logi(self,i,j,k) result(logi)
         class(ftiter), intent(in) :: self
-        integer,       intent(in) :: i,j,k !<  Physical address
-        integer :: logi(3) !<  Logical address
+        integer,       intent(in) :: i,j,k !  Physical address
+        integer :: logi(3) !  Logical address
         logi(1) = i - 1
         ! The above is true except when in negative frequencies of
         ! 2nd or 3rd dimension
@@ -280,7 +280,7 @@ contains
 
     ! PRIVATE STUFF
 
-    !> \brief  for finding the dynamic low-pass limit
+    ! for finding the dynamic low-pass limit
     pure function dynfind( dstep, lp_dyn, tofny ) result( target_to )
         real,    intent(in) :: dstep, lp_dyn
         integer, intent(in) :: tofny

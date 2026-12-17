@@ -20,28 +20,28 @@ private
 
 type nu_state_filter_timings
     real(timer_int_kind) :: filter     = 0.
-    real(timer_int_kind) :: envmask    = 0. !< evidence estimation, taper and writing the applied envelope
+    real(timer_int_kind) :: envmask    = 0. ! evidence estimation, taper and writing the applied envelope
     ! the filter's own split (simple_nu_filter, get_nu_filter_timings)
     real(timer_int_kind) :: filtering  = 0.
     real(timer_int_kind) :: objective  = 0.
     real(timer_int_kind) :: optimise   = 0.
-    real(timer_int_kind) :: opt_levels = 0. !< of optimise: the level smoothings and comparisons
-    real(timer_int_kind) :: opt_potts  = 0. !< of optimise: the ordered-label Potts sweeps
+    real(timer_int_kind) :: opt_levels = 0. ! of optimise: the level smoothings and comparisons
+    real(timer_int_kind) :: opt_potts  = 0. ! of optimise: the ordered-label Potts sweeps
     real(timer_int_kind) :: compose    = 0.
 end type nu_state_filter_timings
 
 contains
 
-    !> The ML-regularized pair is offered as the auxiliary member whenever ml_reg=yes;
-    !! setup_nu_dmats decides whether it joins the bank.
+    ! The ML-regularized pair is offered as the auxiliary member whenever ml_reg=yes;
+    ! setup_nu_dmats decides whether it joins the bank.
     pure logical function nu_aux_member( params ) result( l_use_aux )
         class(parameters), intent(in) :: params
         l_use_aux = params%l_ml_reg
     end function nu_aux_member
 
-    !> Taper the optimised cutoffs with the density window or the current pair's evidence envelope.
-    !! In density mode the caller supplies the published PCG window when available. In evidence mode
-    !! only the prior-free pair's actual window can calibrate the solvent null.
+    ! Taper the optimised cutoffs with the density window or the current pair's evidence envelope.
+    ! In density mode the caller supplies the published PCG window when available. In evidence mode
+    ! only the prior-free pair's actual window can calibrate the solvent null.
     subroutine prepare_nu_reference_envelope( params, even, odd, fname, density_window )
         use simple_defs_nu_filter, only: NU_ENV_MIN_COMPONENT_FRACTION, NU_ENV_GROW_A, NU_ENV_EDGE_A
         use simple_image_msk,      only: image_msk
@@ -106,9 +106,9 @@ contains
 
     end subroutine prepare_nu_reference_envelope
 
-    !> NU competition for one state on the base pair; the base and ML pairs are both killed here, the ML pair
-    !! offered to the bank only when l_use_aux. res0143 caps the bank and is the auxiliary's resolution;
-    !! align_lp = finest bank member.
+    ! NU competition for one state on the base pair; the base and ML pairs are both killed here, the ML pair
+    ! offered to the bank only when l_use_aux. res0143 caps the bank and is the auxiliary's resolution;
+    ! align_lp = finest bank member.
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
         &vol_aux_even, vol_aux_odd, l_use_aux, res0143, volname, eonames, align_lp, timings, density_window )
         use simple_refine3D_fnames,  only: refine3D_nu_envmask_fname

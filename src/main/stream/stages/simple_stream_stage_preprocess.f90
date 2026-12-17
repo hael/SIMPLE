@@ -185,7 +185,7 @@ type :: stream_stage_preprocess
 end type stream_stage_preprocess
 
 interface
-    !> white-box tests (submodule simple_stream_stage_preprocess_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_preprocess_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_preprocess_tests()
     end subroutine run_all_stream_stage_preprocess_tests
 end interface
@@ -194,8 +194,8 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline, attaches to the movie directory,
-    !! re-imports a previous run when restarting, and prepares job submission.
+    ! Builds the parameters from the normalised cline, attaches to the movie directory,
+    ! re-imports a previous run when restarting, and prepares job submission.
     subroutine new( self, cline )
         class(stream_stage_preprocess), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
@@ -221,8 +221,8 @@ contains
         call del_file(STREAM_FINISHED_MARKER)
     end subroutine new
 
-    !> The stage's project file (created when missing) and its parameters; the global
-    !! project must start empty.
+    ! The stage's project file (created when missing) and its parameters; the global
+    ! project must start empty.
     subroutine init_params( self, cline )
         class(stream_stage_preprocess), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
@@ -262,7 +262,7 @@ contains
         endif
     end subroutine init_params
 
-    !> Restart: re-imports the accepted micrographs of the previous run and rewrites the STAR file.
+    ! Restart: re-imports the accepted micrographs of the previous run and rewrites the STAR file.
     subroutine resume_previous_run( self, cline )
         class(stream_stage_preprocess), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
@@ -274,7 +274,7 @@ contains
         call self%write_mic_star_and_field(write_field=.true.)
     end subroutine resume_previous_run
 
-    !> The job sets (job and completed folders) and the directories the worker outputs use.
+    ! The job sets (job and completed folders) and the directories the worker outputs use.
     subroutine init_job_dirs( self )
         class(stream_stage_preprocess), intent(inout) :: self
         call self%sets%new(string(PATH_HERE//DIR_STREAM), string(PATH_HERE//DIR_STREAM_COMPLETED), self%params%numlen)
@@ -282,7 +282,7 @@ contains
         call simple_mkdir(filepath(PATH_HERE, DIR_MOTION_CORRECT))
     end subroutine init_job_dirs
 
-    !> The queue environment the preprocess jobs are submitted through.
+    ! The queue environment the preprocess jobs are submitted through.
     subroutine init_queue( self )
         class(stream_stage_preprocess), intent(inout) :: self
         character(len=STDLEN) :: partition_env
@@ -295,7 +295,7 @@ contains
         endif
     end subroutine init_queue
 
-    !> The GUI metadata objects and the pipe ends to the master (-1: none).
+    ! The GUI metadata objects and the pipe ends to the master (-1: none).
     subroutine init_gui( self, fd_read, fd_write )
         class(stream_stage_preprocess), intent(inout) :: self
         integer,                        intent(in)    :: fd_read, fd_write
@@ -311,7 +311,7 @@ contains
         call self%pipe%new(fd_read, fd_write, max_metadata_size(), 'preprocess')
     end subroutine init_gui
 
-    !> One pass: submit new movie sets, import finished jobs, report, take GUI updates.
+    ! One pass: submit new movie sets, import finished jobs, report, take GUI updates.
     subroutine iterate( self )
         class(stream_stage_preprocess), intent(inout) :: self
         integer :: n_imported
@@ -335,13 +335,13 @@ contains
         call flush(logfhandle)
     end subroutine iterate
 
-    !> .true. once the stream is told to stop or the requested number of micrographs is imported.
+    ! .true. once the stream is told to stop or the requested number of micrographs is imported.
     logical function finished( self )
         class(stream_stage_preprocess), intent(in) :: self
         finished = self%l_nmics_reached .or. file_exists(TERM_STREAM)
     end function finished
 
-    !> Cancels the jobs in flight, writes the final STAR file and removes the job scripts.
+    ! Cancels the jobs in flight, writes the final STAR file and removes the job scripts.
     subroutine finalize( self )
         class(stream_stage_preprocess), intent(inout) :: self
         call self%sets%cancel(self%qenv) ! a restart sets the folder of unfinished sets aside
@@ -745,7 +745,7 @@ contains
 
     !---------------- import ----------------
 
-    ! Imports finished jobs and counts failed ones; @p n_imported is the number of micrographs imported now.
+    ! Imports finished jobs and counts failed ones; n_imported is the number of micrographs imported now.
     subroutine collect_jobs( self, n_imported )
         class(stream_stage_preprocess), intent(inout) :: self
         integer,                        intent(out)   :: n_imported
@@ -758,7 +758,7 @@ contains
         self%n_failed_jobs = self%n_failed_jobs + n_failed
     end subroutine collect_jobs
 
-    ! Appends the accepted micrographs of the finished sets @p job_fnames (absolute paths) to the
+    ! Appends the accepted micrographs of the finished sets job_fnames (absolute paths) to the
     ! global project, applies the thresholds to each set's own project, and moves the sets with
     ! an accepted micrograph to the completed folder.
     subroutine import_completed( self, job_fnames, n_imported )
@@ -979,7 +979,7 @@ contains
         call self%save_thresholds()
     end subroutine set_threshold
 
-    !> The thresholds, kept for a restart (written as a temporary file and renamed).
+    ! The thresholds, kept for a restart (written as a temporary file and renamed).
     subroutine save_thresholds( self )
         class(stream_stage_preprocess), intent(inout) :: self
         integer :: funit, ios
@@ -990,8 +990,8 @@ contains
         call simple_rename(GUI_THRESHOLDS//'.tmp', GUI_THRESHOLDS)
     end subroutine save_thresholds
 
-    !> Restart: the thresholds the GUI set before hold from the first pass, before any answer of
-    !! the GUI reaches the restarted stage.
+    ! Restart: the thresholds the GUI set before hold from the first pass, before any answer of
+    ! the GUI reaches the restarted stage.
     subroutine restore_thresholds( self )
         class(stream_stage_preprocess), intent(inout) :: self
         real    :: ctfres, astig, icefrac

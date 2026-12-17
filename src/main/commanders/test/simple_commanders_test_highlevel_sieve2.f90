@@ -5,9 +5,9 @@ implicit none
 
 contains
 
-    !> particle_sieving_2 at the miniature's sizes (a seed of five stacks ended by its particle cap, ten classes,
-    !! batches of 300, a round every two at no finer than 10 A, the student retrained after round 1) with the CNN
-    !! fixture at a frozen threshold: counts gated, reads to metrics.tsv; the run directory is kept for test=identity
+    ! particle_sieving_2 at the miniature's sizes (a seed of five stacks ended by its particle cap, ten classes,
+    ! batches of 300, a round every two at no finer than 10 A, the student retrained after round 1) with the CNN
+    ! fixture at a frozen threshold: counts gated, reads to metrics.tsv; the run directory is kept for test=identity
     module subroutine exec_test_particle_sieving_2( self, cline )
         use simple_test_state_fixture,     only: state_fixture, FIX_SEARCH
         use simple_test_gate,              only: test_gate
@@ -22,25 +22,25 @@ contains
         class(commander_test_particle_sieving_2), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
         integer, parameter :: NPTCLS           = 2000
-        integer, parameter :: NSTKS            = 20   !< one stack per micrograph, 100 particles each
-        integer, parameter :: NSEED_MICS       = 5    !< the seed's stacks, ended by its particle cap
-        integer, parameter :: NMICS            = 10   !< nmics, which the cap comes before
+        integer, parameter :: NSTKS            = 20   ! one stack per micrograph, 100 particles each
+        integer, parameter :: NSEED_MICS       = 5    ! the seed's stacks, ended by its particle cap
+        integer, parameter :: NMICS            = 10   ! nmics, which the cap comes before
         integer, parameter :: NCLS             = 10
-        integer, parameter :: BATCH_NPTCLS     = 300  !< three stacks, so that every batch closes at it
+        integer, parameter :: BATCH_NPTCLS     = 300  ! three stacks, so that every batch closes at it
         integer, parameter :: ROUND_NBATCHES   = 2
         integer, parameter :: TRAIN_NPTCLS     = 400
         integer, parameter :: NSEED_PTCLS      = NSEED_MICS * (NPTCLS / NSTKS)
-        integer, parameter :: SEED_NPTCLS      = NSEED_PTCLS - (NPTCLS / NSTKS) / 2 !< the cap, reached by the fifth stack
+        integer, parameter :: SEED_NPTCLS      = NSEED_PTCLS - (NPTCLS / NSTKS) / 2 ! the cap, reached by the fifth stack
         integer, parameter :: NBATCHES         = (NPTCLS - NSEED_PTCLS) / BATCH_NPTCLS
         integer, parameter :: NROUNDS          = (NBATCHES + ROUND_NBATCHES - 1) / ROUND_NBATCHES
         real,    parameter :: SNR              = 0.5
-        real,    parameter :: SHERR_PX         = 6.   !< the planted shifts' range (pixels at 2.2 A), the class_student test's
-        real,    parameter :: HALVES_IMBALANCE = 0.05 !< the even/odd partition's own warning bound (IMBALANCE_WARN)
-        !> frozen between the p_junk values the fixture network gives the miniature's classes, so both labels occur
+        real,    parameter :: SHERR_PX         = 6.   ! the planted shifts' range (pixels at 2.2 A), the class_student test's
+        real,    parameter :: HALVES_IMBALANCE = 0.05 ! the even/odd partition's own warning bound (IMBALANCE_WARN)
+        ! frozen between the p_junk values the fixture network gives the miniature's classes, so both labels occur
         real(dp),           parameter   :: JUNK_THRES     = 0.503d0
-        real,               parameter   :: LPSTOP         = 10.  !< coarser than the miniature's class FRCs, so the rounds' cap binds
-        real,               parameter   :: FREEZE_CORR    = 0.99 !< below the miniature's class-average correlations, so a round freezes
-        integer,            parameter   :: FREEZE_NROUNDS = 1    !< so that a frozen round keeping the references comes before the last
+        real,               parameter   :: LPSTOP         = 10.  ! coarser than the miniature's class FRCs, so the rounds' cap binds
+        real,               parameter   :: FREEZE_CORR    = 0.99 ! below the miniature's class-average correlations, so a round freezes
+        integer,            parameter   :: FREEZE_NROUNDS = 1    ! so that a frozen round keeping the references comes before the last
         character(len=*),   parameter   :: WEIGHTS        = SIMPLE_SOURCE_PATH//'/testdata/cavg_cnn/weights.raw'
         class(parameters),  allocatable :: params, params_run
         class(ptcl_sieve2), allocatable :: sieve
@@ -250,7 +250,7 @@ contains
 
     contains
 
-        !> the selected particles of a step's project and how many of them are in each half
+        ! the selected particles of a step's project and how many of them are in each half
         subroutine count_selected_halves( pname, nsel, nhalves )
             class(string), intent(in)  :: pname
             integer,       intent(out) :: nsel, nhalves(2)
@@ -268,7 +268,7 @@ contains
             call p%kill
         end subroutine count_selected_halves
 
-        !> the finest alignment low-pass limit (A) a step's project records for its selected particles
+        ! the finest alignment low-pass limit (A) a step's project records for its selected particles
         real function finest_selected_lp( pname )
             class(string), intent(in) :: pname
             type(sp_project) :: p
@@ -282,10 +282,10 @@ contains
             call p%kill
         end function finest_selected_lp
 
-        !> the kept shares (%) of each round line of the run report: all new particles, those of a class not junk and
-        !! of a junk class (- when none, -1 here), the earlier ones searched again, then the class averages' change;
-        !! found when every round has the first and the last share in 0 to 100, each split in 0 to 100 or none, and
-        !! the change in -1 to 1
+        ! the kept shares (%) of each round line of the run report: all new particles, those of a class not junk and
+        ! of a junk class (- when none, -1 here), the earlier ones searched again, then the class averages' change;
+        ! found when every round has the first and the last share in 0 to 100, each split in 0 to 100 or none, and
+        ! the change in -1 to 1
         subroutine read_round_kept( tname, kept_pct, refcorr, found )
             character(len=*), intent(in)  :: tname
             real,             intent(out) :: kept_pct(NROUNDS,4), refcorr(NROUNDS)
@@ -326,8 +326,8 @@ contains
                 &all(kept_pct(:,2:3) >= -1.) .and. all(refcorr >= -1.) .and. all(refcorr <= 1.)
         end subroutine read_round_kept
 
-        !> the round whose class averages the CNN labels: the first after which FREEZE_NROUNDS rounds running had moved
-        !! them to a correlation of FREEZE_CORR or more, else the last
+        ! the round whose class averages the CNN labels: the first after which FREEZE_NROUNDS rounds running had moved
+        ! them to a correlation of FREEZE_CORR or more, else the last
         integer function label_round( corr )
             real, intent(in) :: corr(NROUNDS)
             integer :: jr, ncons_l
@@ -346,9 +346,9 @@ contains
             enddo
         end function label_round
 
-        !> the rounds' freeze against the report: frozen once FREEZE_NROUNDS rounds running moved the averages to a
-        !! correlation of FREEZE_CORR or more; a frozen round with no earlier particle searched (-1), a frozen round before
-        !! the last with a change of 1, an unfrozen one with earlier particles searched; some round frozen
+        ! the rounds' freeze against the report: frozen once FREEZE_NROUNDS rounds running moved the averages to a
+        ! correlation of FREEZE_CORR or more; a frozen round with no earlier particle searched (-1), a frozen round before
+        ! the last with a change of 1, an unfrozen one with earlier particles searched; some round frozen
         subroutine check_freeze( kept_pct, corr, ok )
             real,    intent(in)  :: kept_pct(NROUNDS,4), corr(NROUNDS)
             logical, intent(out) :: ok
@@ -379,8 +379,8 @@ contains
             ok = ok .and. l_any
         end subroutine check_freeze
 
-        !> the student's table: NCLS rows, each class once, the predictions summing to the particles after the seed, the
-        !! kept shares not rising down the ranking (classes without a prediction last)
+        ! the student's table: NCLS rows, each class once, the predictions summing to the particles after the seed, the
+        ! kept shares not rising down the ranking (classes without a prediction last)
         subroutine check_student_table( tname, ok )
             character(len=*), intent(in)  :: tname
             logical,          intent(out) :: ok
@@ -423,7 +423,7 @@ contains
             ok = ok .and. nrow == NCLS .and. all(seen) .and. npred_sum == NPTCLS - NSEED_PTCLS
         end subroutine check_student_table
 
-        !> a labels table's populations and junk flags, by class
+        ! a labels table's populations and junk flags, by class
         subroutine read_labels( tname, pops, bad, found )
             character(len=*),     intent(in)  :: tname
             integer, allocatable, intent(out) :: pops(:)

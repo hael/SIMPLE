@@ -134,9 +134,9 @@ contains
         call os%kill
     end subroutine wave_particle
 
-    !> a weak map (phase below 1e-3): the part of the wave particle odd in the map's sign is the flat particle at
-    !! PCG's scale to the lattice's interpolation error. The flat chain projects the 2N-padded volume without
-    !! deapodisation: fed the deapodised map, twice its particle is PCG's forward model, the scale link's reference
+    ! a weak map (phase below 1e-3): the part of the wave particle odd in the map's sign is the flat particle at
+    ! PCG's scale to the lattice's interpolation error. The flat chain projects the 2N-padded volume without
+    ! deapodisation: fed the deapodised map, twice its particle is PCG's forward model, the scale link's reference
     subroutine test_weak_limit( model )
         integer, intent(in) :: model
         real, parameter   :: AMP_LIN = 0.02, AMP_SO = 0.8
@@ -217,8 +217,8 @@ contains
         end do
     end function deapod_envelope
 
-    !> per-particle B-factors: particle 2 of a pair with B-factors 0 and B predicts bitwise as an operator of
-    !! B-factor B for every particle, and differs from particle 1 at the same pose
+    ! per-particle B-factors: particle 2 of a pair with B-factors 0 and B predicts bitwise as an operator of
+    ! B-factor B for every particle, and differs from particle 1 at the same pose
     subroutine test_bfac_per_particle()
         real,                  parameter   :: BFAC = 80.
         class(wave_projector), allocatable :: wp_pp, wp_one
@@ -251,8 +251,8 @@ contains
         call wp_pp%kill; call wp_one%kill; call os2%kill; call os1%kill; call vol%kill; call o%kill
     end subroutine test_bfac_per_particle
 
-    !> simimg_wave in an empty region: before the normalisation the counts have mean D a^2 and variance
-    !! D a^2 + sdev^2, sdev^2 = var(E) / snr; checked to four standard errors over NIMG images
+    ! simimg_wave in an empty region: before the normalisation the counts have mean D a^2 and variance
+    ! D a^2 + sdev^2, sdev^2 = var(E) / snr; checked to four standard errors over NIMG images
     subroutine test_detector_noise()
         integer, parameter   :: NIMG = 60, NB = 64, NC = 12
         real,    parameter   :: SNR = 0.5

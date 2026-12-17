@@ -18,7 +18,7 @@ contains
     module subroutine vis( self, sect, geomorsphr )
         class(image),      intent(in) :: self
         integer, optional, intent(in) :: sect
-        logical, optional, intent(in) :: geomorsphr !< geometrical or spherical complex format
+        logical, optional, intent(in) :: geomorsphr ! geometrical or spherical complex format
         complex, allocatable :: fplane(:,:)
         integer :: sect_here
         logical :: geomorsphr_here

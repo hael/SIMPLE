@@ -1032,7 +1032,7 @@ contains
         endif
     end subroutine read_segments_info
 
-    !>  Convenience funtion for checking # of movies/mics, stacks and particles
+    !  Convenience funtion for checking # of movies/mics, stacks and particles
     module subroutine read_data_info( self, fname, nmics, nstks, nptcls )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: fname
@@ -1102,9 +1102,9 @@ contains
         if( l_tmp ) call simple_rename(tmpfile, projfile)
     end subroutine write
 
-    !> Empty segment oritype in the project file fname, in place (the in-memory table is not changed).
-    !! write_segment_inside does nothing for an empty table, so a caller that removes the last entry of a
-    !! segment empties it on disk with this call
+    ! Empty segment oritype in the project file fname, in place (the in-memory table is not changed).
+    ! write_segment_inside does nothing for an empty table, so a caller that removes the last entry of a
+    ! segment empties it on disk with this call
     module subroutine clear_segment_inside( self, oritype, fname )
         class(sp_project), intent(inout) :: self
         character(len=*),  intent(in)    :: oritype
@@ -1144,7 +1144,7 @@ contains
         call self%bos%close
     end subroutine write_segment_inside
 
-    !> a partition worker writes its part files, never its master's project (one owner per project)
+    ! a partition worker writes its part files, never its master's project (one owner per project)
     subroutine refuse_worker_write( projfile )
         class(string), intent(in) :: projfile
         type(string) :: absname, msg

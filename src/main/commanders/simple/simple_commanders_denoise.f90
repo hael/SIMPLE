@@ -12,9 +12,9 @@ end type commander_cls_expansion
 
 contains
 
-    !> one pass: the subclass budget over the classes (ncls in total), per-class covariance model, placement (hard
-    !! labels) and the conditional sub-class averages with their even/odd halves and FRCs. The poses of the averages
-    !! are refined downstream (refine3D_states_cavgs), the particles' by particle-level refine3D_states
+    ! one pass: the subclass budget over the classes (ncls in total), per-class covariance model, placement (hard
+    ! labels) and the conditional sub-class averages with their even/odd halves and FRCs. The poses of the averages
+    ! are refined downstream (refine3D_states_cavgs), the particles' by particle-level refine3D_states
     subroutine exec_cls_expansion( self, cline )
         use simple_cls_expansion_strategy
         class(commander_cls_expansion), intent(inout) :: self

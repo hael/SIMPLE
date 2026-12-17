@@ -24,9 +24,9 @@ contains
         call test_physical_row_audit()
     end subroutine run_all_pose_student_tests
 
-    !> the physical teacher's audit: rows of losses at a physical temperature give the training's targets within the
-    !! rounding bound, read at that temperature; the same rows read at half or twice it (a tempered teacher) exceed it;
-    !! invalid entries carry no mass
+    ! the physical teacher's audit: rows of losses at a physical temperature give the training's targets within the
+    ! rounding bound, read at that temperature; the same rows read at half or twice it (a tempered teacher) exceed it;
+    ! invalid entries carry no mass
     subroutine test_physical_row_audit()
         integer,  parameter :: N        = 500, NROWS = 20
         real(sp), parameter :: TEMPS(3) = [50., 800., 3000.]
@@ -58,7 +58,7 @@ contains
         write(*,'(A,ES10.3)') '   largest deviation over its bound at the physical temperature: ', worst
     end subroutine test_physical_row_audit
 
-    !> a student of the tiny geometry with random positive shell weights (kfromto and box for a wider band)
+    ! a student of the tiny geometry with random positive shell weights (kfromto and box for a wider band)
     subroutine make_student( student, seed, kf, box_here )
         type(pose_student), intent(inout) :: student
         integer(int64),     intent(in)    :: seed
@@ -78,7 +78,7 @@ contains
         deallocate(wk)
     end subroutine make_student
 
-    !> a random half-ring tensor of nk rings and its ring-averaged CTF squared
+    ! a random half-ring tensor of nk rings and its ring-averaged CTF squared
     subroutine random_tensor( nk_here, x, ctf2 )
         integer,  intent(in)  :: nk_here
         real(sp), intent(out) :: x(PFTSZ, nk_here, 2), ctf2(nk_here)
@@ -93,7 +93,7 @@ contains
         ctf2 = 1.
     end subroutine random_tensor
 
-    !> the readout's templates from random reprojections, so that networks of different seeds predict differently
+    ! the readout's templates from random reprojections, so that networks of different seeds predict differently
     subroutine random_readout( student, nk_here )
         type(pose_student), intent(inout) :: student
         integer,            intent(in)    :: nk_here
@@ -108,7 +108,7 @@ contains
         deallocate(xrefs)
     end subroutine random_readout
 
-    !> the posterior a student gives a tensor
+    ! the posterior a student gives a tensor
     subroutine posterior( student, nk_here, x, ctf2, prob )
         type(pose_student), intent(inout) :: student
         integer,            intent(in)    :: nk_here
@@ -118,8 +118,8 @@ contains
         call student%predict_tensor(1, x, ctf2, 0., prob)
     end subroutine posterior
 
-    !> The network classifies the grid's mirror pairs: a prediction puts all of its mass on the pairs' unmirrored
-    !! directions (the spiral's first half), none on their mirrors, which the search tests
+    ! The network classifies the grid's mirror pairs: a prediction puts all of its mass on the pairs' unmirrored
+    ! directions (the spiral's first half), none on their mirrors, which the search tests
     subroutine test_pairs()
         type(pose_student) :: student
         real(sp)           :: x(PFTSZ, NK, 2), ctf2(NK), prob(NSPACE)
@@ -148,10 +148,10 @@ contains
         call student%kill
     end subroutine test_pairs
 
-    !> The cone on the folded sphere: a flat posterior folds to every mirror pair, its radius spanning the
-    !! folded sphere; a peaked one gives the mode alone at full confidence and zero radius; two neighbours give a cone
-    !! of two whose radius is their angle on the folded sphere; a direction and its mirror partner are one class, the
-    !! heavier partner named, with the full mass and zero radius
+    ! The cone on the folded sphere: a flat posterior folds to every mirror pair, its radius spanning the
+    ! folded sphere; a peaked one gives the mode alone at full confidence and zero radius; two neighbours give a cone
+    ! of two whose radius is their angle on the folded sphere; a direction and its mirror partner are one class, the
+    ! heavier partner named, with the full mass and zero radius
     subroutine test_cone()
         type(pose_student) :: student
         type(student_pred) :: pred
@@ -273,8 +273,8 @@ contains
         call leave_fixture(cwd_saved,root,nfail)
     end subroutine test_radial_students
 
-    !> The model file: the header and the weights written and read back give the same geometry, grid, weights
-    !! and, bit for bit, the same prediction
+    ! The model file: the header and the weights written and read back give the same geometry, grid, weights
+    ! and, bit for bit, the same prediction
     subroutine test_file_roundtrip()
         real(sp), allocatable :: wk0(:,:), wk1(:,:)
         type(pose_student) :: student, back
@@ -325,9 +325,9 @@ contains
         deallocate(wk0, wk1)
     end subroutine test_file_roundtrip
 
-    !> The weights resolve in the header's directory, never the working directory: two model directories with the
-    !! same default names and a foreign network of that name in the working directory, a relocated model (the core's
-    !! own checks of the weights' name and network are in simple_polar_student_tester)
+    ! The weights resolve in the header's directory, never the working directory: two model directories with the
+    ! same default names and a foreign network of that name in the working directory, a relocated model (the core's
+    ! own checks of the weights' name and network are in simple_polar_student_tester)
     subroutine test_weights_contract()
         type(pose_student) :: sa, sb, sf, back
         type(string)       :: cwd_saved, fixture_root
@@ -384,8 +384,8 @@ contains
         call back%kill
     end subroutine test_weights_contract
 
-    !> The confidence threshold survives the model file bit for bit, so that the population at or above it is the
-    !! calibrated one after a reload: values the five-decimal form would merge or split, next to its boundary
+    ! The confidence threshold survives the model file bit for bit, so that the population at or above it is the
+    ! calibrated one after a reload: values the five-decimal form would merge or split, next to its boundary
     subroutine test_threshold_roundtrip()
         real(sp), parameter :: THRESHOLDS(4) = [0.990005, 0.9900049, 0.9999999, 0.31415927]
         type(pose_student) :: student, back
@@ -411,8 +411,8 @@ contains
         call student%kill
     end subroutine test_threshold_roundtrip
 
-    !> Models of 227 and 228 shells, either side of the header's former 4,096-character line, read back exactly:
-    !! the shell weights bit for bit and the same prediction
+    ! Models of 227 and 228 shells, either side of the header's former 4,096-character line, read back exactly:
+    ! the shell weights bit for bit and the same prediction
     subroutine test_wide_band()
         integer,  parameter   :: KLO = 2, NSHELLS(2) = [227, 228], BOX_WIDE = 512
         real(sp), allocatable :: x(:,:,:), ctf2(:), wk0(:,:), wk1(:,:)

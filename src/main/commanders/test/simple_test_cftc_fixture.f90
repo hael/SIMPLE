@@ -8,8 +8,8 @@ public :: objective_gradient
 
 contains
 
-    !> pose_normal_terms without its Gauss-Newton matrix: the objective (1 - cc or the normalized loss L)
-    !! and its derivatives in the three right-increment rotation components (radians) and two shifts (pixels)
+    ! pose_normal_terms without its Gauss-Newton matrix: the objective (1 - cc or the normalized loss L)
+    ! and its derivatives in the three right-increment rotation components (radians) and two shifts (pixels)
     subroutine objective_gradient( calc, state, iseven, iptcl, rotmat, shift, objective, gradient )
         class(cartft_calc), intent(in)  :: calc
         integer,            intent(in)  :: state, iptcl

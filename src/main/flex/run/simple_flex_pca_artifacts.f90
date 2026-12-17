@@ -1,10 +1,10 @@
 !@descr: flex_pca artifact catalog: where part files live and how they are named
-!!
-!! Every part file (probe and embedding parts, PCG raw accumulations) lives under one
-!! directory: the run directory by default, or a node-local scratch directory when the master
-!! decided so (flex_pca_local_part_dir). One catalog value is owned by the run's rounds object;
-!! producers and consumers receive that object explicitly. The part-file contract shared by
-!! every codec is the magic value here; each codec owns its own version, shape header and layout.
+!
+! Every part file (probe and embedding parts, PCG raw accumulations) lives under one
+! directory: the run directory by default, or a node-local scratch directory when the master
+! decided so (flex_pca_local_part_dir). One catalog value is owned by the run's rounds object;
+! producers and consumers receive that object explicitly. The part-file contract shared by
+! every codec is the magic value here; each codec owns its own version, shape header and layout.
 module simple_flex_pca_artifacts
 use simple_core_module_api, only: int2str, int2str_pad, simple_exception, simple_getcwd, string
 use simple_parameters,      only: parameters
@@ -15,17 +15,17 @@ public :: flex_pca_artifact_catalog, flex_pca_local_part_dir
 public :: FLEX_PCA_PART_MAGIC
 public :: MERGED_PC_FBODY, MERGED_META, MERGED_EIG_FNAME, PAIRED_MANIFEST
 
-!> every part file is magic + version + shape header + payload, written to a .tmp and renamed,
-!! so a master that finds the final name is guaranteed a complete file
+! every part file is magic + version + shape header + payload, written to a .tmp and renamed,
+! so a master that finds the final name is guaranteed a complete file
 integer, parameter :: FLEX_PCA_PART_MAGIC = 1180053590
 
-!> Published products of the paired-fit merge.
+! Published products of the paired-fit merge.
 character(len=*), parameter :: MERGED_PC_FBODY  = 'flex_pca_merged_pc'
 character(len=*), parameter :: MERGED_META      = 'flex_pca_probe_merged.txt'
 character(len=*), parameter :: MERGED_EIG_FNAME = 'flex_pca_eigenvalues_merged.txt'
 character(len=*), parameter :: PAIRED_MANIFEST  = 'flex_pca_paired.txt'
 
-!> Run-owned part-file namespace. An empty prefix means the run directory.
+! Run-owned part-file namespace. An empty prefix means the run directory.
 type :: flex_pca_artifact_catalog
     private
     character(len=:), allocatable :: part_dir_prefix
@@ -73,12 +73,12 @@ contains
         if( allocated(self%part_dir_prefix) ) deallocate(self%part_dir_prefix)
     end subroutine artifact_catalog_kill
 
-    !> Node-local part directory for the local queue system: parts are written and reduced every
-    !! round, so they go to the disk the user already declared local through cache_dir.
-    !! Master and workers derive the SAME name from the run directory (no new key travels), which
-    !! is safe because local workers run on the master's node in the master's directory. Empty
-    !! (= run directory) for any other queue system, when cache_dir is not given, or in shared
-    !! memory.
+    ! Node-local part directory for the local queue system: parts are written and reduced every
+    ! round, so they go to the disk the user already declared local through cache_dir.
+    ! Master and workers derive the SAME name from the run directory (no new key travels), which
+    ! is safe because local workers run on the master's node in the master's directory. Empty
+    ! (= run directory) for any other queue system, when cache_dir is not given, or in shared
+    ! memory.
     function flex_pca_local_part_dir( params, nparts ) result( dir )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: nparts

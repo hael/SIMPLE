@@ -229,7 +229,7 @@ contains
         self%ntot = sum(self%counts)
     end subroutine quantize
 
-    !> Getters
+    ! Getters
 
     elemental real function get( self , i, prob )
         class(histogram),  intent(in) :: self
@@ -273,7 +273,7 @@ contains
         get_nbins = self%nbins
     end function get_nbins
 
-    !> Arithmetics
+    ! Arithmetics
 
     subroutine add( self, other )
         class(histogram), intent(inout) :: self
@@ -305,7 +305,7 @@ contains
         self%ntot        = sum(self%counts)
     end subroutine update
 
-    !> Calculators
+    ! Calculators
 
     pure integer function npeaks( self, include_lims )
         class(histogram),  intent(in) :: self

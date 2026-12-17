@@ -69,7 +69,7 @@ contains
 
     ! ---------------- node ----------------
 
-    !> surveys this machine; look_gpu: look at its GPU (one thread, outside any parallel region)
+    ! surveys this machine; look_gpu: look at its GPU (one thread, outside any parallel region)
     subroutine new( self, look_gpu )
         use simple_syslib,               only: get_cpu_info, get_node_mem_total_bytes, get_node_mem_in_use_bytes, &
             &get_current_footprint_bytes, get_cgroup_headroom_bytes
@@ -103,8 +103,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> a node given by its numbers: cores, physical memory and memory in use (bytes), usable GPUs, the memory a
-    !! process may plan with on each (bytes) and whether it is the host's
+    ! a node given by its numbers: cores, physical memory and memory in use (bytes), usable GPUs, the memory a
+    ! process may plan with on each (bytes) and whether it is the host's
     subroutine new_described( self, ncpus, mem_total, mem_in_use, ngpus, gpu_mem, gpu_unified )
         class(node),    intent(inout) :: self
         integer,        intent(in)    :: ncpus, ngpus
@@ -128,7 +128,7 @@ contains
         self%exists = .true.
     end subroutine new_described
 
-    !> the processors this process may run on
+    ! the processors this process may run on
     integer function ncpus( self )
         class(node), intent(in) :: self
         ncpus = self%ncpu_set
@@ -139,14 +139,14 @@ contains
         mem_total_bytes = self%mem_total
     end function mem_total_bytes
 
-    !> this process's footprint at the survey (bytes); -1 unknown
+    ! this process's footprint at the survey (bytes); -1 unknown
     integer(int64) function own_footprint_bytes( self )
         class(node), intent(in) :: self
         own_footprint_bytes = self%footprint
     end function own_footprint_bytes
 
-    !> the memory this process may still use: the node's free memory, or less under a finite cgroup limit, plus
-    !! what the process itself already holds; -1 when the node's memory could not be read
+    ! the memory this process may still use: the node's free memory, or less under a finite cgroup limit, plus
+    ! what the process itself already holds; -1 when the node's memory could not be read
     integer(int64) function headroom_bytes( self )
         class(node), intent(in) :: self
         headroom_bytes = -1
@@ -156,7 +156,7 @@ contains
         if( self%footprint > 0 ) headroom_bytes = headroom_bytes + self%footprint
     end function headroom_bytes
 
-    !> usable GPUs: 0 when none was looked at
+    ! usable GPUs: 0 when none was looked at
     integer function gpus_usable( self )
         class(node), intent(in) :: self
         gpus_usable = self%ngpus_usable
@@ -172,13 +172,13 @@ contains
         gpu_shares_host = self%gpu_unified
     end function gpu_shares_host
 
-    !> whether the survey looked at the GPU (a look opens the device)
+    ! whether the survey looked at the GPU (a look opens the device)
     logical function looked_at_gpu( self )
         class(node), intent(in) :: self
         looked_at_gpu = self%gpu_looked
     end function looked_at_gpu
 
-    !> the survey as label and value lines in fmt, the GPU's description when it was looked at
+    ! the survey as label and value lines in fmt, the GPU's description when it was looked at
     subroutine print( self, fnr, fmt )
         use simple_string_utils, only: bytes2str, int2str
         class(node),      intent(in) :: self
@@ -254,8 +254,8 @@ contains
 
     ! ---------------- allowance ----------------
 
-    !> the node under the caps: ncpus caps the CPU threads of the whole run (0 or less: every processor); ngpus
-    !! caps the GPUs (negative: every usable one, 0: none). Host memory is the headroom less the host reserve
+    ! the node under the caps: ncpus caps the CPU threads of the whole run (0 or less: every processor); ngpus
+    ! caps the GPUs (negative: every usable one, 0: none). Host memory is the headroom less the host reserve
     subroutine new_allowance( self, survey, ncpus, ngpus )
         use simple_defs_resources, only: RES_HOST_RESERVE_FRAC
         class(allowance), intent(inout) :: self
@@ -294,13 +294,13 @@ contains
         allowance_host_bytes = self%host
     end function allowance_host_bytes
 
-    !> device bytes on each GPU of the allowance before the per-lane reserves; 0 without a GPU
+    ! device bytes on each GPU of the allowance before the per-lane reserves; 0 without a GPU
     integer(int64) function allowance_device_bytes( self )
         class(allowance), intent(in) :: self
         allowance_device_bytes = self%device
     end function allowance_device_bytes
 
-    !> whether the GPU's memory is the host's: then a lane's device bytes come out of the host bytes too
+    ! whether the GPU's memory is the host's: then a lane's device bytes come out of the host bytes too
     logical function allowance_shares_host( self )
         class(allowance), intent(in) :: self
         allowance_shares_host = self%unified

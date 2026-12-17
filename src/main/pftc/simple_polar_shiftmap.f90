@@ -14,25 +14,25 @@ public :: run_all_polar_shiftmap_tests
 private
 #include "simple_local_flags.inc"
 
-real(dp), parameter :: SHIFTMAP_JTOL = 1.d-8 !< a Bessel order whose value at the largest argument is below this is dropped
+real(dp), parameter :: SHIFTMAP_JTOL = 1.d-8 ! a Bessel order whose value at the largest argument is below this is dropped
 
 type :: polar_shiftmap
     private
-    integer                  :: pftsz      = 0 !< angular samples over a half turn (the stored half ring)
-    integer                  :: nrots      = 0 !< 2 * pftsz
-    integer                  :: kfromto(2) = 0 !< shell range of the map
-    integer                  :: box        = 0 !< logical box: shifts are in its pixels
-    integer                  :: nrho       = 0 !< shift magnitudes of the grid
-    integer                  :: nalpha     = 0 !< shift directions of the grid
-    integer                  :: nharm_max  = 0 !< highest harmonic order kept at any magnitude
-    real(dp),    allocatable :: rho(:)         !< the magnitudes (pixels)
-    real(dp),    allocatable :: alpha(:)       !< the directions (radians)
-    real(dp),    allocatable :: area(:)        !< the translation area of one cell at each magnitude (pixels^2)
+    integer                  :: pftsz      = 0 ! angular samples over a half turn (the stored half ring)
+    integer                  :: nrots      = 0 ! 2 * pftsz
+    integer                  :: kfromto(2) = 0 ! shell range of the map
+    integer                  :: box        = 0 ! logical box: shifts are in its pixels
+    integer                  :: nrho       = 0 ! shift magnitudes of the grid
+    integer                  :: nalpha     = 0 ! shift directions of the grid
+    integer                  :: nharm_max  = 0 ! highest harmonic order kept at any magnitude
+    real(dp),    allocatable :: rho(:)         ! the magnitudes (pixels)
+    real(dp),    allocatable :: alpha(:)       ! the directions (radians)
+    real(dp),    allocatable :: area(:)        ! the translation area of one cell at each magnitude (pixels^2)
     real(dp),    allocatable :: logarea(:), ca(:), sa(:)
-    integer,     allocatable :: nharm(:)       !< highest harmonic order kept at each magnitude
-    real(dp),    allocatable :: jn(:,:,:)      !< J_n(2 pi k rho / box): (0:nharm_max, kfromto(1):kfromto(2), nrho)
-    complex(dp), allocatable :: tw(:,:)        !< exp(i n theta_p): (pftsz, 0:nharm_max)
-    complex(dp), allocatable :: ea(:,:)        !< exp(-i n alpha_j): (nalpha, 0:nharm_max)
+    integer,     allocatable :: nharm(:)       ! highest harmonic order kept at each magnitude
+    real(dp),    allocatable :: jn(:,:,:)      ! J_n(2 pi k rho / box): (0:nharm_max, kfromto(1):kfromto(2), nrho)
+    complex(dp), allocatable :: tw(:,:)        ! exp(i n theta_p): (pftsz, 0:nharm_max)
+    complex(dp), allocatable :: ea(:,:)        ! exp(-i n alpha_j): (nalpha, 0:nharm_max)
     logical                  :: exists_flag = .false.
   contains
     procedure          :: new
@@ -60,15 +60,15 @@ type :: polar_shiftmap
 end type polar_shiftmap
 
 interface
-    !> white-box tests (submodule simple_polar_shiftmap_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_polar_shiftmap_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_polar_shiftmap_tests()
     end subroutine run_all_polar_shiftmap_tests
 end interface
 
 contains
 
-    !> the smallest direction count >= nmin whose prime factors are 2, 3, 5 and 7: the lengths FFTW transforms fast
-    !! (a prime count makes the map's transform several times slower)
+    ! the smallest direction count >= nmin whose prime factors are 2, 3, 5 and 7: the lengths FFTW transforms fast
+    ! (a prime count makes the map's transform several times slower)
     pure integer function shiftmap_ndirections( nmin ) result( n )
         integer, intent(in) :: nmin
         integer :: r
@@ -92,8 +92,8 @@ contains
         enddo
     end function shiftmap_ndirections
 
-    !> the tables for a polar geometry (half ring pftsz, shells kfromto, box) and a shift grid: magnitudes rho
-    !! (pixels, any order, zero allowed) by nalpha directions (uniform over the turn)
+    ! the tables for a polar geometry (half ring pftsz, shells kfromto, box) and a shift grid: magnitudes rho
+    ! (pixels, any order, zero allowed) by nalpha directions (uniform over the turn)
     subroutine new( self, pftsz, kfromto, box, rho, nalpha )
         class(polar_shiftmap), intent(inout) :: self
         integer,               intent(in)    :: pftsz, kfromto(2), box, nalpha
@@ -148,10 +148,10 @@ contains
         self%exists_flag = .true.
     end subroutine new
 
-    !> The translation area of one cell at each magnitude: the ring between the midpoints to the neighbouring
-    !! magnitudes (the edges half a step beyond the smallest and largest, never below zero), divided by the
-    !! directions. At zero magnitude every direction names the origin, so the central disk's area is divided across
-    !! them; the cells of a grid sum to the disk out to the outer edge
+    ! The translation area of one cell at each magnitude: the ring between the midpoints to the neighbouring
+    ! magnitudes (the edges half a step beyond the smallest and largest, never below zero), divided by the
+    ! directions. At zero magnitude every direction names the origin, so the central disk's area is divided across
+    ! them; the cells of a grid sum to the disk out to the outer edge
     subroutine cell_areas( self )
         class(polar_shiftmap), intent(inout) :: self
         integer  :: order(self%nrho), i, j, k, s
@@ -191,8 +191,8 @@ contains
         enddo
     end subroutine cell_areas
 
-    !> the highest order kept at argument z: J_n(z) is positive and decreasing in n past z, so the orders from
-    !! the first one below SHIFTMAP_JTOL on are dropped
+    ! the highest order kept at argument z: J_n(z) is positive and decreasing in n past z, so the orders from
+    ! the first one below SHIFTMAP_JTOL on are dropped
     pure integer function shiftmap_harmonic_order( z )
         real(dp), intent(in) :: z
         integer :: n
@@ -285,7 +285,7 @@ contains
         get_log_area = self%logarea(irho)
     end function get_log_area
 
-    !> the shift of a grid point, in pixels, in the frame the shift matrix acts in (the reference's own)
+    ! the shift of a grid point, in pixels, in the frame the shift matrix acts in (the reference's own)
     pure function get_shift( self, irho, ialpha ) result( s )
         class(polar_shiftmap), intent(in) :: self
         integer,               intent(in) :: irho, ialpha
@@ -294,10 +294,10 @@ contains
         s(2) = self%rho(irho) * self%sa(ialpha)
     end function get_shift
 
-    !> Q of the pair (reference, particle, |CTF|) at grid rotation irot, in the reference's own indexing: the
-    !! reference is shifted in its frame and then rotated, so the shift matrix multiplies entry rp of the
-    !! reference, which the rotation lands on ring position q = rp + irot - 1 (modulo the turn) of the particle;
-    !! positions past the stored half are the Friedel mates (conjugates) of the first half
+    ! Q of the pair (reference, particle, |CTF|) at grid rotation irot, in the reference's own indexing: the
+    ! reference is shifted in its frame and then rotated, so the shift matrix multiplies entry rp of the
+    ! reference, which the rotation lands on ring position q = rp + irot - 1 (modulo the turn) of the particle;
+    ! positions past the stored half are the Friedel mates (conjugates) of the first half
     subroutine cross_spectrum( self, ref, ptcl, ctf, irot, Q )
         class(polar_shiftmap), intent(in)  :: self
         complex(sp),           intent(in)  :: ref(self%pftsz,  self%kfromto(1):self%kfromto(2))
@@ -323,8 +323,8 @@ contains
         enddo
     end subroutine cross_spectrum
 
-    !> the Fourier coefficients of the map in the shift direction, a_n(rho) = sum_k w_k J_n(z_k(rho)) H_k[n],
-    !! for |n| <= nharm(rho) (zero beyond): A(-nharm_max:nharm_max, nrho)
+    ! the Fourier coefficients of the map in the shift direction, a_n(rho) = sum_k w_k J_n(z_k(rho)) H_k[n],
+    ! for |n| <= nharm(rho) (zero beyond): A(-nharm_max:nharm_max, nrho)
     subroutine coeffs( self, Q, w, A )
         class(polar_shiftmap), intent(in)  :: self
         complex(dp),           intent(in)  :: Q(self%pftsz, self%kfromto(1):self%kfromto(2))
@@ -365,7 +365,7 @@ contains
         deallocate(hp, hm)
     end subroutine coeffs
 
-    !> the cross term at magnitude rho(irho) and any direction alpha (radians)
+    ! the cross term at magnitude rho(irho) and any direction alpha (radians)
     real(dp) function eval( self, A, irho, alpha )
         class(polar_shiftmap), intent(in) :: self
         complex(dp),           intent(in) :: A(-self%nharm_max:self%nharm_max, self%nrho)
@@ -382,7 +382,7 @@ contains
         enddo
     end function eval
 
-    !> the cross term on the whole grid: cmap(nalpha, nrho)
+    ! the cross term on the whole grid: cmap(nalpha, nrho)
     subroutine map( self, A, cmap )
         class(polar_shiftmap), intent(in)  :: self
         complex(dp),           intent(in)  :: A(-self%nharm_max:self%nharm_max, self%nrho)
@@ -398,7 +398,7 @@ contains
         enddo
     end subroutine map
 
-    !> the grid point of the largest cross term (the first on ties)
+    ! the grid point of the largest cross term (the first on ties)
     subroutine peak( self, cmap, irho, ialpha, val )
         class(polar_shiftmap), intent(in)  :: self
         real(dp),              intent(in)  :: cmap(self%nalpha, self%nrho)
@@ -411,7 +411,7 @@ contains
         val    = cmap(ialpha, irho)
     end subroutine peak
 
-    !> the Bessel-weighted shell weights of order n at magnitude rho(irho): wj(k) = w(k) J_n(2 pi k rho / box)
+    ! the Bessel-weighted shell weights of order n at magnitude rho(irho): wj(k) = w(k) J_n(2 pi k rho / box)
     pure subroutine shell_weights( self, w, n, irho, wj )
         class(polar_shiftmap), intent(in)  :: self
         real(dp),              intent(in)  :: w(self%kfromto(1):self%kfromto(2))
@@ -420,9 +420,9 @@ contains
         wj = w * self%jn(n,:,irho)
     end subroutine shell_weights
 
-    !> the cross term from the one-sided coefficients of the all-rotation kernel at one rotation, a(n) = a_n(irot, rho)
-    !! for n = 0..nharm(irho) (full-ring harmonics: the negative orders are the conjugates, the full ring is twice the
-    !! half ring), at magnitude rho(irho) and any direction alpha: C = Re(a_0)/2 + sum_n Re(exp(-i n alpha) a_n)
+    ! the cross term from the one-sided coefficients of the all-rotation kernel at one rotation, a(n) = a_n(irot, rho)
+    ! for n = 0..nharm(irho) (full-ring harmonics: the negative orders are the conjugates, the full ring is twice the
+    ! half ring), at magnitude rho(irho) and any direction alpha: C = Re(a_0)/2 + sum_n Re(exp(-i n alpha) a_n)
     pure real(dp) function eval_rotcoeffs( self, a, irho, alpha )
         class(polar_shiftmap), intent(in) :: self
         complex(sp),           intent(in) :: a(0:self%nharm_max)

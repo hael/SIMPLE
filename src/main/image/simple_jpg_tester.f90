@@ -56,8 +56,8 @@ contains
         call test_framed_tiles
     end subroutine run_all_mrc2jpeg_tests
 
-    !> mrc2jpeg_tiled with frames: four 32x32 images on a 2x2 grid of JPEG_DIM tiles, frames red, none, orange,
-    !! none; decoded, the frames' middle rows carry their colours and an unframed tile's edge stays grey
+    ! mrc2jpeg_tiled with frames: four 32x32 images on a 2x2 grid of JPEG_DIM tiles, frames red, none, orange,
+    ! none; decoded, the frames' middle rows carry their colours and an unframed tile's edge stays grey
     subroutine test_framed_tiles()
         use simple_defs,      only: JPEG_DIM
         use simple_gui_utils, only: mrc2jpeg_tiled

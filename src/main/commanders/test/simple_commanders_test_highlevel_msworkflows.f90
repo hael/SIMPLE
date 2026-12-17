@@ -63,9 +63,9 @@ integer,          parameter :: NPTCLS                  = 3000
 ! independent noise realisations of the same state, view and shift, no CTF, small shift errors. Each
 ! half at SNR 2.5 makes the imported image (their average) SNR 5: 600 images of SNR 5 carry about
 ! the signal of the particle route's 3 000 particles of SNR 1
-integer,          parameter :: NCAVGS                  = 600 !< the simulated images imported as class averages
-real,             parameter :: CAVG_SNR                = 2.5 !< of each half of an imported image
-real,             parameter :: CAVG_SHERR              = 1.0 !< pixels: the largest shift of an image (both halves share it)
+integer,          parameter :: NCAVGS                  = 600 ! the simulated images imported as class averages
+real,             parameter :: CAVG_SNR                = 2.5 ! of each half of an imported image
+real,             parameter :: CAVG_SHERR              = 1.0 ! pixels: the largest shift of an image (both halves share it)
 integer,          parameter :: NSHUFFLE                = 1000
 integer,          parameter :: GOLD_STD_3D             = 9   ! past the 8 solve3D stages: no gold-standard stage (single state only)
 real,             parameter :: POPS(NSTATES)           = [0.5, 0.3, 0.2]
@@ -74,10 +74,10 @@ real,             parameter :: SNR                     = 1.0
 integer,          parameter :: HARD_NSTATES            = 2
 real,             parameter :: HARD_POPS(HARD_NSTATES) = [0.8, 0.2]
 real,             parameter :: HARD_SNR                = 0.5
-real,             parameter :: DOCK_HP                 = 40. !< A, the docking band
+real,             parameter :: DOCK_HP                 = 40. ! A, the docking band
 real,             parameter :: DOCK_LP                 = 10.
-real,             parameter :: DIFF_FRAC               = 0.1 !< the difference mask: where two truths differ by this fraction of the larger maximum,
-integer,          parameter :: DIFF_DILATE             = 1   !< dilated by this many pixels
+real,             parameter :: DIFF_FRAC               = 0.1 ! the difference mask: where two truths differ by this fraction of the larger maximum,
+integer,          parameter :: DIFF_DILATE             = 1   ! dilated by this many pixels
 ! The state labels of the de novo multi-state routes (shc, cavgs) are reported, a robustness profile: a
 ! single run may merge or lose a state, so whether every true state is resolved
 ! is a success, held over 20 seeds by test=profile. The labels of the states and consensus routes are
@@ -172,13 +172,13 @@ real,             parameter :: CONSENSUS_MAX_ROT_ERR     = 2.5, CONSENSUS_MAX_SH
 ! ceiling 2.0; median shift error 0.0574 px, 0.0033, 0.0612, from 0.0674 (zero shifts about 2 px):
 ! ceiling 0.10
 integer,          parameter :: LABELS_NSPACE          = 1000
-real,             parameter :: LABELS_LP              = 8.   !< A
+real,             parameter :: LABELS_LP              = 8.   ! A
 integer,          parameter :: LABELS_MAXITS          = 10
 real,             parameter :: LABELS_UPDATE_FRAC     = 0.9
 real,             parameter :: LABELS_RESOLVED_FLOOR  = 0.30
 real,             parameter :: LABELS_LABEL_FLOORS(5) = [0.70, 0.75, -1., 0.30, -1.]
 real,             parameter :: LABELS_MAX_ROT_ERR     = 2.0, LABELS_MAX_SH_ERR = 0.10
-character(len=*), parameter :: LABELS_START          = 'states_start.txt' !< the drawn labels, as refine3D prints its iterations'
+character(len=*), parameter :: LABELS_START          = 'states_start.txt' ! the drawn labels, as refine3D prints its iterations'
 integer,          parameter :: ASSIGNMENT_NPTCLS     = 1500
 integer,          parameter :: ASSIGNMENT_NSPACE     = 2500
 integer,          parameter :: ASSIGNMENT_NSPACE_SUB = 500
@@ -186,27 +186,27 @@ integer,          parameter :: ASSIGNMENT_MAXITS     = 1
 integer,          parameter :: ASSIGNMENT_NPARTS     = 2
 real,             parameter :: ASSIGNMENT_SNR        = 2.0
 real,             parameter :: ASSIGNMENT_LP         = 8.0
-integer,          parameter :: STATES_NSPACE         = 2500  !< directions a state of refine3D_states' discrete march (cont_view=no)
+integer,          parameter :: STATES_NSPACE         = 2500  ! directions a state of refine3D_states' discrete march (cont_view=no)
 character(len=*), parameter :: SUITES = 'assignment, labels, cavgs, shc, states, consensus, labels_identical, '//&
     &'cavgs_identical, shc_identical, states_identical, consensus_identical, hard_labels, hard_cavgs, hard_shc, '//&
     &'hard_states, hard_consensus, cavgs_single, cavgs_as_particles, labels_prepare, labels_public, labels_public_named, '//&
     &'labels_lane_reset'
-!> suite=cavgs_single (by hand): the single-state class-average start, solve3D_cavgs nstates=1 on the
-!! class averages of the tetramer alone, its poses and map reported; prob_athres= passed to the test is
-!! passed on (prob_athres=90 is the earlier default, 10 the present one).
-!! suite=cavgs_as_particles (by hand, a control): the same simulated
-!! halves imported as 2*NCAVGS particles and solved by particle solve3D nstates=3
+! suite=cavgs_single (by hand): the single-state class-average start, solve3D_cavgs nstates=1 on the
+! class averages of the tetramer alone, its poses and map reported; prob_athres= passed to the test is
+! passed on (prob_athres=90 is the earlier default, 10 the present one).
+! suite=cavgs_as_particles (by hand, a control): the same simulated
+! halves imported as 2*NCAVGS particles and solved by particle solve3D nstates=3
 real             :: cavgs_prob_athres  = 0.
-!> cont_view= and pose_policy= passed to the test are passed on to refine3D_states by every form of the states and
-!! consensus routes (blank: not given, refine3D_states takes its own default)
+! cont_view= and pose_policy= passed to the test are passed on to refine3D_states by every form of the states and
+! consensus routes (blank: not given, refine3D_states takes its own default)
 character(len=6) :: states_cont_view   = ''
 character(len=6) :: states_pose_policy = ''
 
 contains
 
-    !> simple_test_exec test=multistate_workflows [suite=assignment|<route>|<route>_identical|hard_<route>|cavgs_single|
-    !! cavgs_as_particles|labels_prepare|labels_public|labels_public_named|labels_lane_reset|list]
-    !! [nthr=<n>] [prob_athres=<deg>] [dir=<prepared start>] [nparts= ncunits= maxits= qsys_name= mlx= update_frac= pose_cont=]
+    ! simple_test_exec test=multistate_workflows [suite=assignment|<route>|<route>_identical|hard_<route>|cavgs_single|
+    ! cavgs_as_particles|labels_prepare|labels_public|labels_public_named|labels_lane_reset|list]
+    ! [nthr=<n>] [prob_athres=<deg>] [dir=<prepared start>] [nparts= ncunits= maxits= qsys_name= mlx= update_frac= pose_cont=]
     module subroutine exec_test_multistate_workflows( self, cline )
         use simple_ui,       only: make_ui
         use simple_bench_io, only: BENCH_DIR
@@ -332,9 +332,9 @@ contains
         endif
     end subroutine exec_test_multistate_workflows
 
-    !> The deterministic multi-state assignment gate.  Both executions start from the same planted
-    !! poses and labels and fixed distinct reconstructed maps.  The shared run owns the full truth evaluation;
-    !! the two-worker run must take the same path, populate every map and return the same labels.
+    ! The deterministic multi-state assignment gate.  Both executions start from the same planted
+    ! poses and labels and fixed distinct reconstructed maps.  The shared run owns the full truth evaluation;
+    ! the two-worker run must take the same path, populate every map and return the same labels.
     subroutine run_assignment_gate( root, nthr, gate, solver )
         use simple_defs,                only: CONT_VIEW_NSPACE
         use simple_commanders_rec,      only: commander_rec3D
@@ -510,8 +510,8 @@ contains
 
     end subroutine run_assignment_gate
 
-    !> one workflow (route labels, cavgs, shc, states or consensus) in root/<tag> on the betagal states of kind,
-    !! and its metrics, named after tag
+    ! one workflow (route labels, cavgs, shc, states or consensus) in root/<tag> on the betagal states of kind,
+    ! and its metrics, named after tag
     subroutine run_case( root, tag, route, kind, nthr, gate )
         use simple_bench_io, only: bench_report_fname
         class(string),    intent(in)    :: root
@@ -608,13 +608,13 @@ contains
         CWD_GLOB = root%to_char()
     end subroutine run_case
 
-    !> NCAVGS simulated images of the states (simulate_particles: random views, the fixture's
-    !! populations, no CTF, shifts of at most CAVG_SHERR pixels), each the average of an even and an odd
-    !! half simulated at the same views, states and shifts with independent noise, imported as class averages (import_cavgs) into a new project, then
-    !! solve3D_cavgs nstates=nstates_run; the state and pose solve3D_cavgs gives every imported image
-    !! (the class-average segment cls3D) against its truth (cavgs_truth.txt). With l_as_particles, the
-    !! control: the even and odd halves imported as particles (import_particles) and solved by particle
-    !! solve3D, each half judged against its image's truth
+    ! NCAVGS simulated images of the states (simulate_particles: random views, the fixture's
+    ! populations, no CTF, shifts of at most CAVG_SHERR pixels), each the average of an even and an odd
+    ! half simulated at the same views, states and shifts with independent noise, imported as class averages (import_cavgs) into a new project, then
+    ! solve3D_cavgs nstates=nstates_run; the state and pose solve3D_cavgs gives every imported image
+    ! (the class-average segment cls3D) against its truth (cavgs_truth.txt). With l_as_particles, the
+    ! control: the even and odd halves imported as particles (import_particles) and solved by particle
+    ! solve3D, each half judged against its image's truth
     subroutine run_cavgs_route( fix, projfile, nstates_run, nthr, tag, l_control, gate, l_as_particles )
         use simple_commanders_sim,          only: commander_simulate_particles
         use simple_commanders_project_cls,  only: commander_import_cavgs
@@ -708,8 +708,8 @@ contains
 
     contains
 
-        !> the control: the even halves then the odd halves as 2*NCAVGS particles without CTF, each with
-        !! its image's truth, through particle solve3D
+        ! the control: the even halves then the odd halves as 2*NCAVGS particles without CTF, each with
+        ! its image's truth, through particle solve3D
         subroutine solve_halves_as_particles
             class(commander_import_particles), allocatable :: xptcls
             type(oris)  :: tin, tout
@@ -749,7 +749,7 @@ contains
                 &images_are_particles=.true.)
         end subroutine solve_halves_as_particles
 
-        !> one half: NCAVGS images; with oritab the views and states of the even half
+        ! one half: NCAVGS images; with oritab the views and states of the even half
         subroutine simulate_half( outstk, oritab )
             character(len=*), intent(in) :: outstk, oritab
             do k = 1, fix%nstates
@@ -788,8 +788,8 @@ contains
 
     end subroutine run_cavgs_route
 
-    !> solve3D nstates=nstates_run in the working directory, from the particles or (cavg_ini_ext) from
-    !! the class-average solution in the project
+    ! solve3D nstates=nstates_run in the working directory, from the particles or (cavg_ini_ext) from
+    ! the class-average solution in the project
     subroutine run_solve3D( fix, projfile, nstates_run, nthr, l_cavg_ini_ext )
         use simple_commanders_solve3D, only: commander_solve3D
         class(state_fixture), intent(in) :: fix
@@ -814,10 +814,10 @@ contains
         deallocate(xsolve, cl)
     end subroutine run_solve3D
 
-    !> the single-state solution (the consensus map of every particle at its true pose, registered as
-    !! the project's state 1 map: reconstruct3D with mkdir=no registers nothing), then refine3D_states.
-    !! On identical states flex_pca may find fewer than two states and stop the run: run the
-    !! states_identical control as a suite of its own
+    ! the single-state solution (the consensus map of every particle at its true pose, registered as
+    ! the project's state 1 map: reconstruct3D with mkdir=no registers nothing), then refine3D_states.
+    ! On identical states flex_pca may find fewer than two states and stop the run: run the
+    ! states_identical control as a suite of its own
     subroutine run_states_route( fix, projfile, nstates_run, nthr )
         use simple_commanders_rec,  only: commander_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_fsc_fname
@@ -855,9 +855,9 @@ contains
         call run_refine3D_states(fix, projfile, nstates_run, nthr)
     end subroutine run_states_route
 
-    !> refine3D_states nstates=nstates_run in C1 on the single-state solution of the project; its
-    !! particles carry no state labels, so flex_pca initializes the states. The test's cont_view and
-    !! pose_policy are passed on when it was given them
+    ! refine3D_states nstates=nstates_run in C1 on the single-state solution of the project; its
+    ! particles carry no state labels, so flex_pca initializes the states. The test's cont_view and
+    ! pose_policy are passed on when it was given them
     subroutine run_refine3D_states( fix, projfile, nstates_run, nthr )
         use simple_commanders_refine3D, only: commander_refine3D_states
         class(state_fixture), intent(in) :: fix
@@ -880,19 +880,19 @@ contains
         deallocate(xstates, cl)
     end subroutine run_refine3D_states
 
-    !> the directions a state of the refine3D_states march searches: the discrete march's without the
-    !! continuous solver, the solver's bank otherwise (refine3D_states' default)
+    ! the directions a state of the refine3D_states march searches: the discrete march's without the
+    ! continuous solver, the solver's bank otherwise (refine3D_states' default)
     integer function states_march_nspace() result( nspace )
         use simple_defs, only: CONT_VIEW_NSPACE
         nspace = CONT_VIEW_NSPACE
         if( states_cont_view == 'no' ) nspace = STATES_NSPACE
     end function states_march_nspace
 
-    !> The label-recovery route on the true poses: the uniform labelling of refine3D's fresh multi-state
-    !! start drawn here (the shared-memory refine3D draws it only together with given maps, which must be
-    !! the labels' own), the starting maps reconstructed from it and named as the distributed master's
-    !! fresh start names its own, then refine3D refine=prob nstates=nstates_run with the annealing tail;
-    !! its final maps copied to the names evaluate reads (rec_final_stateNN.mrc)
+    ! The label-recovery route on the true poses: the uniform labelling of refine3D's fresh multi-state
+    ! start drawn here (the shared-memory refine3D draws it only together with given maps, which must be
+    ! the labels' own), the starting maps reconstructed from it and named as the distributed master's
+    ! fresh start names its own, then refine3D refine=prob nstates=nstates_run with the annealing tail;
+    ! its final maps copied to the names evaluate reads (rec_final_stateNN.mrc)
     subroutine run_labels_route( fix, projfile, nstates_run, nthr )
         use simple_commanders_refine3D, only: commander_refine3D
         class(state_fixture), intent(in) :: fix
@@ -910,8 +910,8 @@ contains
         call copy_final_label_maps(nstates_run)
     end subroutine run_labels_route
 
-    !> The start of the labels route in the working directory: balanced random labels over every particle of the
-    !! fixture's project (all in state 1 there), written to LABELS_START, and the starting maps of those labels
+    ! The start of the labels route in the working directory: balanced random labels over every particle of the
+    ! fixture's project (all in state 1 there), written to LABELS_START, and the starting maps of those labels
     subroutine draw_labels_and_start_maps( fix, projfile, nstates_run, nthr )
         use simple_commanders_rec,      only: commander_rec3D
         use simple_refine3D_fnames,     only: refine3D_state_vol_fname, refine3D_state_halfvol_fname, &
@@ -968,7 +968,7 @@ contains
         enddo
     end subroutine draw_labels_and_start_maps
 
-    !> The labels route's refine3D command on the start of draw_labels_and_start_maps
+    ! The labels route's refine3D command on the start of draw_labels_and_start_maps
     subroutine set_labels_refine3D_cline( fix, projfile, nstates_run, nthr, cl )
         use simple_refine3D_fnames, only: refine3D_startvol_fname
         class(state_fixture), intent(in)    :: fix
@@ -1001,7 +1001,7 @@ contains
         call cl%set('nthr',         nthr)
     end subroutine set_labels_refine3D_cline
 
-    !> the final maps of a labels run copied to the names evaluate reads (rec_final_stateNN.mrc)
+    ! the final maps of a labels run copied to the names evaluate reads (rec_final_stateNN.mrc)
     subroutine copy_final_label_maps( nstates_run )
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
         integer, intent(in) :: nstates_run
@@ -1012,8 +1012,8 @@ contains
         enddo
     end subroutine copy_final_label_maps
 
-    !> The labels route's start (the fixture's project, the drawn labels and their starting maps) made once in the new
-    !! directory dir, for the public-entry runs to copy
+    ! The labels route's start (the fixture's project, the drawn labels and their starting maps) made once in the new
+    ! directory dir, for the public-entry runs to copy
     subroutine prepare_labels_public( dir, nthr )
         class(string), intent(in) :: dir
         integer,       intent(in) :: nthr
@@ -1031,11 +1031,11 @@ contains
         write(logfhandle,'(a)') '>>> LABELS START PREPARED IN '//dir%to_char()
     end subroutine prepare_labels_public
 
-    !> The labels route's refine3D command through simple_exec, distributed over nparts on a fresh copy of the
-    !! prepared start (its files, not its folders) in <cwd>/labels_public; qsys_name, when given, is written into the
-    !! copy's project as its queue system, or put on the command line (named). update_frac (when not negative) and
-    !! pose_cont (when not blank) replace the route's. Path and labels are checked; the truth is gated at the route's
-    !! own budget
+    ! The labels route's refine3D command through simple_exec, distributed over nparts on a fresh copy of the
+    ! prepared start (its files, not its folders) in <cwd>/labels_public; qsys_name, when given, is written into the
+    ! copy's project as its queue system, or put on the command line (named). update_frac (when not negative) and
+    ! pose_cont (when not blank) replace the route's. Path and labels are checked; the truth is gated at the route's
+    ! own budget
     subroutine run_labels_public( root, cwd, dir, nthr, nparts, ncunits, maxits, qsys_name, named, mlx, update_frac,&
         &pose_cont, gate )
         use simple_sp_project,   only: sp_project
@@ -1118,10 +1118,10 @@ contains
         call fix%kill
     end subroutine run_labels_public
 
-    !> Resident lanes against fresh processes on one pass's inputs: dir is a copy of a run directory taken when its
-    !! first pass was submitted, its part scripts included. Parts 1 and 2 run in fresh processes, then on one lane
-    !! part 1 twice, 1 then 2, and 2 then 1, each run in a fresh copy of dir; every product must equal the fresh one.
-    !! Then the memory a lane keeps: part 1 on fresh lanes, then repeatedly on one lane (see lane_memory)
+    ! Resident lanes against fresh processes on one pass's inputs: dir is a copy of a run directory taken when its
+    ! first pass was submitted, its part scripts included. Parts 1 and 2 run in fresh processes, then on one lane
+    ! part 1 twice, 1 then 2, and 2 then 1, each run in a fresh copy of dir; every product must equal the fresh one.
+    ! Then the memory a lane keeps: part 1 on fresh lanes, then repeatedly on one lane (see lane_memory)
     subroutine run_labels_lane_reset( root, dir, gate )
         use simple_qsys_resident,       only: qsys_resident, RESIDENT_EVENT_DONE
         use simple_qsys_resident_frame, only: qsys_resident_frame
@@ -1374,11 +1374,11 @@ contains
 
     end subroutine run_labels_lane_reset
 
-    !> The labels of every iteration of the labels route against the truth (the drawn start, then
-    !! refine3D's states_iter<NNN>.txt): accuracy under the best matching, adjusted Rand index, the
-    !! smallest per-state recall, the state readout of the iteration's draw (its statistics row: state
-    !! n_eff at prob_beta and at 1, the fraction at the state mode; -1 without one) and the populations,
-    !! printed as a table; the number of iterations run is reported
+    ! The labels of every iteration of the labels route against the truth (the drawn start, then
+    ! refine3D's states_iter<NNN>.txt): accuracy under the best matching, adjusted Rand index, the
+    ! smallest per-state recall, the state readout of the iteration's draw (its statistics row: state
+    ! n_eff at prob_beta and at 1, the fraction at the state mode; -1 without one) and the populations,
+    ! printed as a table; the number of iterations run is reported
     subroutine report_label_trajectory( fix, tag, gate )
         use simple_test_truth_metrics, only: match_states, mapped_accuracy, adjusted_rand_index, state_recalls
         use simple_oris,               only: oris
@@ -1451,8 +1451,8 @@ contains
         call fname%kill
     end subroutine report_label_trajectory
 
-    !> The populations of the estimated states (fractions of the particles) and the mutual real-space
-    !! correlations of their final maps (the poses are the truth's, so the maps share its frame)
+    ! The populations of the estimated states (fractions of the particles) and the mutual real-space
+    ! correlations of their final maps (the poses are the truth's, so the maps share its frame)
     subroutine report_label_maps( fix, projfile, tag, nstates_run, gate )
         use simple_sp_project,         only: sp_project
         use simple_test_truth_metrics, only: compare_to_truth
@@ -1488,10 +1488,10 @@ contains
         call fj%kill
     end subroutine report_label_maps
 
-    !> The path the refinements took, from the refine3D strategy's record of every iteration (refine
-    !! mode, directions, states): the blocks of consecutive iterations with one mode and one number of
-    !! directions must contain the expected ones in order; every iteration runs nstates_exp states
-    !! (-n: at least n) and no more than the multi-state cap of 2 500 directions
+    ! The path the refinements took, from the refine3D strategy's record of every iteration (refine
+    ! mode, directions, states): the blocks of consecutive iterations with one mode and one number of
+    ! directions must contain the expected ones in order; every iteration runs nstates_exp states
+    ! (-n: at least n) and no more than the multi-state cap of 2 500 directions
     subroutine check_path( tag, modes, nspaces, nstates_exp, gate )
         use simple_bench_io, only: bench_report_fname
         character(len=*), intent(in)    :: tag
@@ -1560,8 +1560,8 @@ contains
         call gate%check(tag//'_path_direction_cap', l_cap)
     end subroutine check_path
 
-    !> labels, maps (docked in both hands onto every truth), discrimination, poses and shifts of the
-    !! finished run in the working directory against the truth; the controls
+    ! labels, maps (docked in both hands onto every truth), discrimination, poses and shifts of the
+    ! finished run in the working directory against the truth; the controls
     subroutine evaluate( fix, projfile, tag, l_control, gate, gated, images_truth, nimages, images_are_particles, &
         &max_rot_err, max_sh_err, labels_gated, de_novo, resolved_floor, label_floors )
         use simple_sp_project,         only: sp_project
@@ -1576,23 +1576,23 @@ contains
         character(len=*),     intent(in)    :: tag
         logical,              intent(in)    :: l_control
         type(test_gate),      intent(inout) :: gate
-        logical, optional,    intent(in)    :: gated !< the poses and shifts held to their ceilings
-        !> imported images judged instead of particles: their truth document and their number (the
-        !! states and poses are those of the class-average segment cls3D)
+        logical, optional,    intent(in)    :: gated ! the poses and shifts held to their ceilings
+        ! imported images judged instead of particles: their truth document and their number (the
+        ! states and poses are those of the class-average segment cls3D)
         character(len=*), optional, intent(in) :: images_truth
         integer,          optional, intent(in) :: nimages
-        logical,          optional, intent(in) :: images_are_particles    !< the judged images are the particle segment
-        real,             optional, intent(in) :: max_rot_err, max_sh_err !< the ceilings when gated (the shc route's by default)
-        logical,          optional, intent(in) :: labels_gated            !< the labels and the discrimination held to the states route's floors
-        !> a route whose labels start at random (the de novo routes and labels): whether every true state is
-        !! resolved is a success, held by test=profile to the fraction resolved_floor of its runs, not a
-        !! check of the run
+        logical,          optional, intent(in) :: images_are_particles    ! the judged images are the particle segment
+        real,             optional, intent(in) :: max_rot_err, max_sh_err ! the ceilings when gated (the shc route's by default)
+        logical,          optional, intent(in) :: labels_gated            ! the labels and the discrimination held to the states route's floors
+        ! a route whose labels start at random (the de novo routes and labels): whether every true state is
+        ! resolved is a success, held by test=profile to the fraction resolved_floor of its runs, not a
+        ! check of the run
         logical, optional, intent(in) :: de_novo
         real,    optional, intent(in) :: resolved_floor
-        !> the floors of gated labels: adjusted Rand index, accuracy, smallest recall (negative: reported),
-        !! the ceiling of the population error and the floor of the discrimination margin (negative:
-        !! report the margin and check that the map differences agree with the truth); the states route's
-        !! by default
+        ! the floors of gated labels: adjusted Rand index, accuracy, smallest recall (negative: reported),
+        ! the ceiling of the population error and the floor of the discrimination margin (negative:
+        ! report the margin and check that the map differences agree with the truth); the states route's
+        ! by default
         real, optional, intent(in) :: label_floors(5)
         class(sp_project), allocatable, target :: proj
         class(oris),       pointer             :: os => null()

@@ -37,71 +37,71 @@ abstract interface
     end subroutine worker_warmup_callback
 end interface
 
-!> Poll interval (seconds) of the blocking scheduler loops on batch queues and the persistent
-!! worker backend, whose done files may sit on a shared file system.
+! Poll interval (seconds) of the blocking scheduler loops on batch queues and the persistent
+! worker backend, whose done files may sit on a shared file system.
 integer, parameter :: SHORTTIME     = 1
-!> Poll interval (microseconds) of the blocking scheduler loops on the local queue: a part's done
-!! file appears on the local file system, so the master notices it within 0.1 s instead of 1-2 s.
+! Poll interval (microseconds) of the blocking scheduler loops on the local queue: a part's done
+! file appears on the local file system, so the master notices it within 0.1 s instead of 1-2 s.
 integer, parameter :: LOCAL_POLL_US = 100000
 
-!> one part of a resident pass: where it ran and its times, all on the monotonic clock
+! one part of a resident pass: where it ran and its times, all on the monotonic clock
 type :: resident_part
     integer        :: lane       = 0
     integer        :: pid        = 0
-    integer(int64) :: t_sent     = 0_int64  !< the master sent its JOB
-    integer(int64) :: t_entry    = 0_int64  !< the lane entered its handler
-    integer(int64) :: t_return   = 0_int64  !< the handler returned
-    integer(int64) :: t_release  = 0_int64  !< the lane gave back the part's freed memory
-    integer(int64) :: t_done     = 0_int64  !< the master accepted its DONE
-    integer(int64) :: rss_start  = 0_int64  !< the lane's resident memory at entry and at return, bytes
+    integer(int64) :: t_sent     = 0_int64  ! the master sent its JOB
+    integer(int64) :: t_entry    = 0_int64  ! the lane entered its handler
+    integer(int64) :: t_return   = 0_int64  ! the handler returned
+    integer(int64) :: t_release  = 0_int64  ! the lane gave back the part's freed memory
+    integer(int64) :: t_done     = 0_int64  ! the master accepted its DONE
+    integer(int64) :: rss_start  = 0_int64  ! the lane's resident memory at entry and at return, bytes
     integer(int64) :: rss_end    = 0_int64
-    integer(int64) :: gpu_active = -1_int64 !< the GPU library's active and cached bytes at DONE, -1 where not measured
+    integer(int64) :: gpu_active = -1_int64 ! the GPU library's active and cached bytes at DONE, -1 where not measured
     integer(int64) :: gpu_cached = -1_int64
     type(string)   :: command
 end type resident_part
 
-!> Central controller that owns script generation, job-status tracking, and submission
-!! for one range of partitions.  Supports local, SLURM, LSF, PBS, SGE, and the
-!! persistent TCP worker backend through a polymorphic qsys_base pointer.
+! Central controller that owns script generation, job-status tracking, and submission
+! for one range of partitions.  Supports local, SLURM, LSF, PBS, SGE, and the
+! persistent TCP worker backend through a polymorphic qsys_base pointer.
 type qsys_ctrl
     private
     ! --- job scripts and sentinel files ---
-    type(string)                                       :: exec_binary                      !< executable launched by every generated script
-    type(qsys_lanes),                  pointer         :: lanes => null()                  !< a planner's lanes the parts go to; none: the command line's
-    type(string)                                       :: phase_label                      !< prg of the current distributed phase, for the one-line completion summary
-    type(string),                      allocatable     :: script_names(:)                  !< per-partition script file paths
-    type(string),                      allocatable     :: coarray_job_args(:)              !< direct per-partition command arguments for coarray dispatch
-    type(string),                      allocatable     :: jobs_done_fnames(:)              !< per-partition completion sentinel file paths
-    type(string),                      allocatable     :: jobs_exit_code_fnames(:)         !< per-partition exit-code file paths
-    integer,                           allocatable     :: jobs_last_check(:)               !< per-partition latest liveness check
-    integer,                           allocatable     :: jobs_nmisses(:)                  !< per-partition liveness checks in a row that found the job gone
+    type(string)                                       :: exec_binary                      ! executable launched by every generated script
+    type(qsys_lanes),                  pointer         :: lanes => null()                  ! a planner's lanes the parts go to; none: the command line's
+    type(string)                                       :: phase_label                      ! prg of the current distributed phase, for the one-line completion summary
+    type(string),                      allocatable     :: script_names(:)                  ! per-partition script file paths
+    type(string),                      allocatable     :: coarray_job_args(:)              ! direct per-partition command arguments for coarray dispatch
+    type(string),                      allocatable     :: jobs_done_fnames(:)              ! per-partition completion sentinel file paths
+    type(string),                      allocatable     :: jobs_exit_code_fnames(:)         ! per-partition exit-code file paths
+    integer,                           allocatable     :: jobs_last_check(:)               ! per-partition latest liveness check
+    integer,                           allocatable     :: jobs_nmisses(:)                  ! per-partition liveness checks in a row that found the job gone
     ! --- scheduler state ---
-    class(qsys_base),                  pointer         :: myqsys                 => null() !< polymorphic scheduler backend (not owned)
-    integer,                           pointer         :: parts(:,:)             => null() !< fromp/top particle ranges for all partitions (not owned)
-    integer                                            :: fromto_part(2)         = 0 !< [first, last] partition index managed by this instance
-    integer                                            :: nparts_tot             = 0 !< total number of partitions across all instances
-    integer                                            :: ncomputing_units       = 0 !< total computing slots available to this instance
-    integer                                            :: ncomputing_units_avail = 0 !< slots currently free for new submissions
-    integer                                            :: nthr_worker            = 1 !< thread slots required per job (persistent worker backend only)
-    integer                                            :: numlen                 = 0 !< zero-padding width for partition index in file names
+    class(qsys_base),                  pointer         :: myqsys                 => null() ! polymorphic scheduler backend (not owned)
+    integer,                           pointer         :: parts(:,:)             => null() ! fromp/top particle ranges for all partitions (not owned)
+    integer                                            :: fromto_part(2)         = 0 ! [first, last] partition index managed by this instance
+    integer                                            :: nparts_tot             = 0 ! total number of partitions across all instances
+    integer                                            :: ncomputing_units       = 0 ! total computing slots available to this instance
+    integer                                            :: ncomputing_units_avail = 0 ! slots currently free for new submissions
+    integer                                            :: nthr_worker            = 1 ! thread slots required per job (persistent worker backend only)
+    integer                                            :: numlen                 = 0 ! zero-padding width for partition index in file names
     ! --- job tracking ---
-    logical,                           allocatable     :: jobs_done(:)               !< .true. once a partition job has finished
-    logical,                           allocatable     :: jobs_submitted(:)          !< .true. once a partition job has been submitted
-    logical,                           allocatable     :: jobs_failed(:)             !< .true. once a partition job exited non-zero or vanished (batch)
+    logical,                           allocatable     :: jobs_done(:)               ! .true. once a partition job has finished
+    logical,                           allocatable     :: jobs_submitted(:)          ! .true. once a partition job has been submitted
+    logical,                           allocatable     :: jobs_failed(:)             ! .true. once a partition job exited non-zero or vanished (batch)
     ! --- streaming state ---
-    class(cmdline),                    allocatable     :: stream_cline_stack(:)      !< pending command lines waiting for a free slot
-    class(cmdline),                    allocatable     :: stream_cline_submitted(:)  !< command lines currently running in each slot
-    class(cmdline),                    allocatable     :: stream_cline_done_stack(:) !< command lines that completed successfully
-    class(cmdline),                    allocatable     :: stream_cline_fail_stack(:) !< command lines that exited with an error
-    integer                                            :: n_stream_updates = 0       !< number of times update_queue has been called
-    integer                                            :: cline_stacksz    = 0       !< current number of entries in stream_cline_stack
-    logical                                            :: stream           = .false. !< .true. when running in streaming (continuous) mode
-    logical                                            :: existence        = .false. !< .true. after new(); .false. after kill()
-    logical                                            :: worker_priority  = .false. !< .true. for high priority workers (persistent worker backend only)
+    class(cmdline),                    allocatable     :: stream_cline_stack(:)      ! pending command lines waiting for a free slot
+    class(cmdline),                    allocatable     :: stream_cline_submitted(:)  ! command lines currently running in each slot
+    class(cmdline),                    allocatable     :: stream_cline_done_stack(:) ! command lines that completed successfully
+    class(cmdline),                    allocatable     :: stream_cline_fail_stack(:) ! command lines that exited with an error
+    integer                                            :: n_stream_updates = 0       ! number of times update_queue has been called
+    integer                                            :: cline_stacksz    = 0       ! current number of entries in stream_cline_stack
+    logical                                            :: stream           = .false. ! .true. when running in streaming (continuous) mode
+    logical                                            :: existence        = .false. ! .true. after new(); .false. after kill()
+    logical                                            :: worker_priority  = .false. ! .true. for high priority workers (persistent worker backend only)
     ! --- the last pass on resident lanes ---
-    integer(int64)                                     :: res_pass_id      = 0_int64 !< the pass's identity
-    type(resident_part),               allocatable     :: res_parts(:)               !< per part of the pass
-    procedure(worker_warmup_callback), pointer, nopass :: warmup_callback => null()  !< optional callback used to relaunch workers on warm-up requests
+    integer(int64)                                     :: res_pass_id      = 0_int64 ! the pass's identity
+    type(resident_part),               allocatable     :: res_parts(:)               ! per part of the pass
+    procedure(worker_warmup_callback), pointer, nopass :: warmup_callback => null()  ! optional callback used to relaunch workers on warm-up requests
   contains
     ! CONSTRUCTORS
     procedure          :: new
@@ -162,32 +162,32 @@ contains
 
     ! CONSTRUCTORS
 
-    !> Functional constructor: allocates and initialises in one call.
+    ! Functional constructor: allocates and initialises in one call.
     function constructor( exec_binary, qsys_obj, parts, fromto_part, ncomputing_units, stream ) result( self )
-        class(string),            intent(in) :: exec_binary      !< executable launched by generated scripts
-        class(qsys_base), target, intent(in) :: qsys_obj         !< scheduler backend (not owned)
-        integer,          target, intent(in) :: parts(:,:)       !< fromp/top particle ranges (not owned)
-        integer,                  intent(in) :: fromto_part(2)   !< [first, last] partition index for this instance
-        integer,                  intent(in) :: ncomputing_units !< total computing slots (<= partitions controlled)
-        logical,                  intent(in) :: stream           !< .true. for streaming / continuous mode
+        class(string),            intent(in) :: exec_binary      ! executable launched by generated scripts
+        class(qsys_base), target, intent(in) :: qsys_obj         ! scheduler backend (not owned)
+        integer,          target, intent(in) :: parts(:,:)       ! fromp/top particle ranges (not owned)
+        integer,                  intent(in) :: fromto_part(2)   ! [first, last] partition index for this instance
+        integer,                  intent(in) :: ncomputing_units ! total computing slots (<= partitions controlled)
+        logical,                  intent(in) :: stream           ! .true. for streaming / continuous mode
         type(qsys_ctrl) :: self
         call self%new(exec_binary, qsys_obj, parts, fromto_part, ncomputing_units, stream)
     end function constructor
 
-    !> Initialise (or reinitialise) the controller: wire scheduler pointers, allocate
-    !! tracking arrays, and pre-compute script and sentinel file names.
+    ! Initialise (or reinitialise) the controller: wire scheduler pointers, allocate
+    ! tracking arrays, and pre-compute script and sentinel file names.
     subroutine new( self, exec_binary, qsys_obj, parts, fromto_part, ncomputing_units, stream, numlen, nthr_worker, worker_priority, warmup_callback )
-        class(qsys_ctrl),           intent(inout) :: self             !< this instance
-        class(string),              intent(in)    :: exec_binary      !< executable launched by generated scripts
-        class(qsys_base), target,   intent(in)    :: qsys_obj         !< scheduler backend (not owned)
-        integer,          target,   intent(in)    :: parts(:,:)       !< fromp/top particle ranges (not owned)
-        integer,                    intent(in)    :: fromto_part(2)   !< [first, last] partition index for this instance
-        integer,                    intent(in)    :: ncomputing_units !< total computing slots (<= partitions controlled)
-        logical,                    intent(in)    :: stream           !< .true. for streaming / continuous mode
-        integer,          optional, intent(in)    :: numlen           !< explicit zero-padding width; derived from nparts_tot when absent
-        integer,          optional, intent(in)    :: nthr_worker      !< thread slots per job for persistent worker backend (default 1)
-        logical,          optional, intent(in)    :: worker_priority  !< .true. for high priority workers (default .false.)
-        procedure(worker_warmup_callback), optional :: warmup_callback !< callback invoked when server requests worker warm-up
+        class(qsys_ctrl),           intent(inout) :: self             ! this instance
+        class(string),              intent(in)    :: exec_binary      ! executable launched by generated scripts
+        class(qsys_base), target,   intent(in)    :: qsys_obj         ! scheduler backend (not owned)
+        integer,          target,   intent(in)    :: parts(:,:)       ! fromp/top particle ranges (not owned)
+        integer,                    intent(in)    :: fromto_part(2)   ! [first, last] partition index for this instance
+        integer,                    intent(in)    :: ncomputing_units ! total computing slots (<= partitions controlled)
+        logical,                    intent(in)    :: stream           ! .true. for streaming / continuous mode
+        integer,          optional, intent(in)    :: numlen           ! explicit zero-padding width; derived from nparts_tot when absent
+        integer,          optional, intent(in)    :: nthr_worker      ! thread slots per job for persistent worker backend (default 1)
+        logical,          optional, intent(in)    :: worker_priority  ! .true. for high priority workers (default .false.)
+        procedure(worker_warmup_callback), optional :: warmup_callback ! callback invoked when server requests worker warm-up
         integer :: ipart
         call self%kill
         ! Wire scheduler state.
@@ -244,18 +244,18 @@ contains
 
     ! GETTERS
 
-    !> Return copies of the jobs_done and jobs_submitted status arrays.
+    ! Return copies of the jobs_done and jobs_submitted status arrays.
     subroutine get_jobs_status( self, jobs_done, jobs_submitted )
         class(qsys_ctrl),     intent(in)    :: self
-        logical, allocatable, intent(inout) :: jobs_done(:)      !< copy of completion flags on return
-        logical, allocatable, intent(inout) :: jobs_submitted(:) !< copy of submission flags on return
+        logical, allocatable, intent(inout) :: jobs_done(:)      ! copy of completion flags on return
+        logical, allocatable, intent(inout) :: jobs_submitted(:) ! copy of submission flags on return
         if( allocated(jobs_done) )      deallocate(jobs_done)
         if( allocated(jobs_submitted) ) deallocate(jobs_submitted)
         allocate(jobs_done(size(self%jobs_done)),           source=self%jobs_done)
         allocate(jobs_submitted(size(self%jobs_submitted)), source=self%jobs_submitted)
     end subroutine get_jobs_status
 
-    !> Write per-partition submission and completion flags to the log handle.
+    ! Write per-partition submission and completion flags to the log handle.
     subroutine print_jobs_status( self )
         class(qsys_ctrl), intent(in) :: self
         integer :: i
@@ -264,7 +264,7 @@ contains
         end do
     end subroutine print_jobs_status
 
-    !> Return .true. when the controller has been initialized.
+    ! Return .true. when the controller has been initialized.
     logical function exists( self )
         class(qsys_ctrl), intent(in) :: self
         exists = self%existence
@@ -272,25 +272,25 @@ contains
 
     ! SETTERS
 
-    !> Mark all computing slots as available (resets ncomputing_units_avail).
+    ! Mark all computing slots as available (resets ncomputing_units_avail).
     subroutine free_all_cunits( self )
         class(qsys_ctrl), intent(inout) :: self
         self%ncomputing_units_avail = self%ncomputing_units
     end subroutine free_all_cunits
 
-    !> Overwrite the first size(jobs_done) entries of the internal tracking arrays.
-    !! Aborts if either input is larger than the allocated range.
+    ! Overwrite the first size(jobs_done) entries of the internal tracking arrays.
+    ! Aborts if either input is larger than the allocated range.
     subroutine set_jobs_status( self, jobs_done, jobs_submitted )
         class(qsys_ctrl), intent(inout) :: self
-        logical,          intent(in)    :: jobs_done(:)      !< new completion flags
-        logical,          intent(in)    :: jobs_submitted(:) !< new submission flags
+        logical,          intent(in)    :: jobs_done(:)      ! new completion flags
+        logical,          intent(in)    :: jobs_submitted(:) ! new submission flags
         if( size(jobs_done)      > size(self%jobs_done)      ) THROW_HARD('jobs_done array larger than allocated range; set_jobs_status')
         if( size(jobs_submitted) > size(self%jobs_submitted) ) THROW_HARD('jobs_submitted array larger than allocated range; set_jobs_status')
         self%jobs_done(:size(jobs_done))           = jobs_done
         self%jobs_submitted(:size(jobs_submitted)) = jobs_submitted
     end subroutine set_jobs_status
 
-    !> Deallocate the pending streaming command-line stack and reset its size counter.
+    ! Deallocate the pending streaming command-line stack and reset its size counter.
     subroutine clear_stack( self )
         class(qsys_ctrl), intent(inout) :: self
         if( allocated(self%stream_cline_stack) ) then
@@ -351,18 +351,18 @@ contains
         endif
     end subroutine clear_partition_job_descr
 
-    !> Prepare one backend-specific job per partition in the fromto_part range.
-    !! Script backends write one script per partition; coarray stages one direct
-    !! command string per partition.  Resets
-    !! ncomputing_units_avail when not in streaming mode.
+    ! Prepare one backend-specific job per partition in the fromto_part range.
+    ! Script backends write one script per partition; coarray stages one direct
+    ! command string per partition.  Resets
+    ! ncomputing_units_avail when not in streaming mode.
     subroutine prep_part_jobs( self, job_descr, ext, q_descr, outfile_body, part_params, extra_params )
         class(qsys_ctrl),           intent(inout) :: self
-        class(chash),               intent(inout) :: job_descr      !< base job description (modified in-place, restored on return)
-        class(string),              intent(in)    :: ext            !< output file extension written into outfile keys
-        class(chash),               intent(inout) :: q_descr        !< queue-system metadata
-        class(string),    optional, intent(in)    :: outfile_body   !< base name for per-partition output files
-        class(chash),     optional, intent(in)    :: part_params(:) !< per-partition extra key/value pairs
-        type(parameters), optional, intent(in)    :: extra_params   !< extra parameters passed to memory estimator
+        class(chash),               intent(inout) :: job_descr      ! base job description (modified in-place, restored on return)
+        class(string),              intent(in)    :: ext            ! output file extension written into outfile keys
+        class(chash),               intent(inout) :: q_descr        ! queue-system metadata
+        class(string),    optional, intent(in)    :: outfile_body   ! base name for per-partition output files
+        class(chash),     optional, intent(in)    :: part_params(:) ! per-partition extra key/value pairs
+        type(parameters), optional, intent(in)    :: extra_params   ! extra parameters passed to memory estimator
         type(string) :: outfile_body_local
         integer      :: ipart
         if( job_descr%isthere('prg') ) self%phase_label = job_descr%get('prg')
@@ -382,9 +382,9 @@ contains
         if( .not. self%stream ) self%ncomputing_units_avail = self%ncomputing_units
     end subroutine prep_part_jobs
 
-    !> Stage one direct command-line argument string per partition for the coarray
-    !! backend.  This mirrors prep_part_jobs() argument augmentation, but keeps
-    !! the work in memory instead of writing distr_simple_script_* files.
+    ! Stage one direct command-line argument string per partition for the coarray
+    ! backend.  This mirrors prep_part_jobs() argument augmentation, but keeps
+    ! the work in memory instead of writing distr_simple_script_* files.
     subroutine stage_coarray_jobs( self, job_descr, q_descr, outfile_body, part_params, extra_params )
         class(qsys_ctrl),           intent(inout) :: self
         class(chash),               intent(inout) :: job_descr
@@ -407,17 +407,17 @@ contains
         if( .not. self%stream ) self%ncomputing_units_avail = self%ncomputing_units
     end subroutine stage_coarray_jobs
 
-    !> Generate a single SLURM/LSF array-job script covering all partitions.
-    !! Each partition command is stored as one element of a bash array; the scheduler
-    !! selects the element indexed by SLURM_ARRAY_TASK_ID at runtime.
-    !! Only supported by SLURM and LSF — aborts for other backends.
+    ! Generate a single SLURM/LSF array-job script covering all partitions.
+    ! Each partition command is stored as one element of a bash array; the scheduler
+    ! selects the element indexed by SLURM_ARRAY_TASK_ID at runtime.
+    ! Only supported by SLURM and LSF — aborts for other backends.
     subroutine generate_array_script( self, job_descr, ext, q_descr, outfile_body, part_params )
         class(qsys_ctrl),        intent(inout) :: self
-        class(chash),            intent(inout) :: job_descr      !< base job description (modified in-place, restored on return)
-        class(string),           intent(in)    :: ext            !< output file extension
-        class(chash),            intent(in)    :: q_descr        !< queue-system metadata
-        class(string), optional, intent(in)    :: outfile_body   !< base name for per-partition output files
-        class(chash),  optional, intent(in)    :: part_params(:) !< per-partition extra key/value pairs
+        class(chash),            intent(inout) :: job_descr      ! base job description (modified in-place, restored on return)
+        class(string),           intent(in)    :: ext            ! output file extension
+        class(chash),            intent(in)    :: q_descr        ! queue-system metadata
+        class(string), optional, intent(in)    :: outfile_body   ! base name for per-partition output files
+        class(chash),  optional, intent(in)    :: part_params(:) ! per-partition extra key/value pairs
         type(string)       :: outfile_body_local, job_str
         integer            :: ipart, ios, funit
         character(len=512) :: io_msg
@@ -477,14 +477,14 @@ contains
         call wait_for_closure(string(ARRAY_SCRIPT))
     end subroutine generate_array_script
 
-    !> Internal helper: write one bash submission script for partition ipart.
-    !! Called in a loop by prep_part_jobs().  Resets jobs_done(ipart) and
-    !! jobs_submitted(ipart) to .false. so the scheduler starts fresh.
+    ! Internal helper: write one bash submission script for partition ipart.
+    ! Called in a loop by prep_part_jobs().  Resets jobs_done(ipart) and
+    ! jobs_submitted(ipart) to .false. so the scheduler starts fresh.
     subroutine generate_script_part( self, job_descr, ipart, q_descr )
         class(qsys_ctrl), intent(inout) :: self
-        class(chash),     intent(in)    :: job_descr !< fully populated job description for this partition
-        integer,          intent(in)    :: ipart     !< partition index
-        class(chash),     intent(in)    :: q_descr   !< queue-system metadata
+        class(chash),     intent(in)    :: job_descr ! fully populated job description for this partition
+        integer,          intent(in)    :: ipart     ! partition index
+        class(chash),     intent(in)    :: q_descr   ! queue-system metadata
         character(len=512) :: io_msg
         type(string)       :: job_str
         integer            :: ios, funit
@@ -527,18 +527,18 @@ contains
         call wait_for_closure(self%script_names(ipart))
     end subroutine generate_script_part
 
-    !> Generic overload generate_script: single job with explicit chash description.
-    !! When outfile is present output is redirected to that path; otherwise it is
-    !! appended to SIMPLE_SUBPROC_OUT.  When exit_code_fname is present the exit
-    !! status is written to that file after the executable finishes.
+    ! Generic overload generate_script: single job with explicit chash description.
+    ! When outfile is present output is redirected to that path; otherwise it is
+    ! appended to SIMPLE_SUBPROC_OUT.  When exit_code_fname is present the exit
+    ! status is written to that file after the executable finishes.
     subroutine generate_script_job( self, job_descr, q_descr, exec_bin, script_name, outfile, exit_code_fname )
         class(qsys_ctrl),        intent(in) :: self
-        class(chash),            intent(in) :: job_descr       !< job key/value parameters
-        class(chash),            intent(in) :: q_descr         !< queue-system metadata
-        class(string),           intent(in) :: exec_bin        !< executable to invoke
-        class(string),           intent(in) :: script_name     !< path of the script to write
-        class(string), optional, intent(in) :: outfile         !< redirect stdout/stderr here when present
-        class(string), optional, intent(in) :: exit_code_fname !< write $? to this file when present
+        class(chash),            intent(in) :: job_descr       ! job key/value parameters
+        class(chash),            intent(in) :: q_descr         ! queue-system metadata
+        class(string),           intent(in) :: exec_bin        ! executable to invoke
+        class(string),           intent(in) :: script_name     ! path of the script to write
+        class(string), optional, intent(in) :: outfile         ! redirect stdout/stderr here when present
+        class(string), optional, intent(in) :: exit_code_fname ! write $? to this file when present
         character(len=512) :: io_msg
         type(string)       :: job_str
         integer            :: ios, funit
@@ -586,8 +586,8 @@ contains
         endif
     end subroutine generate_script_job
 
-    !> The first lines of an asynchronous job's script: the job records its pid, its host and its
-    !! scheduler and job id in <exit_code_fname>.job, by temporary and rename.
+    ! The first lines of an asynchronous job's script: the job records its pid, its host and its
+    ! scheduler and job id in <exit_code_fname>.job, by temporary and rename.
     subroutine write_job_record( funit, exit_code_fname )
         integer,       intent(in) :: funit
         class(string), intent(in) :: exit_code_fname
@@ -598,21 +598,21 @@ contains
         write(funit,'(a)') ''
     end subroutine write_job_record
 
-    !> Generic overload generate_script: N sequential jobs packed into one script.
-    !! All jobs share one output file.  exec_bins(:), when provided, overrides
-    !! exec_bin on a per-job basis and must match size(jobs_descr). With
-    !! exit_code_fname, the job records itself as generate_script_job does, a job
-    !! that fails ends the script, and the status of the failed or last job is
-    !! written there.
+    ! Generic overload generate_script: N sequential jobs packed into one script.
+    ! All jobs share one output file.  exec_bins(:), when provided, overrides
+    ! exec_bin on a per-job basis and must match size(jobs_descr). With
+    ! exit_code_fname, the job records itself as generate_script_job does, a job
+    ! that fails ends the script, and the status of the failed or last job is
+    ! written there.
     subroutine generate_script_jobs( self, jobs_descr, q_descr, exec_bin, script_name, outfile, exec_bins, exit_code_fname )
         class(qsys_ctrl),           intent(in) :: self
-        type(chash),   allocatable, intent(in) :: jobs_descr(:)   !< one job description per sequential task
-        class(chash),               intent(in) :: q_descr         !< queue-system metadata
-        class(string),              intent(in) :: exec_bin        !< default executable
-        class(string),              intent(in) :: script_name     !< path of the script to write
-        class(string),              intent(in) :: outfile         !< shared stdout/stderr log path
-        class(string), optional,    intent(in) :: exec_bins(:)    !< per-job executable overrides
-        class(string), optional,    intent(in) :: exit_code_fname !< write the status of the failed or last job here
+        type(chash),   allocatable, intent(in) :: jobs_descr(:)   ! one job description per sequential task
+        class(chash),               intent(in) :: q_descr         ! queue-system metadata
+        class(string),              intent(in) :: exec_bin        ! default executable
+        class(string),              intent(in) :: script_name     ! path of the script to write
+        class(string),              intent(in) :: outfile         ! shared stdout/stderr log path
+        class(string), optional,    intent(in) :: exec_bins(:)    ! per-job executable overrides
+        class(string), optional,    intent(in) :: exit_code_fname ! write the status of the failed or last job here
         type(string)       :: execution_binary, job_str
         character(len=512) :: io_msg
         integer            :: ios, funit, i, njobs
@@ -675,14 +675,14 @@ contains
         endif
     end subroutine generate_script_jobs
 
-    !> Generic overload generate_script: single job derived from a cmdline object.
-    !! Converts cline to a chash job description internally before writing the script.
+    ! Generic overload generate_script: single job derived from a cmdline object.
+    ! Converts cline to a chash job description internally before writing the script.
     subroutine generate_script_cline( self, cline, q_descr, script_name, prgoutput )
         class(qsys_ctrl), intent(inout) :: self
-        class(cmdline),   intent(in)    :: cline       !< command-line parameters for the job
-        class(chash),     intent(in)    :: q_descr     !< queue-system metadata
-        class(string),    intent(in)    :: script_name !< path of the script to write
-        class(string),    intent(in)    :: prgoutput   !< stdout/stderr log path
+        class(cmdline),   intent(in)    :: cline       ! command-line parameters for the job
+        class(chash),     intent(in)    :: q_descr     ! queue-system metadata
+        class(string),    intent(in)    :: script_name ! path of the script to write
+        class(string),    intent(in)    :: prgoutput   ! stdout/stderr log path
         type(chash)        :: job_descr
         character(len=512) :: io_msg
         integer            :: ios, funit
@@ -723,11 +723,11 @@ contains
 
     ! SUBMISSION TO QSYS
 
-    !> Submit the whole partition range through one multi-image coarray run.
-    !! Image k executes parts from_part+k-1, from_part+k-1+nimages, ...
-    !! using the staged command-line arguments, without generating scripts.
-    !! The private-exec protocol after --coarray is:
-    !!   <from_part> <to_part> <part_job_args...>
+    ! Submit the whole partition range through one multi-image coarray run.
+    ! Image k executes parts from_part+k-1, from_part+k-1+nimages, ...
+    ! using the staged command-line arguments, without generating scripts.
+    ! The private-exec protocol after --coarray is:
+    !   <from_part> <to_part> <part_job_args...>
     subroutine submit_coarray_jobs( self )
         class(qsys_ctrl), intent(inout) :: self
         type(string) :: qsys_cmd
@@ -754,20 +754,20 @@ contains
         call self%declare_coarray_jobs_finished
     end subroutine submit_coarray_jobs
 
-    !> Record successful completion of the synchronous coarray submission.
-    !! Coarray workers do not touch JOB_FINISHED_* sentinels; the coarray run's
-    !! internal synchronization and successful return are the controller-side
-    !! completion signal for this partition range.
+    ! Record successful completion of the synchronous coarray submission.
+    ! Coarray workers do not touch JOB_FINISHED_* sentinels; the coarray run's
+    ! internal synchronization and successful return are the controller-side
+    ! completion signal for this partition range.
     subroutine declare_coarray_jobs_finished( self )
         class(qsys_ctrl), intent(inout) :: self
         self%jobs_done(:)             = .true.
         self%ncomputing_units_avail   = self%ncomputing_units
     end subroutine declare_coarray_jobs_finished
 
-    !> Submit all unsubmitted scripts in the partition range, up to ncomputing_units_avail
-    !! concurrency.  For the persistent worker backend each script is enqueued via
-    !! dispatch_task_to_persistent_worker; for local/SLURM/LSF it is launched directly
-    !! via exec_cmdline with up to QSYS_SUBMISSION_RETRY_LIMIT retries on failure.
+    ! Submit all unsubmitted scripts in the partition range, up to ncomputing_units_avail
+    ! concurrency.  For the persistent worker backend each script is enqueued via
+    ! dispatch_task_to_persistent_worker; for local/SLURM/LSF it is launched directly
+    ! via exec_cmdline with up to QSYS_SUBMISSION_RETRY_LIMIT retries on failure.
     subroutine submit_scripts( self )
         use simple_qsys_local, only: qsys_local
         class(qsys_ctrl), intent(inout) :: self
@@ -821,14 +821,14 @@ contains
         end do
     end subroutine submit_scripts
 
-    !> Submit a single pre-generated script by name.
-    !! For the persistent worker backend the script is enqueued and returns immediately.
-    !! For local/SLURM/LSF the submission command is run via exec_cmdline with up to
-    !! QSYS_SUBMISSION_RETRY_LIMIT retries on failure.
+    ! Submit a single pre-generated script by name.
+    ! For the persistent worker backend the script is enqueued and returns immediately.
+    ! For local/SLURM/LSF the submission command is run via exec_cmdline with up to
+    ! QSYS_SUBMISSION_RETRY_LIMIT retries on failure.
     subroutine submit_script( self, script_name )
         use simple_qsys_local, only: qsys_local
         class(qsys_ctrl), intent(inout) :: self
-        class(string),    intent(in)    :: script_name !< path of the script to submit
+        class(string),    intent(in)    :: script_name ! path of the script to submit
         type(string) :: cmd
         integer      :: submission_exitstat, submission_retry
         if( .not. file_exists(filepath(string(PATH_HERE), script_name)) ) &
@@ -857,13 +857,13 @@ contains
         THROW_HARD('qsys submission failed after multiple retries!')
     end subroutine submit_script
 
-    !> Enqueue a script as a normal-priority task on the shared persistent worker server.
-    !! nthr is the number of thread slots required by the task.
-    !! If the server is not associated the task is silently dropped with a log warning.
+    ! Enqueue a script as a normal-priority task on the shared persistent worker server.
+    ! nthr is the number of thread slots required by the task.
+    ! If the server is not associated the task is silently dropped with a log warning.
     subroutine dispatch_task_to_persistent_worker( self, script_path, nthr )
         class(qsys_ctrl), intent(inout) :: self
-        type(string),     intent(in)    :: script_path !< absolute path of the script to enqueue
-        integer,          intent(in)    :: nthr        !< thread slots required by this task
+        type(string),     intent(in)    :: script_path ! absolute path of the script to enqueue
+        integer,          intent(in)    :: nthr        ! thread slots required by this task
         type(qsys_persistent_worker_message_task) :: task_msg
         if( .not. associated(persistent_worker%server) ) then
             write(logfhandle,'(A)') '>>> QSYS_CTRL dispatch_task_to_persistent_worker: worker server not initialised; task ignored'
@@ -884,8 +884,8 @@ contains
         call task_msg%kill
     end subroutine dispatch_task_to_persistent_worker
 
-    !> Claim warm-up requests from the persistent worker server and invoke
-    !> the configured callback to relaunch those worker slots.
+    ! Claim warm-up requests from the persistent worker server and invoke
+    ! the configured callback to relaunch those worker slots.
     subroutine service_persistent_worker_warmup( self )
         class(qsys_ctrl), intent(inout) :: self
         integer, allocatable :: worker_ids(:)
@@ -904,9 +904,9 @@ contains
 
     ! QUERIES
 
-    !> Poll sentinel files to refresh job-done/submitted status and available-unit count.
-    !! In streaming mode jobs are moved to the done or fail stack based on their exit
-    !! code file; in batch mode the done sentinel file is sufficient.
+    ! Poll sentinel files to refresh job-done/submitted status and available-unit count.
+    ! In streaming mode jobs are moved to the done or fail stack based on their exit
+    ! code file; in batch mode the done sentinel file is sufficient.
     subroutine update_queue( self )
         class(qsys_ctrl), intent(inout) :: self
         integer :: ipart, njobs_in_queue, exit_code
@@ -969,8 +969,8 @@ contains
 
     ! THE MASTER SCHEDULERS
 
-    !> Block until all partition jobs have completed. The done flags are refreshed before they
-    !! are tested, so the loop ends at the first poll after the last part has finished.
+    ! Block until all partition jobs have completed. The done flags are refreshed before they
+    ! are tested, so the loop ends at the first poll after the last part has finished.
     subroutine schedule_jobs( self )
         class(qsys_ctrl), intent(inout) :: self
         integer(timer_int_kind) :: t_phase
@@ -986,7 +986,7 @@ contains
         call report_phase_completion(self, real(toc(t_phase)))
     end subroutine schedule_jobs
 
-    !> Submit the single array-job script and block until all array elements complete.
+    ! Submit the single array-job script and block until all array elements complete.
     subroutine schedule_array_jobs( self )
         class(qsys_ctrl), intent(inout) :: self
         integer(timer_int_kind) :: t_phase
@@ -1006,9 +1006,9 @@ contains
         call report_phase_completion(self, real(toc(t_phase)))
     end subroutine schedule_array_jobs
 
-    !> the private command of part ipart for a lane of lane_nthr threads (0: as described) and GPU route lane_route
-    !! (blank: as described), from a copy of job_descr: the part's script would run the same command, byte for byte
-    !! when the lane's team is the described one
+    ! the private command of part ipart for a lane of lane_nthr threads (0: as described) and GPU route lane_route
+    ! (blank: as described), from a copy of job_descr: the part's script would run the same command, byte for byte
+    ! when the lane's team is the described one
     function assignment_line( self, job_descr, ipart, lane_nthr, lane_route, outfile_body, part_params ) result( line )
         class(qsys_ctrl),        intent(in) :: self
         class(chash),            intent(in) :: job_descr
@@ -1033,11 +1033,11 @@ contains
         call descr%kill
     end function assignment_line
 
-    !> runs the parts of this controller's range on the pool's lanes, one at a time each: every lane takes a part,
-    !! then the next unstarted part goes to the first lane whose DONE arrives; a fresh pass identity per call. With a
-    !! planner's lanes only the admitted ones take parts, each with its lane's allocation record in its JOB.
-    !! ok is .false. (the pool stopped, failure saying which lane, part and log) on a lane's failure or a rejected
-    !! part; one line per lane records its parts, busy fraction and idle time after its last part
+    ! runs the parts of this controller's range on the pool's lanes, one at a time each: every lane takes a part,
+    ! then the next unstarted part goes to the first lane whose DONE arrives; a fresh pass identity per call. With a
+    ! planner's lanes only the admitted ones take parts, each with its lane's allocation record in its JOB.
+    ! ok is .false. (the pool stopped, failure saying which lane, part and log) on a lane's failure or a rejected
+    ! part; one line per lane records its parts, busy fraction and idle time after its last part
     subroutine schedule_resident( self, pool, job_descr, ok, failure, outfile_body, part_params )
         class(qsys_ctrl),              intent(inout) :: self
         class(qsys_resident),          intent(inout) :: pool
@@ -1166,13 +1166,13 @@ contains
 
     end subroutine schedule_resident
 
-    !> the identity of the last resident pass
+    ! the identity of the last resident pass
     integer(int64) function get_resident_pass_id( self )
         class(qsys_ctrl), intent(in) :: self
         get_resident_pass_id = self%res_pass_id
     end function get_resident_pass_id
 
-    !> part ipart of the last resident pass: its lane, the lane's pid and the monotonic ns of its JOB and its DONE
+    ! part ipart of the last resident pass: its lane, the lane's pid and the monotonic ns of its JOB and its DONE
     subroutine get_resident_assignment( self, ipart, lane, pid, t_sent, t_done )
         class(qsys_ctrl), intent(in)  :: self
         integer,          intent(in)  :: ipart
@@ -1190,9 +1190,9 @@ contains
         t_done = self%res_parts(ipart)%t_done
     end subroutine get_resident_assignment
 
-    !> appends the pass to BENCH/: its identity, program, seed and span, then per part its lane, range, times
-    !! (sent, handler entry and return, freed memory given back, DONE accepted), the lane's memory at entry and at
-    !! DONE, the GPU library's active and cached bytes at DONE (-1: the lane never spoke to it), and its command
+    ! appends the pass to BENCH/: its identity, program, seed and span, then per part its lane, range, times
+    ! (sent, handler entry and return, freed memory given back, DONE accepted), the lane's memory at entry and at
+    ! DONE, the GPU library's active and cached bytes at DONE (-1: the lane never spoke to it), and its command
     subroutine write_resident_bench( self, nlanes, seed_present, seed, t_start, t_end )
         class(qsys_ctrl), intent(in) :: self
         integer,          intent(in) :: nlanes
@@ -1227,8 +1227,8 @@ contains
         call fclose(fnr)
     end subroutine write_resident_bench
 
-    !> The pause between two polls of a blocking scheduler loop: LOCAL_POLL_US on the local
-    !! queue, SHORTTIME seconds otherwise.
+    ! The pause between two polls of a blocking scheduler loop: LOCAL_POLL_US on the local
+    ! queue, SHORTTIME seconds otherwise.
     subroutine poll_pause( self )
         class(qsys_ctrl), intent(in) :: self
         integer(c_int) :: rc
@@ -1240,8 +1240,8 @@ contains
         end select
     end subroutine poll_pause
 
-    !> Before a batch part is submitted: no exit status, job record or failure of an earlier
-    !! submission of the same part remains.
+    ! Before a batch part is submitted: no exit status, job record or failure of an earlier
+    ! submission of the same part remains.
     subroutine clear_job_status( self, ipart )
         class(qsys_ctrl), intent(inout) :: self
         integer,          intent(in)    :: ipart
@@ -1252,8 +1252,8 @@ contains
         self%jobs_nmisses(ipart)    = 0
     end subroutine clear_job_status
 
-    !> The batch parts that have failed: exited with a non-zero status, or vanished without one
-    !! (a liveness check found them gone twice in a row); the queue is polled first.
+    ! The batch parts that have failed: exited with a non-zero status, or vanished without one
+    ! (a liveness check found them gone twice in a row); the queue is polled first.
     function failed_parts( self ) result( parts )
         class(qsys_ctrl), intent(inout) :: self
         integer, allocatable :: parts(:)
@@ -1264,8 +1264,8 @@ contains
         parts = pack([(ipart, ipart = self%fromto_part(1), self%fromto_part(2))], self%jobs_failed)
     end function failed_parts
 
-    !> A distributed master whose parts failed stops: the parts still running are cancelled, and
-    !! the error names the failed parts, their exit status, their scripts and the shared log.
+    ! A distributed master whose parts failed stops: the parts still running are cancelled, and
+    ! the error names the failed parts, their exit status, their scripts and the shared log.
     subroutine stop_on_failed_parts( self )
         class(qsys_ctrl), intent(inout) :: self
         type(string) :: msg, label
@@ -1290,9 +1290,9 @@ contains
         THROW_HARD(msg%to_char())
     end subroutine stop_on_failed_parts
 
-    !> One-line record of a completed distributed phase. The per-part output
-    !! is append-only into SIMPLE_SUBPROC_OUTPUT, so this line is the
-    !! terminal's record of the phase.
+    ! One-line record of a completed distributed phase. The per-part output
+    ! is append-only into SIMPLE_SUBPROC_OUTPUT, so this line is the
+    ! terminal's record of the phase.
     subroutine report_phase_completion( self, seconds )
         class(qsys_ctrl), intent(in) :: self
         real,             intent(in) :: seconds
@@ -1307,13 +1307,13 @@ contains
 
     ! STREAMING
 
-    !> Dispatch one round of streaming jobs: update completion status, then fill every
-    !! free slot from the pending command-line stack.  When path is supplied the working
-    !! directory is changed for the duration of the call and restored on return.
+    ! Dispatch one round of streaming jobs: update completion status, then fill every
+    ! free slot from the pending command-line stack.  When path is supplied the working
+    ! directory is changed for the duration of the call and restored on return.
     subroutine schedule_streaming( self, q_descr, path )
         class(qsys_ctrl),       intent(inout) :: self
-        class(chash),           intent(in)    :: q_descr !< queue-system metadata
-        type(string), optional, intent(in)    :: path    !< working directory override
+        class(chash),           intent(in)    :: q_descr ! queue-system metadata
+        type(string), optional, intent(in)    :: path    ! working directory override
         type(chash)  :: job_descr
         type(string) :: cwd, cwd_old
         integer      :: ipart
@@ -1360,7 +1360,7 @@ contains
         call job_descr%kill
     contains
 
-        !> Remove the first element of stream_cline_stack and decrement cline_stacksz.
+        ! Remove the first element of stream_cline_stack and decrement cline_stacksz.
         subroutine updatestack
             class(cmdline), allocatable :: tmp_stack(:)
             if( self%cline_stacksz > 1 ) then
@@ -1377,12 +1377,12 @@ contains
 
     end subroutine schedule_streaming
 
-    !> Cancels the streaming jobs in flight (submitted, not done), run in @p path, through the record
-    !! each job's script keeps of itself (simple_qsys_job_record); the pending stack is dropped.
+    ! Cancels the streaming jobs in flight (submitted, not done), run in `path`, through the record
+    ! each job's script keeps of itself (simple_qsys_job_record); the pending stack is dropped.
     subroutine cancel_streaming( self, path )
         use simple_qsys_job_record, only: cancel_queued_job
         class(qsys_ctrl), intent(inout) :: self
-        class(string),    intent(in)    :: path !< the directory the jobs run in
+        class(string),    intent(in)    :: path ! the directory the jobs run in
         integer :: ipart, ncancelled
         logical :: l_sent
         ncancelled = 0
@@ -1400,10 +1400,10 @@ contains
         if( ncancelled > 0 ) write(logfhandle,'(A,I4,A)') '>>> CANCELLED ', ncancelled, ' STREAMING JOB(S)'
     end subroutine cancel_streaming
 
-    !> Append cline to the pending streaming command-line stack (stream_cline_stack).
+    ! Append cline to the pending streaming command-line stack (stream_cline_stack).
     subroutine add_to_streaming( self, cline )
         class(qsys_ctrl), intent(inout) :: self
-        class(cmdline),   intent(in)    :: cline !< command line to enqueue
+        class(cmdline),   intent(in)    :: cline ! command line to enqueue
         class(cmdline), allocatable :: tmp_stack(:)
         integer :: i
         if( .not. allocated(self%stream_cline_stack) ) then
@@ -1424,12 +1424,12 @@ contains
         end if
     end subroutine add_to_streaming
 
-    !> Append cline to an arbitrary allocatable cmdline stack (used for done/fail stacks).
-    !! No-op when cline has no 'prg' key set.
+    ! Append cline to an arbitrary allocatable cmdline stack (used for done/fail stacks).
+    ! No-op when cline has no 'prg' key set.
     subroutine add_to_stream_stack( self, cline, stack )
         class(qsys_ctrl),            intent(inout) :: self
-        class(cmdline),              intent(in)    :: cline    !< command line to append
-        class(cmdline), allocatable, intent(inout) :: stack(:) !< target stack
+        class(cmdline),              intent(in)    :: cline    ! command line to append
+        class(cmdline), allocatable, intent(inout) :: stack(:) ! target stack
         class(cmdline), allocatable :: tmp_stack(:)
         integer :: stacksz, i
         if( .not. cline%defined('prg') ) return ! guard: only track jobs that have a program
@@ -1449,33 +1449,33 @@ contains
         end if
     end subroutine add_to_stream_stack
 
-    !> Transfer the completed-job stack to clines and clear it; no-op when empty.
+    ! Transfer the completed-job stack to clines and clear it; no-op when empty.
     subroutine get_stream_done_stack( self, clines )
         class(qsys_ctrl),            intent(inout) :: self
-        class(cmdline), allocatable, intent(out)   :: clines(:) !< receives ownership of the done stack
+        class(cmdline), allocatable, intent(out)   :: clines(:) ! receives ownership of the done stack
         if( .not. allocated(self%stream_cline_done_stack) ) return
         call move_alloc(self%stream_cline_done_stack, clines)
     end subroutine get_stream_done_stack
 
-    !> Transfer the failed-job stack to clines, set n = size; no-op when empty.
+    ! Transfer the failed-job stack to clines, set n = size; no-op when empty.
     subroutine get_stream_fail_stack( self, clines, n )
         class(qsys_ctrl),            intent(inout) :: self
-        class(cmdline), allocatable, intent(out)   :: clines(:) !< receives ownership of the fail stack
-        integer,                     intent(out)   :: n         !< number of failed jobs transferred
+        class(cmdline), allocatable, intent(out)   :: clines(:) ! receives ownership of the fail stack
+        integer,                     intent(out)   :: n         ! number of failed jobs transferred
         n = 0
         if( .not. allocated(self%stream_cline_fail_stack) ) return
         call move_alloc(self%stream_cline_fail_stack, clines)
         n = size(clines)
     end subroutine get_stream_fail_stack
 
-    !> Return the number of command lines currently in the pending streaming stack.
+    ! Return the number of command lines currently in the pending streaming stack.
     integer function get_stacksz( self )
         class(qsys_ctrl), intent(in) :: self
         get_stacksz = self%cline_stacksz
     end function get_stacksz
 
-    !> Return the total particle range covered by the pending streaming stack.
-    !! Computed as sum(top - fromp + 1) across all pending command lines.
+    ! Return the total particle range covered by the pending streaming stack.
+    ! Computed as sum(top - fromp + 1) across all pending command lines.
     integer function get_stack_range( self )
         class(qsys_ctrl), intent(in) :: self
         if( self%cline_stacksz == 0 ) then
@@ -1487,7 +1487,7 @@ contains
         end if
     end function get_stack_range
 
-    !> Return the number of successfully completed streaming jobs accumulated so far.
+    ! Return the number of successfully completed streaming jobs accumulated so far.
     integer function get_done_stacksz( self )
         class(qsys_ctrl), intent(in) :: self
         if( .not. allocated(self%stream_cline_done_stack) ) then
@@ -1497,7 +1497,7 @@ contains
         end if
     end function get_done_stacksz
 
-    !> Return the number of failed streaming jobs accumulated so far.
+    ! Return the number of failed streaming jobs accumulated so far.
     integer function get_failed_stacksz( self )
         class(qsys_ctrl), intent(in) :: self
         if( .not. allocated(self%stream_cline_fail_stack) ) then
@@ -1507,27 +1507,27 @@ contains
         end if
     end function get_failed_stacksz
 
-    !> Return the number of computing units currently available for new submissions.
+    ! Return the number of computing units currently available for new submissions.
     integer function get_ncomputing_units_avail( self )
         class(qsys_ctrl), intent(in) :: self
         get_ncomputing_units_avail = self%ncomputing_units_avail
     end function get_ncomputing_units_avail
 
-    !> a planner's lanes the parts go to from now on (the controller does not own them); null: the command line's
+    ! a planner's lanes the parts go to from now on (the controller does not own them); null: the command line's
     subroutine set_lanes( self, lanes )
         class(qsys_ctrl),          intent(inout) :: self
         type(qsys_lanes), pointer, intent(in)    :: lanes
         self%lanes => lanes
     end subroutine set_lanes
 
-    !> the lanes a planner set, null without
+    ! the lanes a planner set, null without
     function planned_lanes( self ) result( lanes )
         class(qsys_ctrl), intent(in) :: self
         type(qsys_lanes), pointer :: lanes
         lanes => self%lanes
     end function planned_lanes
 
-    !> Release all allocated state and null scheduler pointers; resets existence to .false.
+    ! Release all allocated state and null scheduler pointers; resets existence to .false.
     subroutine kill( self )
         class(qsys_ctrl), intent(inout) :: self
         nullify(self%lanes)
@@ -1569,9 +1569,9 @@ contains
         self%existence = .false.
     end subroutine kill
 
-    !> the run's seed into a job script when SIMPLE_SEED is set: a part run by a worker whose environment is not
-    !! the master's (the persistent worker) reads the same seed as every other part and the master. Written after
-    !! the scheduler's directive block: a scheduler stops reading its directives at the first non-comment line
+    ! the run's seed into a job script when SIMPLE_SEED is set: a part run by a worker whose environment is not
+    ! the master's (the persistent worker) reads the same seed as every other part and the master. Written after
+    ! the scheduler's directive block: a scheduler stops reading its directives at the first non-comment line
     subroutine write_seed_export( funit )
         integer, intent(in) :: funit
         if( has_global_seed() ) write(funit,'(a,i0)') 'export SIMPLE_SEED=', rnd_run_seed()

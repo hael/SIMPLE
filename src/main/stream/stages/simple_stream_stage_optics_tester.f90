@@ -43,8 +43,8 @@ contains
         call test_finished()
     end subroutine run_all_stream_stage_optics_tests
 
-    !> a restart imports every upstream project again: the micrograph segment starts empty even
-    !! when the stage's project holds micrographs; no map yet, and maps live in the stage directory
+    ! a restart imports every upstream project again: the micrograph segment starts empty even
+    ! when the stage's project holds micrographs; no map yet, and maps live in the stage directory
     subroutine test_new_starts_empty()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline) :: cline
@@ -70,10 +70,10 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_new_starts_empty
 
-    !> a restart (the output directory exists) removes a termination file left by the previous
-    !! run, which would otherwise stop the stage at once. A unit test cannot enter a run
-    !! directory (mkdir acts only for programs in the UI tables), so this checks the removal in
-    !! the directory finished() reads, not the move into the stage directory itself.
+    ! a restart (the output directory exists) removes a termination file left by the previous
+    ! run, which would otherwise stop the stage at once. A unit test cannot enter a run
+    ! directory (mkdir acts only for programs in the UI tables), so this checks the removal in
+    ! the directory finished() reads, not the move into the stage directory itself.
     subroutine test_restart_removes_termination_file()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline) :: cline
@@ -95,7 +95,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_removes_termination_file
 
-    !> the stage waits, logging once, until preprocessing has made its completed-projects folder
+    ! the stage waits, logging once, until preprocessing has made its completed-projects folder
     subroutine test_attach_upstream_waits()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline) :: cline
@@ -119,8 +119,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_attach_upstream_waits
 
-    !> every micrograph of a newly completed project is imported, rejected ones included; a
-    !! project is imported once, and projects completed later are picked up by a later pass
+    ! every micrograph of a newly completed project is imported, rejected ones included; a
+    ! project is imported once, and projects completed later are picked up by a later pass
     subroutine test_import_new_projects()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline) :: cline
@@ -152,8 +152,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_import_new_projects
 
-    !> grouping the two shift clusters: two optics groups, the STAR files, the project with the
-    !! groups, and the first optics map
+    ! grouping the two shift clusters: two optics groups, the STAR files, the project with the
+    ! groups, and the first optics map
     subroutine test_assign_and_publish()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline)    :: cline
@@ -189,8 +189,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_assign_and_publish
 
-    !> beamtilt=yes on the command line groups by tilt group first: five micrographs with the
-    !! same beam-image shift form one optics group per tilt group, and one group without it
+    ! beamtilt=yes on the command line groups by tilt group first: five micrographs with the
+    ! same beam-image shift form one optics group per tilt group, and one group without it
     subroutine test_beamtilt_from_command_line()
         real,                       parameter   :: NO_SHIFT(STREAM_NMOVS_SET) = 0.
         class(stream_stage_optics), allocatable :: stage
@@ -233,8 +233,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_beamtilt_from_command_line
 
-    !> a restarted stage continues the map ids from the newest map in its directory, so readers
-    !! never take an older map for the newest; the older maps are kept
+    ! a restarted stage continues the map ids from the newest map in its directory, so readers
+    ! never take an older map for the newest; the older maps are kept
     subroutine test_map_ids_continue_after_restart()
         class(stream_stage_optics), allocatable :: stage, restarted
         type(cmdline) :: cline
@@ -269,8 +269,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_map_ids_continue_after_restart
 
-    !> a restart publishes no map until the micrographs of the newest map are imported again, and
-    !! they come back with the group ids that map gave them
+    ! a restart publishes no map until the micrographs of the newest map are imported again, and
+    ! they come back with the group ids that map gave them
     subroutine test_restart_restores_groups()
         class(stream_stage_optics), allocatable :: stage, restarted
         type(cmdline) :: cline
@@ -317,9 +317,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_restores_groups
 
-    !> the public loop: a pass while preprocessing has no output yet, a pass that attaches, imports
-    !! and publishes, an idle pass, then finished once nmics micrographs are in; finalize writes
-    !! the project
+    ! the public loop: a pass while preprocessing has no output yet, a pass that attaches, imports
+    ! and publishes, an idle pass, then finished once nmics micrographs are in; finalize writes
+    ! the project
     subroutine test_iterate_passes()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline)    :: cline
@@ -358,7 +358,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_iterate_passes
 
-    !> one status message per call, counting accepted micrographs and optics groups
+    ! one status message per call, counting accepted micrographs and optics groups
     subroutine test_send_status()
         class(stream_stage_optics), allocatable :: stage
         character(len=:),           allocatable :: buffer
@@ -404,7 +404,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_status
 
-    !> one message per optics group, each with the shifts of that group's micrographs
+    ! one message per optics group, each with the shifts of that group's micrographs
     subroutine test_send_group_shifts()
         class(stream_stage_optics), allocatable :: stage
         character(len=:),           allocatable :: buffer
@@ -454,7 +454,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_group_shifts
 
-    !> the stage finishes on the stream's termination file or once enough micrographs are imported
+    ! the stage finishes on the stream's termination file or once enough micrographs are imported
     subroutine test_finished()
         class(stream_stage_optics), allocatable :: stage
         type(cmdline) :: cline
@@ -518,7 +518,7 @@ contains
         call simple_mkdir(UPSTREAM//'/'//DIR_STREAM_COMPLETED)
     end subroutine make_upstream
 
-    ! completed preprocessing project number @p id, as preprocessing moves it into spprojs_completed
+    ! completed preprocessing project number `id`, as preprocessing moves it into spprojs_completed
     subroutine write_completed_project( id, states, shiftx, shifty )
         integer,        intent(in) :: id, states(STREAM_NMOVS_SET)
         real, optional, intent(in) :: shiftx(STREAM_NMOVS_SET), shifty(STREAM_NMOVS_SET)

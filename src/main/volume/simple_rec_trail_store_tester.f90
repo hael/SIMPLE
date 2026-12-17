@@ -31,8 +31,8 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> an open reduction of the rows of half eo on a new operator, each row's plane seeded white noise; seed_off
-    !! shifts the seeds so two calls with different offsets hold different sums; n is the row count
+    ! an open reduction of the rows of half eo on a new operator, each row's plane seeded white noise; seed_off
+    ! shifts the seeds so two calls with different offsets hold different sums; n is the row count
     subroutine make_reduction( op, eo, seed_off, n )
         class(reconstructor), intent(inout) :: op
         integer,              intent(in)    :: eo, seed_off
@@ -73,7 +73,7 @@ contains
         call all_oris%kill
     end subroutine make_reduction
 
-    !> the two files hold the same bytes
+    ! the two files hold the same bytes
     logical function same_bytes( fname1, fname2 ) result( l_same )
         character(len=*), intent(in) :: fname1, fname2
         character(len=1), allocatable :: b1(:), b2(:)
@@ -95,7 +95,7 @@ contains
 
     ! ---- tests ----------------------------------------------------------------
 
-    !> a held half writes the bytes write_raw_accum writes for the accumulators it was packed from
+    ! a held half writes the bytes write_raw_accum writes for the accumulators it was packed from
     subroutine test_records_round_trip()
         type(reconstructor)   :: op
         type(rec_trail_store) :: store
@@ -115,7 +115,7 @@ contains
         call store%kill
     end subroutine test_records_round_trip
 
-    !> scaled accumulators plus weight times the held half equal the same plus weight times its file, word for word
+    ! scaled accumulators plus weight times the held half equal the same plus weight times its file, word for word
     subroutine test_blend_equals_file()
         type(reconstructor)   :: op, by_file, by_store
         type(rec_trail_store) :: store
@@ -158,7 +158,7 @@ contains
         call store%kill
     end subroutine test_blend_equals_file
 
-    !> a half without contributors writes the header write_raw_accum writes and adds nothing
+    ! a half without contributors writes the header write_raw_accum writes and adds nothing
     subroutine test_empty_half()
         type(reconstructor)   :: op, by_file, by_store
         type(rec_trail_store) :: store
@@ -189,7 +189,7 @@ contains
         call store%kill
     end subroutine test_empty_half
 
-    !> the checks a chain file on disk gets: geometry, field of view, provenance, weight set and state layout
+    ! the checks a chain file on disk gets: geometry, field of view, provenance, weight set and state layout
     subroutine test_store_checks()
         type(reconstructor)    :: op
         type(rec_trail_store)  :: store
@@ -218,7 +218,7 @@ contains
         call store%kill
     end subroutine test_store_checks
 
-    !> the represented mass a held pair keeps is the value its manifest reads back
+    ! the represented mass a held pair keeps is the value its manifest reads back
     subroutine test_mass_round_trip()
         use simple_trail_chain_manifest, only: trail_chain_manifest
         character(len=*), parameter :: F_MAN = 'tmp_rec_trail_store_manifest.txt'
@@ -239,7 +239,7 @@ contains
         call del_file(F_MAN)
     end subroutine test_mass_round_trip
 
-    !> a held half never exceeds rec_trail_half_bytes, and its row table is the bound's exactly
+    ! a held half never exceeds rec_trail_half_bytes, and its row table is the bound's exactly
     subroutine test_half_bytes()
         type(reconstructor)   :: op
         type(rec_trail_store) :: store

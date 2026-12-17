@@ -15,13 +15,13 @@ real,    parameter :: X_COMMON = 0.5, X_GENERAL = 0.9813, X_VALLEY = 0.9211, X_M
 
 type, extends(optimizer) :: opt_de
     private
-    real, allocatable :: pop(:,:)              !< solution vector population
-    real, allocatable :: costs(:)              !< costs
-    integer           :: best                  !< index of best population member
-    integer           :: worst                 !< index of worst population member
-    real              :: F      = F_MULTIMODAL !< amplification factor
-    real              :: CR     = X_MULTIMODAL !< cross-over rate
-    logical           :: exists = .false.      !< to indicate existence
+    real, allocatable :: pop(:,:)              ! solution vector population
+    real, allocatable :: costs(:)              ! costs
+    integer           :: best                  ! index of best population member
+    integer           :: worst                 ! index of worst population member
+    real              :: F      = F_MULTIMODAL ! amplification factor
+    real              :: CR     = X_MULTIMODAL ! cross-over rate
+    logical           :: exists = .false.      ! to indicate existence
   contains
     procedure :: new      => new_de
     procedure :: minimize => de_minimize
@@ -30,10 +30,10 @@ end type opt_de
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_de( self, spec )
-        class(opt_de),   intent(inout) :: self !< instance
-        class(opt_spec), intent(inout) :: spec !< specification
+        class(opt_de),   intent(inout) :: self ! instance
+        class(opt_spec), intent(inout) :: spec ! specification
         integer :: npop_mode
         ! destruct if exists
         call self%kill
@@ -68,12 +68,12 @@ contains
         if( spec%DEBUG ) write(logfhandle,*) 'created new differential evolution population'
     end subroutine new_de
 
-    !> \brief  is the differential evolution minimization routine
+    ! is the differential evolution minimization routine
     subroutine de_minimize( self, spec, fun_self, lowest_cost )
-        class(opt_de),   intent(inout) :: self        !< instance
-        class(opt_spec), intent(inout) :: spec        !< specification
-        class(*),        intent(inout) :: fun_self    !< self-pointer for cost function
-        real,            intent(out)   :: lowest_cost !< lowest cost
+        class(opt_de),   intent(inout) :: self        ! instance
+        class(opt_spec), intent(inout) :: spec        ! specification
+        class(*),        intent(inout) :: fun_self    ! self-pointer for cost function
+        real,            intent(out)   :: lowest_cost ! lowest cost
         real    :: rtol
         real    :: trial(spec%ndim), cost_trial, L
         integer :: ab(2), i, j, k, X, jrand, t, loc(1)
@@ -148,9 +148,9 @@ contains
 
     ! GETTERS
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_de( self )
-        class(opt_de), intent(inout) :: self !< instance
+        class(opt_de), intent(inout) :: self ! instance
         if( self%exists )then
             deallocate(self%pop,self%costs)
             self%exists = .false.

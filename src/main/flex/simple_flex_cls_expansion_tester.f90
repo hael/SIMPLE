@@ -26,7 +26,7 @@ contains
         call assert_int(40, flex_cls_split_floor(20, 8), 'two members per subclass dominates')
     end subroutine test_split_floor
 
-    !> a preferred view over six classes, a view in two classes, a single class and a small view
+    ! a preferred view over six classes, a view in two classes, a single class and a small view
     subroutine test_allocation_views()
         integer, parameter :: POPS(12)     = [3200, 3100, 3000, 2900, 2900, 2800, 2500, 1800, 600, 400, 250, 120]
         integer, parameter :: GROUPS(12)   = [1, 1, 1, 1, 1, 1, 2, 2, 3, 4, 4, 4]
@@ -42,7 +42,7 @@ contains
         call assert_int(1, nsub(12), 'the smallest class of its group gets no extra subclass')
     end subroutine test_allocation_views
 
-    !> one class per view, equal populations: every class gets the same count
+    ! one class per view, equal populations: every class gets the same count
     subroutine test_allocation_equal_views()
         integer :: pops(60), groups(60), nsub(60), ngot, c
         write(*,'(A)') 'test_allocation_equal_views'
@@ -53,7 +53,7 @@ contains
         call assert_true(all(nsub == 3), 'three subclasses per view')
     end subroutine test_allocation_equal_views
 
-    !> a total above the capacities delivers the capacities
+    ! a total above the capacities delivers the capacities
     subroutine test_allocation_capacity()
         integer :: nsub(3), ngot
         write(*,'(A)') 'test_allocation_capacity'
@@ -64,7 +64,7 @@ contains
         call assert_int(5, nsub(3),  'pop/minpop caps a class')
     end subroutine test_allocation_capacity
 
-    !> a total equal to the class count splits nothing
+    ! a total equal to the class count splits nothing
     subroutine test_allocation_one_per_class()
         integer :: nsub(4), ngot
         write(*,'(A)') 'test_allocation_one_per_class'
@@ -73,7 +73,7 @@ contains
         call assert_true(all(nsub == 1), 'every class kept whole')
     end subroutine test_allocation_one_per_class
 
-    !> group labels need be neither consecutive nor ordered
+    ! group labels need be neither consecutive nor ordered
     subroutine test_allocation_group_labels()
         integer :: nsub(3), ngot
         write(*,'(A)') 'test_allocation_group_labels'

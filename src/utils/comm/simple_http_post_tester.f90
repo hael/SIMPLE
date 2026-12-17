@@ -69,7 +69,7 @@ contains
         url = string(trim(buf))
     end function loopback_url
 
-    !> Content-Length of an HTTP header block, 0 when absent
+    ! Content-Length of an HTTP header block, 0 when absent
     integer function content_length( hdr )
         character(len=*), intent(in) :: hdr
         character(len=len(hdr)) :: lc
@@ -85,7 +85,7 @@ contains
         if( ios /= 0 ) content_length = 0
     end function content_length
 
-    !> listener thread: serve requests until the server's kill sentinel arrives
+    ! listener thread: serve requests until the server's kill sentinel arrives
     subroutine http_listener( arg_ptr ) bind(c)
         type(c_ptr),                          value   :: arg_ptr
         type(listener_args),                  pointer :: args
@@ -160,7 +160,7 @@ contains
         call assert_true(.not. post%initialised(), 'post is uninitialised after kill()')
     end subroutine test_create_and_kill
 
-    !> without a body the request carries none and the server answers 200 with its document
+    ! without a body the request carries none and the server answers 200 with its document
     subroutine test_request_no_body()
         type(listener_args), target :: largs
         type(ipc_tcp_socket_server) :: server
@@ -180,7 +180,7 @@ contains
         call destroy_listener_args(largs)
     end subroutine test_request_no_body
 
-    !> the body reaches the server verbatim and comes back with 201
+    ! the body reaches the server verbatim and comes back with 201
     subroutine test_request_with_body()
         type(listener_args), target :: largs
         type(ipc_tcp_socket_server) :: server
@@ -200,7 +200,7 @@ contains
         call destroy_listener_args(largs)
     end subroutine test_request_with_body
 
-    !> the response is reset between requests on the same object
+    ! the response is reset between requests on the same object
     subroutine test_response_reset()
         type(listener_args), target :: largs
         type(ipc_tcp_socket_server) :: server
@@ -224,7 +224,7 @@ contains
         call destroy_listener_args(largs)
     end subroutine test_response_reset
 
-    !> no listener: the request fails at once (connection refused), no code, no content
+    ! no listener: the request fails at once (connection refused), no code, no content
     subroutine test_request_without_listener()
         type(http_post)     :: post
         type(http_response) :: response

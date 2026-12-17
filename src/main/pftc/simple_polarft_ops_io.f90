@@ -54,10 +54,10 @@ contains
         call fclose(funit)
     end subroutine write_ref_pfts
 
-    !> Reads one half's sections of a reprojection model file into the slot. Without iref_from the
-    !! file must hold exactly this object's references; with it the file's references land at
-    !! iref_from onwards, inside this object's range (a model loaded beside another one, as the
-    !! pose-posterior diagnostic loads the real halves beside the matcher's references).
+    ! Reads one half's sections of a reprojection model file into the slot. Without iref_from the
+    ! file must hold exactly this object's references; with it the file's references land at
+    ! iref_from onwards, inside this object's range (a model loaded beside another one, as the
+    ! pose-posterior diagnostic loads the real halves beside the matcher's references).
     module subroutine read_ref_pfts( self, fname, iseven, iref_from )
         class(polarft_calc), intent(inout) :: self
         class(string),       intent(in)    :: fname

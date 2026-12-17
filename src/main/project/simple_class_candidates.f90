@@ -19,20 +19,20 @@ public :: CANDS_OK, CANDS_NONE, CANDS_UNREADABLE, CANDS_STALE
 
 character(len=*), parameter :: IMGKIND          = 'class_candidates'
 character(len=8), parameter :: MAGIC            = 'CLSCAND1'
-character(len=8), parameter :: MAGIC_PART       = 'CLSCANDP' !< a distributed part's rows fromp..top, merged by publish_parts
+character(len=8), parameter :: MAGIC_PART       = 'CLSCANDP' ! a distributed part's rows fromp..top, merged by publish_parts
 integer,          parameter :: VERSION          = 1
-integer,          parameter :: CANDS_OK         = 0          !< opened
-integer,          parameter :: CANDS_NONE       = 1          !< the project registers no artifact
-integer,          parameter :: CANDS_UNREADABLE = 2          !< registered, but missing or not this format
-integer,          parameter :: CANDS_STALE      = 3          !< another particle layout or another class count
+integer,          parameter :: CANDS_OK         = 0          ! opened
+integer,          parameter :: CANDS_NONE       = 1          ! the project registers no artifact
+integer,          parameter :: CANDS_UNREADABLE = 2          ! registered, but missing or not this format
+integer,          parameter :: CANDS_STALE      = 3          ! another particle layout or another class count
 
 type :: class_candidates
     private
     integer                     :: nrows  = 0, ncls = 0, kmax = 0
     integer(int64)              :: digest = 0_int64
-    integer(int8),  allocatable :: route(:)   !< (nrows) 1 seeded, 2 dense, 0 not predicted
-    integer(int8),  allocatable :: ncand(:)   !< (nrows)
-    integer(int16), allocatable :: cands(:,:) !< (kmax, nrows)
+    integer(int8),  allocatable :: route(:)   ! (nrows) 1 seeded, 2 dense, 0 not predicted
+    integer(int8),  allocatable :: ncand(:)   ! (nrows)
+    integer(int16), allocatable :: cands(:,:) ! (kmax, nrows)
     logical                     :: exists = .false.
   contains
     procedure          :: publish
@@ -54,9 +54,9 @@ end interface
 
 contains
 
-    !> The candidates of the predicted rows pinds of particles (route 1 seeded, 2 dense; the other rows 0) written
-    !! as fname under the layout digest of the project's particles and registered in its out segment, which is
-    !! written to projfile
+    ! The candidates of the predicted rows pinds of particles (route 1 seeded, 2 dense; the other rows 0) written
+    ! as fname under the layout digest of the project's particles and registered in its out segment, which is
+    ! written to projfile
     subroutine publish( self, project, particles, projfile, fname, pinds, routes, ncands, cands, ncls )
         class(class_candidates), intent(inout) :: self
         class(sp_project),       intent(inout) :: project
@@ -68,8 +68,8 @@ contains
         call self%write_and_register(project, particles, projfile, fname)
     end subroutine publish
 
-    !> A distributed part's candidates: rows fromp..top of nrows (the predicted pinds among them, the others 0) written
-    !! as fname for the master's publish_parts; the project is not touched
+    ! A distributed part's candidates: rows fromp..top of nrows (the predicted pinds among them, the others 0) written
+    ! as fname for the master's publish_parts; the project is not touched
     subroutine write_part( self, nrows, fromp, top, fname, pinds, routes, ncands, cands, ncls )
         class(class_candidates), intent(inout) :: self
         integer,                 intent(in)    :: nrows, fromp, top
@@ -87,8 +87,8 @@ contains
         call self%kill
     end subroutine write_part
 
-    !> The parts' files (write_part) read in order into one artifact over the particles' rows, which they must cover
-    !! without overlap, then written and registered as publish does
+    ! The parts' files (write_part) read in order into one artifact over the particles' rows, which they must cover
+    ! without overlap, then written and registered as publish does
     subroutine publish_parts( self, project, particles, projfile, fname, part_fnames, ncls )
         class(class_candidates), intent(inout) :: self
         class(sp_project),       intent(inout) :: project
@@ -131,7 +131,7 @@ contains
         call self%write_and_register(project, particles, projfile, fname)
     end subroutine publish_parts
 
-    !> the rows' arrays over nrows from the predicted rows pinds, which lie in fromp..top
+    ! the rows' arrays over nrows from the predicted rows pinds, which lie in fromp..top
     subroutine fill_rows( self, nrows, fromp, top, pinds, routes, ncands, cands, ncls )
         class(class_candidates), intent(inout) :: self
         integer,                 intent(in)    :: nrows, fromp, top
@@ -157,8 +157,8 @@ contains
         enddo
     end subroutine fill_rows
 
-    !> the filled rows written as fname under the layout digest of the project's particles and registered in its out
-    !! segment, which is written to projfile
+    ! the filled rows written as fname under the layout digest of the project's particles and registered in its out
+    ! segment, which is written to projfile
     subroutine write_and_register( self, project, particles, projfile, fname )
         class(class_candidates), intent(inout) :: self
         class(sp_project),       intent(inout) :: project
@@ -182,9 +182,9 @@ contains
         call path%kill
     end subroutine write_and_register
 
-    !> The project's registered candidates for its particles and a table of ncls classes: status CANDS_OK when the
-    !! file is this format, its digest the particles' layout, its rows and classes the consumer's; otherwise the
-    !! status says why (message), and the consumer runs without it
+    ! The project's registered candidates for its particles and a table of ncls classes: status CANDS_OK when the
+    ! file is this format, its digest the particles' layout, its rows and classes the consumer's; otherwise the
+    ! status says why (message), and the consumer runs without it
     subroutine new( self, project, particles, ncls, status, message )
         class(class_candidates),       intent(inout) :: self
         class(sp_project),             intent(in)    :: project
@@ -246,7 +246,7 @@ contains
         message = ''
     end subroutine new
 
-    !> whether row iptcl is seeded: predicted with its candidates within the cap and confident
+    ! whether row iptcl is seeded: predicted with its candidates within the cap and confident
     pure logical function is_seeded( self, iptcl )
         class(class_candidates), intent(in) :: self
         integer,                 intent(in) :: iptcl
@@ -256,7 +256,7 @@ contains
         is_seeded = self%route(iptcl) == 1_int8 .and. self%ncand(iptcl) > 0_int8
     end function is_seeded
 
-    !> row iptcl's candidates, the first n entries of cands (in descending mass)
+    ! row iptcl's candidates, the first n entries of cands (in descending mass)
     subroutine get_cands( self, iptcl, n, cands )
         class(class_candidates), intent(in)    :: self
         integer,                 intent(in)    :: iptcl
@@ -269,7 +269,7 @@ contains
         cands(1:n) = int(self%cands(1:n,iptcl))
     end subroutine get_cands
 
-    !> how many of the rows pinds are seeded
+    ! how many of the rows pinds are seeded
     integer function get_nseeded( self, pinds )
         class(class_candidates), intent(in) :: self
         integer,                 intent(in) :: pinds(:)

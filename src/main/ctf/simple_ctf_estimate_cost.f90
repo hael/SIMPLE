@@ -14,14 +14,14 @@ public :: run_all_ctf_estimate_cost_tests
 private
 #include "simple_local_flags.inc"
 
-character(len=*), parameter :: CTF_CONT_SOLVER = 'lbfgsb' !< the continuous fit's optimiser; testers pass 'lm' to init
+character(len=*), parameter :: CTF_CONT_SOLVER = 'lbfgsb' ! the continuous fit's optimiser; testers pass 'lm' to init
 
 type ctf_estimate_cost1D
     private
-    class(ctfparams), pointer :: parms !< For microscope characteristics
+    class(ctfparams), pointer :: parms ! For microscope characteristics
     real,             pointer :: spec1d(:)
     logical,          pointer :: resmsk(:)
-    type(ctf)                 :: tfun  !< Transfer function
+    type(ctf)                 :: tfun  ! Transfer function
     integer                   :: reslims1d(2) = 0
   contains
     procedure, private :: init1D
@@ -34,14 +34,14 @@ end type ctf_estimate_cost1D
 
 type ctf_estimate_cost2D
     private
-    class(image),     pointer :: pspec             !< reference SQRT( power spectrum )
-    class(ctfparams), pointer :: parms             !< For microscope characteristics
-    integer,          pointer :: inds(:,:)         !< Mask indices
-    type(opt_spec)            :: ospec             !< optimizer specification
-    type(opt_de)              :: diffevol          !< DE optimizer
-    type(ctf)                 :: tfun              !< Transfer function
-    real                      :: astigtol   = 0.05 !< Astigmatic tolerance
-    integer                   :: ndim       = 0    !< # of dimensions to optimize
+    class(image),     pointer :: pspec             ! reference SQRT( power spectrum )
+    class(ctfparams), pointer :: parms             ! For microscope characteristics
+    integer,          pointer :: inds(:,:)         ! Mask indices
+    type(opt_spec)            :: ospec             ! optimizer specification
+    type(opt_de)              :: diffevol          ! DE optimizer
+    type(ctf)                 :: tfun              ! Transfer function
+    real                      :: astigtol   = 0.05 ! Astigmatic tolerance
+    integer                   :: ndim       = 0    ! # of dimensions to optimize
     integer                   :: ldim(3)    = 0
     integer                   :: flims(3,2) = 0
     integer                   :: ninds      = 0
@@ -57,19 +57,19 @@ end type ctf_estimate_cost2D
 
 type ctf_estimate_cost4Dcont
     private
-    class(image),     pointer :: pspec   => null()         !< reference SQRT( power spectrum ) normalized
-    class(ctfparams), pointer :: parms   => null()         !< For microscope characteristics
-    class(optimizer), pointer :: opt_obj => null()         !< optimizer object
-    integer,          pointer :: inds(:,:)                 !< Mask indices
-    type(opt_spec)            :: ospec                     !< optimizer specification object
+    class(image),     pointer :: pspec   => null()         ! reference SQRT( power spectrum ) normalized
+    class(ctfparams), pointer :: parms   => null()         ! For microscope characteristics
+    class(optimizer), pointer :: opt_obj => null()         ! optimizer object
+    integer,          pointer :: inds(:,:)                 ! Mask indices
+    type(opt_spec)            :: ospec                     ! optimizer specification object
     real(dp)                  :: kv, cs, angast, phshift, smpd, amp_contr_const, wl, wlsq ! CTF
     real(dp)                  :: conversionfactor = 0.d0   ! unit conversion
-    real(dp)                  :: astigtol         = 0.05d0 !< Astigmatic tolerance (microns)
+    real(dp)                  :: astigtol         = 0.05d0 ! Astigmatic tolerance (microns)
     character(len=8)          :: solver           = CTF_CONT_SOLVER
-    integer                   :: ndim             = 0      !< # of dimensions to optimize
-    integer                   :: ldim(3)          = 0      !< dimensions of spectrum
-    integer                   :: flims(3,2)       = 0      !< fourier limits
-    integer                   :: ninds            = 0      !< number of pixels to correlate
+    integer                   :: ndim             = 0      ! # of dimensions to optimize
+    integer                   :: ldim(3)          = 0      ! dimensions of spectrum
+    integer                   :: flims(3,2)       = 0      ! fourier limits
+    integer                   :: ninds            = 0      ! number of pixels to correlate
   contains
     procedure, private :: init4Dcont
     procedure, private :: minimize4Dcont
@@ -81,14 +81,14 @@ type ctf_estimate_cost4Dcont
 end type ctf_estimate_cost4Dcont
 
 interface
-    !> white-box tests (submodule simple_ctf_estimate_cost_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_ctf_estimate_cost_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_ctf_estimate_cost_tests()
     end subroutine run_all_ctf_estimate_cost_tests
 end interface
 
 contains
 
-    !>  Constructors
+    !  Constructors
     pure subroutine init1D( self, spec_img, lims, reslims, spec,  parms, resmsk )
         class(ctf_estimate_cost1D), intent(inout) :: self
         class(image),               intent(in)    :: spec_img
@@ -126,7 +126,7 @@ contains
         call self%ospec%set_costfun(cost2D_wrapper)
     end subroutine init2D
 
-    !> solver ('lbfgsb' or 'lm') only from testers
+    ! solver ('lbfgsb' or 'lm') only from testers
     subroutine init4Dcont( self, pspec, parms, inds, ndim, limits, astigtol, solver )
         use simple_opt_factory, only: opt_factory
         class(ctf_estimate_cost4Dcont), intent(inout) :: self
@@ -180,8 +180,8 @@ contains
 
     real function cost1D( self, df, phshift )
         class(ctf_estimate_cost1D), intent(inout) :: self
-        real,                       intent(in)    :: df      !< average defocus
-        real,                       intent(in)    :: phshift !< canonical additive CTF phase shift
+        real,                       intent(in)    :: df      ! average defocus
+        real,                       intent(in)    :: phshift ! canonical additive CTF phase shift
         real     :: spaFreqSq
         real(dp) :: ctf_sqsum,dotproduct,tval,corr,ctf_sum
         integer  :: h, n
@@ -211,7 +211,7 @@ contains
 
     ! 2D DISCRETE ROUTINES
 
-    !>  Optimization routine
+    !  Optimization routine
     subroutine minimize( self, parms, cc )
         class(ctf_estimate_cost2D), intent(inout) :: self
         class(ctfparams),           intent(inout) :: parms
@@ -249,7 +249,7 @@ contains
         end select
     end subroutine minimize
 
-    !>  Wrapper for optimizer
+    !  Wrapper for optimizer
     real function cost2D_wrapper( self, vec, D )
         class(*), intent(inout) :: self
         integer,  intent(in)    :: D
@@ -263,7 +263,7 @@ contains
         end select
     end function cost2D_wrapper
 
-    !>  Cost evaluation fork
+    !  Cost evaluation fork
     real function cost2D( self, D, vec )
         class(ctf_estimate_cost2D), intent(inout) :: self
         integer,                    intent(in)    :: D
@@ -293,10 +293,10 @@ contains
     ! spectrum (the model) and the pre-processed micrograph spectrum (the data)
     real function calc_cost2D( self, dfx, dfy, angast, phshift )
         class(ctf_estimate_cost2D), intent(inout) :: self
-        real,                       intent(in)    :: dfx     !< defocus x-axis
-        real,                       intent(in)    :: dfy     !< defocus y-axis
-        real,                       intent(in)    :: angast  !< angle of astigmatism
-        real,                       intent(in)    :: phshift !< additive phase shift (radians)
+        real,                       intent(in)    :: dfx     ! defocus x-axis
+        real,                       intent(in)    :: dfy     ! defocus y-axis
+        real,                       intent(in)    :: angast  ! angle of astigmatism
+        real,                       intent(in)    :: phshift ! additive phase shift (radians)
         real, pointer :: prmat(:,:,:)
         real     :: ang, spaFreqSq
         real(dp) :: ctf_sqsum,dotproduct,tval,corr,fpen,rn
@@ -336,7 +336,7 @@ contains
 
     ! 4D CONTINUOUS ROUTINES
 
-    !>  Wrappers for optimizer
+    !  Wrappers for optimizer
     subroutine fdf_costfun( self, vec, f, grad, D )
         class(*), intent(inout) :: self
         integer,  intent(in)    :: D
@@ -391,8 +391,8 @@ contains
         end select
     end function f_costfun
 
-    !>  Cost & gradients evaluation; curv is the normalised model's Gauss-Newton matrix plus the penalty's Hessian
-    !!  (the cost's Hessian where the normalised model equals the normalised data)
+    !  Cost & gradients evaluation; curv is the normalised model's Gauss-Newton matrix plus the penalty's Hessian
+    !  (the cost's Hessian where the normalised model equals the normalised data)
     subroutine fdf( self, D, vec, f, grad, curv )
         class(ctf_estimate_cost4Dcont), intent(inout) :: self
         integer,                        intent(in)    :: D
@@ -519,7 +519,7 @@ contains
         endif
     end subroutine fdf
 
-    !>  Optimization routine
+    !  Optimization routine
     subroutine minimize4Dcont( self, parms, cc )
         class(ctf_estimate_cost4Dcont), intent(inout) :: self
         class(ctfparams),               intent(inout) :: parms
@@ -556,7 +556,7 @@ contains
         end select
     end subroutine minimize4Dcont
 
-    !>  DESTRUCTORS
+    !  DESTRUCTORS
 
     pure subroutine kill1D( self )
         class(ctf_estimate_cost1D), intent(inout) :: self

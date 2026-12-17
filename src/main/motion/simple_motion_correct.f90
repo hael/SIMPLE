@@ -25,43 +25,43 @@ private
 #include "simple_local_flags.inc"
 
 ! data structures for isotropic correction
-type(image), target, allocatable :: movie_frames_scaled(:) !< scaled movie frames
-real,        allocatable         :: opt_shifts(:,:)        !< optimal shifts identified
+type(image), target, allocatable :: movie_frames_scaled(:) ! scaled movie frames
+real,        allocatable         :: opt_shifts(:,:)        ! optimal shifts identified
 
 ! data structures for patch-based motion correction
 type(motion_patched) :: motion_patch
-real(dp), allocatable :: patched_polyn(:)        !< polynomial from patched-based correction
-real(dp), allocatable :: patched_shifts(:,:,:,:) !< shifts from patched-based correction
-real(dp), allocatable :: patched_centers(:,:,:)  !< patch centers
+real(dp), allocatable :: patched_polyn(:)        ! polynomial from patched-based correction
+real(dp), allocatable :: patched_shifts(:,:,:,:) ! shifts from patched-based correction
+real(dp), allocatable :: patched_centers(:,:,:)  ! patch centers
 
 ! data structures used by both isotropic & patch-based correction
-type(eer_decoder) :: eer      !< eer object
-type(image)       :: gain_img !< gain reference image
-real, allocatable :: shifts_toplot(:,:) !< shifts for plotting & parsing
-real, allocatable :: frameweights(:)    !< array of frameweights
+type(eer_decoder) :: eer      ! eer object
+type(image)       :: gain_img ! gain reference image
+real, allocatable :: shifts_toplot(:,:) ! shifts for plotting & parsing
+real, allocatable :: frameweights(:)    ! array of frameweights
 
 ! module global variables
-type(string) :: patched_shift_fname !< file name for shift plot for patched-based alignment
-integer, allocatable :: pos_outliers(:,:) !< positions of defects & hot pixels
-integer :: nframes                     = 0       !< number of frames used for alignement
-integer :: total_nframes               = 0       !< total number of frames in movie
-integer :: fixed_frame                 = 0       !< fixed frame of reference for isotropic alignment (0,0)
-integer :: ldim(3)                     = [0,0,0] !< logical dimension of frame
-integer :: ldim_scaled(3)              = [0,0,0] !< shrunken logical dimension of frame
-integer :: eer_fraction                = 0       !< number of EER frames within a movie fraction
-real    :: total_dose                  = 0.      !< total dose in e/A2
-real    :: dose_per_frame              = 0.      !< dose per frame in e/A2
-real    :: hp                          = 0.      !< high-pass limit
-real    :: lp                          = 0.      !< low-pass limit
-real    :: smpd                        = 0.      !< sampling distance
-real    :: smpd_scaled                 = 0.      !< sampling distance
-real    :: kV                          = 300.    !< acceleration voltage
-logical :: do_scale                    = .false. !< scale or not
-logical :: l_eer                       = .false. !< whether eer format is in use
-logical :: motion_correct_with_patched = .false. !< run patch-based aniso or not
+type(string) :: patched_shift_fname ! file name for shift plot for patched-based alignment
+integer, allocatable :: pos_outliers(:,:) ! positions of defects & hot pixels
+integer :: nframes                     = 0       ! number of frames used for alignement
+integer :: total_nframes               = 0       ! total number of frames in movie
+integer :: fixed_frame                 = 0       ! fixed frame of reference for isotropic alignment (0,0)
+integer :: ldim(3)                     = [0,0,0] ! logical dimension of frame
+integer :: ldim_scaled(3)              = [0,0,0] ! shrunken logical dimension of frame
+integer :: eer_fraction                = 0       ! number of EER frames within a movie fraction
+real    :: total_dose                  = 0.      ! total dose in e/A2
+real    :: dose_per_frame              = 0.      ! dose per frame in e/A2
+real    :: hp                          = 0.      ! high-pass limit
+real    :: lp                          = 0.      ! low-pass limit
+real    :: smpd                        = 0.      ! sampling distance
+real    :: smpd_scaled                 = 0.      ! sampling distance
+real    :: kV                          = 300.    ! acceleration voltage
+logical :: do_scale                    = .false. ! scale or not
+logical :: l_eer                       = .false. ! whether eer format is in use
+logical :: motion_correct_with_patched = .false. ! run patch-based aniso or not
 
 ! module global constants
-real,    parameter :: NSIGMAS   = 6. !< Number of standard deviations for outliers detection
+real,    parameter :: NSIGMAS   = 6. ! Number of standard deviations for outliers detection
 logical, parameter :: FITSHIFTS = .true.
 
 ! paramaters instance pointer
@@ -84,10 +84,10 @@ contains
     subroutine motion_correct_init( params, movie_stack_fname, ctfvars, movie_sum, gainref )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
         class(parameters), target,   intent(in)    :: params
-        class(string),               intent(in)    :: movie_stack_fname !< input filename of stack
-        type(ctfparams),             intent(in)    :: ctfvars           !< CTF parameters
+        class(string),               intent(in)    :: movie_stack_fname ! input filename of stack
+        type(ctfparams),             intent(in)    :: ctfvars           ! CTF parameters
         type(image),                 intent(inout) :: movie_sum
-        class(string),     optional, intent(in)    :: gainref           !< gain reference filename
+        class(string),     optional, intent(in)    :: gainref           ! gain reference filename
         type(image), allocatable :: movie_frames(:)
         real    :: dimo4
         integer :: shp(3), iframe, n_eer_frames, ldim_input(2)
@@ -251,14 +251,14 @@ contains
         endif
     end subroutine motion_correct_init
 
-    !> isotropic motion_correction of DDD movie
+    ! isotropic motion_correction of DDD movie
     subroutine motion_correct_iso( params, movie_stack_fname, ctfvars, bfactor, movie_sum, gainref_fname )
         class(parameters),       intent(in)    :: params
-        class(string),           intent(in)    :: movie_stack_fname !< input filename of stack
-        type(ctfparams),         intent(inout) :: ctfvars           !< CTF params
-        real,                    intent(in)    :: bfactor           !< B-factor
+        class(string),           intent(in)    :: movie_stack_fname ! input filename of stack
+        type(ctfparams),         intent(inout) :: ctfvars           ! CTF params
+        real,                    intent(in)    :: bfactor           ! B-factor
         type(image),             intent(inout) :: movie_sum
-        class(string), optional, intent(in)    :: gainref_fname     !< gain reference filename
+        class(string), optional, intent(in)    :: gainref_fname     ! gain reference filename
         real                      :: ave, sdev, var, minw, maxw, corr
         logical                   :: err_stat
         type(motion_align_hybrid) :: hybrid_srch
@@ -332,7 +332,7 @@ contains
         if( L_BENCH ) print *,'t_shift:      ', toc(t_)
     end subroutine motion_correct_iso_shift_frames
 
-    !>  Generates sums, movie_frames_scaled are assumed shifted
+    !  Generates sums, movie_frames_scaled are assumed shifted
     subroutine motion_correct_iso_calc_sums( movie_sum_corrected, movie_sum_ctf )
         type(image), intent(inout) :: movie_sum_corrected, movie_sum_ctf
         real    :: scalar_weight
@@ -403,13 +403,13 @@ contains
 
     ! PUBLIC METHODS, PATCH-BASED MOTION CORRECTION
 
-    !>  patch-based motion_correction of DDD movie
-    !>  movie_frames_scaled assumed shifted, in Fourier domain
+    !  patch-based motion_correction of DDD movie
+    !  movie_frames_scaled assumed shifted, in Fourier domain
     subroutine motion_correct_patched( params, bfac, rmsd_threshold, npatch, rmsd )
         class(parameters), intent(in)  :: params
         real,              intent(in)  :: bfac, rmsd_threshold
         integer,           intent(in)  :: npatch(2)
-        real,              intent(out) :: rmsd(2) !< whether polynomial fitting was within threshold
+        real,              intent(out) :: rmsd(2) ! whether polynomial fitting was within threshold
         integer :: iframe, polysz
         if( l_BENCH ) t_patched = tic()
         call mmodel%add_patches(npatch(1), npatch(2))
@@ -492,8 +492,8 @@ contains
 
     ! PUBLIC COMMON
 
-    !> mic2spec calculates the average powerspectrum over a micrograph
-    !!          the resulting spectrum has dampened central cross and subtracted background
+    ! mic2spec calculates the average powerspectrum over a micrograph
+    !          the resulting spectrum has dampened central cross and subtracted background
     subroutine motion_correct_mic2spec( img_in, box, speckind, lp_backgr_subtr, img_out )
         class(image),     intent(inout) :: img_in
         integer,          intent(in)    :: box

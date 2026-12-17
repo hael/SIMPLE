@@ -53,7 +53,7 @@ contains
             write(logfhandle,*) 'nrefs: ', nrefs
             THROW_HARD ('nrefs (# of reference sections) must be > 0; new')
         endif
-        self%ldim = [self%p_ptr%box,self%p_ptr%box,1] !< logical dimensions of original cartesian image
+        self%ldim = [self%p_ptr%box,self%p_ptr%box,1] ! logical dimensions of original cartesian image
         test      = .false.
         test(1)   = is_even(self%ldim(1))
         test(2)   = is_even(self%ldim(2))
@@ -63,11 +63,11 @@ contains
             THROW_HARD ('only even logical dims supported; new')
         endif
         ! set constants
-        self%nptcls = self%pfromto(2) - self%pfromto(1) + 1 !< the total number of particles in partition
-        self%nrefs  = nrefs !< the number of references (logically indexded [1,nrefs])
+        self%nptcls = self%pfromto(2) - self%pfromto(1) + 1 ! the total number of particles in partition
+        self%nrefs  = nrefs ! the number of references (logically indexded [1,nrefs])
         if( params%pftsz < 1 ) THROW_HARD('Illegal value for params%pftsz')
-        self%pftsz  = params%pftsz !< size of reference (number of vectors used for matching,determined by radius of molecule)
-        self%nrots  = 2 * self%pftsz !< number of in-plane rotations for one pft  (pftsz*2)
+        self%pftsz  = params%pftsz ! size of reference (number of vectors used for matching,determined by radius of molecule)
+        self%nrots  = 2 * self%pftsz ! number of in-plane rotations for one pft  (pftsz*2)
         ! generate polar coordinates
         allocate( self%polar(2,self%kfromto(1):self%interpklim,self%nrots),&
                     &self%angtab(self%nrots), polar_here(2*self%nrots))
@@ -180,9 +180,9 @@ contains
         ! ref_life is kept: a tile opened before this kill does not pass for one of the calculator made next
     end subroutine kill
 
-    !> Takes the calculator's device for the GPU route (the caller's is left unallocated), after new and before
-    !! memoize_refs, which loads it. required: a refused load stops; otherwise the calculator drops the device, says
-    !! why in the log and stays on the CPU route
+    ! Takes the calculator's device for the GPU route (the caller's is left unallocated), after new and before
+    ! memoize_refs, which loads it. required: a refused load stops; otherwise the calculator drops the device, says
+    ! why in the log and stays on the CPU route
     module subroutine adopt_device( self, device, required )
         class(polarft_calc),             intent(inout) :: self
         class(pftc_device), allocatable, intent(inout) :: device
@@ -195,13 +195,13 @@ contains
         self%device_required = required
     end subroutine adopt_device
 
-    !> whether the calculator holds a device: the GPU route
+    ! whether the calculator holds a device: the GPU route
     module logical function on_device( self )
         class(polarft_calc), intent(in) :: self
         on_device = allocated(self%device)
     end function on_device
 
-    !> the device's line for a log; 'no device' on the CPU route
+    ! the device's line for a log; 'no device' on the CPU route
     module function describe_device( self ) result( line )
         class(polarft_calc), intent(in) :: self
         character(len=:), allocatable :: line
@@ -274,8 +274,8 @@ contains
         call self%bump_ptcl_gen
     end subroutine set_ptcl_pft
 
-    !> one particle's |CTF| on the polar grid (the tests' angularly varying CTF; production fills every particle's
-    !! from the project, create_polar_absctfmats); turns the CTF on
+    ! one particle's |CTF| on the polar grid (the tests' angularly varying CTF; production fills every particle's
+    ! from the project, create_polar_absctfmats); turns the CTF on
     module subroutine set_ptcl_ctfmat(self, iptcl, ctfmat)
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iptcl
@@ -375,7 +375,7 @@ contains
         self%iseven(self%pinds(iptcl)) = is_even
     end subroutine set_eo
 
-    !> the scope of the keyed posterior draws (gen_posterior_val, gen_posterior_val_bank, shiftmap_draw)
+    ! the scope of the keyed posterior draws (gen_posterior_val, gen_posterior_val_bank, shiftmap_draw)
     module subroutine set_rnd_scope(self, scope)
         class(polarft_calc), intent(inout) :: self
         type(rnd_key),       intent(in)    :: scope
@@ -421,8 +421,8 @@ contains
             &self%pfts_refs(:, kproj(1):kproj(2), iref_from:iref_to, ieo), trim(self%p_ptr%mirr_proj)=='yes', device)
     end subroutine vol_pad2ref_pfts_opt
 
-    !> the bytes of the reference bank new allocates: both halves of nrefs references, pftsz rotations, shells kfrom to
-    !! the interpolation limit of the cropped box
+    ! the bytes of the reference bank new allocates: both halves of nrefs references, pftsz rotations, shells kfrom to
+    ! the interpolation limit of the cropped box
     pure module function polarft_refs_bytes( pftsz, kfrom, box_crop, nrefs ) result( nbytes )
         integer, intent(in) :: pftsz, kfrom, box_crop, nrefs
         integer(int64) :: nbytes

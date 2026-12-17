@@ -14,18 +14,18 @@ public :: project_superset, COHORT_WARN_FRAC
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: MIN_COHORT_STATE_POP = 5    !< hard floor: cohort particles per inherited state
-real,    parameter :: COHORT_WARN_FRAC     = 0.05 !< warn below this fraction of the frozen population
+integer, parameter :: MIN_COHORT_STATE_POP = 5    ! hard floor: cohort particles per inherited state
+real,    parameter :: COHORT_WARN_FRAC     = 0.05 ! warn below this fraction of the frozen population
 
-!> the validated superset relation of a current and a frozen project: the
-!! active frozen rows, retired rows, the cohort, and saved current ptcl2D states
+! the validated superset relation of a current and a frozen project: the
+! active frozen rows, retired rows, the cohort, and saved current ptcl2D states
 type :: project_superset
     private
-    integer              :: nrows   = 0, nrows_frozen = 0, nstates = 0 !< row counts of the current and the frozen project
+    integer              :: nrows   = 0, nrows_frozen = 0, nstates = 0 ! row counts of the current and the frozen project
     integer              :: nfrozen = 0, ncohort = 0, nnever_updated = 0, nretired = 0
     logical, allocatable :: l_frozen(:), l_retired(:), l_cohort(:)
     integer, allocatable :: nfrozen_state(:)
-    integer, allocatable :: saved_state2D(:)                           !< current ptcl2D states before masking
+    integer, allocatable :: saved_state2D(:)                           ! current ptcl2D states before masking
   contains
     procedure :: new
     procedure :: validate_cohort_states
@@ -44,15 +44,15 @@ end type project_superset
 
 contains
 
-    !> Validate the relation and define the membership, with the refusals
-    !! that precede any write: a row-wise identity defect (the message names
-    !! the first offending particle), an empty inherited state, an empty
-    !! cohort, and a cohort that gives an inherited state fewer than
-    !! MIN_COHORT_STATE_POP particles. A cohort below COHORT_WARN_FRAC of the
-    !! frozen population is allowed (is_small_cohort, warned by the caller).
-    !! On refusal status /= 0 and the object is left empty.
-    !! carried: the frozen run's carried membership (state label per frozen-project row, 0 outside the
-    !! sums), absent for a frozen run without carried sums; every frozen row must lie inside the sums.
+    ! Validate the relation and define the membership, with the refusals
+    ! that precede any write: a row-wise identity defect (the message names
+    ! the first offending particle), an empty inherited state, an empty
+    ! cohort, and a cohort that gives an inherited state fewer than
+    ! MIN_COHORT_STATE_POP particles. A cohort below COHORT_WARN_FRAC of the
+    ! frozen population is allowed (is_small_cohort, warned by the caller).
+    ! On refusal status /= 0 and the object is left empty.
+    ! carried: the frozen run's carried membership (state label per frozen-project row, 0 outside the
+    ! sums), absent for a frozen run without carried sums; every frozen row must lie inside the sums.
     subroutine new( self, cur, frozen, nstates, status, msg, carried )
         class(project_superset), intent(inout) :: self
         class(sp_project),       intent(inout) :: cur, frozen
@@ -136,9 +136,9 @@ contains
         if( status /= 0 ) call self%kill
     end subroutine new
 
-    !> After the cohort is labelled in the masked working copy (frozen rows at
-    !! state 0), every inherited state holds at least MIN_COHORT_STATE_POP
-    !! cohort particles
+    ! After the cohort is labelled in the masked working copy (frozen rows at
+    ! state 0), every inherited state holds at least MIN_COHORT_STATE_POP
+    ! cohort particles
     subroutine validate_cohort_states( self, spproj, status, msg )
         class(project_superset), intent(in)    :: self
         class(sp_project),       intent(inout) :: spproj
@@ -159,9 +159,9 @@ contains
         status = 0
     end subroutine validate_cohort_states
 
-    !> Save the working copy's ptcl2D states and set state 0 in ptcl2D and
-    !! ptcl3D for every frozen row, so every counting, sampling and labelling
-    !! routine of the established workflow sees the cohort alone
+    ! Save the working copy's ptcl2D states and set state 0 in ptcl2D and
+    ! ptcl3D for every frozen row, so every counting, sampling and labelling
+    ! routine of the established workflow sees the cohort alone
     subroutine mask( self, spproj )
         class(project_superset), intent(inout) :: self
         class(sp_project),       intent(inout) :: spproj
@@ -180,8 +180,8 @@ contains
         enddo
     end subroutine mask
 
-    !> Remove current-project rejections from the private frozen copy before
-    !! its accumulators are generated; row identity and numbering stay intact.
+    ! Remove current-project rejections from the private frozen copy before
+    ! its accumulators are generated; row identity and numbering stay intact.
     subroutine retire_from_frozen( self, frozen )
         class(project_superset), intent(in)    :: self
         class(sp_project),       intent(inout) :: frozen
@@ -196,8 +196,8 @@ contains
         enddo
     end subroutine retire_from_frozen
 
-    !> Restore active frozen rows and every saved ptcl2D state; retired rows
-    !! stay inactive and cohort 3D records stay as refined.
+    ! Restore active frozen rows and every saved ptcl2D state; retired rows
+    ! stay inactive and cohort 3D records stay as refined.
     subroutine restore( self, spproj, frozen )
         class(project_superset), intent(in)    :: self
         class(sp_project),       intent(inout) :: spproj
@@ -228,7 +228,7 @@ contains
         n = self%ncohort
     end function get_ncohort
 
-    !> cohort rows the frozen project had selected but never updated
+    ! cohort rows the frozen project had selected but never updated
     integer function get_nnever_updated( self ) result( n )
         class(project_superset), intent(in) :: self
         n = self%nnever_updated
@@ -239,7 +239,7 @@ contains
         n = self%nretired
     end function get_nretired
 
-    !> frozen particles of one inherited state
+    ! frozen particles of one inherited state
     integer function get_nfrozen_state( self, state ) result( n )
         class(project_superset), intent(in) :: self
         integer,                 intent(in) :: state
@@ -247,7 +247,7 @@ contains
         n = self%nfrozen_state(state)
     end function get_nfrozen_state
 
-    !> the membership per row of the current project: frozen, cohort and retired rows
+    ! the membership per row of the current project: frozen, cohort and retired rows
     subroutine get_masks( self, l_frozen, l_cohort, l_retired )
         class(project_superset), intent(in)  :: self
         logical, allocatable,    intent(out) :: l_frozen(:), l_cohort(:), l_retired(:)
@@ -257,7 +257,7 @@ contains
         l_retired = self%l_retired
     end subroutine get_masks
 
-    !> a cohort below COHORT_WARN_FRAC of the frozen population
+    ! a cohort below COHORT_WARN_FRAC of the frozen population
     logical function is_small_cohort( self ) result( l_small )
         class(project_superset), intent(in) :: self
         l_small = real(self%ncohort) < COHORT_WARN_FRAC * real(self%nfrozen)
@@ -283,12 +283,12 @@ contains
         if( l_frozen ) l_frozen = frozen%os_ptcl3D%get_updatecnt(i) > 0
     end function is_frozen_row
 
-    !> Row-wise physical identity of the current and the frozen project on the
-    !! rows both hold, and the superset relation: every frozen particle lies
-    !! within the current project's rows, and appended rows (beyond the frozen
-    !! project's last row) come from stacks the frozen project does not hold.
-    !! status /= 0 names the defect and, for a row defect, the first offending
-    !! particle index.
+    ! Row-wise physical identity of the current and the frozen project on the
+    ! rows both hold, and the superset relation: every frozen particle lies
+    ! within the current project's rows, and appended rows (beyond the frozen
+    ! project's last row) come from stacks the frozen project does not hold.
+    ! status /= 0 names the defect and, for a row defect, the first offending
+    ! particle index.
     subroutine validate_identity( cur, frozen, status, msg )
         class(sp_project), intent(inout) :: cur, frozen
         integer,           intent(out)   :: status
@@ -386,8 +386,8 @@ contains
             msg = trim(msg)//'; first offending particle: '//int2str(iptcl)
         end subroutine name_particle
 
-        !> appended rows come from stacks the frozen project does not hold: an
-        !! appended copy of a frozen-project image would enter the union twice
+        ! appended rows come from stacks the frozen project does not hold: an
+        ! appended copy of a frozen-project image would enter the union twice
         subroutine check_appended_stacks
             logical, allocatable :: l_app(:)
             type(string) :: stk_cur, stk_frz
@@ -420,7 +420,7 @@ contains
 
     end subroutine validate_identity
 
-    !> the same stack file, physical image and stack geometry for row i
+    ! the same stack file, physical image and stack geometry for row i
     logical function same_image( a, seg_a, b, seg_b, i ) result( l_same )
         class(sp_project), intent(inout) :: a, b
         character(len=*),  intent(in)    :: seg_a, seg_b
@@ -428,7 +428,7 @@ contains
         l_same = image_id(a, seg_a, i) == image_id(b, seg_b, i)
     end function same_image
 
-    !> row i's physical identity: stack file, image index, stack box and sampling
+    ! row i's physical identity: stack file, image index, stack box and sampling
     function image_id( p, seg, i ) result( id )
         class(sp_project), intent(inout) :: p
         character(len=*),  intent(in)    :: seg

@@ -68,8 +68,8 @@ end type
 contains
 
     subroutine read_mic_raw_pickref( micname, smpd, subtr_backgr )
-        class(string),     intent(in) :: micname !< micrograph file name
-        real,              intent(in) :: smpd    !< sampling distance in A
+        class(string),     intent(in) :: micname ! micrograph file name
+        real,              intent(in) :: smpd    ! sampling distance in A
         logical, optional, intent(in) :: subtr_backgr
         integer :: nframes
         ! set micrograph info
@@ -124,7 +124,7 @@ contains
         real,              intent(in)    :: smpd_shrink
         class(image),      intent(inout) :: imgs(:)
         integer, optional, intent(in)    :: offset
-        real,    optional, intent(in)    :: thres !< distance threshold in A for peak separation
+        real,    optional, intent(in)    :: thres ! distance threshold in A for peak separation
         logical, optional, intent(in)    :: roi
         integer, optional, intent(in)    :: nboxes_max
         real    :: scale, threshold

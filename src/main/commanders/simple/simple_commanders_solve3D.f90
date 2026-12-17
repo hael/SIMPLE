@@ -54,12 +54,12 @@ type, extends(commander_base) :: commander_solve3D
     procedure :: execute => exec_solve3D
 end type commander_solve3D
 
-!> solve3D_addon: a thin wrapper that validates both projects and the base
-!! run's manifest before any write, turns the manifest and the add-on's own
-!! inputs into a fresh command line and enters exec_solve3D through the
-!! internal addon_manifest handshake, which no command line can set. The
-!! replayed inputs are defaults; balance, nclust and mskdiam (how the cohort
-!! is sampled and masked) yield to the add-on's own command line.
+! solve3D_addon: a thin wrapper that validates both projects and the base
+! run's manifest before any write, turns the manifest and the add-on's own
+! inputs into a fresh command line and enters exec_solve3D through the
+! internal addon_manifest handshake, which no command line can set. The
+! replayed inputs are defaults; balance, nclust and mskdiam (how the cohort
+! is sampled and masked) yield to the add-on's own command line.
 type, extends(commander_base) :: commander_solve3D_addon
   contains
     procedure :: execute => exec_solve3D_addon
@@ -67,7 +67,7 @@ end type commander_solve3D_addon
 
 contains
 
-    !> for de novo map determination from class averages
+    ! for de novo map determination from class averages
     subroutine exec_solve3D_cavgs( self, cline )
         use simple_estimate_ssnr, only: lpstages_fast
         class(commander_solve3D_cavgs), intent(inout) :: self
@@ -448,7 +448,7 @@ contains
         end subroutine del_pproc_vols
 
         ! Relabels the states the stage left (nearly) empty with the worst-fitting class averages of
-        ! the most populated state (reseed_state_labels) and writes the labels; @p l_moved when
+        ! the most populated state (reseed_state_labels) and writes the labels; l_moved when
         ! any moved, so the next stage starts from volumes rebuilt with them (calc_rec)
         subroutine reseed_weak_states( l_moved )
             logical, intent(out) :: l_moved
@@ -692,9 +692,9 @@ contains
         call simple_touch(TASK_FINISHED)
     end subroutine exec_solve3D_cavgs_conditional_restarts
 
-    !> Validate, translate and hand over: nothing is written before both
-    !! projects, their shared particle index space and the base run's manifest
-    !! have been validated.
+    ! Validate, translate and hand over: nothing is written before both
+    ! projects, their shared particle index space and the base run's manifest
+    ! have been validated.
     subroutine exec_solve3D_addon( self, cline )
         use simple_ui,         only: get_prg_ptr
         use simple_ui_program, only: ui_program
@@ -816,8 +816,8 @@ contains
 
     contains
 
-        !> one overridable key given on the add-on command line: the frozen
-        !! run's replayed value (or none) and the value that replaces it
+        ! one overridable key given on the add-on command line: the frozen
+        ! run's replayed value (or none) and the value that replaces it
         subroutine log_override( key )
             character(len=*), intent(in) :: key
             type(string)      :: base, given
@@ -848,12 +848,12 @@ contains
             call given%kill
         end subroutine log_override
 
-        !> The finished working project (frozen rows restored, the cohort
-        !! refined) replaces the original project file: written beside it under
-        !! a temporary name, then renamed over it, so a failed run never touches
-        !! the original. The run manifest is registered by absolute path, since
-        !! a bare name resolves against the project file's own directory. Under
-        !! mkdir=no the working project is the original, already in place.
+        ! The finished working project (frozen rows restored, the cohort
+        ! refined) replaces the original project file: written beside it under
+        ! a temporary name, then renamed over it, so a failed run never touches
+        ! the original. The run manifest is registered by absolute path, since
+        ! a bare name resolves against the project file's own directory. Under
+        ! mkdir=no the working project is the original, already in place.
         subroutine publish_result( working )
             class(string), intent(in) :: working
             type(solve3D_manifest) :: man_run
@@ -885,7 +885,7 @@ contains
 
     end subroutine exec_solve3D_addon
 
-    !> for generation of an initial 3d model from particles
+    ! for generation of an initial 3d model from particles
     subroutine exec_solve3D( self, cline )
         use simple_resource_plan, only: check_plan_keys
         use simple_qsys_funs,     only: qsys_local_base
@@ -906,13 +906,13 @@ contains
         integer                :: nstates_in_project, last_stage, pose_init_iter
         logical                :: l_cavg_ini_ext, l_vol_ini_ext, l_user_nstages, l_user_lpstop, l_run_final_rec
         logical                :: l_state_continue
-        logical                :: l_cont_view_default !< cont_view was not given: the run takes the default
-        logical                :: l_view_stage        !< the run has a state or geom neighborhood stage
+        logical                :: l_cont_view_default ! cont_view was not given: the run takes the default
+        logical                :: l_view_stage        ! the run has a state or geom neighborhood stage
         logical                :: l_force_full_sampling
-        logical                :: l_sticky_prev       !< the previous stage refined a sticky subset (release_sticky_subset)
-        logical                :: l_starts            !< stage 1 runs from several random starts (nstarts > 1)
-        logical                :: l_no2D              !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
-        logical                :: l_virgin2D          !< ptcl2D never searched: no 2D shifts to transfer
+        logical                :: l_sticky_prev       ! the previous stage refined a sticky subset (release_sticky_subset)
+        logical                :: l_starts            ! stage 1 runs from several random starts (nstarts > 1)
+        logical                :: l_no2D              ! the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
+        logical                :: l_virgin2D          ! ptcl2D never searched: no 2D shifts to transfer
         type(string)           :: frcs_probe
         integer                :: nthr_view
         integer                :: automsk_last_stage
@@ -926,9 +926,9 @@ contains
         ! solve3D_addon route, selected only by the internal addon_manifest
         ! handshake that commander_solve3D_addon sets (outside the argument
         ! vocabulary, so no command line can select it)
-        integer,          allocatable :: members_frz(:)                 !< its membership: state per frozen-project row, 0 outside
-        character(len=*), parameter   :: ADDON_DIAG_DIR  = 'addon_diag' !< addon_diag=yes: the cohort-only map
-        character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen'     !< the frozen project's copy
+        integer,          allocatable :: members_frz(:)                 ! its membership: state per frozen-project row, 0 outside
+        character(len=*), parameter   :: ADDON_DIAG_DIR  = 'addon_diag' ! addon_diag=yes: the cohort-only map
+        character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen'     ! the frozen project's copy
         real(dp),         allocatable :: stage_seconds(:)
         type(solve3D_manifest)  :: man_addon
         type(project_superset)  :: superset
@@ -936,7 +936,7 @@ contains
         type(solve3D_addon_ctx) :: addon_ctx
         type(string)            :: frozen_copy, frozen_ctx_fname, frozen_sigma_copy
         type(string)            :: carry_ctx_fname, carry_bundle_fname, carry_members_fname, frozen_bundle_dir
-        type(carried_bundle)    :: bundle_frz !< the frozen run's carried bundle (carried route)
+        type(carried_bundle)    :: bundle_frz ! the frozen run's carried bundle (carried route)
         logical                 :: l_addon, l_cohort_chain_seeded, l_carried
         integer(timer_int_kind) :: t_tot, t_phase, t_stage
         real(timer_int_kind)    :: rt_setup, rt_start, rt_register, rt_final, rt_epilogue, rt_tot
@@ -1569,8 +1569,8 @@ contains
         ! solve3D_addon route
         ! ------------------------------------------------------------------
 
-        !> typed add-on inputs: the manifest named by the handshake, the add-on
-        !! context; the add-on keys leave the command line so no child sees them
+        ! typed add-on inputs: the manifest named by the handshake, the add-on
+        ! context; the add-on keys leave the command line so no child sees them
         subroutine addon_parse
             character(len=STDLEN) :: msg
             type(string)          :: mpath
@@ -1603,11 +1603,11 @@ contains
             call mpath%kill
         end subroutine addon_parse
 
-        !> Copy the frozen project, never writing the original: a read resets projfile, the default
-        !! segment-write target, to the copy itself, and the copy registers its own copy of the committed
-        !! sigma2 state by absolute path. Then verify that state, find the frozen run's carried bundle (the
-        !! carried route) or none (the first add-on of a chain), mask the working project's frozen rows and
-        !! open the run's own sigma2 state (copy-on-write).
+        ! Copy the frozen project, never writing the original: a read resets projfile, the default
+        ! segment-write target, to the copy itself, and the copy registers its own copy of the committed
+        ! sigma2 state by absolute path. Then verify that state, find the frozen run's carried bundle (the
+        ! carried route) or none (the first add-on of a chain), mask the working project's frozen rows and
+        ! open the run's own sigma2 state (copy-on-write).
         subroutine addon_prologue
             character(len=STDLEN) :: msg
             type(string)          :: sigma_src, bundle_src
@@ -1649,8 +1649,8 @@ contains
             call bundle_src%kill
         end subroutine addon_prologue
 
-        !> The carried route: the frozen run's bundle, validated against its manifest record, the frozen
-        !! project and the ladder by headers and sizes (no payload is read), and its membership
+        ! The carried route: the frozen run's bundle, validated against its manifest record, the frozen
+        ! project and the ladder by headers and sizes (no payload is read), and its membership
         subroutine adopt_frozen_bundle( bundle_src )
             class(string), intent(in) :: bundle_src
             type(solve3D_stage_record) :: last
@@ -1681,9 +1681,9 @@ contains
                 &' (', sum(bundle_frz%ncarried_state), ' PARTICLES IN ITS SUMS); NO FROZEN PARTICLE IS READ'
         end subroutine adopt_frozen_bundle
 
-        !> The run's own sigma2 state over the union's rows: the frozen store's spectra, published in the run
-        !! directory and registered, so the cohort starts from the frozen global curves and nothing is seeded from
-        !! image power. The halves are the project's partition, made here first.
+        ! The run's own sigma2 state over the union's rows: the frozen store's spectra, published in the run
+        ! directory and registered, so the cohort starts from the frozen global curves and nothing is seeded from
+        ! image power. The halves are the project's partition, made here first.
         subroutine open_addon_sigma2_state
             logical, allocatable :: l_frz(:), l_coh(:), l_ret(:), copy_rows(:)
             integer, allocatable :: eo(:)
@@ -1721,8 +1721,8 @@ contains
             call candidate%kill
         end subroutine open_addon_sigma2_state
 
-        !> solve3D_addon membership switch (calc_final_rec_addon): the union back, with its global sigma2
-        !! means republished on request, or the frozen and retired rows masked again
+        ! solve3D_addon membership switch (calc_final_rec_addon): the union back, with its global sigma2
+        ! means republished on request, or the frozen and retired rows masked again
         subroutine switch_addon_membership( l_union, l_means )
             logical, intent(in) :: l_union, l_means
             logical, allocatable :: l_frz(:), l_coh(:), l_ret(:)
@@ -1764,21 +1764,21 @@ contains
             endif
         end subroutine switch_addon_membership
 
-        !> The frozen term is weighted by the base run's committed residual
-        !! sigma2 state, never by a re-estimate: its copy must retain the
-        !! recorded committed generation after structural validation.
+        ! The frozen term is weighted by the base run's committed residual
+        ! sigma2 state, never by a re-estimate: its copy must retain the
+        ! recorded committed generation after structural validation.
         subroutine verify_frozen_sigma
             if( .not. man_addon%matches_artifact('sigma2_state', 0, frozen_sigma_copy) ) &
                 &THROW_HARD('the frozen sigma2 state was not consumed as committed by the base run')
         end subroutine verify_frozen_sigma
 
-        !> Cohort poses and labels from random, the frozen sets at every distinct
-        !! consuming box of the inherited ladder plus the native box, and the
-        !! native frozen-only maps as the stage-3 references (trusted: no CC
-        !! pose-initialisation pass). The first add-on of a chain accumulates the
-        !! frozen particles (read once per box); the carried route adopts the frozen
-        !! run's carried sums instead and starts from the frozen run's final maps,
-        !! which are their restoration at the native box.
+        ! Cohort poses and labels from random, the frozen sets at every distinct
+        ! consuming box of the inherited ladder plus the native box, and the
+        ! native frozen-only maps as the stage-3 references (trusted: no CC
+        ! pose-initialisation pass). The first add-on of a chain accumulates the
+        ! frozen particles (read once per box); the carried route adopts the frozen
+        ! run's carried sums instead and starts from the frozen run's final maps,
+        ! which are their restoration at the native box.
         subroutine addon_starting_state
             integer, allocatable :: boxes(:)
             real,    allocatable :: smpds(:)
@@ -1853,8 +1853,8 @@ contains
             call dest%kill
         end subroutine addon_starting_state
 
-        !> the boxes the run's frozen sets and carried sums live at: the distinct stage boxes of the
-        !! ladder the add-on runs, then the native box, each with its sampling
+        ! the boxes the run's frozen sets and carried sums live at: the distinct stage boxes of the
+        ! ladder the add-on runs, then the native box, each with its sampling
         subroutine addon_boxes( boxes, smpds )
             integer, allocatable, intent(out) :: boxes(:)
             real,    allocatable, intent(out) :: smpds(:)
@@ -1870,7 +1870,7 @@ contains
             smpds = [smpds, params%smpd]
         end subroutine addon_boxes
 
-        !> a starting reference of the carried route: the frozen run's final map recorded in its manifest
+        ! a starting reference of the carried route: the frozen run's final map recorded in its manifest
         subroutine start_from_frozen_artifact( kind, s, dest )
             character(len=*), intent(in) :: kind
             integer,          intent(in) :: s
@@ -1886,11 +1886,11 @@ contains
             call src%kill
         end subroutine start_from_frozen_artifact
 
-        !> The registration pass: one full-cohort iteration of global refine=prob
-        !! at a fixed nspace (set_refine3D_register_policy), at the entry
-        !! stage's box and planned limit and against the frozen references. It
-        !! leaves the cohort's poses in register for the stage proper, whose
-        !! boundary then seeds the cohort trailing chain from them.
+        ! The registration pass: one full-cohort iteration of global refine=prob
+        ! at a fixed nspace (set_refine3D_register_policy), at the entry
+        ! stage's box and planned limit and against the frozen references. It
+        ! leaves the cohort's poses in register for the stage proper, whose
+        ! boundary then seeds the cohort trailing chain from them.
         subroutine addon_register_pass( istage_here )
             integer, intent(in) :: istage_here
             addon_ctx%l_register = .true.
@@ -1904,9 +1904,9 @@ contains
             call print_states(params, istage_here)
         end subroutine addon_register_pass
 
-        !> The frozen-only native map against the base run's registered final
-        !! map: agreement shows that poses, halves, sigmas and settings were
-        !! reproduced (reported; no refusal in the first release)
+        ! The frozen-only native map against the base run's registered final
+        ! map: agreement shows that poses, halves, sigmas and settings were
+        ! reproduced (reported; no refusal in the first release)
         subroutine report_frozen_provenance( s )
             integer, intent(in) :: s
             type(image)  :: vol_frozen, vol_base
@@ -1931,10 +1931,10 @@ contains
             call fname%kill
         end subroutine report_frozen_provenance
 
-        !> Per stage: the emitted limits next to the base run's (the add-on
-        !! plans and promotes by the standard rule, so they may differ); before
-        !! the first trailing stage the boundary reconstruction seeds the
-        !! cohort-only chain (trail_seed) with the frozen term added to its maps
+        ! Per stage: the emitted limits next to the base run's (the add-on
+        ! plans and promotes by the standard rule, so they may differ); before
+        ! the first trailing stage the boundary reconstruction seeds the
+        ! cohort-only chain (trail_seed) with the frozen term added to its maps
         subroutine addon_stage_boundary( istage_here )
             integer, intent(in) :: istage_here
             type(solve3D_stage_record) :: base
@@ -1957,10 +1957,10 @@ contains
             l_cohort_chain_seeded = .true.
         end subroutine addon_stage_boundary
 
-        !> The incremental final reconstruction and the run's carried bundle: the rows its sums contain
-        !! (the frozen run's carried rows, or the first add-on's frozen rows, plus this run's cohort at its
-        !! final state), the carrier context, the passes (calc_final_rec_addon) and the bundle manifest,
-        !! published last with the run's final sigma2 generation
+        ! The incremental final reconstruction and the run's carried bundle: the rows its sums contain
+        ! (the frozen run's carried rows, or the first add-on's frozen rows, plus this run's cohort at its
+        ! final state), the carrier context, the passes (calc_final_rec_addon) and the bundle manifest,
+        ! published last with the run's final sigma2 generation
         subroutine addon_final
             logical, allocatable :: l_frz(:), l_coh(:), l_ret(:)
             integer, allocatable :: members(:), boxes(:)
@@ -2016,12 +2016,12 @@ contains
             call sigma_path%kill
         end subroutine addon_final
 
-        !> The cohort-only diagnostic (addon_diag=yes), union-aware res/res05
-        !! for every row and the validation against the base solution: FSC
-        !! verdict, map correlation at the base resolution, the cohort-only map
-        !! against the base map, and both runs' stage limits
-        !! (solve3D_addon_report.txt; a regression is warned about, the
-        !! result is published regardless)
+        ! The cohort-only diagnostic (addon_diag=yes), union-aware res/res05
+        ! for every row and the validation against the base solution: FSC
+        ! verdict, map correlation at the base resolution, the cohort-only map
+        ! against the base map, and both runs' stage limits
+        ! (solve3D_addon_report.txt; a regression is warned about, the
+        ! result is published regardless)
         subroutine addon_epilogue
             real, allocatable :: fsc(:), res(:), fsc_base(:)
             type(solve3D_addon_report) :: report
@@ -2086,10 +2086,10 @@ contains
             call vol_base%kill
         end subroutine addon_epilogue
 
-        !> addon_diag=yes: the cohort alone at the native box, without the
-        !! frozen term, on a copy with the frozen rows masked again and the
-        !! union's sigma2 state, in its own directory so no output of the run
-        !! is touched
+        ! addon_diag=yes: the cohort alone at the native box, without the
+        ! frozen term, on a copy with the frozen rows masked again and the
+        ! union's sigma2 state, in its own directory so no output of the run
+        ! is touched
         subroutine addon_cohort_diagnostic
             type(sp_project) :: spproj_diag
             type(cmdline)    :: cline_diag
@@ -2137,9 +2137,9 @@ contains
             call cwd_run%kill
         end subroutine addon_cohort_diagnostic
 
-        !> Describe the completed run in its manifest and register it in the
-        !! project. Every failure is reported and leaves the completed run as
-        !! it is: the manifest is published last, atomically, or not at all.
+        ! Describe the completed run in its manifest and register it in the
+        ! project. Every failure is reported and leaves the completed run as
+        ! it is: the manifest is published last, atomically, or not at all.
         subroutine write_run_manifest( l_eligible, program_name )
             logical,          intent(in) :: l_eligible
             character(len=*), intent(in) :: program_name
@@ -2242,10 +2242,10 @@ contains
             call work_projname%kill
         end subroutine prepare_state_continue_project
 
-        !> balance default when the command line leaves it open: none without
-        !! a 2D solution, class with input volumes (random classes, no class
-        !! averages to group), cavg otherwise; an add-on replays the frozen
-        !! run's value when that run gave one, so this acts on its silence too
+        ! balance default when the command line leaves it open: none without
+        ! a 2D solution, class with input volumes (random classes, no class
+        ! averages to group), cavg otherwise; an add-on replays the frozen
+        ! run's value when that run gave one, so this acts on its silence too
         subroutine set_balance_default
             if( cline%defined('balance') ) return
             if( l_no2D )then
@@ -2289,12 +2289,12 @@ contains
             if( nactive < 1 ) THROW_HARD('No active particles selected in ptcl2D for solve3D')
         end subroutine reset_ptcl3D_from_ptcl2D_selection
 
-        !> Stage 1 from params%nstarts random starts (nstarts > 1). Each start's run directory is stashed; the stage maps
-        !! are docked and weighted by their mutual agreement; the best start's files and poses continue, its volumes
-        !! and display replaced by the weighted average of the starts in its frame. The stage map is that average's
-        !! display; the stashes are removed, the weights stay in the report.
+        ! Stage 1 from params%nstarts random starts (nstarts > 1). Each start's run directory is stashed; the stage maps
+        ! are docked and weighted by their mutual agreement; the best start's files and poses continue, its volumes
+        ! and display replaced by the weighted average of the starts in its frame. The stage map is that average's
+        ! display; the stashes are removed, the weights stay in the report.
         subroutine exec_stage1_starts
-            character(len=*),     parameter   :: START_DISPLAY = 'stage1_start_display.mrc' !< a start's display, one name for all
+            character(len=*),     parameter   :: START_DISPLAY = 'stage1_start_display.mrc' ! a start's display, one name for all
             type(solve3D_starts), allocatable :: starts
             type(string) :: snapshot, vols(9), display, stage_display
             real         :: smpd1, lp1
@@ -2357,19 +2357,19 @@ contains
             call snapshot%kill
         end subroutine exec_stage1_starts
 
-        !> the display stage 1's last iteration wrote
+        ! the display stage 1's last iteration wrote
         function stage1_last_display() result( fname )
             use simple_refine3D_fnames, only: refine3D_iter_vol_fname
             type(string) :: fname
             fname = refine3D_iter_vol_fname(1, cline_refine3D%get_iarg('endit'), PPROC_SUFFIX)
         end function stage1_last_display
 
-        !> every active particle carries a pose and a label before the final reconstruction, which leaves out the
-        !! rows no stage updated. A multi-state run gives every active particle its final label in one assignment at
-        !! the physical posterior against the last stage's maps (run_multistate_final_assignment), so the final
-        !! reconstruction reads labels of one provenance; a single-state run assigns the rows the stages missed by a
-        !! greedy pass against the last references (run_missing_update). The coverage check after either must find
-        !! no active particle without an update
+        ! every active particle carries a pose and a label before the final reconstruction, which leaves out the
+        ! rows no stage updated. A multi-state run gives every active particle its final label in one assignment at
+        ! the physical posterior against the last stage's maps (run_multistate_final_assignment), so the final
+        ! reconstruction reads labels of one provenance; a single-state run assigns the rows the stages missed by a
+        ! greedy pass against the last references (run_missing_update). The coverage check after either must find
+        ! no active particle without an update
         subroutine ensure_all_particle_assignments
             integer :: nactive, nupdated, nmissing
             call read_update_coverage(nactive, nupdated, nmissing)
@@ -2439,9 +2439,9 @@ contains
             call cline_missing%kill
         end subroutine run_missing_update
 
-        !> one refine3D iteration over every active particle at the last stage's keys (band, crop, references), the
-        !! dense table at the physical posterior (prob_beta=1, no annealing tail), the committed pose alone (topk 1),
-        !! no reconstruction: every active particle gets a label drawn against the final maps
+        ! one refine3D iteration over every active particle at the last stage's keys (band, crop, references), the
+        ! dense table at the physical posterior (prob_beta=1, no annealing tail), the committed pose alone (topk 1),
+        ! no reconstruction: every active particle gets a label drawn against the final maps
         subroutine run_multistate_final_assignment( nactive )
             integer, intent(in) :: nactive
             type(cmdline) :: cline_final
@@ -2562,7 +2562,7 @@ contains
 
     end subroutine exec_solve3D
 
-    !> a run identifier unique to this process and moment, blank-free
+    ! a run identifier unique to this process and moment, blank-free
     function new_run_id( prefix ) result( id )
         character(len=*), intent(in) :: prefix
         character(len=64) :: id

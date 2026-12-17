@@ -16,27 +16,27 @@ public :: LM_ACCEPTED, LM_NO_IMPROVEMENT, LM_NO_RELIABLE_UPDATE, LM_BOUND_REJECT
 public :: LM_ITERATION_LIMIT
 
 ! outcomes
-integer, parameter :: LM_ACCEPTED           = 1 !< an objective-reducing point was accepted
-integer, parameter :: LM_NO_IMPROVEMENT     = 2 !< finite, no reduction; start kept
-integer, parameter :: LM_NO_RELIABLE_UPDATE = 3 !< the client's observability test vetoed the solve
-integer, parameter :: LM_BOUND_REJECTED     = 4 !< every proposal was capped or infeasible; start kept
-integer, parameter :: LM_INVALID_NUMERICS   = 5 !< non-finite seed, current point or proposal, with no accepted step
-integer, parameter :: LM_ITERATION_LIMIT    = 6 !< maxits reached without a decision
+integer, parameter :: LM_ACCEPTED           = 1 ! an objective-reducing point was accepted
+integer, parameter :: LM_NO_IMPROVEMENT     = 2 ! finite, no reduction; start kept
+integer, parameter :: LM_NO_RELIABLE_UPDATE = 3 ! the client's observability test vetoed the solve
+integer, parameter :: LM_BOUND_REJECTED     = 4 ! every proposal was capped or infeasible; start kept
+integer, parameter :: LM_INVALID_NUMERICS   = 5 ! non-finite seed, current point or proposal, with no accepted step
+integer, parameter :: LM_ITERATION_LIMIT    = 6 ! maxits reached without a decision
 
 ! step control
 real(dp), parameter :: LM_NUMERIC_FLOOR              = epsilon(1._dp)**2
 real(dp), parameter :: LM_INITIAL_DAMPING            = 1.e-3_dp
 real(dp), parameter :: LM_INITIAL_REJECTION_MULT     = 4._dp
 real(dp), parameter :: LM_MAX_DAMPING                = 1._dp/epsilon(1._dp)
-real(dp), parameter :: LM_ACCEPTED_RELATIVE_TOL      = 1.e-6_dp !< the default stops (lm_options)
+real(dp), parameter :: LM_ACCEPTED_RELATIVE_TOL      = 1.e-6_dp ! the default stops (lm_options)
 real(dp), parameter :: LM_PREDICTED_RELATIVE_TOL     = 1.e-6_dp
 real(dp), parameter :: LM_STATIONARY_TOL             = 1.e-8_dp
 real(dp), parameter :: LM_MIN_ACCEPTANCE_RATIO       = 0.25_dp
 real(dp), parameter :: LM_DAMPING_DECREASE_RATIO     = 0.75_dp
 integer,  parameter :: LM_MAX_CONSECUTIVE_REJECTIONS = 8
 
-!> The client of lm_solve. It holds the current point and a trial point (the start, until the first
-!! propose); eval evaluates the trial point, propose forms it from the current one, accept adopts it
+! The client of lm_solve. It holds the current point and a trial point (the start, until the first
+! propose); eval evaluates the trial point, propose forms it from the current one, accept adopts it
 type, abstract :: lm_problem
   contains
     procedure(lm_eval_i),       deferred :: eval
@@ -49,9 +49,9 @@ type, abstract :: lm_problem
     procedure                            :: negligible_step => lm_no_negligible_step
 end type lm_problem
 
-!> A problem whose point lives in a box: the current point x, the trial point and, when bounded, the bounds. A
-!! coordinate on a bound whose gradient points outward is not free and a step is clipped to the box. It has no
-!! evaluator: its driver supplies the terms (lm_state), or an extension evaluates
+! A problem whose point lives in a box: the current point x, the trial point and, when bounded, the bounds. A
+! coordinate on a bound whose gradient points outward is not free and a step is clipped to the box. It has no
+! evaluator: its driver supplies the terms (lm_state), or an extension evaluates
 type, extends(lm_problem) :: lm_box_problem
     real(dp), allocatable :: x(:), trial(:), lower(:), upper(:)
     logical               :: bounded = .false.
@@ -63,29 +63,29 @@ type, extends(lm_problem) :: lm_box_problem
     procedure :: free       => box_free
 end type lm_box_problem
 
-!> maxits, the stops, and per coordinate the scale of the damped system and whether the solve may move it
+! maxits, the stops, and per coordinate the scale of the damped system and whether the solve may move it
 type :: lm_options
     integer               :: maxits         = 40
-    real(dp)              :: predicted_tol  = LM_PREDICTED_RELATIVE_TOL !< relative to |f|: a smaller prediction ends it unevaluated
-    real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL  !< relative to |f|: a smaller accepted reduction ends it
-    real(dp)              :: stationary_tol = LM_STATIONARY_TOL         !< on the masked, scaled gradient
+    real(dp)              :: predicted_tol  = LM_PREDICTED_RELATIVE_TOL ! relative to |f|: a smaller prediction ends it unevaluated
+    real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL  ! relative to |f|: a smaller accepted reduction ends it
+    real(dp)              :: stationary_tol = LM_STATIONARY_TOL         ! on the masked, scaled gradient
     real(dp), allocatable :: scale(:)
     logical,  allocatable :: active(:)
 end type lm_options
 
-!> The status (LM_*), the counters and the objective at the returned current point (prior excluded). The status
-!! describes the returned point; converged says whether a stopping test ended the solve: the gradient below
-!! stationary_tol, the predicted reduction below predicted_tol, or an accepted step or reduction negligible. maxits,
-!! the rejection limit, the observability veto and a non-finite stop are not convergence, whatever the status
+! The status (LM_*), the counters and the objective at the returned current point (prior excluded). The status
+! describes the returned point; converged says whether a stopping test ended the solve: the gradient below
+! stationary_tol, the predicted reduction below predicted_tol, or an accepted step or reduction negligible. maxits,
+! the rejection limit, the observability veto and a non-finite stop are not convergence, whatever the status
 type :: lm_outcome
     integer  :: status      = LM_ITERATION_LIMIT
     logical  :: converged   = .false.
-    integer  :: niter       = 0 !< iterations begun
-    integer  :: nevals      = 0 !< evaluations by eval (seed terms not counted)
-    integer  :: nattempted  = 0 !< trial points proposed, infeasible ones included
-    integer  :: ntrials     = 0 !< trial points evaluated
+    integer  :: niter       = 0 ! iterations begun
+    integer  :: nevals      = 0 ! evaluations by eval (seed terms not counted)
+    integer  :: nattempted  = 0 ! trial points proposed, infeasible ones included
+    integer  :: ntrials     = 0 ! trial points evaluated
     integer  :: naccepted   = 0
-    integer  :: nbound_hits = 0 !< steps capped by limit_step or rejected by propose
+    integer  :: nbound_hits = 0 ! steps capped by limit_step or rejected by propose
     real(dp) :: f           = 0._dp
 end type lm_outcome
 
@@ -93,8 +93,8 @@ end type lm_outcome
 integer, parameter :: LM_DONE = 0, LM_TRIAL = 1, LM_REFRESH = 2
 integer, parameter :: LM_RUNNING = 3
 
-!> One solve between evaluations. The caller owns the problem and supplies terms at
-!! the point it holds. advance and supply do not invoke the evaluator.
+! One solve between evaluations. The caller owns the problem and supplies terms at
+! the point it holds. advance and supply do not invoke the evaluator.
 type :: lm_state
     private
     type(lm_outcome), public      :: outcome
@@ -115,14 +115,14 @@ type :: lm_state
 end type lm_state
 
 abstract interface
-    !> f, gradient and positive semi-definite curvature at the trial point
+    ! f, gradient and positive semi-definite curvature at the trial point
     subroutine lm_eval_i( self, f, g, curv )
         import :: dp, lm_problem
         class(lm_problem), intent(inout) :: self
         real(dp),          intent(out)   :: f, g(:), curv(:,:)
     end subroutine lm_eval_i
 
-    !> may shorten the step (physical coordinates); bounded reports whether it did
+    ! may shorten the step (physical coordinates); bounded reports whether it did
     subroutine lm_limit_step_i( self, step, bounded )
         import :: dp, lm_problem
         class(lm_problem), intent(inout) :: self
@@ -130,15 +130,15 @@ abstract interface
         logical,           intent(out)   :: bounded
     end subroutine lm_limit_step_i
 
-    !> forms the trial point from the current one and the step; false when it is infeasible
+    ! forms the trial point from the current one and the step; false when it is infeasible
     logical function lm_propose_i( self, step ) result( feasible )
         import :: dp, lm_problem
         class(lm_problem), intent(inout) :: self
         real(dp),          intent(in)    :: step(:)
     end function lm_propose_i
 
-    !> makes the trial point current; ratio is its actual over predicted reduction; true when the
-    !! objective at the new current point changed (the engine then evaluates it again)
+    ! makes the trial point current; ratio is its actual over predicted reduction; true when the
+    ! objective at the new current point changed (the engine then evaluates it again)
     logical function lm_accept_i( self, ratio ) result( changed )
         import :: dp, lm_problem
         class(lm_problem), intent(inout) :: self
@@ -150,7 +150,7 @@ contains
 
     ! DEFAULT HOOKS
 
-    !> no penalty: false, with zero terms
+    ! no penalty: false, with zero terms
     logical function lm_no_penalty( self, at_trial, penalty, g, curv ) result( has_penalty )
         class(lm_problem), intent(inout) :: self
         logical,           intent(in)    :: at_trial
@@ -161,14 +161,14 @@ contains
         has_penalty = .false.
     end function lm_no_penalty
 
-    !> every scaled, masked data system is solved
+    ! every scaled, masked data system is solved
     logical function lm_always_observable( self, scaled_g, scaled_curv ) result( observable )
         class(lm_problem), intent(inout) :: self
         real(dp),          intent(in)    :: scaled_g(:), scaled_curv(:,:)
         observable = .true.
     end function lm_always_observable
 
-    !> every coordinate may move
+    ! every coordinate may move
     subroutine lm_all_free( self, g, free )
         class(lm_problem), intent(inout) :: self
         real(dp),          intent(in)    :: g(:)
@@ -176,7 +176,7 @@ contains
         free = .true.
     end subroutine lm_all_free
 
-    !> no accepted step is too small to continue from
+    ! no accepted step is too small to continue from
     logical function lm_no_negligible_step( self, step ) result( negligible )
         class(lm_problem), intent(inout) :: self
         real(dp),          intent(in)    :: step(:)
@@ -194,7 +194,7 @@ contains
         THROW_HARD('lm_box_problem has no evaluator: its driver supplies the terms')
     end subroutine box_eval
 
-    !> a coordinate on a bound whose gradient points outward is frozen this iteration
+    ! a coordinate on a bound whose gradient points outward is frozen this iteration
     subroutine box_free( self, g, free )
         class(lm_box_problem), intent(inout) :: self
         real(dp),              intent(in)    :: g(:)
@@ -204,7 +204,7 @@ contains
         free = .not. ((self%x <= self%lower .and. g > 0._dp) .or. (self%x >= self%upper .and. g < 0._dp))
     end subroutine box_free
 
-    !> clip the step to the box
+    ! clip the step to the box
     subroutine box_limit_step( self, step, bounded )
         class(lm_box_problem), intent(inout) :: self
         real(dp),              intent(inout) :: step(:)
@@ -223,7 +223,7 @@ contains
         end do
     end subroutine box_limit_step
 
-    !> the trial point, kept in the box against rounding
+    ! the trial point, kept in the box against rounding
     function box_propose( self, step ) result( feasible )
         class(lm_box_problem), intent(inout) :: self
         real(dp),              intent(in)    :: step(:)
@@ -233,7 +233,7 @@ contains
         feasible = .true.
     end function box_propose
 
-    !> adopt the trial point; the objective there is the one evaluated
+    ! adopt the trial point; the objective there is the one evaluated
     function box_accept( self, ratio ) result( changed )
         class(lm_box_problem), intent(inout) :: self
         real(dp),              intent(in)    :: ratio
@@ -242,9 +242,9 @@ contains
         changed = .false.
     end function box_accept
 
-    !> Minimise the problem's f (plus its penalty) from its start by scaled, damped Gauss-Newton steps on
-    !! the coordinates options%active and free. The seed terms (all or none) are f, g and curv at the start,
-    !! which then is not evaluated. THROW_HARD for inconsistent sizes, maxits < 1 or a partial seed.
+    ! Minimise the problem's f (plus its penalty) from its start by scaled, damped Gauss-Newton steps on
+    ! the coordinates options%active and free. The seed terms (all or none) are f, g and curv at the start,
+    ! which then is not evaluated. THROW_HARD for inconsistent sizes, maxits < 1 or a partial seed.
     subroutine lm_solve( problem, options, outcome, seed_f, seed_g, seed_curv )
         class(lm_problem),  intent(inout) :: problem
         type(lm_options),   intent(in)    :: options
@@ -288,7 +288,7 @@ contains
             &THROW_HARD('lm_solve tolerances must be >= 0')
     end subroutine validate_options
 
-    !> Start or reuse one solve from the supplied seed. Subsequent evaluation counts exclude the seed.
+    ! Start or reuse one solve from the supplied seed. Subsequent evaluation counts exclude the seed.
     subroutine begin_lm( self, options, f, g, curv )
         class(lm_state),  intent(out) :: self
         type(lm_options), intent(in)  :: options
@@ -315,7 +315,7 @@ contains
             &self%scaled_g(n), self%scaled_curv(n,n), self%solve_matrix(n,n), self%scaled_step(n), self%lfree(n), self%mask(n))
     end subroutine begin_lm
 
-    !> Advance to a new trial, return the outstanding request again, or finish.
+    ! Advance to a new trial, return the outstanding request again, or finish.
     integer function advance_lm( self, problem ) result( request )
         class(lm_state),   intent(inout) :: self
         class(lm_problem), intent(inout) :: problem
@@ -422,8 +422,8 @@ contains
         request = LM_DONE
     end function advance_lm
 
-    !> Supply the terms requested by advance. An acceptance callback that changes the
-    !! objective gets a separate refresh before the accepted-step stopping tests.
+    ! Supply the terms requested by advance. An acceptance callback that changes the
+    ! objective gets a separate refresh before the accepted-step stopping tests.
     subroutine supply_lm( self, problem, f, g, curv )
         class(lm_state),   intent(inout) :: self
         class(lm_problem), intent(inout) :: problem
@@ -501,8 +501,8 @@ contains
         self%phase = LM_DONE
     end subroutine finish
 
-    !> The system in the scaled coordinates s_i x_i, masked: an inactive coordinate gets a zero gradient
-    !! and a unit diagonal, so it takes a zero step
+    ! The system in the scaled coordinates s_i x_i, masked: an inactive coordinate gets a zero gradient
+    ! and a unit diagonal, so it takes a zero step
     pure subroutine lm_scale_system( g, curv, scale, mask, scaled_g, scaled_curv )
         real(dp), intent(in)  :: g(:), curv(:,:), scale(:)
         logical,  intent(in)  :: mask(:)
@@ -525,7 +525,7 @@ contains
 
     ! PRIVATE
 
-    !> a finite rejection limit keeps an earlier accepted point
+    ! a finite rejection limit keeps an earlier accepted point
     pure integer function rejection_terminal_status( naccepted, bounded_trial ) result( status )
         integer, intent(in) :: naccepted
         logical, intent(in) :: bounded_trial
@@ -538,7 +538,7 @@ contains
         endif
     end function rejection_terminal_status
 
-    !> damping grows faster across consecutive rejections; an acceptance resets the multiplier
+    ! damping grows faster across consecutive rejections; an acceptance resets the multiplier
     pure subroutine increase_lm_damping( mu, rejection_multiplier )
         real(dp), intent(inout) :: mu, rejection_multiplier
         mu = min(mu*rejection_multiplier, LM_MAX_DAMPING)

@@ -79,8 +79,8 @@ contains
         call leave_fixture(saved, root, nfail0)
     end subroutine test_nu_envelope_fallback
 
-    !> A two-rung bank on a 120 A grid has exact cutoffs at shells 6 and 8. Compare each
-    !! published half with whole-volume Fourier candidates blended at the saved cutoff.
+    ! A two-rung bank on a 120 A grid has exact cutoffs at shells 6 and 8. Compare each
+    ! published half with whole-volume Fourier candidates blended at the saved cutoff.
     subroutine test_density_cutoff_taper()
         use simple_defs,             only: COSMSKHALFWIDTH
         use simple_string,           only: string

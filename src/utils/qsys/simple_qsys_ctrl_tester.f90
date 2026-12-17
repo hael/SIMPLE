@@ -50,9 +50,9 @@ contains
         call test_local_part_fails_before_sentinel()
     end subroutine run_all_qsys_ctrl_tests
 
-    !> the second part's script of the local queue and of the persistent workers' dispatch, line for line;
-    !! only the local one is made executable (a worker runs its script through bash)
-    !> a lane of the described team runs the description's command byte for byte; another team, or a route, is applied
+    ! the second part's script of the local queue and of the persistent workers' dispatch, line for line;
+    ! only the local one is made executable (a worker runs its script through bash)
+    ! a lane of the described team runs the description's command byte for byte; another team, or a route, is applied
     subroutine test_assignment_line_threads()
         integer,          allocatable, target :: parts(:,:)
         type(qsys_local), target              :: local_obj
@@ -139,7 +139,7 @@ contains
 
     contains
 
-        !> the expected lines of part 2 of four (particles 26-50) after the optional dispatch header
+        ! the expected lines of part 2 of four (particles 26-50) after the optional dispatch header
         function part_script_lines( header, seed ) result( lines )
             character(len=*), intent(in) :: header, seed
             type(string),     allocatable :: lines(:)
@@ -172,9 +172,9 @@ contains
 
     end subroutine test_part_script_bytes
 
-    !> four local parts on two computing units through a stand-in executable that records its command and
-    !! times and declares its part finished: every part runs once with its range, records itself, exits 0 and
-    !! leaves its sentinel, at most two run at once, and no persistent worker server is started
+    ! four local parts on two computing units through a stand-in executable that records its command and
+    ! times and declares its part finished: every part runs once with its range, records itself, exits 0 and
+    ! leaves its sentinel, at most two run at once, and no persistent worker server is started
     subroutine test_local_parts_run()
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: cwd_glob_saved, txt
@@ -223,8 +223,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_local_parts_run
 
-    !> the third part's stand-in exits 3 before its sentinel: the master sees that part fail with its non-zero
-    !! status and no sentinel, and the parts already running end normally
+    ! the third part's stand-in exits 3 before its sentinel: the master sees that part fail with its non-zero
+    ! status and no sentinel, and the parts already running end normally
     subroutine test_local_part_fails_before_sentinel()
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: cwd_glob_saved
@@ -263,9 +263,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_local_part_fails_before_sentinel
 
-    !> NPARTS local parts of a refine3D job description run by a stand-in executable written in root, through
-    !! the blocking scheduler's steps (queue update, failure check, submission, pause) until every part is
-    !! done, one has failed, or 30 s have passed; a part named in fail_part.txt exits 3 before its sentinel
+    ! NPARTS local parts of a refine3D job description run by a stand-in executable written in root, through
+    ! the blocking scheduler's steps (queue update, failure check, submission, pause) until every part is
+    ! done, one has failed, or 30 s have passed; a part named in fail_part.txt exits 3 before its sentinel
     subroutine run_stand_in_parts( qsys_obj, parts, ctrl, root, done, submitted, failed )
         type(qsys_local),     intent(out), target :: qsys_obj
         integer, allocatable, intent(out), target :: parts(:,:)
@@ -312,7 +312,7 @@ contains
         call q_descr%kill
     end subroutine run_stand_in_parts
 
-    !> the largest number of parts running at one start, from the start and end lines of fname
+    ! the largest number of parts running at one start, from the start and end lines of fname
     integer function max_concurrency( fname ) result( nmax )
         character(len=*), intent(in) :: fname
         real(dp)         :: tstart(NPARTS), tend(NPARTS), t
@@ -341,7 +341,7 @@ contains
         end do
     end function max_concurrency
 
-    !> the lines of fname that begin with prefix
+    ! the lines of fname that begin with prefix
     integer function count_lines( fname, prefix ) result( n )
         character(len=*), intent(in) :: fname, prefix
         character(len=512) :: line
@@ -357,7 +357,7 @@ contains
         close(funit)
     end function count_lines
 
-    !> whether the file holds exactly the expected lines; the first difference is printed
+    ! whether the file holds exactly the expected lines; the first difference is printed
     logical function file_lines_equal( fname, expected ) result( same )
         character(len=*), intent(in) :: fname
         type(string),     intent(in) :: expected(:)
@@ -387,8 +387,8 @@ contains
         if( .not. same ) write(*,'(a)') 'the script has more lines than expected'
     end function file_lines_equal
 
-    !> a partition script records itself and writes its exit status; a submitted part without its
-    !! finished sentinel fails on a non-zero or lost status, not on a zero one or none
+    ! a partition script records itself and writes its exit status; a submitted part without its
+    ! finished sentinel fails on a non-zero or lost status, not on a zero one or none
     subroutine test_failed_parts()
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: txt
@@ -431,8 +431,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_failed_parts
 
-    !> Local part scripts whose executable fails, submitted for real on two computing units: the master sees both
-    !! failures, each part registered itself and published the worker's own status, and the third part waits.
+    ! Local part scripts whose executable fails, submitted for real on two computing units: the master sees both
+    ! failures, each part registered itself and published the worker's own status, and the third part waits.
     subroutine run_local_submission_tests()
         integer,          parameter           :: WAIT_S = 30
         integer,          allocatable, target :: parts(:,:)
@@ -483,8 +483,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_local_submission_tests
 
-    !> a local job of this host is alive while its process is, gone once it is not; one of another
-    !! host cannot be told; a job gone at two checks in a row gets the lost status written
+    ! a local job of this host is alive while its process is, gone once it is not; one of another
+    ! host cannot be told; a job gone at two checks in a row gets the lost status written
     subroutine test_job_liveness()
         character(len=*), parameter :: EXIT_CODE = 'EXIT_CODE_live'
         type(string) :: cwd_saved, root, host
@@ -521,8 +521,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_job_liveness
 
-    !> the jobs recorded at any depth under a folder that wrote no exit status are sent a cancel
-    !! (a stage the master had to kill); finished ones are left alone
+    ! the jobs recorded at any depth under a folder that wrote no exit status are sent a cancel
+    ! (a stage the master had to kill); finished ones are left alone
     subroutine test_cancel_unfinished_jobs()
         type(string) :: cwd_saved, root
         integer      :: nfail0, ncancelled
@@ -545,8 +545,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_cancel_unfinished_jobs
 
-    !> a directory whose job recorded itself and wrote no exit status is moved aside before a new
-    !! job starts there; a finished job is never cancelled and its directory is kept
+    ! a directory whose job recorded itself and wrote no exit status is moved aside before a new
+    ! job starts there; a finished job is never cancelled and its directory is kept
     subroutine test_async_job_record_and_fresh_dir()
         character(len=*), parameter :: EXIT_CODE = 'job/EXIT_CODE_test'
         type(string) :: cwd_saved, root
@@ -575,7 +575,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_async_job_record_and_fresh_dir
 
-    !> writes up to three lines to @p fname
+    ! writes up to three lines to fname
     subroutine write_lines( fname, line1, line2, line3 )
         character(len=*),           intent(in) :: fname, line1
         character(len=*), optional, intent(in) :: line2, line3
@@ -588,7 +588,7 @@ contains
         close(funit)
     end subroutine write_lines
 
-    !> a local backend, the even parts table and a controller over all partitions
+    ! a local backend, the even parts table and a controller over all partitions
     subroutine make_ctrl( qsys_obj, parts, ctrl, stream )
         type(qsys_local),     intent(out), target :: qsys_obj
         integer, allocatable, intent(out), target :: parts(:,:)
@@ -602,7 +602,7 @@ contains
         call ctrl%new(string('simple_private_exec'), qsys_obj, parts, [1, NPARTS], NCUNITS, sstream)
     end subroutine make_ctrl
 
-    !> the whole text of a small file, lines joined by blanks ('' when it cannot be read)
+    ! the whole text of a small file, lines joined by blanks ('' when it cannot be read)
     function file_text( fname ) result( txt )
         character(len=*), intent(in) :: fname
         character(len=:), allocatable :: txt
@@ -633,7 +633,7 @@ contains
         call qsys_obj%kill
     end subroutine test_constructor_and_kill
 
-    !> a fresh controller has nothing done or submitted; set/get round-trips per partition
+    ! a fresh controller has nothing done or submitted; set/get round-trips per partition
     subroutine test_jobs_status_round_trip()
         integer, allocatable, target :: parts(:,:)
         logical, allocatable         :: done(:), submitted(:)
@@ -669,7 +669,7 @@ contains
         call qsys_obj%kill
     end subroutine test_computing_units
 
-    !> one script per partition carrying its particle range; the job description is restored
+    ! one script per partition carrying its particle range; the job description is restored
     subroutine test_prep_part_jobs()
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: txt
@@ -707,7 +707,7 @@ contains
         call qsys_obj%kill
     end subroutine test_prep_part_jobs
 
-    !> a single-job script from a chash (explicit executable) and from a cmdline
+    ! a single-job script from a chash (explicit executable) and from a cmdline
     subroutine test_single_job_scripts()
         integer,          allocatable, target :: parts(:,:)
         character(len=*), parameter           :: SNAME2 = 'test_single_script_2', SNAME3 = 'test_single_script_3'
@@ -743,7 +743,7 @@ contains
         call qsys_obj%kill
     end subroutine test_single_job_scripts
 
-    !> three job descriptions packed into one sequential script
+    ! three job descriptions packed into one sequential script
     subroutine test_multi_job_script()
         integer,          allocatable, target :: parts(:,:)
         type(chash),      allocatable         :: jobs(:)
@@ -787,7 +787,7 @@ contains
         call qsys_obj%kill
     end subroutine test_multi_job_script
 
-    !> the streaming job pool, exercised without scheduling
+    ! the streaming job pool, exercised without scheduling
     subroutine test_streaming_stack()
         integer,        allocatable, target :: parts(:,:)
         class(cmdline), allocatable         :: done_stack(:), fail_stack(:)

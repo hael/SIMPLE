@@ -20,8 +20,8 @@ contains
         call test_masked_serialize()
     end subroutine run_all_image_serialize_tests
 
-    !> a 64^2 image with a different value in every pixel and a disc mask of radius 20: the vector
-    !! holds one value per masked pixel, the masked pixels in column-major order
+    ! a 64^2 image with a different value in every pixel and a disc mask of radius 20: the vector
+    ! holds one value per masked pixel, the masked pixels in column-major order
     subroutine test_masked_serialize()
         real,    allocatable :: pcavec(:), orig(:,:,:)
         logical, allocatable :: l_mask(:,:,:)
@@ -39,7 +39,7 @@ contains
         call img_msk%kill
     end subroutine test_masked_serialize
 
-    !> pixel (i,j) holds i + 100 j, so no two pixels are equal
+    ! pixel (i,j) holds i + 100 j, so no two pixels are equal
     subroutine make_distinct_image( img, orig )
         type(image),       intent(inout) :: img
         real, allocatable, intent(out)   :: orig(:,:,:)

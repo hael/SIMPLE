@@ -728,8 +728,8 @@ contains
                 verbose_exit=trim(params%verbose_exit) == 'yes', verbose_exit_fname=params%verbose_exit_fname)
         end subroutine score_cls3d_state_groups
 
-        !> the coefficient-free nano model of a hard-gate-only analysis: it names the context, the bank and the
-        !! relational band of the table
+        ! the coefficient-free nano model of a hard-gate-only analysis: it names the context, the bank and the
+        ! relational band of the table
         subroutine set_nano_hard_gate_model()
             type(cavg_quality_model_spec) :: spec
             spec = model%get_spec()
@@ -751,8 +751,8 @@ contains
             model_source = 'standard hard gates (no nano model)'
         end subroutine set_nano_hard_gate_model
 
-        !> nano: the particle diameter and the raw lattice peak of every scored class, the diameter's median over the accepted ones
-        !! beside the mask diameter of the class-average entry of the out segment
+        ! nano: the particle diameter and the raw lattice peak of every scored class, the diameter's median over the accepted ones
+        ! beside the mask diameter of the class-average entry of the out segment
         subroutine annotate_nano_diameters()
             real, allocatable :: diams(:)
             type(string) :: cavgs_stk
@@ -857,7 +857,7 @@ contains
 
     end subroutine exec_model_cavgs_rejection
 
-    !> the class-average CNN's groups of a project's class averages: reads the project, writes a table
+    ! the class-average CNN's groups of a project's class averages: reads the project, writes a table
     subroutine exec_cavg_cnn_predict( self, cline )
         class(commander_cavg_cnn_predict), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
@@ -1253,7 +1253,7 @@ contains
     subroutine exec_map_cavgs_states( self, cline )
         use simple_corrmat, only: calc_cartesian_corrmat
         class(commander_map_cavgs_states), intent(inout) :: self
-        class(cmdline),                    intent(inout) :: cline !< command line input
+        class(cmdline),                    intent(inout) :: cline ! command line input
         type(image),  allocatable :: imgs_sel(:), imgs_all(:)
         integer,      allocatable :: states(:)
         real,         allocatable :: correlations(:,:)
@@ -1311,10 +1311,10 @@ contains
         call simple_end('**** SIMPLE_MAP_CAVGS_SELECTION NORMAL STOP ****')
     end subroutine exec_map_cavgs_states
 
-    !> The class averages of the project matched against the state volumes vol1..volN
-    !! (simple_cavgs_state_match): per class its best state, 3D pose, correlation and margin, written
-    !! to the project's cls3D (state 0 for a class cls2D deselects). Run by stream multistate 3D
-    !! (simple_private_exec).
+    ! The class averages of the project matched against the state volumes vol1..volN
+    ! (simple_cavgs_state_match): per class its best state, 3D pose, correlation and margin, written
+    ! to the project's cls3D (state 0 for a class cls2D deselects). Run by stream multistate 3D
+    ! (simple_private_exec).
     subroutine exec_assign_cavgs_states( self, cline )
         use simple_cavgs_state_match, only: match_cavgs_to_states
         class(commander_assign_cavgs_states), intent(inout) :: self

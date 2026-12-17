@@ -28,12 +28,12 @@ interface
 end interface
 
 abstract interface
-    !> the owner's trial of design iw: built, trained, and judged on the held-out rows, recov the rows it recovers
+    ! the owner's trial of design iw: built, trained, and judged on the held-out rows, recov the rows it recovers
     subroutine student_design_trial( iw, recov )
         integer, intent(in)    :: iw
         logical, intent(inout) :: recov(:)
     end subroutine student_design_trial
-    !> the owner's record of design iw as the kept model
+    ! the owner's record of design iw as the kept model
     subroutine student_design_keep( iw )
         integer, intent(in) :: iw
     end subroutine student_design_keep
@@ -41,9 +41,9 @@ end interface
 
 contains
 
-    !> The held-out cohort of n selected particles on stacks stkinds: with STUDENT_HOLDOUT_EVERY or more distinct stacks every
-    !! STUDENT_HOLDOUT_EVERY-th of them in order of stkind (group_of the stack), otherwise every STUDENT_HOLDOUT_EVERY-th particle
-    !! (group_of the particle); msg says why a cohort would be empty (too few particles), empty otherwise
+    ! The held-out cohort of n selected particles on stacks stkinds: with STUDENT_HOLDOUT_EVERY or more distinct stacks every
+    ! STUDENT_HOLDOUT_EVERY-th of them in order of stkind (group_of the stack), otherwise every STUDENT_HOLDOUT_EVERY-th particle
+    ! (group_of the particle); msg says why a cohort would be empty (too few particles), empty otherwise
     subroutine student_holdout_split( n, stkinds, held, group_of, l_by_stack, msg )
         integer,                       intent(in)  :: n, stkinds(n)
         logical,                       intent(out) :: held(n)
@@ -92,8 +92,8 @@ contains
             &'(at least ten are needed); student_holdout_split'
     end subroutine student_holdout_split
 
-    !> the STUDENT_DESIGN_QUANTILE of STUDENT_NBOOT means of the ngroups gains resampled with replacement by a Lehmer generator seeded
-    !! from seed; zero groups give zero, no evidence of a gain
+    ! the STUDENT_DESIGN_QUANTILE of STUDENT_NBOOT means of the ngroups gains resampled with replacement by a Lehmer generator seeded
+    ! from seed; zero groups give zero, no evidence of a gain
     function student_boot_quantile( gain, ngroups, seed ) result( q )
         real,           intent(in) :: gain(:)
         integer,        intent(in) :: ngroups
@@ -118,9 +118,9 @@ contains
         q  = boot_means(iq)
     end function student_boot_quantile
 
-    !> The paired difference of held-out recovery between a candidate design and the kept one: per micrograph
-    !! (group_held, numbered here in order of appearance) the mean difference of the rows' recovery, resampled by
-    !! micrograph from seed; the STUDENT_DESIGN_QUANTILE of the resampled means (student_boot_quantile)
+    ! The paired difference of held-out recovery between a candidate design and the kept one: per micrograph
+    ! (group_held, numbered here in order of appearance) the mean difference of the rows' recovery, resampled by
+    ! micrograph from seed; the STUDENT_DESIGN_QUANTILE of the resampled means (student_boot_quantile)
     real function student_resampled_gain( nheld, group_held, recov_new, recov_old, seed ) result( q )
         integer,        intent(in) :: nheld, group_held(nheld)
         logical,        intent(in) :: recov_new(nheld), recov_old(nheld)
@@ -160,9 +160,9 @@ contains
         deallocate(groups, gfirst, gsize, gain)
     end function student_resampled_gain
 
-    !> The design choice, cheapest first: design 1 is kept; each wider one replaces it when the STUDENT_DESIGN_QUANTILE of its
-    !! resampled recovery gain is above zero, and the first that does not ends the trials (at most ntry); recov the rows
-    !! each design recovers, iw_best the kept one, gain_q and rt_boot each comparison's quantile and cost
+    ! The design choice, cheapest first: design 1 is kept; each wider one replaces it when the STUDENT_DESIGN_QUANTILE of its
+    ! resampled recovery gain is above zero, and the first that does not ends the trials (at most ntry); recov the rows
+    ! each design recovers, iw_best the kept one, gain_q and rt_boot each comparison's quantile and cost
     subroutine choose_student_design( label, widths, ntry, nheld, group_held, seed, try_design, keep_design, recov, &
         &iw_best, ntried, gain_q, rt_boot )
         character(len=*),     intent(in)    :: label
@@ -204,9 +204,9 @@ contains
         enddo
     end subroutine choose_student_design
 
-    !> The confidence threshold of n held-out rows: over the eligible rows in decreasing confidence, the longest prefix
-    !! that ends with a group of equal confidences and whose recovered share is at least frac; threshold its last
-    !! confidence (STUDENT_CONF_NONE when none qualifies), nsel its rows, nrec the recovered among them
+    ! The confidence threshold of n held-out rows: over the eligible rows in decreasing confidence, the longest prefix
+    ! that ends with a group of equal confidences and whose recovered share is at least frac; threshold its last
+    ! confidence (STUDENT_CONF_NONE when none qualifies), nsel its rows, nrec the recovered among them
     subroutine student_conf_threshold( n, conf, eligible, recovered, frac, threshold, nsel, nrec )
         integer, intent(in)  :: n
         real,    intent(in)  :: conf(n), frac
@@ -248,8 +248,8 @@ contains
         deallocate(negconf, order)
     end subroutine student_conf_threshold
 
-    !> empty when a model's geometry is the project's: the half ring, the box, the crop and the CTF treatment exactly,
-    !! the sampling within STUDENT_SMPD_TOL and the mask within STUDENT_MSKDIAM_TOL (the header's decimals); else what differs
+    ! empty when a model's geometry is the project's: the half ring, the box, the crop and the CTF treatment exactly,
+    ! the sampling within STUDENT_SMPD_TOL and the mask within STUDENT_MSKDIAM_TOL (the header's decimals); else what differs
     function student_geometry_mismatch( pftsz_m, box_m, box_crop_m, smpd_m, mskdiam_m, ctf_m, pftsz, box, box_crop, &
         &smpd, mskdiam, ctf ) result( msg )
         integer, intent(in) :: pftsz_m, box_m, box_crop_m, pftsz, box, box_crop
@@ -272,8 +272,8 @@ contains
         endif
     end function student_geometry_mismatch
 
-    !> the selected particles pinds_sel of part part of nparts within its range fromp..top of a field of nptcls
-    !! particles (possibly none); msg says why the part or its range is refused, empty otherwise
+    ! the selected particles pinds_sel of part part of nparts within its range fromp..top of a field of nptcls
+    ! particles (possibly none); msg says why the part or its range is refused, empty otherwise
     subroutine student_part_pinds( pinds_sel, part, nparts, fromp, top, nptcls, pinds, msg )
         integer,                       intent(in)  :: pinds_sel(:), part, nparts, fromp, top, nptcls
         integer,          allocatable, intent(out) :: pinds(:)
@@ -290,10 +290,10 @@ contains
         endif
     end subroutine student_part_pinds
 
-    !> The distributed master of a student's prediction: the parts scheduled over the project's rows (balanced over
-    !! the selected ones) with the command line as their job, their records merged into the loaded field and their
-    !! tables concatenated in part order into <base>_pred.txt. The caller writes the field; part_bases are the parts'
-    !! file bases (<base>_part<i>), for the caller's own part files
+    ! The distributed master of a student's prediction: the parts scheduled over the project's rows (balanced over
+    ! the selected ones) with the command line as their job, their records merged into the loaded field and their
+    ! tables concatenated in part order into <base>_pred.txt. The caller writes the field; part_bases are the parts'
+    ! file bases (<base>_part<i>), for the caller's own part files
     subroutine student_predict_parts( params, build, cline, base, part_bases )
         use simple_parameters,   only: parameters
         use simple_builder,      only: builder
@@ -334,8 +334,8 @@ contains
         call job_descr%kill
     end subroutine student_predict_parts
 
-    !> The canonical sigma2 of a pass that registers shifts: made when missing (ensure_sigma2_for_iteration) by a
-    !! shared-memory run or a master; a distributed part only checks it, since its master made it
+    ! The canonical sigma2 of a pass that registers shifts: made when missing (ensure_sigma2_for_iteration) by a
+    ! shared-memory run or a master; a distributed part only checks it, since its master made it
     subroutine student_sigma2_for_pass( cline, projfile, oritype, iter, box, smpd, label, l_rebuilt )
         use simple_cmdline,          only: cmdline
         use simple_defs,             only: l_distr_worker_glob
@@ -355,8 +355,8 @@ contains
         endif
     end subroutine student_sigma2_for_pass
 
-    !> the text tables part_fnames joined into fname_out byte for byte: the first whole, the others without their
-    !! header line
+    ! the text tables part_fnames joined into fname_out byte for byte: the first whole, the others without their
+    ! header line
     subroutine concat_part_tables( fname_out, part_fnames )
         class(string), intent(in) :: fname_out, part_fnames(:)
         character(len=:), allocatable :: buf
@@ -385,11 +385,11 @@ contains
 
     ! ===== HELPERS =====
 
-    !> the hash of a file's bytes, read as 32-bit words (the references' provenance)
-    !> The audit of the teacher's in-plane weighting against the in-plane posterior insertion's, rep as the
-    !! tables' audit_inpl_marginal gives it, to the log and to fname (replaced): the shift, the temperature, lnz, dmin,
-    !! the shift prior's term and the in-plane posteriors must equal the insertion's, the view weights must lie within
-    !! their rounding bound, else it stops
+    ! the hash of a file's bytes, read as 32-bit words (the references' provenance)
+    ! The audit of the teacher's in-plane weighting against the in-plane posterior insertion's, rep as the
+    ! tables' audit_inpl_marginal gives it, to the log and to fname (replaced): the shift, the temperature, lnz, dmin,
+    ! the shift prior's term and the in-plane posteriors must equal the insertion's, the view weights must lie within
+    ! their rounding bound, else it stops
     subroutine report_teacher_audit( label, fname, rep )
         character(len=*), intent(in) :: label, fname
         real(dp),         intent(in) :: rep(10)
@@ -415,9 +415,9 @@ contains
         if( rep(10) > 1.d0 ) THROW_HARD('the teacher''s class marginals differ from the insertion''s view weights; '//label)
     end subroutine report_teacher_audit
 
-    !> The audit of the class distribution a student trains on against the physical posterior over the classes, rep(4)
-    !! as the class student's learn program gives it, appended to fname and the log: every row read at the physical
-    !! temperature, the masses within their rounding bound; else it stops
+    ! The audit of the class distribution a student trains on against the physical posterior over the classes, rep(4)
+    ! as the class student's learn program gives it, appended to fname and the log: every row read at the physical
+    ! temperature, the masses within their rounding bound; else it stops
     subroutine report_class_mass_audit( label, fname, rep )
         character(len=*), intent(in) :: label, fname
         real(dp),         intent(in) :: rep(4)
@@ -435,10 +435,10 @@ contains
         if( rep(4) > 1.d0 ) THROW_HARD('the class distribution differs from the physical posterior; '//label)
     end subroutine report_class_mass_audit
 
-    !> The audit of the rotation targets' mapping on real rows, appended to fname and the log: nread
-    !! references read (nrefl on a reflection's side), err(1) the largest angular difference between a teacher's
-    !! in-plane mode and its target's read-out angle, within err(3) (half the student's rotation step), err(2) the
-    !! teacher grid's largest departure from the uniform grid the targets assume, within round-off; else it stops
+    ! The audit of the rotation targets' mapping on real rows, appended to fname and the log: nread
+    ! references read (nrefl on a reflection's side), err(1) the largest angular difference between a teacher's
+    ! in-plane mode and its target's read-out angle, within err(3) (half the student's rotation step), err(2) the
+    ! teacher grid's largest departure from the uniform grid the targets assume, within round-off; else it stops
     subroutine report_mapping_audit( label, fname, nread, nrefl, err )
         character(len=*), intent(in) :: label, fname
         integer,          intent(in) :: nread, nrefl
@@ -477,7 +477,7 @@ contains
         deallocate(words)
     end function file_hash
 
-    !> fname without a trailing .txt
+    ! fname without a trailing .txt
     function fname_base( fname ) result( base )
         class(string), intent(in) :: fname
         character(len=:), allocatable :: s

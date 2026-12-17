@@ -54,13 +54,13 @@ end interface
 
 contains
 
-    !> Non-blocking liveness check for an open socket fd.
-    !>
-    !> Returns .true. only when:
-    !>   - poll(0) reports no ERR/HUP/NVAL state, and
-    !>   - if readable, recv(MSG_PEEK|MSG_DONTWAIT) confirms data (not EOF/error).
-    !>
-    !> This routine never consumes payload bytes from the socket.
+    ! Non-blocking liveness check for an open socket fd.
+    !
+    ! Returns .true. only when:
+    !   - poll(0) reports no ERR/HUP/NVAL state, and
+    !   - if readable, recv(MSG_PEEK|MSG_DONTWAIT) confirms data (not EOF/error).
+    !
+    ! This routine never consumes payload bytes from the socket.
     logical function fd_is_healthy( fd )
         integer(kind=c_int), intent(in) :: fd
         character(kind=c_char), target :: peek_buf(1)
@@ -87,9 +87,9 @@ contains
         fd_is_healthy = .true.
     end function fd_is_healthy
 
-    !> poll(2) fds(1:n) (caller sets %fd) for POLLIN; nready = number ready, < 0 on poll error or
-    !> n outside 0..size(fds). timeout_ms: -1 blocks, 0 returns at once. Callers then test
-    !> iand(fds(i)%revents, POLLIN).
+    ! poll(2) fds(1:n) (caller sets %fd) for POLLIN; nready = number ready, < 0 on poll error or
+    ! n outside 0..size(fds). timeout_ms: -1 blocks, 0 returns at once. Callers then test
+    ! iand(fds(i)%revents, POLLIN).
     subroutine poll_fds( fds, n, timeout_ms, nready )
         type(c_pollfd), intent(inout) :: fds(:)
         integer,        intent(in)    :: n
@@ -113,8 +113,8 @@ contains
         nready = int(rc)
     end subroutine poll_fds
 
-    !> Accept one incoming connection on \\p fd.
-    !> Returns the accepted connection fd, or < 0 on failure.
+    ! Accept one incoming connection on \\p fd.
+    ! Returns the accepted connection fd, or < 0 on failure.
     function accept_connection( fd ) result( conn_fd )
         integer(kind=c_int), intent(in) :: fd
         integer(kind=c_int) :: conn_fd

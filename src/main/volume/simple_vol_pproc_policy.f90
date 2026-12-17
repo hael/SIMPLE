@@ -13,7 +13,7 @@ public :: final_bfac_fit, write_final_displays, write_lowpass_volume
 
 contains
 
-    !> The state's density envelope beside its maps.
+    ! The state's density envelope beside its maps.
     function state_envelope_fname( state ) result(fname)
         integer, intent(in) :: state
         type(string) :: fname
@@ -36,8 +36,8 @@ contains
         compatible = all(ldim_mask == box) .and.  abs(smpd_mask - smpd) <= 1.e-6
     end subroutine state_mask_is_compatible
 
-    !> The soft sphere of mskdiam (A), its edge kept inside the box: the one window of a final's display, whose pair
-    !! PCG solves on the full box. Serial callers only.
+    ! The soft sphere of mskdiam (A), its edge kept inside the box: the one window of a final's display, whose pair
+    ! PCG solves on the full box. Serial callers only.
     subroutine window_final_display( vol, mskdiam )
         use simple_image, only: image
         class(image), intent(inout) :: vol
@@ -48,8 +48,8 @@ contains
         call vol%mask3D_soft(radius, backgr=0.)
     end subroutine window_final_display
 
-    !> The classical display of source: FSC weight, capped B and low-pass at cutoff. No mask: source keeps the one
-    !! window of its PCG solve.
+    ! The classical display of source: FSC weight, capped B and low-pass at cutoff. No mask: source keeps the one
+    ! window of its PCG solve.
     subroutine write_classical_display( stem, source, cutoff, bfac, ml_shrunk, mirror, write_lp, fsc )
         use simple_string_utils, only: log_item
         use simple_butterworth,  only: butterworth_filter
@@ -103,9 +103,9 @@ contains
         call sharp%kill
     end subroutine write_classical_display
 
-    !> A volume low-passed at lp (at least Nyquist), the filtering of class-average volumes and of the stage and
-    !! final snapshots. smpd/box describe the sampling the caller expects; a volume on disk at another box has its
-    !! pixel size rescaled with the box*smpd invariant, so the header stays physically correct.
+    ! A volume low-passed at lp (at least Nyquist), the filtering of class-average volumes and of the stage and
+    ! final snapshots. smpd/box describe the sampling the caller expects; a volume on disk at another box has its
+    ! pixel size rescaled with the box*smpd invariant, so the header stays physically correct.
     subroutine write_lowpass_volume( vol_in, lp, vol_out, smpd, box )
         use simple_image, only: image
         class(string),     intent(in) :: vol_in, vol_out
@@ -142,7 +142,7 @@ contains
         enddo
     end subroutine remove_display_products
 
-    !> Apply B in Fourier space, holding the sharpening gain at the cutoff shell up to Nyquist.
+    ! Apply B in Fourier space, holding the sharpening gain at the cutoff shell up to Nyquist.
     subroutine apply_capped_bfac( vol, bfac, cutoff )
         use simple_image, only: image
         class(image), intent(inout) :: vol
@@ -162,7 +162,7 @@ contains
         display_needs_envelope = .not. explicit_bfac .and. cutoff < 5.
     end function display_needs_envelope
 
-    !> The automatic display B: the Guinier fit of the average inside its density envelope, zero at 5 A or coarser.
+    ! The automatic display B: the Guinier fit of the average inside its density envelope, zero at 5 A or coarser.
     real function envelope_guinier_bfac( avg, density_envelope, fsc0143, source ) result(bfac)
         use simple_image,     only: image
         use simple_image_msk, only: image_msk
@@ -190,8 +190,8 @@ contains
         call windowed%kill
     end function envelope_guinier_bfac
 
-    !> Fit ln(shell mean |F|) of the FSC-weighted average against 1/res^2 from HPLIM_GUINIER
-    !! through the last nonzero FSC weight. The fitted B is four times the slope.
+    ! Fit ln(shell mean |F|) of the FSC-weighted average against 1/res^2 from HPLIM_GUINIER
+    ! through the last nonzero FSC weight. The fitted B is four times the slope.
     subroutine final_bfac_fit( avg, fsc, bfac, fit_from, fit_to )
         use simple_image, only: image
         class(image), intent(in)  :: avg
@@ -236,7 +236,7 @@ contains
         fit_from = res(klo)
         fit_to   = res(khi)
     contains
-        !> RELION's makeGuinierPlot: the mean |F| per nearest shell over the stored half-transform, each stored coefficient once
+        ! RELION's makeGuinierPlot: the mean |F| per nearest shell over the stored half-transform, each stored coefficient once
         function half_transform_shell_means( ft, nshells ) result( means )
             class(image), intent(in) :: ft
             integer,      intent(in) :: nshells
@@ -262,9 +262,9 @@ contains
         end function half_transform_shell_means
     end subroutine final_bfac_fit
 
-    !> The display of a final: the average of the full-box halves times the FSC weight and exp(-B s^2/4) to Nyquist,
-    !! windowed once by the soft sphere of mskdiam, and its mirror. B is the command line's, or the automatic fit
-    !! below the cutoff limit.
+    ! The display of a final: the average of the full-box halves times the FSC weight and exp(-B s^2/4) to Nyquist,
+    ! windowed once by the soft sphere of mskdiam, and its mirror. B is the command line's, or the automatic fit
+    ! below the cutoff limit.
     subroutine write_final_displays( stem, even, odd, mskdiam, fsc, explicit_bfac, bfac_in, mirror, &
         &bfac, source, fit_from, fit_to )
         use simple_image,        only: image

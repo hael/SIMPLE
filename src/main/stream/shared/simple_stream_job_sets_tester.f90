@@ -50,8 +50,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_new_makes_folders
 
-    !> sets are numbered and named in turn, written in the job folder with their project info and
-    !! origin, and the worker command line points at the latest one
+    ! sets are numbered and named in turn, written in the job folder with their project info and
+    ! origin, and the worker command line points at the latest one
     subroutine test_write_set()
         type(stream_job_sets) :: sets
         type(sp_project)      :: set_proj, written
@@ -115,8 +115,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_complete
 
-    !> restart: numbering continues after the highest completed set; each set's origin comes back
-    !! ('' when none was recorded); the unfinished sets are dropped, and the job folder is ready
+    ! restart: numbering continues after the highest completed set; each set's origin comes back
+    ! ('' when none was recorded); the unfinished sets are dropped, and the job folder is ready
     subroutine test_restore()
         type(string), allocatable :: completed(:), sources(:)
         type(stream_job_sets) :: sets, restarted
@@ -166,7 +166,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restore
 
-    !> restart: numbering continues past an unfinished set numbered above the highest completed one
+    ! restart: numbering continues past an unfinished set numbered above the highest completed one
     subroutine test_restore_past_unfinished()
         type(string), allocatable :: completed(:)
         type(stream_job_sets) :: sets, restarted

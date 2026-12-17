@@ -37,7 +37,7 @@ end type commander_mkdir
 
 contains
 
-    !>  for printing the binary FSC files produced by PRIME3D
+    !  for printing the binary FSC files produced by PRIME3D
     subroutine exec_print_fsc( self, cline )
         use simple_fsc,        only: plot_fsc
         use simple_class_frcs, only: class_frcs
@@ -84,7 +84,7 @@ contains
         call simple_end('**** SIMPLE_PRINT_FSC NORMAL STOP ****')
     end subroutine exec_print_fsc
 
-    !> for printing magic box sizes (fast FFT)
+    ! for printing magic box sizes (fast FFT)
     subroutine exec_print_magic_boxes( self, cline )
         class(commander_print_magic_boxes), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline

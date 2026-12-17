@@ -15,9 +15,9 @@ complex(sp), parameter :: SR_ONE   = cmplx(1.,0.,kind=sp), SR_ZERO = cmplx(0.,0.
 
 contains
 
-    !> The rows of map imap: the lattice's distinct shifts (the origin once, then each radius past it in every
-    !! direction, in the particle's axes), the measures of their map cells, and the per-thread work of the memo
-    !! workspace's team. Outside a parallel region, after setup_shiftmaps; kept while no map is built anew
+    ! The rows of map imap: the lattice's distinct shifts (the origin once, then each radius past it in every
+    ! direction, in the particle's axes), the measures of their map cells, and the per-thread work of the memo
+    ! workspace's team. Outside a parallel region, after setup_shiftmaps; kept while no map is built anew
     module subroutine setup_shiftrows( self, imap )
         use simple_rnd, only: has_global_seed
         class(polarft_calc), intent(inout) :: self
@@ -92,7 +92,7 @@ contains
         enddo
     end subroutine setup_shiftrows
 
-    !> the rows of every map released (with the memo workspace)
+    ! the rows of every map released (with the memo workspace)
     module subroutine kill_shiftrows( self )
         class(polarft_calc), intent(inout) :: self
         integer :: imap
@@ -105,7 +105,7 @@ contains
         self%plan_rows_half = c_null_ptr
     end subroutine kill_shiftrows
 
-    !> one map's rows released (the arrays of maps stay)
+    ! one map's rows released (the arrays of maps stay)
     subroutine kill_one_shiftrows( self, imap )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: imap
@@ -123,9 +123,9 @@ contains
         enddo
     end subroutine kill_one_shiftrows
 
-    !> The particle's copies at every distinct shift of map imap's lattice into the calling thread's work, each kept on the
-    !! band's rows: the origin's the memoised terms, the others memoize_shifted_ptcl's. With a centre (a shift in the
-    !! particle's axes) the lattice is moved to it, and the screen that follows counts its shifts from there
+    ! The particle's copies at every distinct shift of map imap's lattice into the calling thread's work, each kept on the
+    ! band's rows: the origin's the memoised terms, the others memoize_shifted_ptcl's. With a centre (a shift in the
+    ! particle's axes) the lattice is moved to it, and the screen that follows counts its shifts from there
     module subroutine shiftrows_copies( self, imap, iptcl, centre )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: imap, iptcl
@@ -167,9 +167,9 @@ contains
         self%sr_counts(1,ithr) = self%sr_counts(1,ithr) + int(self%srgeom(imap)%nsh - 1, int64)
     end subroutine shiftrows_copies
 
-    !> The joint in-plane screen of nr references for the particle whose copies the thread holds: per pair the tempered mode over map
-    !! imap's (shift, rotation) cells under the prior prior_w, taken at the copies' centre plus the cell's shift (irot, xy in
-    !! the reference's frame at irot, loss) and the shift's width at temp_phys; a pair's values depend on its column only
+    ! The joint in-plane screen of nr references for the particle whose copies the thread holds: per pair the tempered mode over map
+    ! imap's (shift, rotation) cells under the prior prior_w, taken at the copies' centre plus the cell's shift (irot, xy in
+    ! the reference's frame at irot, loss) and the shift's width at temp_phys; a pair's values depend on its column only
     module subroutine shiftrows_joint_inpl_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iptcl, nr
@@ -219,9 +219,9 @@ contains
         self%sr_counts(3+imap,ithr) = self%sr_counts(3+imap,ithr) + int(nr, int64)
     end subroutine shiftrows_joint_inpl_screen
 
-    !> The rows against the map at the rotations that are whole direction steps, for one pair on the calling thread:
-    !! every cell of map imap at those rotations against its copy's row (maxdiff the largest difference of the losses,
-    !! ncells the cells compared, nrots_coin the rotations). Builds the pair's map and the particle's copies
+    ! The rows against the map at the rotations that are whole direction steps, for one pair on the calling thread:
+    ! every cell of map imap at those rotations against its copy's row (maxdiff the largest difference of the losses,
+    ! ncells the cells compared, nrots_coin the rotations). Builds the pair's map and the particle's copies
     module subroutine shiftrows_agreement( self, imap, iref, iptcl, maxdiff, ncells, nrots_coin )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iref, iptcl
@@ -278,8 +278,8 @@ contains
         deallocate(vals, rows)
     end subroutine shiftrows_agreement
 
-    !> thread-seconds and counts over the calculator's lifetime: copies, products, transforms and reductions; copies
-    !! made, rows reduced, pairs screened, and the pairs of each map
+    ! thread-seconds and counts over the calculator's lifetime: copies, products, transforms and reductions; copies
+    ! made, rows reduced, pairs screened, and the pairs of each map
     module subroutine get_shiftrows_profile( self, times, counts, map_pairs, work_bytes )
         class(polarft_calc),      intent(in)  :: self
         real(dp),                 intent(out) :: times(4)
@@ -320,7 +320,7 @@ contains
         if( self%sm_builds /= self%srgeom(imap)%map_builds ) THROW_HARD('a map was built after setup_shiftrows; set the rows up again')
     end subroutine check_shiftrows
 
-    !> the inverse of a row's loss normalisation: the particle's weighted power over the map's band times 2 nrots
+    ! the inverse of a row's loss normalisation: the particle's weighted power over the map's band times 2 nrots
     real(sp) function band_rnorm( self, imap, iptcl ) result( rnorm )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: imap, iptcl
@@ -329,14 +329,14 @@ contains
         rnorm = real(1.d0 / (self%wsqsum_ptcl_band(iptcl, kb(2)) * real(2 * self%nrots, dp)), sp)
     end function band_rnorm
 
-    !> the tile's width for nt references: the block kernel's, or half of it for a short last tile
+    ! the tile's width for nt references: the block kernel's, or half of it for a short last tile
     pure integer function tile_width( nt ) result( ncol )
         integer, intent(in) :: nt
         ncol = PFTC_BLOCK_NR
         if( nt <= PFTC_BLOCK_NR / 2 ) ncol = PFTC_BLOCK_NR / 2
     end function tile_width
 
-    !> nt references' band terms gathered bin by bin into the thread's tile, zero columns past nt in its width
+    ! nt references' band terms gathered bin by bin into the thread's tile, zero columns past nt in its width
     subroutine gather_tile( self, imap, ithr, ieo, nt, irefs )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, ithr, ieo, nt
@@ -355,8 +355,8 @@ contains
         end associate
     end subroutine gather_tile
 
-    !> the rows of copies c0..c0+nb-1 against the gathered tile of nt references into the block kernel's work: the
-    !! product of every bin (PFTC_BLOCK_NB by the tile's width, the padding zero), then each copy's inverse transforms
+    ! the rows of copies c0..c0+nb-1 against the gathered tile of nt references into the block kernel's work: the
+    ! product of every bin (PFTC_BLOCK_NB by the tile's width, the padding zero), then each copy's inverse transforms
     subroutine tile_rows( self, imap, ithr, c0, nb, nt )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, ithr, c0, nb, nt
@@ -391,7 +391,7 @@ contains
         end associate
     end subroutine tile_rows
 
-    !> one tile of nt candidate references: every row of the particle's copies reduced into each pair's accumulators
+    ! one tile of nt candidate references: every row of the particle's copies reduced into each pair's accumulators
     subroutine rows_tile( self, imap, ithr, ieo, nt, irefs, rnorm, temp, prior_w, temp_phys )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, ithr, ieo, nt
@@ -432,9 +432,9 @@ contains
         end associate
     end subroutine rows_tile
 
-    !> One row (copy m, its log cell measure ct with the prior) into its pair's accumulators: the losses
-    !! 1 + out rnorm, the tempered mode (the first rotation of the smallest loss, the first copy of the largest mass),
-    !! and the physical mass and moments with the running peak (a row wholly SR_WCUT below it adds nothing)
+    ! One row (copy m, its log cell measure ct with the prior) into its pair's accumulators: the losses
+    ! 1 + out rnorm, the tempered mode (the first rotation of the smallest loss, the first copy of the largest mass),
+    ! and the physical mass and moments with the running peak (a row wholly SR_WCUT below it adds nothing)
     subroutine reduce_row( n, out, rnorm, ct, temp, tphys, logmult, sx, sy, r2, m, rowv, roww, acc )
         integer,  intent(in)    :: n, m
         real(sp), intent(in)    :: out(n), rnorm
@@ -484,7 +484,7 @@ contains
         acc(9) = acc(9) + srow * r2
     end subroutine reduce_row
 
-    !> the smallest of n values
+    ! the smallest of n values
     real(sp) function row_min( n, v ) result( m )
         integer,  intent(in) :: n
         real(sp), intent(in) :: v(n)

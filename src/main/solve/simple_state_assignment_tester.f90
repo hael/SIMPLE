@@ -21,8 +21,8 @@ contains
         call test_job_clines()
     end subroutine run_all_state_assignment_tests
 
-    !> the check of the reference volumes, and the renumbering, sub-class budget and mask diameter
-    !! the route uses
+    ! the check of the reference volumes, and the renumbering, sub-class budget and mask diameter
+    ! the route uses
     subroutine test_check_rules()
         integer, allocatable :: states(:), newind(:)
         integer :: nstates_held
@@ -61,8 +61,8 @@ contains
         call assert_real(116., fit_mskdiam(-7.8,  64, 2.0), 1.e-4, 'a negative one too')
     end subroutine test_check_rules
 
-    !> the rejection by fit (below the median less 3 MADs, the worst first, at most 30% of the
-    !! candidates, never a class that is no candidate) and the ambiguity flag
+    ! the rejection by fit (below the median less 3 MADs, the worst first, at most 30% of the
+    ! candidates, never a class that is no candidate) and the ambiguity flag
     subroutine test_fit_rules()
         logical, allocatable :: l_rej(:), l_cand(:)
         real,    parameter   :: CORRS_TWO(10)  = [0.50, 0.52, 0.48, 0.51, 0.49, 0.50, 0.53, 0.47, 0.10, 0.20]
@@ -102,9 +102,9 @@ contains
             &[.true., .false., .false., .true.]), 'small margins of kept classes are ambiguous')
     end subroutine test_fit_rules
 
-    !> class averages grouped by state: a stack and a JPEG per state, one of the rejected and one of
-    !! the ambiguous ones (the ambiguous also in their state's); a state without class averages
-    !! writes nothing
+    ! class averages grouped by state: a stack and a JPEG per state, one of the rejected and one of
+    ! the ambiguous ones (the ambiguous also in their state's); a state without class averages
+    ! writes nothing
     subroutine test_state_cavgs()
         type(image), allocatable :: cavgs(:)
         real,        allocatable :: rmat(:,:,:)
@@ -146,8 +146,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_state_cavgs
 
-    !> the jobs' command lines: each starts afresh in the job's folder and sets the keys of the
-    !! method; a mask diameter not positive is left to the job
+    ! the jobs' command lines: each starts afresh in the job's folder and sets the keys of the
+    ! method; a mask diameter not positive is left to the job
     subroutine test_job_clines()
         class(cmdline), allocatable :: cline
         type(string) :: vols(2)

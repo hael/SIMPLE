@@ -90,8 +90,8 @@ contains
         endif
     end subroutine read_movies_and_sum_frames
 
-    !> Sums the frames of one batch of movies into the running sum gain_sum, which the
-    !> first call creates; nmovies and nframes accumulate across calls.
+    ! Sums the frames of one batch of movies into the running sum gain_sum, which the
+    ! first call creates; nmovies and nframes accumulate across calls.
     subroutine add_movies_to_gain_sum(movie_fnames, smpd, gain_sum, nmovies, nframes)
         class(string), intent(in)    :: movie_fnames(:)
         real,          intent(in)    :: smpd
@@ -157,8 +157,8 @@ contains
 
     end subroutine normalized_inverse_average_intensity
 
-    !> Writes the gain reference estimated from gain_sum, the sum of nframes movie frames,
-    !> to fname: the normalised inverse average intensity.
+    ! Writes the gain reference estimated from gain_sum, the sum of nframes movie frames,
+    ! to fname: the normalised inverse average intensity.
     subroutine write_gain_from_sum(gain_sum, nframes, fname)
         class(image),  intent(in) :: gain_sum
         integer,       intent(in) :: nframes
@@ -171,8 +171,8 @@ contains
         call gain_img%kill()
     end subroutine write_gain_from_sum
 
-    !> Reads a gain reference from disk and writes a normalized jpeg preview
-    !> resized to the standard GUI micrograph thumbnail size.
+    ! Reads a gain reference from disk and writes a normalized jpeg preview
+    ! resized to the standard GUI micrograph thumbnail size.
     subroutine gainref_to_jpg(gainref_fname, jpg_fname, quality)
         class(string),     intent(in) :: gainref_fname
         class(string),     intent(in) :: jpg_fname

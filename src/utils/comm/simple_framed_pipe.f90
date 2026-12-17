@@ -48,8 +48,8 @@ end type framed_pipe
 
 contains
 
-    !> fd_read and fd_write are the ends this process uses (-1 for none); max_frame_bytes bounds a frame's
-    !! payload; no_sigpipe reports a reader that is gone as SEND_CLOSED
+    ! fd_read and fd_write are the ends this process uses (-1 for none); max_frame_bytes bounds a frame's
+    ! payload; no_sigpipe reports a reader that is gone as SEND_CLOSED
     subroutine new( self, fd_read, fd_write, max_frame_bytes, no_sigpipe )
         class(framed_pipe), intent(inout) :: self
         integer,            intent(in)    :: fd_read, fd_write, max_frame_bytes
@@ -61,8 +61,8 @@ contains
         if( present(no_sigpipe) ) self%l_no_sigpipe = no_sigpipe
     end subroutine new
 
-    !> a begun frame is abandoned after nretries full-pipe retries (RETRY_SLEEP_US apart), which breaks the
-    !! channel until discard; 0 waits as long as it takes
+    ! a begun frame is abandoned after nretries full-pipe retries (RETRY_SLEEP_US apart), which breaks the
+    ! channel until discard; 0 waits as long as it takes
     subroutine limit_partial_frames( self, nretries )
         class(framed_pipe), intent(inout) :: self
         integer,            intent(in)    :: nretries
@@ -74,9 +74,9 @@ contains
         is_broken = self%l_broken
     end function is_broken
 
-    !> buffer as one frame: SEND_OK; SEND_SKIPPED without a write end, with an empty buffer or on a broken
-    !! channel; SEND_DROPPED when it could not begin; SEND_BROKEN when it was abandoned part-written now;
-    !! SEND_CLOSED when the reader is gone (no_sigpipe); SEND_IO_ERROR otherwise
+    ! buffer as one frame: SEND_OK; SEND_SKIPPED without a write end, with an empty buffer or on a broken
+    ! channel; SEND_DROPPED when it could not begin; SEND_BROKEN when it was abandoned part-written now;
+    ! SEND_CLOSED when the reader is gone (no_sigpipe); SEND_IO_ERROR otherwise
     integer function send_frame( self, buffer ) result( status )
         class(framed_pipe), intent(inout) :: self
         character(len=*),   intent(in)    :: buffer
@@ -142,10 +142,10 @@ contains
         deallocate(frame)
     end function send_frame
 
-    !> the next complete frame in buffer (FRAME_OK); FRAME_NONE when none is complete and the pipe holds
-    !! nothing more now; FRAME_EOF when the writer is gone with nothing pending; FRAME_TRUNCATED when it is
-    !! gone mid-frame; FRAME_BAD_LENGTH for a length outside 1..max_frame_bytes (buffered bytes dropped);
-    !! FRAME_IO_ERROR for a failed read
+    ! the next complete frame in buffer (FRAME_OK); FRAME_NONE when none is complete and the pipe holds
+    ! nothing more now; FRAME_EOF when the writer is gone with nothing pending; FRAME_TRUNCATED when it is
+    ! gone mid-frame; FRAME_BAD_LENGTH for a length outside 1..max_frame_bytes (buffered bytes dropped);
+    ! FRAME_IO_ERROR for a failed read
     integer function receive_frame( self, buffer ) result( status )
         class(framed_pipe),            intent(inout) :: self
         character(len=:), allocatable, intent(inout) :: buffer
@@ -198,7 +198,7 @@ contains
         endif
     end function receive_frame
 
-    !> drops the buffered bytes, those waiting in the pipe and any partial frame, and mends a broken writer
+    ! drops the buffered bytes, those waiting in the pipe and any partial frame, and mends a broken writer
     subroutine discard( self )
         class(framed_pipe), intent(inout) :: self
         character(kind=c_char), allocatable, target :: raw(:)
@@ -215,14 +215,14 @@ contains
         deallocate(raw)
     end subroutine discard
 
-    !> bytes read and not yet returned as a frame
+    ! bytes read and not yet returned as a frame
     integer function get_pending_bytes( self )
         class(framed_pipe), intent(in) :: self
         get_pending_bytes = 0
         if( allocated(self%pending) ) get_pending_bytes = len(self%pending)
     end function get_pending_bytes
 
-    !> forgets the descriptors and any partial frame
+    ! forgets the descriptors and any partial frame
     subroutine kill( self )
         class(framed_pipe), intent(inout) :: self
         self%fd_read             = -1

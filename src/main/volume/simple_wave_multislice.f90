@@ -14,27 +14,27 @@ private
 
 public :: wave_multislice
 
-!> The multislice image of one particle from its rotated cube's native spectrum C(h,k,l): one transform along l
-!! gives the sections, transmitted and propagated on the fine grid, then wave_imaging's lens and detector; the adjoint
-!! sweeps back through segments of ceil(sqrt(nat)) sections from checkpoints
+! The multislice image of one particle from its rotated cube's native spectrum C(h,k,l): one transform along l
+! gives the sections, transmitted and propagated on the fine grid, then wave_imaging's lens and detector; the adjoint
+! sweeps back through segments of ceil(sqrt(nat)) sections from checkpoints
 type :: wave_multislice
     private
     integer                                       :: nat = 0, R = 0, rl = 0, n = 0, osf = 0, kappa = 0, kseg = 0, nseg = 0
     complex                                       :: c = cmplx(0.,0.)
-    type(wave_imaging)                            :: wimg                !< the lens and detector of the exit wave
-    type(wave_field)                              :: fpsi                !< the wave
-    type(wave_field)                              :: fw                  !< work field (transmissions, tangents, cotangents)
-    complex,                  allocatable         :: prop(:,:)           !< one-section propagator on the fine grid, FFT order
-    complex,                  allocatable         :: pmid(:,:)           !< exit to midplane
-    complex,                  allocatable         :: ck(:,:,:)           !< the wave entering each segment
-    complex,                  allocatable         :: segp(:,:,:)         !< a segment's waves after each transmission
-    complex,                  allocatable         :: segt(:,:,:)         !< a segment's transmissions
+    type(wave_imaging)                            :: wimg                ! the lens and detector of the exit wave
+    type(wave_field)                              :: fpsi                ! the wave
+    type(wave_field)                              :: fw                  ! work field (transmissions, tangents, cotangents)
+    complex,                  allocatable         :: prop(:,:)           ! one-section propagator on the fine grid, FFT order
+    complex,                  allocatable         :: pmid(:,:)           ! exit to midplane
+    complex,                  allocatable         :: ck(:,:,:)           ! the wave entering each segment
+    complex,                  allocatable         :: segp(:,:,:)         ! a segment's waves after each transmission
+    complex,                  allocatable         :: segt(:,:,:)         ! a segment's transmissions
     complex,                  allocatable         :: dpsi(:,:), tt(:,:), sj(:,:)
-    integer,                  allocatable         :: order(:)            !< the sections in the beam's order
+    integer,                  allocatable         :: order(:)            ! the sections in the beam's order
     ! the sections' spectra along l and z: zs(1:nat,-R:R,-R:R), transformed along the first dimension
     type(c_ptr)                                   :: zs_ptr    = c_null_ptr, zd_ptr = c_null_ptr, plan_bwd = c_null_ptr, plan_fwd = c_null_ptr
-    complex(c_float_complex), pointer, contiguous :: zs(:,:,:) => null() !< of the point forward stored
-    complex(c_float_complex), pointer, contiguous :: zd(:,:,:) => null() !< of a direction or of the cotangents
+    complex(c_float_complex), pointer, contiguous :: zs(:,:,:) => null() ! of the point forward stored
+    complex(c_float_complex), pointer, contiguous :: zd(:,:,:) => null() ! of a direction or of the cotangents
     logical                                       :: l_optics  = .false., l_point = .false.
   contains
     procedure          :: new
@@ -50,11 +50,11 @@ type :: wave_multislice
     procedure, private :: section_field
 end type wave_multislice
 
-integer, parameter :: ZS_POINT = 1, ZS_DIR = 2 !< which spectra: the point's (zs) or the direction's (zd)
+integer, parameter :: ZS_POINT = 1, ZS_DIR = 2 ! which spectra: the point's (zs) or the direction's (zd)
 
 contains
 
-    !> nat the native box (even), osf the oversampling of the fine grid
+    ! nat the native box (even), osf the oversampling of the fine grid
     subroutine new( self, nat, osf )
         class(wave_multislice), intent(inout) :: self
         integer,                intent(in)    :: nat, osf
@@ -104,8 +104,8 @@ contains
             &THROW_HARD('FFTW plan creation failed; wave_multislice%new')
     end subroutine new
 
-    !> The particle's lens, scattering coefficient and propagation: ctfparms at the native sampling, bfac the
-    !! B-factor (A^2) of the lens envelope, kappa -1 or +1 the side the beam enters (ewald=neg, pos)
+    ! The particle's lens, scattering coefficient and propagation: ctfparms at the native sampling, bfac the
+    ! B-factor (A^2) of the lens envelope, kappa -1 or +1 the side the beam enters (ewald=neg, pos)
     subroutine set_optics( self, ctfparms, bfac, kappa )
         class(wave_multislice), intent(inout) :: self
         type(ctfparams),        intent(in)    :: ctfparms
@@ -145,7 +145,7 @@ contains
         self%l_point  = .false.
     end subroutine set_optics
 
-    !> ihat, the native DFT of the relative intensity, of the cube spectrum cube; stores the point
+    ! ihat, the native DFT of the relative intensity, of the cube spectrum cube; stores the point
     subroutine forward( self, cube, ihat )
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
@@ -168,7 +168,7 @@ contains
         self%l_point = .true.
     end subroutine forward
 
-    !> d ihat = J dcube at the point forward stored (the tangent propagated beside the wave)
+    ! d ihat = J dcube at the point forward stored (the tangent propagated beside the wave)
     subroutine linearize( self, dcube, dihat )
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: dcube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
@@ -201,7 +201,7 @@ contains
         call self%wimg%linearize_wave(self%dpsi, dihat)
     end subroutine linearize
 
-    !> dcube_adj = J^T q at the point forward stored, under Re<a,b>
+    ! dcube_adj = J^T q at the point forward stored, under Re<a,b>
     subroutine adjoint( self, q, dcube_adj )
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: q(-self%R:self%R,-self%R:self%R)
@@ -250,9 +250,9 @@ contains
         call self%sections_to_cube_t(dcube_adj)
     end subroutine adjoint
 
-    !> z(j,h,k) = s_j(h,k) = (1/nat) sum_l cube(h,k,l) exp(+2 pi i l z_j / nat), z_j = j - 1 - nat/2, into zs
-    !! (ZS_POINT) or zd (ZS_DIR): the l axis stored at index mod(l,nat)+1 with the factor (-1)^l of the shift by
-    !! nat/2, transformed backward
+    ! z(j,h,k) = s_j(h,k) = (1/nat) sum_l cube(h,k,l) exp(+2 pi i l z_j / nat), z_j = j - 1 - nat/2, into zs
+    ! (ZS_POINT) or zd (ZS_DIR): the l axis stored at index mod(l,nat)+1 with the factor (-1)^l of the shift by
+    ! nat/2, transformed backward
     subroutine cube_to_sections( self, cube, which )
         class(wave_multislice), intent(inout) :: self
         complex,                intent(in)    :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
@@ -276,8 +276,8 @@ contains
         call fftwf_execute_dft(self%plan_bwd, z, z)
     end subroutine cube_to_sections
 
-    !> the transpose of cube_to_sections under Re<a,b>, from the section cotangents in zd: forward along z, the
-    !! factor (-1)^l / nat, the sphere
+    ! the transpose of cube_to_sections under Re<a,b>, from the section cotangents in zd: forward along z, the
+    ! factor (-1)^l / nat, the sphere
     subroutine sections_to_cube_t( self, cube )
         class(wave_multislice), intent(inout) :: self
         complex,                intent(out)   :: cube(-self%R:self%R,-self%R:self%R,-self%rl:self%rl)
@@ -294,7 +294,7 @@ contains
         end do
     end subroutine sections_to_cube_t
 
-    !> fw receives u_j = bwd(embed(s_j)) of section j of zs (ZS_POINT) or zd (ZS_DIR)
+    ! fw receives u_j = bwd(embed(s_j)) of section j of zs (ZS_POINT) or zd (ZS_DIR)
     subroutine section_field( self, which, j )
         class(wave_multislice), intent(inout) :: self
         integer,                intent(in)    :: which, j
@@ -307,7 +307,7 @@ contains
         call self%fw%bwd
     end subroutine section_field
 
-    !> field <- bwd(p fwd(field)), or with conj(p) (the transpose: bwd and fwd are mutual transposes up to n^2)
+    ! field <- bwd(p fwd(field)), or with conj(p) (the transpose: bwd and fwd are mutual transposes up to n^2)
     subroutine propagate( field, p, l_conj )
         class(wave_field), intent(inout) :: field
         complex,           intent(in)    :: p(:,:)
@@ -323,7 +323,7 @@ contains
         call field%bwd
     end subroutine propagate
 
-    !> the exit wave at the midplane of the point forward stored (fine grid, origin at the first point)
+    ! the exit wave at the midplane of the point forward stored (fine grid, origin at the first point)
     subroutine get_exit_wave( self, psi_out )
         class(wave_multislice), intent(in)  :: self
         complex,                intent(out) :: psi_out(self%n,self%n)
@@ -336,7 +336,7 @@ contains
         get_n = self%n
     end function get_n
 
-    !> idempotent
+    ! idempotent
     subroutine kill( self )
         class(wave_multislice), intent(inout) :: self
         if( c_associated(self%plan_bwd) )then

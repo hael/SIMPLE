@@ -13,15 +13,15 @@ public :: build_covariance_state_weights
 
 contains
 
-    !> State weights over the leading nkern latent components: place nstates targets (diffusion k-centers,
-    !! else k-means), then the mixture weights of simple_flex_pca_gmm; axis >= 1 clusters along that component alone.
+    ! State weights over the leading nkern latent components: place nstates targets (diffusion k-centers,
+    ! else k-means), then the mixture weights of simple_flex_pca_gmm; axis >= 1 clusters along that component alone.
     subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, macro_resp )
-        type(flex_latent),    intent(in)    :: latent !< z and (when allocated) comp_rho
-        type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; weights, targets, bandwidths, neff, labels out
+        type(flex_latent),    intent(in)    :: latent ! z and (when allocated) comp_rho
+        type(flex_state_set), intent(inout) :: states ! nstates in: the requested count; weights, targets, bandwidths, neff, labels out
         integer,              intent(in)    :: nkern, axis, min_neff
         ! macro-cluster label per particle from the latent deconvolution's mixture; replaces GMM AUTO's discovery fit
         integer, optional, intent(in) :: macro_in(:)
-        !> the mixture's responsibilities (particle, component): the delivered weights become soft
+        ! the mixture's responsibilities (particle, component): the delivered weights become soft
         real(dp), optional, intent(in) :: macro_resp(:,:)
         real(dp), allocatable :: wcomp(:), tcen(:,:)
         integer,  allocatable :: occ(:)
@@ -146,8 +146,8 @@ contains
         deallocate(wcomp, tcen, occ)
     end subroutine build_covariance_state_weights
 
-    !> States along ONE latent component: a tied-variance Gaussian mixture of nstates components on that
-    !! coordinate, started at the means of equal-occupancy slices; its responsibilities are the weights.
+    ! States along ONE latent component: a tied-variance Gaussian mixture of nstates components on that
+    ! coordinate, started at the means of equal-occupancy slices; its responsibilities are the weights.
     subroutine axis_mixture_weights( z, axis, states )
         real(dp),             intent(in)    :: z(:,:)
         integer,              intent(in)    :: axis

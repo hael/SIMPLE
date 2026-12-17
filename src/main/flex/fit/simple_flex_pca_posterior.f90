@@ -1,11 +1,11 @@
 !@descr: flex_pca posterior inference: the per-particle latent posterior from sufficient statistics
-!!
-!! Consumes what an E-step formulation produces for one particle -- the projected Gram G, the
-!! data and mean rows b and c, the mean/data scalars -- and returns the posterior: the MAP
-!! latent (or the mixture-weighted mean), its precision/covariance, log det, likelihood
-!! contribution at the fixed per-particle contrast, plus the mixture M-step and its
-!! initialisation and the estimator precision of the MAP embedding. Dense algebra on arrays;
-!! no projection code, no fit state, no file.
+!
+! Consumes what an E-step formulation produces for one particle -- the projected Gram G, the
+! data and mean rows b and c, the mean/data scalars -- and returns the posterior: the MAP
+! latent (or the mixture-weighted mean), its precision/covariance, log det, likelihood
+! contribution at the fixed per-particle contrast, plus the mixture M-step and its
+! initialisation and the estimator precision of the MAP embedding. Dense algebra on arrays;
+! no projection code, no fit state, no file.
 module simple_flex_pca_posterior
 use simple_core_module_api,    only: dp, dtiny, simple_exception
 use simple_linalg,             only: jacobi, cholesky, chol_forward, chol_backward, spd_inverse, spd_logdet
@@ -22,7 +22,7 @@ public :: posterior_precision
 
 contains
 
-    !>  z' M z for symmetric M.
+    !  z' M z for symmetric M.
     pure function quad_form( M, z, n ) result( val )
         integer,  intent(in) :: n
         real(dp), intent(in) :: M(n,n), z(n)
@@ -36,10 +36,10 @@ contains
         end do
     end function quad_form
 
-    !> In-place symmetric positive-definite solve A x = b (b overwritten by x) via Cholesky (simple_linalg).
-    !! A is first scaled by its mean diagonal, so the retry ridge is RELATIVE: an absolute ridge either
-    !! swamps a small-diagonal system or fails to rescue a large one, and the b=0 fallback then collapses
-    !! the latents of essentially every particle. A is overwritten.
+    ! In-place symmetric positive-definite solve A x = b (b overwritten by x) via Cholesky (simple_linalg).
+    ! A is first scaled by its mean diagonal, so the retry ridge is RELATIVE: an absolute ridge either
+    ! swamps a small-diagonal system or fails to rescue a large one, and the b=0 fallback then collapses
+    ! the latents of essentially every particle. A is overwritten.
     subroutine spd_solve_dp( A, b, n )
         integer,  intent(in)    :: n
         real(dp), intent(inout) :: A(n,n), b(n)
@@ -66,8 +66,8 @@ contains
         b = 0.d0
     end subroutine spd_solve_dp
 
-    !> SPD inverse by Cholesky (simple_linalg), same rescaling and ridge escalation as spd_solve_dp;
-    !! zeros if all attempts fail. A is overwritten.
+    ! SPD inverse by Cholesky (simple_linalg), same rescaling and ridge escalation as spd_solve_dp;
+    ! zeros if all attempts fail. A is overwritten.
     subroutine spd_inv_dp( A, Ainv, n )
         integer,  intent(in)    :: n
         real(dp), intent(inout) :: A(n,n)
@@ -103,8 +103,8 @@ contains
         dscale = dscale / real(n,dp)
     end function mean_abs_diag
 
-    !> One particle's posterior solve under the plain 1/Gamma prior at fixed contrast: the
-    !! fit's E-step statistics of thread ithr in, the latent and its posterior covariance out.
+    ! One particle's posterior solve under the plain 1/Gamma prior at fixed contrast: the
+    ! fit's E-step statistics of thread ithr in, the latent and its posterior covariance out.
     subroutine probe_solve_plain( fit, ithr, a, ldA, lok, quad )
         class(flex_fit), intent(inout) :: fit
         integer,         intent(in)    :: ithr
@@ -132,9 +132,9 @@ contains
         end associate
     end subroutine probe_solve_plain
 
-    !> One particle's posterior solve under the MCFA mixture prior: the fit's E-step statistics of
-    !! thread ithr in; the latent mean, the second moment of batch row i, the thread's mixture
-    !! accumulators and the likelihood term out.
+    ! One particle's posterior solve under the MCFA mixture prior: the fit's E-step statistics of
+    ! thread ithr in; the latent mean, the second moment of batch row i, the thread's mixture
+    ! accumulators and the likelihood term out.
     subroutine probe_solve_mix( fit, ithr, i, a, ldA, lok, nll_add )
         class(flex_fit), intent(inout) :: fit
         integer,         intent(in)    :: ithr, i
@@ -199,12 +199,12 @@ contains
         end associate
     end subroutine probe_solve_mix
 
-    !> MCFA initialisation. K=1 pins the single component at the origin over the current Gamma
-    !! diagonal -- with the diagonal constraint in mcfa_condition this makes the mixture path
-    !! reproduce the plain PPCA EM exactly (the regression test). K>=2 clusters the current latents
-    !! by deterministic k-means (simple_kmeans: seeded at the point nearest the mean, then
-    !! farthest-point, Lloyd to convergence, empty clusters recovered); nothing here is random, so a
-    !! rerun reproduces bit-for-bit.
+    ! MCFA initialisation. K=1 pins the single component at the origin over the current Gamma
+    ! diagonal -- with the diagonal constraint in mcfa_condition this makes the mixture path
+    ! reproduce the plain PPCA EM exactly (the regression test). K>=2 clusters the current latents
+    ! by deterministic k-means (simple_kmeans: seeded at the point nearest the mean, then
+    ! farthest-point, Lloyd to convergence, empty clusters recovered); nothing here is random, so a
+    ! rerun reproduces bit-for-bit.
     subroutine mcfa_init( z, nptcls, ncomp, kmix, gam_sum, nval, xi, ppi, Om )
         integer,  intent(in)  :: nptcls, ncomp, kmix, nval
         real(dp), intent(in)  :: z(nptcls,ncomp), gam_sum(ncomp)
@@ -261,8 +261,8 @@ contains
         deallocate(zrows, lab, cnt)
     end subroutine mcfa_init
 
-    !> Symmetrise, eigen-floor and invert the tied prior covariance. diag_only enforces the
-    !! K=1 reduction-test constraint (matching the plain path's diagonal Gamma exactly).
+    ! Symmetrise, eigen-floor and invert the tied prior covariance. diag_only enforces the
+    ! K=1 reduction-test constraint (matching the plain path's diagonal Gamma exactly).
     subroutine mcfa_condition( ncomp, diag_only, Om, Ominv, ldOm )
         integer,  intent(in)    :: ncomp
         logical,  intent(in)    :: diag_only
@@ -302,14 +302,14 @@ contains
         end do
     end subroutine mcfa_condition
 
-    !> MCFA M-step from REDUCED sufficient statistics (the thread reduction happens at
-    !! the call site, so a rotated running-averaged history can be substituted for the
-    !! this-iteration statistics transparently):
-    !!   pi_k = Sr_k/N,  xi_k = Sm_k/Sr_k,
-    !!   Omega = (1/N)[ sum_i A_i^-1 + sum_k (Smm_k - xi Sm' - Sm xi' + Sr xi xi') ]
-    !! pin_origin (K=1) keeps xi at 0 and Omega diagonal -- the plain-PPCA reduction.
-    !> The MCFA M-step from the reduced sufficient statistics (sr, sm, smm, sai) into the fit's
-    !! mixture (weights, means, the tied covariance and its inverse and log-determinant).
+    ! MCFA M-step from REDUCED sufficient statistics (the thread reduction happens at
+    ! the call site, so a rotated running-averaged history can be substituted for the
+    ! this-iteration statistics transparently):
+    !   pi_k = Sr_k/N,  xi_k = Sm_k/Sr_k,
+    !   Omega = (1/N)[ sum_i A_i^-1 + sum_k (Smm_k - xi Sm' - Sm xi' + Sr xi xi') ]
+    ! pin_origin (K=1) keeps xi at 0 and Omega diagonal -- the plain-PPCA reduction.
+    ! The MCFA M-step from the reduced sufficient statistics (sr, sm, smm, sai) into the fit's
+    ! mixture (weights, means, the tied covariance and its inverse and log-determinant).
     subroutine mcfa_mstep( fit, sr, sm, smm, sai )
         class(flex_fit), intent(inout) :: fit
         real(dp),        intent(in)    :: sr(fit%spec%kmix), sm(fit%model%ncomp,fit%spec%kmix)
@@ -339,8 +339,8 @@ contains
         end associate
     end subroutine mcfa_mstep
 
-    !> Posterior precision of the MAP latent, A = Gtil + diag(prior); the noise calibration and the
-    !! deconvolution recover the data precision as A - diag(prior)
+    ! Posterior precision of the MAP latent, A = Gtil + diag(prior); the noise calibration and the
+    ! deconvolution recover the data precision as A - diag(prior)
     pure subroutine posterior_precision( Gtil, prior, n, Aout )
         integer,  intent(in)  :: n
         real(dp), intent(in)  :: Gtil(n,n), prior(n)

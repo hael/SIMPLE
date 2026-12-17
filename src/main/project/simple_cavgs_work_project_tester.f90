@@ -36,9 +36,9 @@ contains
         call test_memberless_halves()
     end subroutine run_all_cavgs_work_project_tests
 
-    !> class 1 without even members and class 2 without odd members (state_even/state_odd 0): only
-    !! that half's row is inactive; a deselected class stays inactive whatever its half flags; class
-    !! labels go onto the active rows only
+    ! class 1 without even members and class 2 without odd members (state_even/state_odd 0): only
+    ! that half's row is inactive; a deselected class stays inactive whatever its half flags; class
+    ! labels go onto the active rows only
     subroutine test_memberless_halves()
         class(sp_project), allocatable :: spproj, work
         type(cavgs_work_project) :: wp
@@ -84,8 +84,8 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> the merged stack and its _even/_odd companions, registered as the cavg stack, class DESELECTED
-    !! deselected in cls2D; the input carries its own sigma2 state, which the work project must not inherit
+    ! the merged stack and its _even/_odd companions, registered as the cavg stack, class DESELECTED
+    ! deselected in cls2D; the input carries its own sigma2 state, which the work project must not inherit
     subroutine make_input( spproj )
         class(sp_project), intent(inout) :: spproj
         character(len=5), parameter :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
@@ -215,8 +215,8 @@ contains
         call leave_fixture(cwd_saved, fixture_root, nfail_before)
     end subroutine test_cap_nparts
 
-    !> even and odd rows agree everywhere but in the odd row of class 1 (30 degrees off in theta) and the
-    !! odd state of class 2; the deselected class counts in neither diagnostic
+    ! even and odd rows agree everywhere but in the odd row of class 1 (30 degrees off in theta) and the
+    ! odd state of class 2; the deselected class counts in neither diagnostic
     subroutine test_eo_diagnostics()
         class(sp_project), allocatable :: spproj
         class(oris),       allocatable :: os

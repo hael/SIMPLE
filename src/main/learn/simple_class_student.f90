@@ -18,27 +18,27 @@ public :: class_student, class_pred, CLASS_STUDENT_VERSION, run_all_class_studen
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: CLASS_STUDENT_VERSION = 2    !< 2: the physical teacher, the log-sum-exp readout recorded
-real(sp),         parameter :: CAND_MASS             = 0.99 !< the candidates hold this share of the posterior
+integer,          parameter :: CLASS_STUDENT_VERSION = 2    ! 2: the physical teacher, the log-sum-exp readout recorded
+real(sp),         parameter :: CAND_MASS             = 0.99 ! the candidates hold this share of the posterior
 character(len=*), parameter :: MODEL_TITLE           = 'class student model'
 
-!> the record of one prediction: the mode, the candidates (the smallest set of classes holding CAND_MASS, at most
-!! KMAX_CLASS) and their mass
+! the record of one prediction: the mode, the candidates (the smallest set of classes holding CAND_MASS, at most
+! KMAX_CLASS) and their mass
 type :: class_pred
-    integer  :: mode              = 0  !< the class of largest mass
-    real(sp) :: pmax              = 0. !< its mass
-    integer  :: k99               = 0  !< classes holding CAND_MASS
-    integer  :: ncand             = 0  !< the candidates (k99 capped)
-    real(sp) :: conf              = 0. !< the mass inside the candidates
+    integer  :: mode              = 0  ! the class of largest mass
+    real(sp) :: pmax              = 0. ! its mass
+    integer  :: k99               = 0  ! classes holding CAND_MASS
+    integer  :: ncand             = 0  ! the candidates (k99 capped)
+    real(sp) :: conf              = 0. ! the mass inside the candidates
     integer  :: cands(KMAX_CLASS) = 0
 end type class_pred
 
 type :: class_student
     private
-    type(polar_student), allocatable :: core                 !< the network, the features, the band, the training, the common model file
+    type(polar_student), allocatable :: core                 ! the network, the features, the band, the training, the common model file
     integer                          :: ncls = 0
-    integer,             allocatable :: states(:)            !< (ncls) the classes' states in the teacher's project (0: rejected)
-    integer(int64)                   :: cavgs_hash = 0_int64 !< the teacher's class averages
+    integer,             allocatable :: states(:)            ! (ncls) the classes' states in the teacher's project (0: rejected)
+    integer(int64)                   :: cavgs_hash = 0_int64 ! the teacher's class averages
     logical                          :: exists     = .false.
   contains
     procedure :: new
@@ -78,9 +78,9 @@ end interface
 
 contains
 
-    !> A student for training: the calculator's geometry, the band's low-pass lp, the sampling, the mask, the shell
-    !! weights wk the rows were whitened with (frozen), whether the CTF is applied, the classes and their states, the
-    !! network's width and the seed its weights start from
+    ! A student for training: the calculator's geometry, the band's low-pass lp, the sampling, the mask, the shell
+    ! weights wk the rows were whitened with (frozen), whether the CTF is applied, the classes and their states, the
+    ! network's width and the seed its weights start from
     subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, ncls, states, width, seed )
         class(class_student), intent(inout) :: self
         integer,              intent(in)    :: pftsz, kfromto(2), box, box_crop, ncls, states(ncls), width
@@ -98,8 +98,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> the readout's templates from the class averages: xcavgs(pftsz_net, nk, 2, ncls) their tensors through the features
-    !! (no CTF: the ring-averaged CTF squared one); done on every new network before its training
+    ! the readout's templates from the class averages: xcavgs(pftsz_net, nk, 2, ncls) their tensors through the features
+    ! (no CTF: the ring-averaged CTF squared one); done on every new network before its training
     subroutine init_readout( self, xcavgs )
         class(class_student), intent(inout) :: self
         real(sp),             intent(in)    :: xcavgs(:,:,:,:)
@@ -107,11 +107,11 @@ contains
         call self%core%init_templates(xcavgs)
     end subroutine init_readout
 
-    !> The training on the teacher's rows of n particles (the core's training): x, ctf2, side the tensors, dists(ncls, n)
-    !! the rows' losses and temps(n) their temperatures, whose posterior over the classes is each row's soft target.
-    !! With the in-plane posteriors inpl_rows(nrots_t, kq, n) of the rows' classes inpl_cls(kq, n) (0 for none) on the
-    !! teacher's rotation grid, the rotation targets: each class's mass in the row times its in-plane posterior on the
-    !! readout's rotations (teacher_rot_bin, no reflection)
+    ! The training on the teacher's rows of n particles (the core's training): x, ctf2, side the tensors, dists(ncls, n)
+    ! the rows' losses and temps(n) their temperatures, whose posterior over the classes is each row's soft target.
+    ! With the in-plane posteriors inpl_rows(nrots_t, kq, n) of the rows' classes inpl_cls(kq, n) (0 for none) on the
+    ! teacher's rotation grid, the rotation targets: each class's mass in the row times its in-plane posterior on the
+    ! readout's rotations (teacher_rot_bin, no reflection)
     subroutine train( self, n, x, ctf2, side, dists, temps, held, prob_beta, shift_aug_px, max_epochs, patience, &
         &nthr, log_unit, inpl_cls, inpl_rows )
         class(class_student), intent(inout) :: self
@@ -150,7 +150,7 @@ contains
 
     contains
 
-        !> sample is's rotation targets from its classes' in-plane rows and masses
+        ! sample is's rotation targets from its classes' in-plane rows and masses
         subroutine rotation_targets( is )
             integer, intent(in) :: is
             integer  :: k, ic, r, nrt_t, b
@@ -172,7 +172,7 @@ contains
 
     end subroutine train
 
-    !> the workspaces of a team of nthr threads for predict_feat
+    ! the workspaces of a team of nthr threads for predict_feat
     subroutine prepare_predict( self, nthr )
         class(class_student), intent(inout) :: self
         integer,              intent(in)    :: nthr
@@ -180,7 +180,7 @@ contains
         call self%core%prepare_predict(nthr)
     end subroutine prepare_predict
 
-    !> the posterior over the classes of one feature (built with this student's geometry and weights) on thread ithr
+    ! the posterior over the classes of one feature (built with this student's geometry and weights) on thread ithr
     subroutine predict_feat( self, ithr, feat, prob )
         class(class_student), intent(inout) :: self
         integer,              intent(in)    :: ithr
@@ -189,7 +189,7 @@ contains
         call self%core%predict_tensor(ithr, feat%x, feat%ctf2, feat%logpow, prob)
     end subroutine predict_feat
 
-    !> the posterior over the classes of a packed tensor with its ring-averaged CTF squared and raw side scalar
+    ! the posterior over the classes of a packed tensor with its ring-averaged CTF squared and raw side scalar
     subroutine predict_tensor( self, ithr, x, ctf2, side, prob )
         class(class_student), intent(inout) :: self
         integer,              intent(in)    :: ithr
@@ -198,8 +198,8 @@ contains
         call self%core%predict_tensor(ithr, x, ctf2, side, prob)
     end subroutine predict_tensor
 
-    !> the mode, the candidates (the smallest set of classes holding CAND_MASS, capped at KMAX_CLASS, in descending
-    !! mass) and the mass inside them
+    ! the mode, the candidates (the smallest set of classes holding CAND_MASS, capped at KMAX_CLASS, in descending
+    ! mass) and the mass inside them
     subroutine cands_of( self, prob, pred )
         class(class_student), intent(in)  :: self
         real(sp),             intent(in)  :: prob(self%ncls)
@@ -228,8 +228,8 @@ contains
         enddo
     end subroutine cands_of
 
-    !> the in-plane angle the readout of thread ithr's last prediction gives class icls, without any search: the readout
-    !! turns the sample's map by ang from the template, so e3 = 360 - ang, as the search's rotation index
+    ! the in-plane angle the readout of thread ithr's last prediction gives class icls, without any search: the readout
+    ! turns the sample's map by ang from the template, so e3 = 360 - ang, as the search's rotation index
     real(sp) function rotation_of( self, ithr, icls ) result( e3 )
         class(class_student), intent(in) :: self
         integer,              intent(in) :: ithr, icls
@@ -239,12 +239,12 @@ contains
         e3 = modulo(360. - ang, 360.)
     end function rotation_of
 
-    !> The rotation targets' mapping on one real row: each class cls(k) (0 for none) with its in-plane
-    !! posterior rows(:,k) on the teacher's grid, whose angles rot_t the calculator gives: the mode's target rotation
-    !! (train's rule, teacher_rot_bin) read out as the class's in-plane angle (rotation_of's) against the teacher's
-    !! e3 = 360 - rot_t(mode); err(1) the largest angular difference, err(2) the largest departure of rot_t from the
-    !! uniform grid the targets assume, ncls_read the classes read, each accumulated; err(3) half the student's
-    !! rotation step
+    ! The rotation targets' mapping on one real row: each class cls(k) (0 for none) with its in-plane
+    ! posterior rows(:,k) on the teacher's grid, whose angles rot_t the calculator gives: the mode's target rotation
+    ! (train's rule, teacher_rot_bin) read out as the class's in-plane angle (rotation_of's) against the teacher's
+    ! e3 = 360 - rot_t(mode); err(1) the largest angular difference, err(2) the largest departure of rot_t from the
+    ! uniform grid the targets assume, ncls_read the classes read, each accumulated; err(3) half the student's
+    ! rotation step
     subroutine mapping_error( self, cls, rows, rot_t, err, ncls_read )
         class(class_student), intent(in)    :: self
         integer,              intent(in)    :: cls(:)
@@ -280,8 +280,8 @@ contains
 
     ! ===== THE MODEL FILE =====
 
-    !> the header fname (key=value) and the weights beside it (the core's model file), with the classes' keys and the
-    !! caller's after the core's
+    ! the header fname (key=value) and the weights beside it (the core's model file), with the classes' keys and the
+    ! caller's after the core's
     subroutine write( self, fname, extra_keys, extra_vals )
         class(class_student),       intent(in) :: self
         class(string),              intent(in) :: fname
@@ -315,8 +315,8 @@ contains
         deallocate(allkeys, allvals)
     end subroutine write
 
-    !> the student from its header and the weights the header names beside it; the weights must be the network the
-    !! header describes
+    ! the student from its header and the weights the header names beside it; the weights must be the network the
+    ! header describes
     subroutine read( self, fname )
         class(class_student), intent(inout) :: self
         class(string),        intent(in)    :: fname
@@ -418,7 +418,7 @@ contains
         call self%core%get_weights(wk)
     end subroutine get_weights
 
-    !> the training record for the caller's reports
+    ! the training record for the caller's reports
     subroutine get_record( self, nptcls_train, nheldout, epochs_run, best_epoch, loss_train, loss_held, mode_held, &
         &time_train_s, nweights )
         class(class_student), intent(in)  :: self
@@ -428,14 +428,14 @@ contains
             &time_train_s, nweights)
     end subroutine get_record
 
-    !> the cost record of the last training
+    ! the cost record of the last training
     function get_train_profile( self ) result( prof )
         class(class_student), intent(in) :: self
         type(student_train_profile) :: prof
         prof = self%core%get_train_profile()
     end function get_train_profile
 
-    !> the teacher's provenance, recorded in the model file: the core's and the class averages' hash
+    ! the teacher's provenance, recorded in the model file: the core's and the class averages' hash
     subroutine set_provenance( self, teacher_project, selection_hash, cavgs_hash, holdout_rule )
         class(class_student), intent(inout) :: self
         character(len=*),     intent(in)    :: teacher_project, holdout_rule
@@ -444,8 +444,8 @@ contains
         self%cavgs_hash = cavgs_hash
     end subroutine set_provenance
 
-    !> the confidence threshold set on the held-out rows: above it the teacher's class lies among the candidates in
-    !! conf_fraction of the held-out particles
+    ! the confidence threshold set on the held-out rows: above it the teacher's class lies among the candidates in
+    ! conf_fraction of the held-out particles
     subroutine set_threshold( self, conf_threshold, conf_fraction, heldout_seeded, heldout_recovered )
         class(class_student), intent(inout) :: self
         real(sp),             intent(in)    :: conf_threshold, conf_fraction, heldout_seeded, heldout_recovered

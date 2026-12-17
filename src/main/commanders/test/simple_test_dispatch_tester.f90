@@ -19,8 +19,8 @@ implicit none
 public :: run_all_test_dispatch_tests
 private
 
-integer, parameter :: DEADLINE = 2 !< seconds of the hanging probes
-integer, parameter :: GRACE    = 1 !< seconds between SIGTERM and SIGKILL
+integer, parameter :: DEADLINE = 2 ! seconds of the hanging probes
+integer, parameter :: GRACE    = 1 ! seconds between SIGTERM and SIGKILL
 integer(c_pid_t) :: dispatcher_pid = 0
 
 contains
@@ -38,7 +38,7 @@ contains
 #endif
     end subroutine run_all_test_dispatch_tests
 
-    !> every probe ends as it should, in time, and leaves no process behind
+    ! every probe ends as it should, in time, and leaves no process behind
     subroutine test_outcomes()
         character(len=*),  parameter :: ROOT = 'tmp_test_dispatch'
         character(len=16), parameter :: PROBES(7) = [character(len=16) :: 'pass', 'fail', 'hang', &
@@ -86,7 +86,7 @@ contains
         call simple_rmdir(ROOT)
     end subroutine test_outcomes
 
-    !> an interrupted dispatcher stops every child group and starts nothing more
+    ! an interrupted dispatcher stops every child group and starts nothing more
     subroutine test_interrupt()
         character(len=*),  parameter :: ROOT      = 'tmp_test_dispatch_interrupt'
         character(len=16), parameter :: PROBES(3) = [character(len=16) :: 'worker_hang', 'interrupt', 'pass']
@@ -121,7 +121,7 @@ contains
         call simple_rmdir(ROOT)
     end subroutine test_interrupt
 
-    !> the probes, run in the forked child (its run directory is the working directory)
+    ! the probes, run in the forked child (its run directory is the working directory)
     subroutine probe_route( prg, cline )
         character(len=*), intent(in)    :: prg
         class(cmdline),   intent(inout) :: cline
@@ -160,7 +160,7 @@ contains
         enddo
     end subroutine hang
 
-    !> the processes of execution i still alive, allowing those just killed two seconds to end
+    ! the processes of execution i still alive, allowing those just killed two seconds to end
     integer function left_after_wait( dispatcher, i )
         class(test_dispatcher), intent(in) :: dispatcher
         integer,                intent(in) :: i
@@ -173,7 +173,7 @@ contains
         enddo
     end function left_after_wait
 
-    !> no process is left in the group the probe of dir led (its pid, written to pgid.txt)
+    ! no process is left in the group the probe of dir led (its pid, written to pgid.txt)
     logical function group_gone( dir )
         character(len=*), intent(in) :: dir
         integer(c_int) :: rc

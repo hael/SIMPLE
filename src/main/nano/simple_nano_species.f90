@@ -35,7 +35,7 @@ real(dp), parameter :: TOL_SLOPE_EM    = 1.d-4 ! EM tolerance of the class fits 
 real(dp), parameter :: TOL_SLOPE_FIN   = 1.d-6 ! EM tolerance of the class fit at the slope chosen
 
 interface
-    !> white-box tests (submodule simple_nano_species_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_nano_species_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_nano_species_tests()
     end subroutine run_all_nano_species_tests
 end interface

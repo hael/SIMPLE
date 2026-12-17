@@ -12,13 +12,13 @@ private
 
 contains
 
-    !>  \brief  is for making a stack of vectors for PCA analysis
-    !! \param fnameStack,fnamePCAvecs filenames for stack and pattern
+    ! is for making a stack of vectors for PCA analysis
+    ! fnameStack,fnamePCAvecs: filenames for stack and pattern
     subroutine make_pcavec_stack( fnameStack, fnamePCAvecs, D, recsz, avg, l_mask )
         class(string),        intent(in)  :: fnameStack, fnamePCAvecs
-        integer,              intent(out) :: D, recsz      !< record size
-        real,    allocatable, intent(out) :: avg(:)        !< frame stack average
-        logical, optional,    intent(in)  :: l_mask(:,:,:) !< true for pixels to extract
+        integer,              intent(out) :: D, recsz      ! record size
+        real,    allocatable, intent(out) :: avg(:)        ! frame stack average
+        logical, optional,    intent(in)  :: l_mask(:,:,:) ! true for pixels to extract
         real,    allocatable :: pcavec(:)
         logical, allocatable :: ll_mask(:,:,:)
         type(image) :: img
@@ -72,12 +72,12 @@ contains
         call img%kill
     end subroutine make_pcavec_stack
 
-    !>   make_avg_imgfile is for making an average of the entire stack
-    !! \param fname stack filename
-    !! \param avgname output filename
+    !   make_avg_imgfile is for making an average of the entire stack
+    ! fname: stack filename
+    ! avgname: output filename
     subroutine make_avg_stack( fname, avgname, smpd )
         class(string), intent(in) :: fname, avgname
-        real,          intent(in) :: smpd !< sampling distance, resolution
+        real,          intent(in) :: smpd ! sampling distance, resolution
         type(image) :: avg, img
         integer     :: i, n, ldim(3)
         call find_ldim_nptcls(fname, ldim, n)
@@ -96,11 +96,11 @@ contains
         call avg%write(avgname,1)
     end subroutine make_avg_stack
 
-    !>  \brief  is for making frame averages of dose-fractionated image series
-    !! \param fname2process  output filename
-    !! \param fname  input filename
-    !! \param smpd  sampling distance
-    !! \param navg number of averages
+    ! is for making frame averages of dose-fractionated image series
+    ! fname2process: output filename
+    ! fname: input filename
+    ! smpd: sampling distance
+    ! navg: number of averages
     subroutine frameavg_stack( fname2process, fname, navg, smpd )
         class(string), intent(in) :: fname2process, fname
         integer,       intent(in) :: navg
@@ -133,9 +133,9 @@ contains
         call avg%kill
     end subroutine frameavg_stack
 
-    !>  \brief  is for calculating the acf of a stack
-    !! \param fname2acf  output filename
-    !! \param fname  input filename
+    ! is for calculating the acf of a stack
+    ! fname2acf: output filename
+    ! fname: input filename
     subroutine acf_stack( fname2acf, fname )
         class(string), intent(in) :: fname2acf, fname
         type(image) :: img
@@ -154,7 +154,7 @@ contains
         call img%kill
     end subroutine acf_stack
 
-    !>  \brief  is for calculating image statistics
+    ! is for calculating image statistics
     subroutine stats_imgfile( fname, os, msk )
         class(string),  intent(in)  :: fname
         class(oris),    intent(out) :: os
@@ -187,7 +187,7 @@ contains
         call img%kill
     end subroutine stats_imgfile
 
-    !>  \brief  is for calculating image statistics
+    ! is for calculating image statistics
     subroutine prep_imgfile4movie( fname, smpd )
         class(string), intent(in) :: fname
         real,          intent(in) :: smpd

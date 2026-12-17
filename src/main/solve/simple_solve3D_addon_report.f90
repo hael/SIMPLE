@@ -15,11 +15,11 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: ADDON_REPORT_FNAME = 'solve3D_addon_report.txt'
-integer,          parameter :: SHELL_TOL          = 1     !< FSC=0.143 shells within which a state is UNCHANGED
-real,             parameter :: FSC_CRIT           = 0.143 !< the resolution criterion the verdict uses
-real,             parameter :: DOCK_CORR_FLOOR    = 0.9   !< in-frame correlation below which the union map is docked
-real,             parameter :: DOCK_HP            = 100.  !< docking band, high-pass (A)
-real,             parameter :: DOCK_LP_MIN        = 8.    !< docking band, low-pass: the base resolution, no finer (A)
+integer,          parameter :: SHELL_TOL          = 1     ! FSC=0.143 shells within which a state is UNCHANGED
+real,             parameter :: FSC_CRIT           = 0.143 ! the resolution criterion the verdict uses
+real,             parameter :: DOCK_CORR_FLOOR    = 0.9   ! in-frame correlation below which the union map is docked
+real,             parameter :: DOCK_HP            = 100.  ! docking band, high-pass (A)
+real,             parameter :: DOCK_LP_MIN        = 8.    ! docking band, low-pass: the base resolution, no finer (A)
 integer,          parameter :: VERDICT_LEN        = 12
 character(len=*), parameter :: V_NONE             = 'NOT_COMPARED', V_UP = 'IMPROVED', V_SAME = 'UNCHANGED', V_DOWN = 'REGRESSED'
 
@@ -66,15 +66,15 @@ type :: solve3D_addon_report
 end type solve3D_addon_report
 
 interface
-    !> white-box test of the docking branch (submodule simple_solve3D_addon_dock_tester, built only with BUILD_TESTS=ON)
+    ! white-box test of the docking branch (submodule simple_solve3D_addon_dock_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_solve3D_addon_dock_tests()
     end subroutine run_all_solve3D_addon_dock_tests
 end interface
 
 contains
 
-    !> nstates states, stages 1..nstages, maps sampled at smpd (A) and masked
-    !! at the base run's mskdiam (A)
+    ! nstates states, stages 1..nstages, maps sampled at smpd (A) and masked
+    ! at the base run's mskdiam (A)
     subroutine new( self, nstates, nstages, smpd, mskdiam )
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: nstates, nstages
@@ -87,8 +87,8 @@ contains
         allocate(self%states(nstates), self%stages(nstages))
     end subroutine new
 
-    !> the limits the add-on emitted at a stage and the base run's (a negative
-    !! base limit means the base run did not run the stage)
+    ! the limits the add-on emitted at a stage and the base run's (a negative
+    ! base limit means the base run did not run the stage)
     subroutine set_stage( self, istage, lp_addon, lpstop_addon, lp_base, lpstop_base )
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: istage
@@ -110,10 +110,10 @@ contains
         self%states(s)%pop_frozen = pop_frozen
     end subroutine set_populations
 
-    !> The union FSC against the base run's, both on the resolution axis res:
-    !! resolutions, the move of the FSC=0.143 shell, the mean FSC gain up to the
-    !! base run's FSC=0.143 shell and the verdict (curves of another length are
-    !! not compared)
+    ! The union FSC against the base run's, both on the resolution axis res:
+    ! resolutions, the move of the FSC=0.143 shell, the mean FSC gain up to the
+    ! base run's FSC=0.143 shell and the verdict (curves of another length are
+    ! not compared)
     subroutine compare_fsc( self, s, fsc_base, fsc_union, res )
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: s
@@ -139,9 +139,9 @@ contains
         end associate
     end subroutine compare_fsc
 
-    !> The union map against the base map, in the base frame, up to the base
-    !! run's FSC=0.143 resolution (Nyquist before compare_fsc); docked when the
-    !! correlation falls below DOCK_CORR_FLOOR
+    ! The union map against the base map, in the base frame, up to the base
+    ! run's FSC=0.143 resolution (Nyquist before compare_fsc); docked when the
+    ! correlation falls below DOCK_CORR_FLOOR
     subroutine compare_maps( self, s, base_fname, union_fname )
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: s
@@ -157,9 +157,9 @@ contains
         if( self%states(s)%l_map .and. self%states(s)%corr < DOCK_CORR_FLOOR ) call self%dock(s, base_fname, union_fname)
     end subroutine compare_maps
 
-    !> The cohort-only map against the base map: their FSC resolutions (the
-    !! two come from disjoint particles) and their correlation up to the base
-    !! run's FSC=0.143 resolution
+    ! The cohort-only map against the base map: their FSC resolutions (the
+    ! two come from disjoint particles) and their correlation up to the base
+    ! run's FSC=0.143 resolution
     subroutine compare_cohort( self, s, base_fname, cohort_fname )
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: s
@@ -175,7 +175,7 @@ contains
         end associate
     end subroutine compare_cohort
 
-    !> the number of states the report covers
+    ! the number of states the report covers
     integer function get_nstates( self )
         class(solve3D_addon_report), intent(in) :: self
         get_nstates = self%nstates
@@ -196,7 +196,7 @@ contains
         get_dshell = self%states(s)%dshell
     end function get_dshell
 
-    !> the union map's correlation with the base map (0 when not compared)
+    ! the union map's correlation with the base map (0 when not compared)
     real function get_corr( self, s )
         class(solve3D_addon_report), intent(in) :: self
         integer,                     intent(in) :: s
@@ -204,8 +204,8 @@ contains
         get_corr = self%states(s)%corr
     end function get_corr
 
-    !> the FSC=0.143 resolution of the cohort-only map against the base map
-    !! (A; 0 when not compared)
+    ! the FSC=0.143 resolution of the cohort-only map against the base map
+    ! (A; 0 when not compared)
     real function get_cohort_res0143( self, s )
         class(solve3D_addon_report), intent(in) :: self
         integer,                     intent(in) :: s
@@ -266,7 +266,7 @@ contains
         enddo
     end subroutine print
 
-    !> one text record per listed stage, per state and per compared cohort
+    ! one text record per listed stage, per state and per compared cohort
     subroutine write( self, fname )
         class(solve3D_addon_report), intent(in) :: self
         class(string),               intent(in) :: fname
@@ -327,8 +327,8 @@ contains
         call os%kill
     end subroutine write
 
-    !> the report as write left it (sampling and mask diameter are not
-    !! recorded: a read report compares nothing more)
+    ! the report as write left it (sampling and mask diameter are not
+    ! recorded: a read report compares nothing more)
     subroutine read( self, fname )
         class(solve3D_addon_report), intent(inout) :: self
         class(string),               intent(in)    :: fname
@@ -408,8 +408,8 @@ contains
         if( s < 1 .or. s > self%nstates ) THROW_HARD('state out of range; solve3D_addon_report')
     end subroutine check_state
 
-    !> the correlation band's low-pass limit: the base run's FSC=0.143
-    !! resolution once compare_fsc found one, else Nyquist (0)
+    ! the correlation band's low-pass limit: the base run's FSC=0.143
+    ! resolution once compare_fsc found one, else Nyquist (0)
     real function corr_lp( self, s )
         class(solve3D_addon_report), intent(in) :: self
         integer,                     intent(in) :: s
@@ -417,8 +417,8 @@ contains
         if( self%states(s)%l_fsc .and. self%states(s)%res0143_base > 0. ) corr_lp = self%states(s)%res0143_base
     end function corr_lp
 
-    !> the union map docked onto the base map: rotation (deg), shift (A) and
-    !! docked correlation
+    ! the union map docked onto the base map: rotation (deg), shift (A) and
+    ! docked correlation
     subroutine dock( self, s, base_fname, union_fname )
         class(solve3D_addon_report), intent(inout) :: self
         integer,                     intent(in)    :: s

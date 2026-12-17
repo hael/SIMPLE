@@ -21,9 +21,9 @@ public :: pftc_view_device_mlx
 private
 
 integer,          parameter :: THREADGROUP = 64
-integer,          parameter :: TILE_MAX    = 1024             !< the most entries of one kernel call
+integer,          parameter :: TILE_MAX    = 1024             ! the most entries of one kernel call
 integer,          parameter :: NPAR        = 7
-integer(int64),   parameter :: INDEX_MAX   = 4294967295_int64 !< the kernel indexes with 32 unsigned bits
+integer(int64),   parameter :: INDEX_MAX   = 4294967295_int64 ! the kernel indexes with 32 unsigned bits
 real(real32),     parameter :: TRIAL_TOL   = 1.e-4_real32
 character(len=1), parameter :: NL          = achar(10)
 ! Metal's and CUDA's spellings: the shell ik and the entry e of a thread, rounding with halves away from zero (the
@@ -176,22 +176,22 @@ character(len=*), parameter :: KERNEL_BODY = &
 type, extends(pftc_view_device) :: pftc_view_device_mlx
     private
     type(mlx_custom_kernel)        :: kernel
-    integer                        :: kernel_shape(2) = 0    !< the shells and the tile the kernel was made for
-    type(mlx_array)                :: cube                   !< the references' lattices
-    type(mlx_array)                :: ptcl, ctf, ring        !< a batch's particles and the ring
-    type(gpu_budget),  pointer     :: budget  => null()      !< the pass's: this part's share of the device
-    type(gpu_traffic), pointer     :: traffic => null()      !< the pass's: what crosses is counted there
-    real(real32),      allocatable :: geom_tile(:,:)         !< (VIEW_NGEOM, tile) a call's geometry
-    integer(int32),    allocatable :: idx_tile(:,:)          !< (2, tile) a call's particle slots and references, from zero
-    real(real32),      allocatable :: sums_tile(:,:,:)       !< (VIEW_NSUMS, nk, tile) a call's fetched sums
+    integer                        :: kernel_shape(2) = 0    ! the shells and the tile the kernel was made for
+    type(mlx_array)                :: cube                   ! the references' lattices
+    type(mlx_array)                :: ptcl, ctf, ring        ! a batch's particles and the ring
+    type(gpu_budget),  pointer     :: budget  => null()      ! the pass's: this part's share of the device
+    type(gpu_traffic), pointer     :: traffic => null()      ! the pass's: what crosses is counted there
+    real(real32),      allocatable :: geom_tile(:,:)         ! (VIEW_NGEOM, tile) a call's geometry
+    integer(int32),    allocatable :: idx_tile(:,:)          ! (2, tile) a call's particle slots and references, from zero
+    real(real32),      allocatable :: sums_tile(:,:,:)       ! (VIEW_NSUMS, nk, tile) a call's fetched sums
     real(real32)                   :: par(NPAR)  = 0._real32
-    integer(int64)                 :: ref_bytes  = 0_int64   !< resident: the references
-    integer(int64)                 :: ptcl_bytes = 0_int64   !< resident: the batch's particles
+    integer(int64)                 :: ref_bytes  = 0_int64   ! resident: the references
+    integer(int64)                 :: ptcl_bytes = 0_int64   ! resident: the batch's particles
     integer(int64)                 :: nentries   = 0_int64
     integer(int64)                 :: ncalls     = 0_int64
-    real(real64)                   :: seconds(3) = 0._real64 !< the uploads, the kernels, the fetches
+    real(real64)                   :: seconds(3) = 0._real64 ! the uploads, the kernels, the fetches
     integer                        :: lw = 0, nrefs = 0, pftsz = 0, nk = 0, nptcls = 0, tile = 0
-    integer                        :: previous_device = -1   !< MLX's default device before this one took the GPU
+    integer                        :: previous_device = -1   ! MLX's default device before this one took the GPU
     logical                        :: exists          = .false.
   contains
     procedure :: new
@@ -209,8 +209,8 @@ end type pftc_view_device_mlx
 
 contains
 
-    !> Takes the GPU as MLX's default device and proves the kernel on a trial of one entry; status 0, or the
-    !! library's message
+    ! Takes the GPU as MLX's default device and proves the kernel on a trial of one entry; status 0, or the
+    ! library's message
     subroutine new( self, budget, traffic, status, message )
         class(pftc_view_device_mlx),    intent(inout) :: self
         type(gpu_budget),  target,      intent(inout) :: budget
@@ -248,9 +248,9 @@ contains
         call traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
     end subroutine new
 
-    !> One entry on a constant real reference (its own Friedel mate) and a zero particle: the kernel's source is
-    !! compiled at its first evaluation, so a back end that refuses it says so here; the spline's weights sum to
-    !! one and its slopes to zero, so the squared residual is the constant's over the ring and the gradient is zero
+    ! One entry on a constant real reference (its own Friedel mate) and a zero particle: the kernel's source is
+    ! compiled at its first evaluation, so a back end that refuses it says so here; the spline's weights sum to
+    ! one and its slopes to zero, so the squared residual is the constant's over the ring and the gradient is zero
     subroutine trial( self, status, message )
         class(pftc_view_device_mlx),   intent(inout) :: self
         integer,                       intent(out)   :: status
@@ -285,8 +285,8 @@ contains
         call self%drop_refs
     end subroutine trial
 
-    !> nbytes more are resident (negative: released): the budget counts them, and MLX's cache is capped at what
-    !! the budget leaves it
+    ! nbytes more are resident (negative: released): the budget counts them, and MLX's cache is capped at what
+    ! the budget leaves it
     subroutine hold( self, nbytes )
         class(pftc_view_device_mlx), intent(inout) :: self
         integer(int64),              intent(in)    :: nbytes
@@ -575,8 +575,8 @@ contains
         line = 'MLX view cost device, '//trim(buf)
     end function describe
 
-    !> Releases everything the device holds, gives its resident bytes back to the budget and notes MLX's active
-    !! memory, which is then what others hold
+    ! Releases everything the device holds, gives its resident bytes back to the budget and notes MLX's active
+    ! memory, which is then what others hold
     subroutine kill( self )
         class(pftc_view_device_mlx), intent(inout) :: self
         integer :: st

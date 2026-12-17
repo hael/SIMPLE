@@ -16,8 +16,8 @@ contains
         call test_polar_bank_symmetry('c4')
     end subroutine run_all_flex_probe_fit_tests
 
-    !> Symmetry mates of exact bank directions retain their known in-plane rotations.
-    !! Inputs use explicit C4 rotations and D2 sign flips, independently of the symmetry mapper.
+    ! Symmetry mates of exact bank directions retain their known in-plane rotations.
+    ! Inputs use explicit C4 rotations and D2 sign flips, independently of the symmetry mapper.
     subroutine test_polar_bank_symmetry( pgrp )
         use simple_core_module_api,    only: logfhandle, oris, OSMPL_PAD_FAC
         use simple_ori_utils,          only: euler2m, m2euler
@@ -134,7 +134,7 @@ contains
         deallocate(build, fit, field, saved_euls)
     end subroutine test_polar_bank_symmetry
 
-    !> every payload block of one fit survives the writer and the reduce bit for bit
+    ! every payload block of one fit survives the writer and the reduce bit for bit
     subroutine test_probe_part_codec()
         class(parameters), allocatable :: params
         logical                     :: pass

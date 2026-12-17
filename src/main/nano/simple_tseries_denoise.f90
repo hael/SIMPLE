@@ -10,7 +10,7 @@ public :: flex_denoise_imgarr
 
 contains
 
-    !> Denoise full frames without alignment or masking; retain their grid and individual means.
+    ! Denoise full frames without alignment or masking; retain their grid and individual means.
     subroutine flex_denoise_imgarr( imgs, den_imgs, ncomp, halfwin, l_eo )
         use simple_flex_traj_denoise, only: flex_traj_denoise
         type(image),              intent(inout) :: imgs(:)

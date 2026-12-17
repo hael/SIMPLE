@@ -12,7 +12,7 @@ type, extends(commander_base) :: commander_reproject
 end type commander_reproject
 
 contains
-    !> exec_project generate projections from volume
+    ! exec_project generate projections from volume
     subroutine exec_reproject( self, cline )
         use simple_imgarr_utils,     only: dealloc_imgarr
         use simple_gui_communicator, only: gui_communicator

@@ -64,9 +64,9 @@ end interface get_fbody
 contains
 
     subroutine fileiochk( message, iostat , die )
-        character(len=*),  intent(in) :: message !< error message
-        integer,           intent(in) :: iostat  !< error status
-        logical, optional, intent(in) :: die     !< do you want to terminate or not
+        character(len=*),  intent(in) :: message ! error message
+        integer,           intent(in) :: iostat  ! error status
+        logical, optional, intent(in) :: die     ! do you want to terminate or not
         logical :: die_this
         if( iostat == 0 ) return
         die_this=.true.
@@ -120,7 +120,7 @@ contains
         ! Optional args
         ! CONVERT ignored in file open argument list
         if(present(iostat))iostat_this=iostat
-        !! Default
+        ! Default
         write(action_this,'(A)') 'READWRITE'
         write(status_this,'(A)') 'UNKNOWN'
         write(position_this,'(A)') 'APPEND'
@@ -160,14 +160,14 @@ contains
         end if
         recl_this=-1
         if(present(recl)) recl_this=recl
-        !! Common file open
+        ! Common file open
         if (.not.( present(form) .or. present(async) .or. present(pad) .or. &
             &present(decimal) .or. present(round) .or. present(delim) .or. present(blank) ) )then
             if (strings_are_equal(access_this, 'DIRECT',.false.) .and. (recl_this > 0) ) then
 
                 if (present(action))then
                     if (present(position))then
-                        !! Appending to file
+                        ! Appending to file
                         open( NEWUNIT=funit,FILE=filename_static,IOSTAT=iostat_this,RECL=recl_this,&
                             &ACTION=action_this,STATUS=status_this,ACCESS=access_this,POSITION=position_this)
                     else
@@ -176,7 +176,7 @@ contains
                     end if
                 else ! no action
                     if (present(position))then
-                        !! Appending to file
+                        ! Appending to file
                         open( NEWUNIT=funit,FILE=filename_static,IOSTAT=iostat_this,RECL=recl_this,&
                             &STATUS=status_this,ACCESS=access_this,POSITION=position_this)
                     else
@@ -187,7 +187,7 @@ contains
             else
                 if (present(action))then
                     if (present(position))then
-                        !! Appending to file
+                        ! Appending to file
                         open( NEWUNIT=funit,FILE=filename_static,IOSTAT=iostat_this,&
                             &ACTION=action_this,STATUS=status_this,ACCESS=access_this,POSITION=position_this)
                     else
@@ -196,7 +196,7 @@ contains
                     end if
                 else ! no action
                     if (present(position))then
-                        !! Appending to file
+                        ! Appending to file
                         open( NEWUNIT=funit,FILE=filename_static,IOSTAT=iostat_this,&
                             &STATUS=status_this,ACCESS=access_this,POSITION=position_this)
                     else
@@ -303,7 +303,7 @@ contains
     end subroutine wait_for_closure
 
     function nlines( fname ) result( n )
-        class(string), intent(in) :: fname !< input filename
+        class(string), intent(in) :: fname ! input filename
         integer               :: n, funit, ios, io_status
         character(len=STDLEN) :: line
         if( file_exists(fname) )then
@@ -322,7 +322,7 @@ contains
     end function nlines
 
     function filelength( fname ) result( filesz )
-        class(string), intent(in) :: fname !< input filename
+        class(string), intent(in) :: fname ! input filename
         integer          :: filesz, funit, ios, cnt,recl
         character(len=1) :: junk
         if(  file_exists(fname) )then
@@ -348,12 +348,12 @@ contains
     end function filelength
 
     function funit_size(unit) result(sz)
-        integer, intent(in) :: unit !< input file unit
+        integer, intent(in) :: unit ! input file unit
         integer(kind=8) :: sz
         inquire(unit=unit,size=sz)
     end function funit_size
 
-    !> Size in bytes of the file @p fname; -1 when it does not exist or cannot be inquired.
+    ! Size in bytes of the file fname; -1 when it does not exist or cannot be inquired.
     function fname_size( fname ) result( sz )
         class(string), intent(in) :: fname
         integer(kind=8) :: sz
@@ -365,7 +365,7 @@ contains
     end function fname_size
 
     logical function is_funit_open(funit)
-        integer, intent(in) :: funit !< input file unit
+        integer, intent(in) :: funit ! input file unit
         inquire(unit=funit, OPENED=is_funit_open)
     end function is_funit_open
 
@@ -569,8 +569,8 @@ contains
         if( allocated(fname_tmp) ) deallocate(fname_tmp)
     end function fname2ext
 
-    !> @p fname without the last extension of its file name: names without one, dot-files (.name) and
-    !! dots in the directory part are left as they are
+    ! fname without the last extension of its file name: names without one, dot-files (.name) and
+    ! dots in the directory part are left as they are
     function strip_fext( fname ) result( body )
         class(string), intent(in) :: fname
         character(len=:), allocatable :: txt
@@ -623,7 +623,7 @@ contains
         if( allocated(fname_tmp) ) deallocate(fname_tmp)
     end function basename
 
-    !> the running executable's identity: argv(0) without its directory or an .exe suffix
+    ! the running executable's identity: argv(0) without its directory or an .exe suffix
     function executable_name() result( name )
         type(string)               :: name
         character(len=XLONGSTRLEN) :: arg0
@@ -642,7 +642,7 @@ contains
         length    = fname%strlen_trim()
         fname_tmp = fname%to_char()
         pos       = scan(fname_tmp(1:length),'/\',back=.true.)
-        if(pos == length)then !< case with trailling slash
+        if(pos == length)then ! case with trailling slash
             pos = scan(fname_tmp(1:length-1),'/\',back=.true.)
         end if
         if( pos == 0 )then
@@ -668,7 +668,7 @@ contains
         if( allocated(fname_tmp) ) deallocate(fname_tmp)
     end function get_fpath
 
-    !>  \brief  returns numbered names (body) with 0-padded integer strings
+    ! returns numbered names (body) with 0-padded integer strings
     function make_dirnames( body, n, numlen ) result( names )
         character(len=*),  intent(in) :: body
         integer,           intent(in) :: n
@@ -683,7 +683,7 @@ contains
         end do
     end function make_dirnames
 
-    !>  \brief  returns numbered file-names with 0-padded integer strings
+    ! returns numbered file-names with 0-padded integer strings
     function make_filenames( body, n, ext, numlen, suffix ) result( names )
         character(len=*),           intent(in) :: body, ext
         integer,                    intent(in) :: n
@@ -705,7 +705,7 @@ contains
         end do
     end function make_filenames
 
-    !> concatenate strings together to with '/' to create a filename
+    ! concatenate strings together to with '/' to create a filename
     function filepath_str(s1, s2, s3) result( fname )
         class(string),           intent(in) :: s1, s2
         class(string), optional, intent(in) :: s3
@@ -738,13 +738,13 @@ contains
         fname = trim(adjustl(s1))//PATH_SEPARATOR//s2%to_char()
     end function filepath_char_str
 
-    !> \brief  is for deleting consecutively numbered files with padded number strings
+    ! is for deleting consecutively numbered files with padded number strings
     subroutine del_files_numbered( body, n, ext, numlen, suffix )
-        character(len=*),           intent(in) :: body   !< input filename body
-        integer,                    intent(in) :: n      !< total num for del, formatted as body[n].ext
-        character(len=*), optional, intent(in) :: ext    !< input filename extension
-        integer,          optional, intent(in) :: numlen !< number length
-        character(len=*), optional, intent(in) :: suffix !< file suffix
+        character(len=*),           intent(in) :: body   ! input filename body
+        integer,                    intent(in) :: n      ! total num for del, formatted as body[n].ext
+        character(len=*), optional, intent(in) :: ext    ! input filename extension
+        integer,          optional, intent(in) :: numlen ! number length
+        character(len=*), optional, intent(in) :: suffix ! file suffix
         type(string), allocatable :: names(:)
         integer :: ifile
         if( present(ext) )then
@@ -810,12 +810,12 @@ contains
         endif
     end subroutine move_files2dir
 
-    !>  \brief Return a one letter code for the file format designated by the extension in the fname
-    !!         if .mrc: M
-    !!         if .spi: S
-    !!         if .img: I
-    !!         if .hed: I
-    !!         else: N
+    ! Return a one letter code for the file format designated by the extension in the fname
+    ! if .mrc: M
+    ! if .spi: S
+    ! if .img: I
+    ! if .hed: I
+    ! else: N
     function fname2format( fname )
         class(string), intent(in) :: fname
         character(len=1) :: fname2format
@@ -852,8 +852,8 @@ contains
     end function fname2format
 
     subroutine read_filetable( filetable, filenames )
-        class(string),             intent(in)    :: filetable    !< input table filename
-        type(string), allocatable, intent(inout) :: filenames(:) !< array of filenames
+        class(string),             intent(in)    :: filetable    ! input table filename
+        type(string), allocatable, intent(inout) :: filenames(:) ! array of filenames
         integer :: nl, funit, iline, io_stat
         nl = nlines(filetable)
         if( nl == 0 ) return
@@ -870,10 +870,10 @@ contains
         call fclose(funit)
     end subroutine read_filetable
 
-    !>  \brief  writes a filetable array to a text file
+    ! writes a filetable array to a text file
     subroutine write_filetable( filetable, filenames )
-        class(string), intent(in) :: filetable    !< output table filename
-        class(string), intent(in) :: filenames(:) !< array of filenames
+        class(string), intent(in) :: filetable    ! output table filename
+        class(string), intent(in) :: filenames(:) ! array of filenames
         type(string) :: str_line
         integer      :: nl, funit, iline, io_stat
         nl = size(filenames)
@@ -889,7 +889,7 @@ contains
         call fileiochk("write_filetable failed to close",io_stat)
     end subroutine write_filetable
 
-    !>  \brief  (over)writes a file with a single file of text
+    ! (over)writes a file with a single file of text
     subroutine write_singlelineoftext( filename, text )
         class(string), intent(in) :: filename, text
         integer :: funit, io_stat
@@ -899,7 +899,7 @@ contains
         call fclose(funit)
     end subroutine write_singlelineoftext
 
-    !>  \brief  read exit code from file. Format is a single integer on a one line file
+    ! read exit code from file. Format is a single integer on a one line file
     subroutine read_exit_code( filename, exit_code, err )
         class(string), intent(in)  :: filename
         integer,       intent(out) :: exit_code
@@ -918,10 +918,10 @@ contains
         call fclose(funit)
     end subroutine read_exit_code
 
-    !> \brief  for converting a real array 2 file
+    ! for converting a real array 2 file
     subroutine arr2file_sp( arr, fnam )
         real,          intent(in) :: arr(:)
-        class(string), intent(in) :: fnam !< input table filename
+        class(string), intent(in) :: fnam ! input table filename
         real    :: rval
         integer :: recsz, i, funit,io_stat
         inquire(iolength=recsz)rval
@@ -935,10 +935,10 @@ contains
         call fclose(funit)
     end subroutine arr2file_sp
 
-    !> \brief  for converting a real array 2 file
+    ! for converting a real array 2 file
     subroutine arr2file_dp( arr, fnam )
         real(kind=dp), intent(in) :: arr(:)
-        class(string), intent(in) :: fnam !< input table filename
+        class(string), intent(in) :: fnam ! input table filename
         real(dp) :: rval
         integer  :: recsz, i, funit,io_stat
         inquire(iolength=recsz)rval
@@ -952,7 +952,7 @@ contains
         call fclose(funit)
     end subroutine arr2file_dp
 
-    !> \brief  for writing real array
+    ! for writing real array
     subroutine arr2txtfile_real( arr, fnam )
         real,          intent(in) :: arr(:)
         class(string), intent(in) :: fnam
@@ -965,7 +965,7 @@ contains
         call fclose(funit)
     end subroutine arr2txtfile_real
 
-    !> \brief  for writing integer array
+    ! for writing integer array
     subroutine arr2txtfile_int( arr, fnam )
         integer,       intent(in) :: arr(:)
         class(string), intent(in) :: fnam
@@ -978,9 +978,9 @@ contains
         call fclose(funit)
     end subroutine arr2txtfile_int
 
-    !> \brief  for converting a file generated by arr2file_sp back to an array
+    ! for converting a file generated by arr2file_sp back to an array
     function file2rarr( fnam ) result( arr )
-        class(string), intent(in) :: fnam !< input table filename
+        class(string), intent(in) :: fnam ! input table filename
         real, allocatable :: arr(:)
         real    :: rval
         integer :: recsz, i, n, funit,io_stat
@@ -1000,9 +1000,9 @@ contains
         endif
     end function file2rarr
 
-    !> \brief  for converting a file generated by arr2file_dp back to an array
+    ! for converting a file generated by arr2file_dp back to an array
     function file2drarr( fnam ) result( arr )
-        class(string), intent(in) :: fnam !< input table filename
+        class(string), intent(in) :: fnam ! input table filename
         real(dp), allocatable :: arr(:)
         real(dp) :: rval
         integer  :: recsz, i, n, funit,io_stat
@@ -1022,7 +1022,7 @@ contains
         endif
     end function file2drarr
 
-    !> \brief  for converting a real matrix to file
+    ! for converting a real matrix to file
     ! Can be imported into python with:
     ! import numpy as np
     ! f    = open('somename','rb')
@@ -1030,8 +1030,8 @@ contains
     ! A    = np.fromfile(f, dtype=np.float32, count=np.prod(dims)).reshape(dims, order='F')
     ! f.close()
     subroutine rmat2file( mat, fname )
-        real,          intent(in) :: mat(:,:) !< Input matrix
-        class(string), intent(in) :: fname    !< Output filename
+        real,          intent(in) :: mat(:,:) ! Input matrix
+        class(string), intent(in) :: fname    ! Output filename
         integer :: funit,io_stat
         call fopen(funit, fname, access='STREAM', action='WRITE', status='REPLACE', iostat=io_stat)
         call fileiochk("mat2file fopen failed: "//fname%to_char(),io_stat)
@@ -1040,10 +1040,10 @@ contains
         call fclose(funit)
     end subroutine rmat2file
 
-    !> \brief  for converting a logical matrix to file
+    ! for converting a logical matrix to file
     subroutine lmat2file( mat, fname )
-        logical,       intent(in) :: mat(:,:) !< Input matrix
-        class(string), intent(in) :: fname    !< Output filename
+        logical,       intent(in) :: mat(:,:) ! Input matrix
+        class(string), intent(in) :: fname    ! Output filename
         integer :: funit,io_stat
         call fopen(funit, fname, access='STREAM', action='WRITE', status='REPLACE', iostat=io_stat)
         call fileiochk("lmat2file fopen failed: "//fname%to_char(),io_stat)
@@ -1052,10 +1052,10 @@ contains
         call fclose(funit)
     end subroutine lmat2file
 
-    !> \brief  for converting an integer matrix to file
+    ! for converting an integer matrix to file
     subroutine imat2file( mat, fname )
-        integer,       intent(in) :: mat(:,:) !< Input matrix
-        class(string), intent(in) :: fname    !< Output filename
+        integer,       intent(in) :: mat(:,:) ! Input matrix
+        class(string), intent(in) :: fname    ! Output filename
         integer :: funit, io_stat
 
         call fopen(funit, fname, access='STREAM', action='WRITE', status='REPLACE', iostat=io_stat)
@@ -1065,10 +1065,10 @@ contains
         call fclose(funit)
     end subroutine imat2file
 
-    !> \brief  for converting a file generated by rmat2file back to a matrix
+    ! for converting a file generated by rmat2file back to a matrix
     subroutine file2rmat( fname, rmat )
-        class(string),     intent(in)    :: fname     !< input filename
-        real, allocatable, intent(inout) :: rmat(:,:) !< output matrix
+        class(string),     intent(in)    :: fname     ! input filename
+        real, allocatable, intent(inout) :: rmat(:,:) ! output matrix
         integer :: dims(2), funit,io_stat
         if( .not.file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
         call fopen(funit, fname, access='STREAM', action='READ', status='OLD', iostat=io_stat)
@@ -1080,10 +1080,10 @@ contains
         call fclose(funit)
     end subroutine file2rmat
 
-    !> \brief  for converting a file generated by lmat2file back to a logical matrix
+    ! for converting a file generated by lmat2file back to a logical matrix
     subroutine file2lmat( fname, mat )
-        class(string),        intent(in)    :: fname    !< input filename
-        logical, allocatable, intent(inout) :: mat(:,:) !< output matrix
+        class(string),        intent(in)    :: fname    ! input filename
+        logical, allocatable, intent(inout) :: mat(:,:) ! output matrix
         integer :: dims(2), funit,io_stat
         if( .not.file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
         call fopen(funit, fname, access='STREAM', action='READ', status='OLD', iostat=io_stat)
@@ -1095,10 +1095,10 @@ contains
         call fclose(funit)
     end subroutine file2lmat
 
-    !> \brief  for converting a file generated by imat2file back to an integer matrix
+    ! for converting a file generated by imat2file back to an integer matrix
     subroutine file2imat( fname, imat )
-        class(string),        intent(in)    :: fname     !< input filename
-        integer, allocatable, intent(inout) :: imat(:,:) !< output matrix
+        class(string),        intent(in)    :: fname     ! input filename
+        integer, allocatable, intent(inout) :: imat(:,:) ! output matrix
         integer :: dims(2), funit, io_stat
 
         if( .not. file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
@@ -1112,7 +1112,7 @@ contains
     end subroutine file2imat
 
     subroutine simple_copy_file(fname1, fname2, status)
-        class(string),     intent(in)  :: fname1, fname2 !< input filenames
+        class(string),     intent(in)  :: fname1, fname2 ! input filenames
         integer, optional, intent(out) :: status
         integer(dp),      parameter   :: MAXBUFSZ = nint(1e8) ! 100 MB max buffer size
         character(len=1), allocatable :: byte_buffer(:)
@@ -1170,7 +1170,7 @@ contains
 
     ! byte-for-byte comparison of two files; false when either is missing or unreadable
     logical function files_identical( fname1, fname2 )
-        class(string), intent(in) :: fname1, fname2 !< input filenames
+        class(string), intent(in) :: fname1, fname2 ! input filenames
         integer(dp),      parameter   :: MAXBUFSZ = nint(1e8) ! 100 MB max buffer size
         character(len=1), allocatable :: buf1(:), buf2(:)
         integer(dp) :: sz1, sz2, bufsz, bytepos, nleft
@@ -1220,9 +1220,9 @@ contains
         close(in2)
     end function files_identical
 
-    !> @p path from the first occurrence of @p root on (the root kept), or @p path when it holds no
-    !! @p root. @p trimlength caches that position across calls with paths of the same layout: 0 on
-    !! entry locates it, and it is returned (0 when not found).
+    ! `path` from the first occurrence of `root` on (the root kept), or `path` when it holds no
+    ! `root`. trimlength caches that position across calls with paths of the same layout: 0 on
+    ! entry locates it, and it is returned (0 when not found).
     function get_relative_path_str( path, root, trimlength ) result( newpath )
         class(string),     intent(in)    :: path, root
         integer, optional, intent(inout) :: trimlength
@@ -1239,8 +1239,8 @@ contains
         if(present(trimlength)) trimlength = l_trimlength
     end function get_relative_path_str
 
-    !> get_relative_path on character paths, into a fixed XLONGSTRLEN buffer: no string temporaries,
-    !! for the STAR writers' per-row loops (@p trimlength thread-private in parallel ones)
+    ! get_relative_path on character paths, into a fixed XLONGSTRLEN buffer: no string temporaries,
+    ! for the STAR writers' per-row loops (trimlength thread-private in parallel ones)
     function get_relative_path_char( path, root, trimlength ) result( newpath )
         character(len=*),  intent(in)    :: path, root
         integer, optional, intent(inout) :: trimlength

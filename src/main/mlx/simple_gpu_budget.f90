@@ -11,20 +11,20 @@ implicit none
 public :: gpu_budget
 private
 
-integer(int64), parameter :: RUNTIME_RESERVE = 4_int64 * GIB  !< what a part's runtime takes of the device beside MLX's arrays
-integer(int64), parameter :: TILE_CAP        = 1_int64 * GIB  !< a tile's arrays are never larger
-integer(int64), parameter :: TILE_FLOOR      = GIB / 16_int64 !< nor smaller: a share too small still gets a tile
-integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64  !< the cache is never capped below this
+integer(int64), parameter :: RUNTIME_RESERVE = 4_int64 * GIB  ! what a part's runtime takes of the device beside MLX's arrays
+integer(int64), parameter :: TILE_CAP        = 1_int64 * GIB  ! a tile's arrays are never larger
+integer(int64), parameter :: TILE_FLOOR      = GIB / 16_int64 ! nor smaller: a share too small still gets a tile
+integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64  ! the cache is never capped below this
 
 type :: gpu_budget
     private
-    integer(int64) :: device    = -1_int64 !< the device's memory (bytes); -1 unknown
-    integer(int64) :: largest   = -1_int64 !< the largest single buffer the device allocates; -1 unknown
-    integer(int64) :: share     = 0_int64  !< this part's share
-    integer(int64) :: tile      = 0_int64  !< the bytes a tile's arrays may take
-    integer(int64) :: resident  = 0_int64  !< the bytes that stay on the device across the part's calls
-    integer(int64) :: cache     = 0_int64  !< the cap of MLX's cache
-    integer(int64) :: cache_cap = -1_int64 !< a cap the caller set on the cache; -1 none
+    integer(int64) :: device    = -1_int64 ! the device's memory (bytes); -1 unknown
+    integer(int64) :: largest   = -1_int64 ! the largest single buffer the device allocates; -1 unknown
+    integer(int64) :: share     = 0_int64  ! this part's share
+    integer(int64) :: tile      = 0_int64  ! the bytes a tile's arrays may take
+    integer(int64) :: resident  = 0_int64  ! the bytes that stay on the device across the part's calls
+    integer(int64) :: cache     = 0_int64  ! the cap of MLX's cache
+    integer(int64) :: cache_cap = -1_int64 ! a cap the caller set on the cache; -1 none
     integer        :: nparts    = 1
     logical        :: exists    = .false.
   contains
@@ -42,8 +42,8 @@ end type gpu_budget
 
 contains
 
-    !> the share of one of nparts parts on a device of device_bytes whose largest buffer is largest_bytes (either
-    !! -1 when the device does not say), and the cache's cap with nothing resident
+    ! the share of one of nparts parts on a device of device_bytes whose largest buffer is largest_bytes (either
+    ! -1 when the device does not say), and the cache's cap with nothing resident
     subroutine new( self, device_bytes, largest_bytes, nparts )
         class(gpu_budget), intent(inout) :: self
         integer(int64),    intent(in)    :: device_bytes, largest_bytes
@@ -64,8 +64,8 @@ contains
         call self%hold_resident(0_int64)
     end subroutine new
 
-    !> nbytes more stay on the device across the part's calls (negative: released); the cache's cap follows, and
-    !! the device that holds them sets it in its library
+    ! nbytes more stay on the device across the part's calls (negative: released); the cache's cap follows, and
+    ! the device that holds them sets it in its library
     subroutine hold_resident( self, nbytes )
         class(gpu_budget), intent(inout) :: self
         integer(int64),    intent(in)    :: nbytes
@@ -74,7 +74,7 @@ contains
         if( self%cache_cap >= 0_int64 ) self%cache = min(self%cache, self%cache_cap)
     end subroutine hold_resident
 
-    !> caps MLX's cache at nbytes from now on, below the share's remainder
+    ! caps MLX's cache at nbytes from now on, below the share's remainder
     subroutine cap_cache( self, nbytes )
         class(gpu_budget), intent(inout) :: self
         integer(int64),    intent(in)    :: nbytes
@@ -87,13 +87,13 @@ contains
         share_bytes = self%share
     end function share_bytes
 
-    !> the bytes the arrays of one tile may take
+    ! the bytes the arrays of one tile may take
     integer(int64) function tile_bytes( self )
         class(gpu_budget), intent(in) :: self
         tile_bytes = self%tile
     end function tile_bytes
 
-    !> the bytes that stay on the device across the part's calls
+    ! the bytes that stay on the device across the part's calls
     integer(int64) function resident_bytes( self )
         class(gpu_budget), intent(in) :: self
         resident_bytes = self%resident
@@ -104,13 +104,13 @@ contains
         cache_bytes = self%cache
     end function cache_bytes
 
-    !> the largest single buffer the device allocates (bytes); -1 unknown
+    ! the largest single buffer the device allocates (bytes); -1 unknown
     integer(int64) function largest_buffer( self )
         class(gpu_budget), intent(in) :: self
         largest_buffer = self%largest
     end function largest_buffer
 
-    !> the budget's line for a log or a bench record
+    ! the budget's line for a log or a bench record
     function describe( self ) result( line )
         use simple_string_utils, only: int2str, bytes2str
         class(gpu_budget), intent(in) :: self

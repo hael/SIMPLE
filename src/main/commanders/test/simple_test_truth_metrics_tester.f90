@@ -41,9 +41,9 @@ contains
         call test_docking_frame()
     end subroutine run_all_truth_docking_tests
 
-    !> End to end: an estimated map docked in both hands onto a truth made from its x-mirror by a
-    !! known rotation and shift; dock_both_hands finds the mirrored hand and a transformation under
-    !! which carry_pose takes every particle's pose and shift into the truth's frame
+    ! End to end: an estimated map docked in both hands onto a truth made from its x-mirror by a
+    ! known rotation and shift; dock_both_hands finds the mirrored hand and a transformation under
+    ! which carry_pose takes every particle's pose and shift into the truth's frame
     subroutine test_docking_frame()
         use simple_simple_volinterp, only: rotvol
         type(image) :: t, tm, w
@@ -87,7 +87,7 @@ contains
         call del_file('tmp_truth_docking_docked_mirror.mrc')
     end subroutine test_docking_frame
 
-    !> a volume of Gaussian blobs at pos (A from the centre)
+    ! a volume of Gaussian blobs at pos (A from the centre)
     subroutine blob_volume( vol, pos, sig, amp )
         type(image), intent(inout) :: vol
         real,        intent(in)    :: pos(:,:), sig(:), amp(:)
@@ -121,7 +121,7 @@ contains
         call ib%kill
     end function proj_corr
 
-    !> the projection of vol at rotation r, shifted by sh pixels
+    ! the projection of vol at rotation r, shifted by sh pixels
     subroutine project( vol, r, sh, img )
         use simple_projector, only: projector
         type(image), intent(inout) :: vol
@@ -148,7 +148,7 @@ contains
         call vproj%kill()
     end subroutine project
 
-    !> the matching of estimated onto true states, and its invariance under a renaming
+    ! the matching of estimated onto true states, and its invariance under a renaming
     subroutine test_matching()
         integer, parameter   :: RENAME(3) = [2,3,1]
         integer, allocatable :: map(:), map2(:)
@@ -184,8 +184,8 @@ contains
             &'a merge leaves one true state unrecalled')
     end subroutine test_matching
 
-    !> adjusted Rand indices against pair counting, done independently in Python (itertools over all
-    !! pairs: (both - expected)/(max - expected)); 1 for identical partitions up to renaming
+    ! adjusted Rand indices against pair counting, done independently in Python (itertools over all
+    ! pairs: (both - expected)/(max - expected)); 1 for identical partitions up to renaming
     subroutine test_ari()
         write(*,'(A)') 'test_ari'
         call assert_real(0.24242424, adjusted_rand_index([1,1,1,2,2,2], [1,1,2,2,3,3]), 1.e-6, 'ARI of a published 6-item example')
@@ -196,9 +196,9 @@ contains
         call assert_real(0., adjusted_rand_index([1,1,1,2,2,3], [1,1,1,1,1,1]), 1.e-6, 'a collapsed prediction scores 0')
     end subroutine test_ari
 
-    !> the null distribution of the matched accuracy for populations of 50, 30 and 20 %, and the
-    !! collapsed predictor; the null's median and 99.9th percentile (0.383 and 0.426) come from a
-    !! Python emulation of 2000 shuffles
+    ! the null distribution of the matched accuracy for populations of 50, 30 and 20 %, and the
+    ! collapsed predictor; the null's median and 99.9th percentile (0.383 and 0.426) come from a
+    ! Python emulation of 2000 shuffles
     subroutine test_null()
         integer, allocatable :: est(:)
         integer :: truth(1000)
@@ -215,7 +215,7 @@ contains
         call assert_true(med < 0.5, 'the null sits below the collapsed predictor')
     end subroutine test_null
 
-    !> the map mapping agrees with the label mapping, and fails on correct labels with swapped maps
+    ! the map mapping agrees with the label mapping, and fails on correct labels with swapped maps
     subroutine test_map_mapping()
         integer, allocatable :: maps(:), labels(:)
         real :: cc(3,3)
@@ -230,8 +230,8 @@ contains
         call assert_true(any(maps /= labels), 'swapped maps disagree with correct labels')
     end subroutine test_map_mapping
 
-    !> the discrimination of three blob states: the truths themselves pass; copies of one map and
-    !! their mean do not
+    ! the discrimination of three blob states: the truths themselves pass; copies of one map and
+    ! their mean do not
     subroutine test_discrimination()
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         type(image) :: truth(3), est(3)
@@ -284,9 +284,9 @@ contains
         enddo
     end subroutine test_discrimination
 
-    !> The frame and hand rule of carry_pose: a map t, a truth w made from it by a known rotation
-    !! and shift (rotvol, as docking rotates), directly and from its x-mirror; every particle image
-    !! of t at (r, sh) must equal the image of w at the carried pose and shift
+    ! The frame and hand rule of carry_pose: a map t, a truth w made from it by a known rotation
+    ! and shift (rotvol, as docking rotates), directly and from its x-mirror; every particle image
+    ! of t at (r, sh) must equal the image of w at the carried pose and shift
     subroutine test_frame_rule()
         use simple_simple_volinterp, only: rotvol
         type(image) :: t, tm, w
@@ -325,9 +325,9 @@ contains
         call od%kill
     end subroutine test_frame_rule
 
-    !> The pose error under a declared group: poses equal to the truth up to the group's operators
-    !! (r g, the composition under which a symmetric map projects the same, pinned here by
-    !! projection) score zero; a global frame error that a learnt cluster would accept does not
+    ! The pose error under a declared group: poses equal to the truth up to the group's operators
+    ! (r g, the composition under which a symmetric map projects the same, pinned here by
+    ! projection) score zero; a global frame error that a learnt cluster would accept does not
     subroutine test_group_error()
         real, allocatable :: ops(:,:,:), errs(:)
         type(image) :: vs
@@ -368,8 +368,8 @@ contains
         call vs%kill
     end subroutine test_group_error
 
-    !> the pair pose error of a de novo result: zero up to a global frame on the right, the
-    !! symmetry mate of each particle and the mirrored hand; large under a frame per particle
+    ! the pair pose error of a de novo result: zero up to a global frame on the right, the
+    ! symmetry mate of each particle and the mirrored hand; large under a frame per particle
     subroutine test_sym_pair_pose_error()
         real, parameter   :: MZ(3,3) = reshape([1.,0.,0., 0.,1.,0., 0.,0.,-1.], [3,3])
         real, parameter   :: MX(3,3) = reshape([-1.,0.,0., 0.,1.,0., 0.,0.,1.], [3,3])
@@ -409,7 +409,7 @@ contains
         call est%kill
     end subroutine test_sym_pair_pose_error
 
-    !> a non-finite metric fails its gate row
+    ! a non-finite metric fails its gate row
     subroutine test_nonfinite()
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         use simple_test_gate,              only: test_gate

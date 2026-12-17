@@ -15,8 +15,8 @@ character(len=*), parameter :: FAMILY = 'RESOURCES'
 
 contains
 
-    !> the kind of a sample's high-water marks: over the process's life (l_lifetime) or over the interval just
-    !! ended, of its footprint or resident set; missing when the sample read none
+    ! the kind of a sample's high-water marks: over the process's life (l_lifetime) or over the interval just
+    ! ended, of its footprint or resident set; missing when the sample read none
     function measured_kind( sample, l_lifetime ) result( kind )
         type(memory_sample), intent(in) :: sample
         logical,             intent(in) :: l_lifetime
@@ -32,9 +32,9 @@ contains
         end select
     end function measured_kind
 
-    !> one record of a role's demand at a batch of nptcls and nthr threads in a stage, beside its measured peak
-    !! (bytes, -1 when missing) of that kind, charged at safety times the estimate; dev_peak and dev_cache: MLX's
-    !! allocator peak and cache (-1 when none); part and numlen for a part's own file
+    ! one record of a role's demand at a batch of nptcls and nthr threads in a stage, beside its measured peak
+    ! (bytes, -1 when missing) of that kind, charged at safety times the estimate; dev_peak and dev_cache: MLX's
+    ! allocator peak and cache (-1 when none); part and numlen for a part's own file
     subroutine write_resources_record( d, iter, nptcls, nthr, stage, measured, kind, safety, dev_peak, dev_cache, &
         &part, numlen, allocation )
         use simple_bench_io, only: open_bench_report
@@ -44,7 +44,7 @@ contains
         integer(int64),             intent(in) :: measured, dev_peak, dev_cache
         real,                       intent(in) :: safety
         integer,          optional, intent(in) :: part, numlen
-        character(len=*), optional, intent(in) :: allocation !< the allocation record the part read, as its text
+        character(len=*), optional, intent(in) :: allocation ! the allocation record the part read, as its text
         character(len=:), allocatable :: name
         integer(int64) :: host, dev, est, nbytes
         logical        :: l_device
@@ -82,7 +82,7 @@ contains
         close(fnr)
     end subroutine write_resources_record
 
-    !> an iteration's plan: its one-line description and the master's threads
+    ! an iteration's plan: its one-line description and the master's threads
     subroutine write_resources_plan( iter, line, nthr_master )
         use simple_bench_io, only: open_bench_report
         integer,          intent(in) :: iter, nthr_master
@@ -96,8 +96,8 @@ contains
         close(fnr)
     end subroutine write_resources_plan
 
-    !> the cores a process or its threads may run on at one point of iteration iter (empty where the system does
-    !! not say), under what names them
+    ! the cores a process or its threads may run on at one point of iteration iter (empty where the system does
+    ! not say), under what names them
     subroutine write_resources_cores( iter, what, cores, part, numlen )
         use simple_bench_io, only: open_bench_report
         integer,           intent(in) :: iter
@@ -115,7 +115,7 @@ contains
         close(fnr)
     end subroutine write_resources_cores
 
-    !> the run's survey and allowance, once, without looking at the GPU, under the caps ncpus and ngpus
+    ! the run's survey and allowance, once, without looking at the GPU, under the caps ncpus and ngpus
     subroutine write_resources_survey( ncpus, ngpus )
         use simple_bench_io, only: open_bench_report
         use simple_node,     only: node, allowance

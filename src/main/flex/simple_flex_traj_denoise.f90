@@ -20,23 +20,23 @@ public :: flex_traj_denoise, flex_traj_noise_spectrum, flex_traj_fit_band
 private
 #include "simple_local_flags.inc"
 
-real(dp), parameter :: TAUS(10)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, 16.d0, 32.d0, -1.d0] !< noise units; < 0: none
-integer,  parameter :: RANKS(8)  = [1, 2, 4, 8, 16, 32, 64, 128] !< latent ranks tried, up to the models'
-real(dp), parameter :: HS(8)     = [2.d0, 4.d0, 8.d0, 16.d0, 32.d0, 64.d0, 128.d0, -1.d0] !< frames; < 0: none
-integer,  parameter :: BLOCKSZ   = 10     !< frames per block when the sets are windows
-integer,  parameter :: NVMAX     = 1000   !< validation frames per set, at most
-integer,  parameter :: NQMAX     = 1000   !< held-out coefficients per coefficient set, at most
-integer,  parameter :: NMIN      = 12     !< fewest frames a set needs for the models
-real(dp), parameter :: RIDGE     = 1.d-6  !< ridge of the ML latent system, relative to its largest diagonal
-real(dp), parameter :: WIENER    = 0.1d0  !< CV prediction denominator + this
-real(dp), parameter :: LWMIN     = -46.d0 !< log weights this far below the largest are zero
-real(dp), parameter :: SNR_BAND  = 0.1d0  !< derived fit band: up to the last shell whose spectral SNR reaches this
-integer,  parameter :: KBAND_MIN = 6      !< derived fit band: at least this many shells
-integer,  parameter :: CHUNK     = 128    !< coefficients per matrix product of the pre-images (one per thread)
-integer,  parameter :: NVB_MIN   = 16     !< validation frames per CV block, at least (one block per thread)
-integer,  parameter :: NVB_MAX   = 64     !< and at most (bounds a thread's kernel block)
-integer,  parameter :: LIBCOLS   = 1024   !< threaded BLAS: columns of a CV product (validation frames x bandwidths)
-integer,  parameter :: LIBCHUNK  = 512    !< threaded BLAS: coefficients per pre-image product
+real(dp), parameter :: TAUS(10)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, 16.d0, 32.d0, -1.d0] ! noise units; < 0: none
+integer,  parameter :: RANKS(8)  = [1, 2, 4, 8, 16, 32, 64, 128] ! latent ranks tried, up to the models'
+real(dp), parameter :: HS(8)     = [2.d0, 4.d0, 8.d0, 16.d0, 32.d0, 64.d0, 128.d0, -1.d0] ! frames; < 0: none
+integer,  parameter :: BLOCKSZ   = 10     ! frames per block when the sets are windows
+integer,  parameter :: NVMAX     = 1000   ! validation frames per set, at most
+integer,  parameter :: NQMAX     = 1000   ! held-out coefficients per coefficient set, at most
+integer,  parameter :: NMIN      = 12     ! fewest frames a set needs for the models
+real(dp), parameter :: RIDGE     = 1.d-6  ! ridge of the ML latent system, relative to its largest diagonal
+real(dp), parameter :: WIENER    = 0.1d0  ! CV prediction denominator + this
+real(dp), parameter :: LWMIN     = -46.d0 ! log weights this far below the largest are zero
+real(dp), parameter :: SNR_BAND  = 0.1d0  ! derived fit band: up to the last shell whose spectral SNR reaches this
+integer,  parameter :: KBAND_MIN = 6      ! derived fit band: at least this many shells
+integer,  parameter :: CHUNK     = 128    ! coefficients per matrix product of the pre-images (one per thread)
+integer,  parameter :: NVB_MIN   = 16     ! validation frames per CV block, at least (one block per thread)
+integer,  parameter :: NVB_MAX   = 64     ! and at most (bounds a thread's kernel block)
+integer,  parameter :: LIBCOLS   = 1024   ! threaded BLAS: columns of a CV product (validation frames x bandwidths)
+integer,  parameter :: LIBCHUNK  = 512    ! threaded BLAS: coefficients per pre-image product
 
 ! whether the linked BLAS threads one product (probe_blas, once per run). A serial BLAS is called inside the OpenMP
 ! team, one product per thread; a threaded one (an OpenMP OpenBLAS, MKL, a pthreads OpenBLAS) from the serial region
@@ -52,22 +52,22 @@ logical, parameter :: L_BLAS_TEAM_SAFE = .true.
 logical, parameter :: L_BLAS_TEAM_SAFE = .false.
 #endif
 
-!> a set's latents: ML latents of a model, noise-whitened (unit noise per coordinate), by decreasing scatter
+! a set's latents: ML latents of a model, noise-whitened (unit noise per coordinate), by decreasing scatter
 type whitened_latents
     integer               :: k  = 0
     logical               :: ok = .false.
-    real(dp), allocatable :: zeta(:,:) !< (m,k)
+    real(dp), allocatable :: zeta(:,:) ! (m,k)
 end type whitened_latents
 
 contains
 
-    !> ym, yu: (ncoeff,n) the half-plane coefficients of the soft-masked frames (the similarity) and of the frames
-    !! themselves (the averages), frames as given. Returns every frame's pre-image yden and the Kish population of its
-    !! weights, plus its CV choice (rank, tau, h; rank 0: the temporal kernel alone; tau, h < 0: none). halfwin <= 0:
-    !! one set, the whole trajectory, every frame a candidate of every frame; halfwin > 0: blocks of BLOCKSZ frames,
-    !! each with the frames within halfwin of its centre as its set. l_eo: a frame pools only frames of its own row
-    !! parity (the even/odd halves stay independent). block: side of the Fourier blocks of the coefficient split
-    !! (the tighter the mask, the more it correlates neighbouring coefficients, the larger the blocks)
+    ! ym, yu: (ncoeff,n) the half-plane coefficients of the soft-masked frames (the similarity) and of the frames
+    ! themselves (the averages), frames as given. Returns every frame's pre-image yden and the Kish population of its
+    ! weights, plus its CV choice (rank, tau, h; rank 0: the temporal kernel alone; tau, h < 0: none). halfwin <= 0:
+    ! one set, the whole trajectory, every frame a candidate of every frame; halfwin > 0: blocks of BLOCKSZ frames,
+    ! each with the frames within halfwin of its centre as its set. l_eo: a frame pools only frames of its own row
+    ! parity (the even/odd halves stay independent). block: side of the Fourier blocks of the coefficient split
+    ! (the tighter the mask, the more it correlates neighbouring coefficients, the larger the blocks)
     subroutine flex_traj_denoise( ym, yu, hidx, kidx, shell, wq, ncomp, kfit, halfwin, l_eo, seed, block, &
         &yden, ess, choice, kband )
         complex(sp), intent(in)  :: ym(:,:), yu(:,:)
@@ -77,7 +77,7 @@ contains
         logical,     intent(in)  :: l_eo
         complex(sp), intent(out) :: yden(:,:)
         real(dp),    intent(out) :: ess(:)
-        real(dp),    intent(out) :: choice(:,:) !< (3,n) rank, tau, h per frame
+        real(dp),    intent(out) :: choice(:,:) ! (3,n) rank, tau, h per frame
         integer,     intent(out) :: kband
         real(sp), allocatable :: s2(:), w(:)
         logical,  allocatable :: fitmask(:), seta(:), setb(:)
@@ -133,8 +133,8 @@ contains
         endif
     end subroutine flex_traj_denoise
 
-    !> per shell, the median over consecutive frame pairs of |y_t - y_t+1|^2 / 2 averaged over the shell's
-    !! coefficients: model-free and robust to events; it includes the signal change between consecutive frames
+    ! per shell, the median over consecutive frame pairs of |y_t - y_t+1|^2 / 2 averaged over the shell's
+    ! coefficients: model-free and robust to events; it includes the signal change between consecutive frames
     subroutine flex_traj_noise_spectrum( y, shell, nsh, s2 )
         complex(sp),           intent(in)  :: y(:,:)
         integer,               intent(in)  :: shell(:), nsh
@@ -164,9 +164,9 @@ contains
         end do
     end subroutine flex_traj_noise_spectrum
 
-    !> kfit > 0: shells 1..kfit. Otherwise up to the last shell whose spectral SNR (mean frame power over the noise
-    !! spectrum, minus one) reaches SNR_BAND, gaps allowed (the lattice fringes sit beyond shells of weak signal),
-    !! at least KBAND_MIN shells
+    ! kfit > 0: shells 1..kfit. Otherwise up to the last shell whose spectral SNR (mean frame power over the noise
+    ! spectrum, minus one) reaches SNR_BAND, gaps allowed (the lattice fringes sit beyond shells of weak signal),
+    ! at least KBAND_MIN shells
     integer function flex_traj_fit_band( y, shell, nsh, s2, kfit ) result( kband )
         complex(sp), intent(in) :: y(:,:)
         integer,     intent(in) :: shell(:), nsh, kfit
@@ -197,12 +197,12 @@ contains
 
     ! ===== private
 
-    !> one set of frames (the columns of y; their frame indices in times), the candidates of its targets: a model
-    !! on each coefficient set of the fit band with the set mean as the one nuisance column (contrast; the pose stays
-    !! in the latent), noise-whitened latents, the CV over rank x tau x h, the targets' pre-images
+    ! one set of frames (the columns of y; their frame indices in times), the candidates of its targets: a model
+    ! on each coefficient set of the fit band with the set mean as the one nuisance column (contrast; the pose stays
+    ! in the latent), noise-whitened latents, the CV over rank x tau x h, the targets' pre-images
     subroutine denoise_set( y, yu, w, wq, fitmask, seta, setb, times, ncomp, l_eo, seed, targets, yden, ess, choice, iset, &
         &l_verbose )
-        complex(sp), intent(in)  :: y(:,:), yu(:,:) !< the masked frames (similarity), the frames (averages)
+        complex(sp), intent(in)  :: y(:,:), yu(:,:) ! the masked frames (similarity), the frames (averages)
         real(sp),    intent(in)  :: w(:), wq(:)
         logical,     intent(in)  :: fitmask(:), seta(:), setb(:)
         integer,     intent(in)  :: times(:), ncomp, seed, targets(:), iset
@@ -280,7 +280,7 @@ contains
         endif
     end subroutine denoise_set
 
-    !> one timing line, then the clock restarts
+    ! one timing line, then the clock restarts
     subroutine log_time( step, t0 )
         character(len=*),        intent(in)    :: step
         integer(timer_int_kind), intent(inout) :: t0
@@ -289,8 +289,8 @@ contains
         t0 = tic()
     end subroutine log_time
 
-    !> a model's ML latents (no latent prior, the nuisance profiled out), whitened by their common covariance (c and
-    !! w are the same for every frame) and rotated to decreasing scatter over the set
+    ! a model's ML latents (no latent prior, the nuisance profiled out), whitened by their common covariance (c and
+    ! w are the same for every frame) and rotated to decreasing scatter over the set
     subroutine latents( model, y, w, wq, lat )
         type(flex_cls_model),   intent(in)    :: model
         complex(sp),            intent(in)    :: y(:,:)
@@ -371,11 +371,11 @@ contains
         lat%ok   = .true.
     end subroutine latents
 
-    !> Two-way coefficient-split CV over RANKS x TAUS x HS: the latents of one set's model weigh the other frames
-    !! (Euclidean in whitened latents, squared distance over 2 + tau^2, times the temporal kernel), leaving the
-    !! validation frame out and pooling only its parity, and predict its coefficients of the other set; without
-    !! latents the temporal kernel alone predicts every fit-band coefficient. Sets the optimum (r = 0: the temporal
-    !! kernel alone), the CV error there and of the parity mean (tau, h < 0), and the z-score of the paired gain
+    ! Two-way coefficient-split CV over RANKS x TAUS x HS: the latents of one set's model weigh the other frames
+    ! (Euclidean in whitened latents, squared distance over 2 + tau^2, times the temporal kernel), leaving the
+    ! validation frame out and pooling only its parity, and predict its coefficients of the other set; without
+    ! latents the temporal kernel alone predicts every fit-band coefficient. Sets the optimum (r = 0: the temporal
+    ! kernel alone), the CV error there and of the parity mean (tau, h < 0), and the z-score of the paired gain
     subroutine cross_validate( y, w, wq, fitmask, seta, setb, times, even, l_lat, lata, latb, kset, &
         r, tau, h, cv_best, cv_mean, zscore, l_verbose )
         complex(sp),            intent(in)  :: y(:,:)
@@ -460,11 +460,11 @@ contains
         endif
     end subroutine cross_validate
 
-    !> one direction of the CV: latents zeta (a set model's, or none when nr = 0) predict the validation frames'
-    !! coefficients in valset (at most NQMAX of them) from the other frames; err(v,it,ih,ir) the weighted squared error.
-    !! The validation frames go in blocks, each through the whole grid, every temporal bandwidth of a (rank, tau) in one
-    !! product: with a serial BLAS one or more blocks per thread, each its own products; with a threaded BLAS wide
-    !! blocks one after the other, the products from the serial region (probe_blas)
+    ! one direction of the CV: latents zeta (a set model's, or none when nr = 0) predict the validation frames'
+    ! coefficients in valset (at most NQMAX of them) from the other frames; err(v,it,ih,ir) the weighted squared error.
+    ! The validation frames go in blocks, each through the whole grid, every temporal bandwidth of a (rank, tau) in one
+    ! product: with a serial BLAS one or more blocks per thread, each its own products; with a threaded BLAS wide
+    ! blocks one after the other, the products from the serial region (probe_blas)
     subroutine cv_direction( zeta, y, w, wq, valset, times, even, vinds, nr, err )
         real(dp),    intent(in)    :: zeta(:,:)
         complex(sp), intent(in)    :: y(:,:)
@@ -513,7 +513,7 @@ contains
 
     contains
 
-        !> validation frames v0+1..v0+nb through the whole grid; l_par: their kernels and errors in parallel
+        ! validation frames v0+1..v0+nb through the whole grid; l_par: their kernels and errors in parallel
         subroutine cv_block( v0, nb, l_par )
             integer, intent(in) :: v0, nb
             logical, intent(in) :: l_par
@@ -562,7 +562,7 @@ contains
             deallocate(d2, kloc, ploc, ksum)
         end subroutine cv_block
 
-        !> validation frame v's kernel at temporal bandwidth HS(ih) over the frames of its parity, itself left out
+        ! validation frame v's kernel at temporal bandwidth HS(ih) over the frames of its parity, itself left out
         subroutine kernel_col( v, ih, tau, d2v, kcol, ks )
             integer,  intent(in)  :: v, ih
             real(dp), intent(in)  :: tau, d2v(:)
@@ -595,10 +595,10 @@ contains
 
     end subroutine cv_direction
 
-    !> the targets' pre-images over the frames of their parity at (r, tau, h), with the weights the CV scored: the
-    !! fit band's set-A coefficients weighted by the set-B model's latents and vice versa, every other coefficient by
-    !! the mean of the two normalised weights; a target's own weight is the expected weight of a frame with its clean
-    !! image (at distance 0 its own noise would dominate). ess: the Kish population of those mean weights
+    ! the targets' pre-images over the frames of their parity at (r, tau, h), with the weights the CV scored: the
+    ! fit band's set-A coefficients weighted by the set-B model's latents and vice versa, every other coefficient by
+    ! the mean of the two normalised weights; a target's own weight is the expected weight of a frame with its clean
+    ! image (at distance 0 its own noise would dominate). ess: the Kish population of those mean weights
     subroutine preimages( y, seta, setb, times, even, targets, l_lat, lata, latb, r, tau, h, yden, ess )
         complex(sp),            intent(in)  :: y(:,:)
         logical,                intent(in)  :: seta(:), setb(:), even(:), l_lat
@@ -637,7 +637,7 @@ contains
 
     contains
 
-        !> one target's normalised weights over the frames, from the latents lat
+        ! one target's normalised weights over the frames, from the latents lat
         subroutine kernel_row( lat, i, wk )
             type(whitened_latents), intent(in)  :: lat
             integer,                intent(in)  :: i
@@ -668,9 +668,9 @@ contains
 
     end subroutine preimages
 
-    !> yden(idx,:) = the frames' coefficients idx (rows of y) times the weights kmat (frames x targets), in chunks of
-    !! coefficients: with a serial BLAS one or more chunks per thread, each its own product; with a threaded BLAS
-    !! wider chunks one after the other, the products from the serial region (probe_blas)
+    ! yden(idx,:) = the frames' coefficients idx (rows of y) times the weights kmat (frames x targets), in chunks of
+    ! coefficients: with a serial BLAS one or more chunks per thread, each its own product; with a threaded BLAS
+    ! wider chunks one after the other, the products from the serial region (probe_blas)
     subroutine kernel_means( y, kmat, idx, yden )
         complex(sp),          intent(in)    :: y(:,:)
         real(sp), contiguous, intent(in)    :: kmat(:,:)
@@ -701,7 +701,7 @@ contains
 
     contains
 
-        !> the coefficients idx(c0:c1); l_par: their gather and scatter in parallel
+        ! the coefficients idx(c0:c1); l_par: their gather and scatter in parallel
         subroutine mean_chunk( c0, c1, l_par )
             integer, intent(in) :: c0, c1
             logical, intent(in) :: l_par
@@ -726,12 +726,12 @@ contains
 
     end subroutine kernel_means
 
-    !> once per run: does the linked BLAS run one product on several threads? The process CPU time of serial-region
-    !! products against their wall time, after a warm-up long enough for the OpenMP threads of earlier regions to stop
-    !! spinning (their spinning would count as BLAS threads)
+    ! once per run: does the linked BLAS run one product on several threads? The process CPU time of serial-region
+    ! products against their wall time, after a warm-up long enough for the OpenMP threads of earlier regions to stop
+    ! spinning (their spinning would count as BLAS threads)
     subroutine probe_blas
         integer,  parameter   :: NP     = 512, NREP = 8
-        real,     parameter   :: WARMUP = 0.1 !< s
+        real,     parameter   :: WARMUP = 0.1 ! s
         real(sp), allocatable :: a(:,:), b(:,:), c(:,:)
         integer(timer_int_kind) :: t0
         real                    :: c0, c1, wall, ratio
@@ -765,8 +765,8 @@ contains
         call flush(logfhandle)
     end subroutine probe_blas
 
-    !> c = a b, single precision: the BLAS, except inside an OpenMP team when the BLAS threads (probe_blas) and the
-    !! build does not know it stays on the calling thread there (L_BLAS_TEAM_SAFE)
+    ! c = a b, single precision: the BLAS, except inside an OpenMP team when the BLAS threads (probe_blas) and the
+    ! build does not know it stays on the calling thread there (L_BLAS_TEAM_SAFE)
     subroutine gemm_nn( a, b, c )
         real(sp), contiguous, intent(in)  :: a(:,:), b(:,:)
         real(sp), contiguous, intent(out) :: c(:,:)
@@ -780,8 +780,8 @@ contains
         endif
     end subroutine gemm_nn
 
-    !> the fit band in two interleaved coefficient sets, block-pixel Fourier blocks in a checkerboard (blocks,
-    !! because the soft mask correlates neighbouring coefficients); as simple_flex_cls_kernel's
+    ! the fit band in two interleaved coefficient sets, block-pixel Fourier blocks in a checkerboard (blocks,
+    ! because the soft mask correlates neighbouring coefficients); as simple_flex_cls_kernel's
     pure subroutine coeff_sets( hidx, kidx, fitmask, block, seta, setb )
         integer, intent(in)  :: hidx(:), kidx(:), block
         logical, intent(in)  :: fitmask(:)
@@ -795,7 +795,7 @@ contains
         end do
     end subroutine coeff_sets
 
-    !> the held-out coefficients cv_direction uses of a set (at most NQMAX, evenly strided)
+    ! the held-out coefficients cv_direction uses of a set (at most NQMAX, evenly strided)
     function pick( set ) result( mask )
         logical, intent(in) :: set(:)
         integer, allocatable :: idx(:)

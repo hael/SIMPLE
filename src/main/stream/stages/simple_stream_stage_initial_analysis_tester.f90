@@ -50,8 +50,8 @@ contains
         call test_segdiam_bins_count_erosion()
     end subroutine run_all_stream_stage_initial_analysis_tests
 
-    !> the stage's picker assigns a pick to the bin of its diameter with the binarization's 2x erosion
-    !! added back (8 A), as its bin decision does: a 95 A pick is 103 A, in the accepted 100-200 A bin
+    ! the stage's picker assigns a pick to the bin of its diameter with the binarization's 2x erosion
+    ! added back (8 A), as its bin decision does: a 95 A pick is 103 A, in the accepted 100-200 A bin
     subroutine test_segdiam_bins_count_erosion()
         class(segdiam_bin_picker), allocatable :: picker
         class(sp_project),         allocatable :: proj
@@ -82,8 +82,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_segdiam_bins_count_erosion
 
-    !> the stage's project is made with a computing environment, and the stage directory is the
-    !! working directory
+    ! the stage's project is made with a computing environment, and the stage directory is the
+    ! working directory
     subroutine test_init_params()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(cmdline)    :: cline
@@ -150,7 +150,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_paths
 
-    !> the stage waits, logging once, until preprocessing has made its completed-projects folder
+    ! the stage waits, logging once, until preprocessing has made its completed-projects folder
     subroutine test_attach_upstream_waits()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(cmdline) :: cline
@@ -174,7 +174,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_attach_upstream_waits
 
-    !> one record per accepted micrograph of each newly completed project, each project once
+    ! one record per accepted micrograph of each newly completed project, each project once
     subroutine test_import_projects()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(cmdline) :: cline
@@ -201,8 +201,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_import_projects
 
-    !> the cycle 1 micrographs are the accepted micrographs of every imported project; rebuilding
-    !! replaces them rather than appending
+    ! the cycle 1 micrographs are the accepted micrographs of every imported project; rebuilding
+    ! replaces them rather than appending
     subroutine test_rebuild_init_mics()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(cmdline) :: cline
@@ -229,8 +229,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_rebuild_init_mics
 
-    !> cycle 1 sets up its project and reports, then waits for enough micrographs without
-    !! starting a job or sending anything more
+    ! cycle 1 sets up its project and reports, then waits for enough micrographs without
+    ! starting a job or sending anything more
     subroutine test_cycle1_setup_waits()
         class(stream_stage_initial_analysis), allocatable :: stage
         character(len=:),                     allocatable :: buffer
@@ -268,8 +268,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_cycle1_setup_waits
 
-    !> the public loop: a pass while preprocessing has no output yet, then a pass that attaches,
-    !! imports and sets cycle 1 up
+    ! the public loop: a pass while preprocessing has no output yet, then a pass that attaches,
+    ! imports and sets cycle 1 up
     subroutine test_iterate_passes()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(cmdline) :: cline
@@ -302,10 +302,10 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_iterate_passes
 
-    !> a GUI selection of references for cycle 1 publishes the selected class averages as the file
-    !! reference picking waits for, sends them back and ends the stage; a selection without a
-    !! cycle, one for a cycle without class averages, one naming no class, and indices out of
-    !! range are ignored
+    ! a GUI selection of references for cycle 1 publishes the selected class averages as the file
+    ! reference picking waits for, sends them back and ends the stage; a selection without a
+    ! cycle, one for a cycle without class averages, one naming no class, and indices out of
+    ! range are ignored
     subroutine test_gui_selection_ends_stage()
         class(stream_stage_initial_analysis), allocatable :: stage
         character(len=:),                     allocatable :: buffer
@@ -408,8 +408,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_gui_selection_ends_stage
 
-    !> published picking references are final: a restarted stage sends them to the GUI again and is
-    !! finished at once, and nothing publishes over them
+    ! published picking references are final: a restarted stage sends them to the GUI again and is
+    ! finished at once, and nothing publishes over them
     subroutine test_published_pickrefs_are_final()
         class(stream_stage_initial_analysis), allocatable :: stage
         character(len=:),                     allocatable :: buffer
@@ -462,7 +462,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_published_pickrefs_are_final
 
-    !> one message per status call, carrying the stage's counts
+    ! one message per status call, carrying the stage's counts
     subroutine test_status_messages()
         class(stream_stage_initial_analysis), allocatable :: stage
         character(len=:),                     allocatable :: buffer
@@ -527,9 +527,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_status_messages
 
-    !> the selected classes are replicated in proportion to their populations up to 501 rows, the
-    !! remainder going to the largest fractions; the rejected class is left out, and the even/odd
-    !! stacks, the cls3D segment, the output entry and the project follow
+    ! the selected classes are replicated in proportion to their populations up to 501 rows, the
+    ! remainder going to the largest fractions; the rejected class is left out, and the even/odd
+    ! stacks, the cls3D segment, the output entry and the project follow
     subroutine test_balance_classes()
         integer,                              parameter   :: STATES(4) = [1, 0, 1, 1]
         integer,                              parameter   :: POPS(4)   = [1, 5, 3, 6]
@@ -596,7 +596,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_balance_classes
 
-    !> a restart before publication clears the previous run's working folders, and only those
+    ! a restart before publication clears the previous run's working folders, and only those
     subroutine test_clear_previous_run()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(cmdline) :: cline
@@ -625,7 +625,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_clear_previous_run
 
-    !> the result of solve3D_cavgs is in the highest-numbered '<n>_solve3D_cavgs' directory
+    ! the result of solve3D_cavgs is in the highest-numbered '<n>_solve3D_cavgs' directory
     subroutine test_find_final_solve3D_dir()
         class(stream_stage_initial_analysis), allocatable :: stage
         type(string) :: cwd_saved, root, final_dir
@@ -648,9 +648,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_find_final_solve3D_dir
 
-    !> the commander's normalisation: the 3D route's settings and the jobs' resources get today's
-    !! defaults (3, 3, 8 A, 50, 16, and 3, 100 A, 20 A; 16 threads, 4 chunks), a 0 means the
-    !! default, and a value given is kept
+    ! the commander's normalisation: the 3D route's settings and the jobs' resources get today's
+    ! defaults (3, 3, 8 A, 50, 16, and 3, 100 A, 20 A; 16 threads, 4 chunks), a 0 means the
+    ! default, and a value given is kept
     subroutine test_commander_defaults()
         type(cmdline) :: cline
         write(*,'(A)') 'test_commander_defaults'
@@ -683,10 +683,10 @@ contains
         call cline%kill
     end subroutine test_commander_defaults
 
-    !> the state of the references: a candidate passes the vetoes when one object (its largest
-    !! component holds 80% of the foreground), 10% of the population, and an FSC resolution within
-    !! 1.5 times the best (not known: no veto); among those the most distinct projection directions,
-    !! then the largest population; when none passes, the same order over every candidate
+    ! the state of the references: a candidate passes the vetoes when one object (its largest
+    ! component holds 80% of the foreground), 10% of the population, and an FSC resolution within
+    ! 1.5 times the best (not known: no veto); among those the most distinct projection directions,
+    ! then the largest population; when none passes, the same order over every candidate
     subroutine test_choose_state()
         class(stream_stage_initial_analysis), allocatable :: stage
         logical,                              parameter   :: ALL3(3)  = .true.
@@ -717,9 +717,9 @@ contains
         call assert_false(any(stage%state_vetoes(ALL3, [0.5, 0.4, 0.6], NORES, [9, 9, 9])), 'none passing is reported')
     end subroutine test_choose_state
 
-    !> the mask diameter of cycle 2 and 3D: from the selected class averages only, at least the
-    !! rule applied to the particle's true diameter, never larger than the box's default, and the
-    !! default when no class is selected
+    ! the mask diameter of cycle 2 and 3D: from the selected class averages only, at least the
+    ! rule applied to the particle's true diameter, never larger than the box's default, and the
+    ! default when no class is selected
     subroutine test_estimate_mskdiam()
         integer, parameter :: BOX       = 64, RAD_SMALL = 8, RAD_LARGE = 20 ! disc radii (px)
         real,    parameter :: SMPD_CAVG = 2.0
@@ -757,10 +757,10 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_estimate_mskdiam
 
-    !> a filter that rejects every class leaves no particle selected, and mapping the model's
-    !! selection again cannot bring them back (map_cavgs_selection only deselects): the restore
-    !! puts back the particles' states from before the selection, then maps the model's. A
-    !! particle deselected before then stays so
+    ! a filter that rejects every class leaves no particle selected, and mapping the model's
+    ! selection again cannot bring them back (map_cavgs_selection only deselects): the restore
+    ! puts back the particles' states from before the selection, then maps the model's. A
+    ! particle deselected before then stays so
     subroutine test_restore_cavgs_selection()
         integer,                              parameter   :: NCLS            = 3, NPTCLS = 6
         integer,                              parameter   :: CLASSES(NPTCLS) = [1, 1, 2, 2, 3, 3]
@@ -867,7 +867,7 @@ contains
         stage%l_exists = .true.
     end subroutine make_test_stage
 
-    ! a class average of a centred disc of radius @p rad (px) on a zero background
+    ! a class average of a centred disc of radius rad (px) on a zero background
     subroutine make_disc_cavg( img, box, smpd, rad )
         type(image), intent(inout) :: img
         integer,     intent(in)    :: box, rad
@@ -890,7 +890,7 @@ contains
         call simple_mkdir(UPSTREAM//'/'//DIR_STREAM_COMPLETED)
     end subroutine make_upstream
 
-    ! completed preprocessing project number @p id: five micrographs with the given states
+    ! completed preprocessing project number `id`: five micrographs with the given states
     subroutine write_completed_project( id, states )
         integer, intent(in) :: id, states(STREAM_NMOVS_SET)
         type(sp_project) :: proj
@@ -941,7 +941,7 @@ contains
         call proj%kill
     end subroutine write_cavgs_project
 
-    ! @p n images of BOX_CAVG^2; image i is offset + i plus GRADIENT per pixel along x. Not
+    ! n images of BOX_CAVG^2; image i is offset + i plus GRADIENT per pixel along x. Not
     ! constant: an image of one value makes the JPEG writer's (x - lo)/(hi - lo) a 0/0.
     subroutine write_class_stack( fname, n, offset )
         class(string), intent(in) :: fname
@@ -961,7 +961,7 @@ contains
         call img%kill
     end subroutine write_class_stack
 
-    ! @p fname with its '.mrc' extension replaced by @p ext
+    ! fname with its '.mrc' extension replaced by ext
     function swap_ext( fname, ext ) result( swapped )
         class(string),    intent(in) :: fname
         character(len=*), intent(in) :: ext

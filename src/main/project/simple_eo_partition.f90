@@ -16,25 +16,25 @@ private
 #include "simple_local_flags.inc"
 
 integer,          parameter :: EO_COMPLETE     = 0, EO_MISSING = 1, EO_PARTIAL = 2, EO_INCONSISTENT = 3
-integer(int64),   parameter :: EO_SEED_DEFAULT = 20261014_int64 !< the transaction's own random stream
+integer(int64),   parameter :: EO_SEED_DEFAULT = 20261014_int64 ! the transaction's own random stream
 integer(int64),   parameter :: MINSTD_A        = 48271_int64, MINSTD_M = 2147483647_int64
-integer,          parameter :: MIN_GROUPS_WARN = 20             !< fewer independent groups than this warns
-real,             parameter :: IMBALANCE_WARN  = 0.05           !< halves differing by more of the active warns
+integer,          parameter :: MIN_GROUPS_WARN = 20             ! fewer independent groups than this warns
+real,             parameter :: IMBALANCE_WARN  = 0.05           ! halves differing by more of the active warns
 character(len=*), parameter :: KEY_GROUP       = 'eo_group', KEY_INDEX = 'eo_byindex'
 
 interface
-    !> white-box tests (submodule simple_eo_partition_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_eo_partition_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_eo_partition_tests()
     end subroutine run_all_eo_partition_tests
 end interface
 
 contains
 
-    !> The halves of the field oritype, made by the master before any worker reads them. Particle fields: the
-    !! transaction on the project file (its micrograph, stack and both particle segments), the labels and the
-    !! provenance then copied to the loaded fields of spproj; without a project file, on spproj itself.
-    !! Class-average fields: the per-index routine (no micrograph groups by nature), written to the project.
-    !! A distributed worker only checks that its field has halves.
+    ! The halves of the field oritype, made by the master before any worker reads them. Particle fields: the
+    ! transaction on the project file (its micrograph, stack and both particle segments), the labels and the
+    ! provenance then copied to the loaded fields of spproj; without a project file, on spproj itself.
+    ! Class-average fields: the per-index routine (no micrograph groups by nature), written to the project.
+    ! A distributed worker only checks that its field has halves.
     subroutine ensure_field_halves( spproj, oritype, projfile, seed )
         class(sp_project),        intent(inout) :: spproj
         character(len=*),         intent(in)    :: oritype
@@ -97,9 +97,9 @@ contains
         end select
     end subroutine ensure_field_halves
 
-    !> The transaction on the fields in memory: validates the partition, labels the stack rows without provenance
-    !! (never changing a labelled one), the same labels in ptcl2D and ptcl3D, the provenance on the stack rows;
-    !! l_changed when anything was labelled. Stops on an inconsistent partition.
+    ! The transaction on the fields in memory: validates the partition, labels the stack rows without provenance
+    ! (never changing a labelled one), the same labels in ptcl2D and ptcl3D, the provenance on the stack rows;
+    ! l_changed when anything was labelled. Stops on an inconsistent partition.
     subroutine eo_transaction( spproj, l_changed, seed )
         class(sp_project),        intent(inout) :: spproj
         logical,                  intent(out)   :: l_changed
@@ -166,8 +166,8 @@ contains
         end subroutine assign_half
     end subroutine repartition_selected_halves
 
-    !> The state of the project's partition without changing it: EO_COMPLETE, EO_MISSING, EO_PARTIAL or
-    !! EO_INCONSISTENT (msg says why)
+    ! The state of the project's partition without changing it: EO_COMPLETE, EO_MISSING, EO_PARTIAL or
+    ! EO_INCONSISTENT (msg says why)
     integer function eo_partition_status( spproj, msg ) result( status )
         class(sp_project), intent(inout) :: spproj
         character(len=*),  intent(out)   :: msg
@@ -297,7 +297,7 @@ contains
         status    = EO_COMPLETE
     end subroutine run_transaction
 
-    !> rows, stack rows, each row's stack row and activity (ptcl2D's state, ptcl3D's when there is no ptcl2D)
+    ! rows, stack rows, each row's stack row and activity (ptcl2D's state, ptcl3D's when there is no ptcl2D)
     subroutine field_layout( spproj, nrows, nstks, stkind, active, status, msg )
         class(sp_project),    intent(inout) :: spproj
         integer,              intent(out)   :: nrows, nstks
@@ -335,8 +335,8 @@ contains
         end do
     end subroutine field_layout
 
-    !> EO_COMPLETE when every stack row with particles is marked and its particles agree, EO_PARTIAL when some
-    !! are unmarked, EO_MISSING when none is and no particle is labelled, EO_INCONSISTENT otherwise
+    ! EO_COMPLETE when every stack row with particles is marked and its particles agree, EO_PARTIAL when some
+    ! are unmarked, EO_MISSING when none is and no particle is labelled, EO_INCONSISTENT otherwise
     subroutine check_marked( spproj, nrows, nstks, stkind, active, status, msg )
         class(sp_project), intent(inout) :: spproj
         integer,           intent(in)    :: nrows, nstks, stkind(nrows)
@@ -386,7 +386,7 @@ contains
         endif
     end subroutine check_marked
 
-    !> labels made before the provenance existed: kept, copied to an unlabelled twin field, marked per index
+    ! labels made before the provenance existed: kept, copied to an unlabelled twin field, marked per index
     subroutine adopt_legacy( spproj, nrows, nstks, active, l_lab2, l_lab3, status, msg )
         class(sp_project), intent(inout) :: spproj
         integer,           intent(in)    :: nrows, nstks
@@ -438,7 +438,7 @@ contains
         end do
     end subroutine label_by_index_all
 
-    !> the half of row i on both particle fields
+    ! the half of row i on both particle fields
     subroutine set_label( spproj, i, half )
         class(sp_project), intent(inout) :: spproj
         integer,           intent(in)    :: i, half
@@ -446,7 +446,7 @@ contains
         if( spproj%os_ptcl3D%get_noris() > 0 ) call spproj%os_ptcl3D%set(i, 'eo', real(half))
     end subroutine set_label
 
-    !> row parity, the rule of the per-index routine (oris%partition_eo): odd rows even, even rows odd
+    ! row parity, the rule of the per-index routine (oris%partition_eo): odd rows even, even rows odd
     pure integer function index_half( i )
         integer, intent(in) :: i
         index_half = merge(0, 1, mod(i, 2) == 1)
@@ -485,7 +485,7 @@ contains
         end do
     end function stack_has_rows
 
-    !> the labels and the provenance of the transaction's fields into the fields dst has loaded
+    ! the labels and the provenance of the transaction's fields into the fields dst has loaded
     subroutine copy_halves( src, dst )
         class(sp_project), intent(inout) :: src, dst
         integer :: i
@@ -507,7 +507,7 @@ contains
         endif
     end subroutine copy_halves
 
-    !> a loaded field matches the project file's row for row; an unloaded one is left alone
+    ! a loaded field matches the project file's row for row; an unloaded one is left alone
     logical function rows_match( src, dst )
         class(oris), intent(inout) :: src, dst
         rows_match = .false.
@@ -518,9 +518,9 @@ contains
         rows_match = .true.
     end function rows_match
 
-    !> MINSTD (Park and Miller, multiplier 48271): the transaction's own generator, never the
-    !! process-wide random state. Every product fits in 64 bits: integer overflow is undefined in
-    !! Fortran, and an optimising compiler may assume it never happens.
+    ! MINSTD (Park and Miller, multiplier 48271): the transaction's own generator, never the
+    ! process-wide random state. Every product fits in 64 bits: integer overflow is undefined in
+    ! Fortran, and an optimising compiler may assume it never happens.
     integer(int64) function next_random( state )
         integer(int64), intent(inout) :: state
         if( state <= 0_int64 .or. state >= MINSTD_M ) state = 1_int64 + modulo(state, MINSTD_M - 1_int64)
@@ -528,7 +528,7 @@ contains
         next_random = state
     end function next_random
 
-    !> Fisher-Yates with the transaction's generator
+    ! Fisher-Yates with the transaction's generator
     subroutine eo_shuffle( v, state )
         integer,        intent(inout) :: v(:)
         integer(int64), intent(inout) :: state
@@ -541,7 +541,7 @@ contains
         end do
     end subroutine eo_shuffle
 
-    !> stable merge sort of the stack rows v by key(v) descending
+    ! stable merge sort of the stack rows v by key(v) descending
     subroutine stable_sort_desc( v, key )
         integer, intent(inout) :: v(:)
         integer, intent(in)    :: key(:)

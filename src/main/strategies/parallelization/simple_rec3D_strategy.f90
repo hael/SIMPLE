@@ -75,7 +75,7 @@ abstract interface
 end interface
 
 interface
-    !> white-box tests (submodule simple_rec3D_strategy_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_rec3D_strategy_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_rec3D_strategy_tests()
     end subroutine run_all_rec3D_strategy_tests
 end interface
@@ -86,7 +86,7 @@ contains
     ! Strategy selection
     ! --------------------------------------------------------------------
 
-    !> the distributed master when nparts > 1 is given without part, else this process (a worker part included)
+    ! the distributed master when nparts > 1 is given without part, else this process (a worker part included)
     function create_rec3D_strategy(cline) result(strategy)
         class(cmdline), intent(in) :: cline
         class(rec3D_strategy), allocatable :: strategy
@@ -122,7 +122,7 @@ contains
         call self%service%new(params, build, cline, REC3D_DISPATCH_INPROC)
     end subroutine inmem_initialize
 
-    !> the reconstruction in this process; the outputs are registered when the run has its own directory
+    ! the reconstruction in this process; the outputs are registered when the run has its own directory
     subroutine inmem_execute(self, params, build, cline)
         class(rec3D_inmem_strategy), intent(inout) :: self
         type(parameters),            intent(inout) :: params
@@ -189,8 +189,8 @@ contains
         call self%service%new(params, build, cline, REC3D_DISPATCH_QUEUE)
     end subroutine distr_initialize
 
-    !> the parts reconstruct their range of the sampled rows; the outputs are registered when the run
-    !! has its own directory
+    ! the parts reconstruct their range of the sampled rows; the outputs are registered when the run
+    ! has its own directory
     subroutine distr_execute(self, params, build, cline)
         class(rec3D_distr_strategy), intent(inout) :: self
         type(parameters),            intent(inout) :: params
@@ -220,9 +220,9 @@ contains
         call build%kill_general_tbox
     end subroutine distr_cleanup
 
-    !> The rows a reconstruct3D run inserts: the previous sampling (update_frac) or every particle with
-    !! state > 0 (and updatecnt > 0 once any was updated); a row filter, so a part's range of the master's
-    !! rows equals the part's own sampling
+    ! The rows a reconstruct3D run inserts: the previous sampling (update_frac) or every particle with
+    ! state > 0 (and updatecnt > 0 once any was updated); a row filter, so a part's range of the master's
+    ! rows equals the part's own sampling
     subroutine sample_rows(params, build, fromto, pinds)
         type(parameters),     intent(in)    :: params
         type(builder),        intent(inout) :: build
@@ -246,7 +246,7 @@ contains
         endif
     end subroutine sample_rows
 
-    !> reconstruct3D on its own parameters and builder, built from cline by the strategy it selects
+    ! reconstruct3D on its own parameters and builder, built from cline by the strategy it selects
     subroutine run_rec3D( cline )
         class(cmdline), intent(inout) :: cline
         class(rec3D_strategy), allocatable :: strategy

@@ -62,7 +62,7 @@ type :: refine3D_stage_cfg
     real         :: snr_noise_reg, gaufreq, update_frac_dyn
     logical      :: l_cont_view     = .false.
     logical      :: l_gold_standard = .false.
-    logical      :: l_scan_exit     = .false. !< the multi-state rule also converges on the scan alone (scan_exit=yes)
+    logical      :: l_scan_exit     = .false. ! the multi-state rule also converges on the scan alone (scan_exit=yes)
 end type refine3D_stage_cfg
 
 contains
@@ -85,7 +85,7 @@ contains
         bounds = LPSTOP_BOUNDS
     end function solve3D_lpstop_bounds
 
-    !> first and last limit of the size ladder (set_lplims_from_size), from the mask diameter (A)
+    ! first and last limit of the size ladder (set_lplims_from_size), from the mask diameter (A)
     module function solve3D_size_lplims( mskdiam ) result( lims )
         real, intent(in) :: mskdiam
         real :: lims(2)
@@ -138,7 +138,7 @@ contains
         nstages_out = NSTAGES_INDEPENDENT
     end function solve3D_independent_nstages_default
 
-    !> cavg_ini: the class-average stages, through the axis search; the particles enter at the last
+    ! cavg_ini: the class-average stages, through the axis search; the particles enter at the last
     module function solve3D_nstages_ini3D() result(nstages_out)
         integer :: nstages_out
         nstages_out = SYMSRCH_STAGE
@@ -154,8 +154,8 @@ contains
         nstages_out = CAVGS_EARLY_NSTAGES
     end function solve3D_cavgs_early_nstages
 
-    !> Last stage in pgrp_start at full iteration budget: the axis search follows it when
-    !! @p l_symsrch (SYMSRCH_STAGE); a run without a search ends the block at NOSYMSRCH_STAGE
+    ! Last stage in pgrp_start at full iteration budget: the axis search follows it when
+    ! l_symsrch (SYMSRCH_STAGE); a run without a search ends the block at NOSYMSRCH_STAGE
     module pure function solve3D_symsrch_stage( l_symsrch ) result( istage )
         logical, intent(in) :: l_symsrch
         integer :: istage
@@ -168,7 +168,7 @@ contains
         istage = VOL_SUPPLIED_STAGE
     end function solve3D_vol_supplied_stage
 
-    !> first stage of a requested automsk=density or nu
+    ! first stage of a requested automsk=density or nu
     module pure function solve3D_automsk_stage() result(istage)
         integer :: istage
         istage = AUTOMSK_START_STAGE
@@ -181,8 +181,8 @@ contains
         l_delayed = l_vol_supplied .and. nstates == 1
     end function solve3D_uses_delayed_input_lp
 
-    !> Stage omission and the mid-stage resolution exit apply to single-state runs only. The states
-    !! of a multi-state run split during the prob stages, which these rules would skip or cut short
+    ! Stage omission and the mid-stage resolution exit apply to single-state runs only. The states
+    ! of a multi-state run split during the prob stages, which these rules would skip or cut short
     module pure function solve3D_stage_skipping( nstates ) result( l_skip )
         integer, intent(in) :: nstates
         logical :: l_skip
@@ -206,8 +206,8 @@ contains
         endif
     end function solve3D_remaining_niters
 
-    !> the first freely sampled stage of a particle run that starts at first_stage: the stage after the sticky
-    !! stages when the run holds a sticky subset, first_stage otherwise
+    ! the first freely sampled stage of a particle run that starts at first_stage: the stage after the sticky
+    ! stages when the run holds a sticky subset, first_stage otherwise
     module function solve3D_first_free_stage( params, first_stage, l_addon ) result( istage )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: first_stage
@@ -255,7 +255,7 @@ contains
         endif
     end procedure set_cline_refine3D
 
-    !> Scoring only: white to bootstrap over the sticky window, then to model noise before the last two stages.
+    ! Scoring only: white to bootstrap over the sticky window, then to model noise before the last two stages.
     subroutine set_refine3D_sigma2_schedule( params, istage, first_stage, l_excluded )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage, first_stage
@@ -289,14 +289,14 @@ contains
         call cline_refine3D%set('sigma2_weight_end', last)
     end subroutine set_refine3D_sigma2_schedule
 
-    !> solve3D_addon registration pass: the cohort's random poses are brought
-    !! into register against the frozen references by one full-cohort global
-    !! `prob` iteration at a fixed nspace, before the entry stage proper. It
-    !! keeps the entry stage's box and planned limit (the frozen sets exist at
-    !! that box), allows the shift range of the first prob stage, and runs
-    !! unfiltered and unmasked: no trailing chain (the stage boundary seeds it
-    !! from the registered poses), and every cohort particle updated, so the
-    !! frozen term enters at full mass.
+    ! solve3D_addon registration pass: the cohort's random poses are brought
+    ! into register against the frozen references by one full-cohort global
+    ! `prob` iteration at a fixed nspace, before the entry stage proper. It
+    ! keeps the entry stage's box and planned limit (the frozen sets exist at
+    ! that box), allows the shift range of the first prob stage, and runs
+    ! unfiltered and unmasked: no trailing chain (the stage boundary seeds it
+    ! from the registered poses), and every cohort particle updated, so the
+    ! frozen term enters at full mass.
     subroutine set_refine3D_register_policy( cfg )
         type(refine3D_stage_cfg), intent(inout) :: cfg
         cfg%l_gold_standard = .false.
@@ -406,8 +406,8 @@ contains
         endif
     end subroutine set_refine3D_mode_policy
 
-    !> whether stage istage refines the sticky subset: one state, particles, fractional updates, not an add-on,
-    !! and istage from the run's first stage through STICKY_LAST_STAGE, whatever stage the run enters at
+    ! whether stage istage refines the sticky subset: one state, particles, fractional updates, not an add-on,
+    ! and istage from the run's first stage through STICKY_LAST_STAGE, whatever stage the run enters at
     logical function holds_sticky_subset( params, istage, first_stage, l_cavgs, l_full_update, l_addon ) &
         &result( l_sticky )
         class(parameters), intent(in) :: params
@@ -443,7 +443,7 @@ contains
         if( solve3D_stage_trails(params, istage) ) cfg%trail_rec = 'yes'
     end subroutine set_refine3D_trailrec_policy
 
-    !> whether stage istage runs trailing reconstruction (fractional updates, from the state count's stage)
+    ! whether stage istage runs trailing reconstruction (fractional updates, from the state count's stage)
     module function solve3D_stage_trails( params, istage ) result( l_trails )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage
@@ -476,8 +476,8 @@ contains
         endif
     end subroutine set_refine3D_filtering_policy
 
-    !> spherical support, except a requested automsk=density or nu from
-    !! AUTOMSK_START_STAGE; the class-average route stays spherical
+    ! spherical support, except a requested automsk=density or nu from
+    ! AUTOMSK_START_STAGE; the class-average route stays spherical
     subroutine set_refine3D_mask_policy( cfg, params, istage, l_cavgs )
         type(refine3D_stage_cfg), intent(inout) :: cfg
         class(parameters),        intent(in)    :: params
@@ -499,15 +499,15 @@ contains
         cfg%l_gold_standard = params%nstates == 1 .and. .not. l_cavgs .and. istage >= gold_std_start_stage(params)
     end subroutine set_refine3D_gold_standard_policy
 
-    !> the first gold-standard stage: gold_std_stage when set, else GOLD_STD_STAGE
+    ! the first gold-standard stage: gold_std_stage when set, else GOLD_STD_STAGE
     integer function gold_std_start_stage( params ) result( istage )
         class(parameters), intent(in) :: params
         istage = GOLD_STD_STAGE
         if( params%gold_std_stage > 0 ) istage = params%gold_std_stage
     end function gold_std_start_stage
 
-    !> the stage NU filtering starts at: nu_stage when set, else NU_FILTER_STAGE
-    !! (not nu_filter_stage: Fortran is case-insensitive, so that name is the parameter)
+    ! the stage NU filtering starts at: nu_stage when set, else NU_FILTER_STAGE
+    ! (not nu_filter_stage: Fortran is case-insensitive, so that name is the parameter)
     integer function nu_start_stage( params ) result( istage )
         class(parameters), intent(in) :: params
         istage = NU_FILTER_STAGE
@@ -593,8 +593,8 @@ contains
         integer,                  intent(in) :: istage, first_stage
         logical,                  intent(in) :: l_cavgs
         logical,                  intent(in) :: l_cmdline_lp_override
-        logical,                  intent(in) :: l_addon    !< solve3D_addon stage: the cohort's own sampling, no sticky subset
-        logical,                  intent(in) :: l_register !< solve3D_addon registration pass: full update, planned limit
+        logical,                  intent(in) :: l_addon    ! solve3D_addon stage: the cohort's own sampling, no sticky subset
+        logical,                  intent(in) :: l_register ! solve3D_addon registration pass: full update, planned limit
         real    :: lp_eff, lpstop_eff, lp_cap
         logical :: l_full_update_stage, l_explicit_lp, l_lp_from_fsc05
         l_full_update_stage = force_full_sampling_mode(params) .or. l_register
@@ -776,8 +776,8 @@ contains
         endif
     end subroutine emit_refine3D_stage_cfg
 
-    !> Last stage with strict scan controls: the symmetry boundary and, on the particles of a
-    !! cavg_ini run, their entry stage (the class averages' last).
+    ! Last stage with strict scan controls: the symmetry boundary and, on the particles of a
+    ! cavg_ini run, their entry stage (the class averages' last).
     integer function full_budget_last_stage( l_cavgs ) result( istage )
         logical, intent(in) :: l_cavgs
         istage = solve3D_symsrch_stage(l_srch4symaxis)
@@ -803,8 +803,8 @@ contains
         if( l_cmdline_lp_override .and. cfg%ml_reg.eq.'yes' ) lp = params%lp
     end function stage_matching_lp
 
-    !> The FSC=0.5 resolution at stage entry may set the stage limit: single-state particle stages from
-    !! ML_REG_START_STAGE until gold standard, NU stages included
+    ! The FSC=0.5 resolution at stage entry may set the stage limit: single-state particle stages from
+    ! ML_REG_START_STAGE until gold standard, NU stages included
     logical function fsc05_sets_stage_lp( cfg, params, istage, l_cmdline_lp_override ) result( l_fsc )
         type(refine3D_stage_cfg), intent(in) :: cfg
         class(parameters),        intent(in) :: params
@@ -814,8 +814,8 @@ contains
             &.not. cfg%l_gold_standard .and. .not. l_cmdline_lp_override
     end function fsc05_sets_stage_lp
 
-    !> A project FSC=0.5 finer than the planned rung sets the stage limit, fixed for the stage and bounded by
-    !! the ladder cap; a coarser one keeps the planned rung, never a retreat
+    ! A project FSC=0.5 finer than the planned rung sets the stage limit, fixed for the stage and bounded by
+    ! the ladder cap; a coarser one keeps the planned rung, never a retreat
     subroutine set_stage_lp_from_fsc05( params, lp_cap, lp, l_set )
         class(parameters), intent(in)    :: params
         real,              intent(in)    :: lp_cap
@@ -827,11 +827,11 @@ contains
         if( l_set ) lp = max(res05, lp_cap)
     end subroutine set_stage_lp_from_fsc05
 
-    !> Advance the planned stage matching limit by one ladder rung when the
-    !! project's FSC=0.5 resolution is finer than it, bounded by the ladder cap.
-    !! Applies past stage FSC05_PROMOTE_MIN_STAGE on the particle route only.
-    !! res05 gates the advance; the ladder sets its size, so a noisy crossing
-    !! costs one rung early rather than setting the band outright.
+    ! Advance the planned stage matching limit by one ladder rung when the
+    ! project's FSC=0.5 resolution is finer than it, bounded by the ladder cap.
+    ! Applies past stage FSC05_PROMOTE_MIN_STAGE on the particle route only.
+    ! res05 gates the advance; the ladder sets its size, so a noisy crossing
+    ! costs one rung early rather than setting the band outright.
     subroutine promote_stage_lp_from_fsc05( params, istage, lp_cap, lp, l_promoted )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: istage
@@ -855,8 +855,8 @@ contains
         endif
     end subroutine promote_stage_lp_from_fsc05
 
-    !> Stage promotion requires a populated state with a current resolution observation
-    !! and a registered spherical curve. A legacy project scalar cannot promote a rung.
+    ! Stage promotion requires a populated state with a current resolution observation
+    ! and a registered spherical curve. A legacy project scalar cannot promote a rung.
     real function project_best_fsc05_resolution( params ) result( res05 )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         class(parameters), intent(in) :: params

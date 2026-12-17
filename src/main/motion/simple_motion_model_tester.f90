@@ -15,7 +15,7 @@ public :: run_all_motion_model_tests
 
 character(len=2), parameter :: FLIP_MODES(5) = ['no', 'x ', 'y ', 'xy', 'yx']
 
-!> a motion correction of a movie with nframesgrp outside a time series, which must stop
+! a motion correction of a movie with nframesgrp outside a time series, which must stop
 type, extends(forked_process) :: grouped_movie
   contains
     procedure :: execute => correct_grouped_movie
@@ -34,7 +34,7 @@ contains
         call test_nframesgrp_outside_tseries()
     end subroutine run_all_motion_model_tests
 
-    !> nframesgrp groups the frames of a time series: elsewhere the grouped movie would be recorded as the movie
+    ! nframesgrp groups the frames of a time series: elsewhere the grouped movie would be recorded as the movie
     subroutine test_nframesgrp_outside_tseries()
         type(grouped_movie) :: child
         write(*,'(A)') 'test_nframesgrp_outside_tseries'

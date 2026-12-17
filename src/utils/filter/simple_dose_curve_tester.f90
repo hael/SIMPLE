@@ -25,7 +25,7 @@ contains
         call test_bad_files_are_rejected()
     end subroutine run_all_dose_curve_tests
 
-    !> the curve of the knots above at voltage kv with a physical dose dpf per fraction
+    ! the curve of the knots above at voltage kv with a physical dose dpf per fraction
     subroutine make_curve( curve, kv, dpf, beta_line, gamma_line, used3 )
         class(dose_curve), intent(inout) :: curve
         real(dp),          intent(in)    :: kv, dpf, beta_line, gamma_line
@@ -37,7 +37,7 @@ contains
         enddo
     end subroutine make_curve
 
-    !> between windows ln c and B are linear in dose; before the first window the first segment continues
+    ! between windows ln c and B are linear in dose; before the first window the first segment continues
     subroutine test_fractions_between_windows()
         real(dp), allocatable :: c(:), b(:)
         type(dose_curve) :: curve
@@ -56,7 +56,7 @@ contains
         call curve%kill
     end subroutine test_fractions_between_windows
 
-    !> past the last window the line's slopes continue it, clamped at zero so no fraction gains
+    ! past the last window the line's slopes continue it, clamped at zero so no fraction gains
     subroutine test_fractions_past_the_windows()
         real(dp), allocatable :: c(:), b(:)
         type(dose_curve) :: curve
@@ -74,7 +74,7 @@ contains
         call curve%kill
     end subroutine test_fractions_past_the_windows
 
-    !> a window whose fit was rejected is no knot: its neighbours bracket the fractions it held
+    ! a window whose fit was rejected is no knot: its neighbours bracket the fractions it held
     subroutine test_rejected_window_is_skipped()
         real(dp), allocatable :: c(:), b(:)
         type(dose_curve) :: curve
@@ -87,7 +87,7 @@ contains
         call curve%kill
     end subroutine test_rejected_window_is_skipped
 
-    !> fractions are placed in the scaled dose: at 200 kV a physical 0.8 e/A^2 is a unit scaled dose
+    ! fractions are placed in the scaled dose: at 200 kV a physical 0.8 e/A^2 is a unit scaled dose
     subroutine test_voltage_scaling()
         real(dp), allocatable :: c(:), b(:)
         type(dose_curve) :: curve
@@ -102,7 +102,7 @@ contains
         call curve%kill
     end subroutine test_voltage_scaling
 
-    !> what is written is read back to the last bit
+    ! what is written is read back to the last bit
     subroutine test_file_round_trip()
         real(dp), allocatable :: c(:), b(:), c2(:), b2(:)
         type(dose_curve) :: curve, readback
@@ -123,7 +123,7 @@ contains
         call del_file(FNAME)
     end subroutine test_file_round_trip
 
-    !> one voltage and one dose rate: the producer's rule
+    ! one voltage and one dose rate: the producer's rule
     subroutine test_movie_checks()
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
         type(dose_curve) :: curve
@@ -147,7 +147,7 @@ contains
         call curve%kill
     end subroutine test_movie_checks
 
-    !> each defect of the file is reported, not read
+    ! each defect of the file is reported, not read
     subroutine test_bad_files_are_rejected()
         integer, parameter :: NL = 12
         character(len=48) :: valid(NL), lines(NL)

@@ -27,13 +27,13 @@ contains
         endif
     end function resolve_inplane_e3
 
-    !> The pose of a table candidate of the particle s searches: reference ref (the multi-state index) at in-plane
-    !! index inpl with the shift increment sh_incr in the particle's own axes, as the Euler triplet (the
-    !! reference's direction, the grid angle as e3) and the stored shift (the particle's previous shift plus the
-    !! increment when shifts are searched; sub-microshift values zeroed). The one place the addition lives:
-    !! assign_ori commits the particle's own candidate through it with the increment its refinement (or the map's
-    !! strategy) rotated into the particle's axes, and the weighted insertion's extra poses come through candidate_pose too,
-    !! which converts the table's increment the same way, so they can never drift from the committed pose's rule
+    ! The pose of a table candidate of the particle s searches: reference ref (the multi-state index) at in-plane
+    ! index inpl with the shift increment sh_incr in the particle's own axes, as the Euler triplet (the
+    ! reference's direction, the grid angle as e3) and the stored shift (the particle's previous shift plus the
+    ! increment when shifts are searched; sub-microshift values zeroed). The one place the addition lives:
+    ! assign_ori commits the particle's own candidate through it with the increment its refinement (or the map's
+    ! strategy) rotated into the particle's axes, and the weighted insertion's extra poses come through candidate_pose too,
+    ! which converts the table's increment the same way, so they can never drift from the committed pose's rule
     subroutine candidate_pose( s, ref, inpl, sh_incr, euler, shvec )
         class(strategy3D_srch), intent(in)  :: s
         integer,                intent(in)  :: ref, inpl

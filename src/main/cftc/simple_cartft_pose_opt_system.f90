@@ -7,7 +7,7 @@ real(dp), parameter :: RATIO_EDGES(NRATIO_BINS-1) = [0.75_dp, 1.25_dp, 1.75_dp, 
 
 contains
 
-    !> Combine enabled priors once, in physical pose coordinates and normalized loss units.
+    ! Combine enabled priors once, in physical pose coordinates and normalized loss units.
     pure module subroutine pose_prior_terms( shift_weight, rotation_weight, rotation, shift, seed_rotation, seed_shift, &
         &penalty, gradient, hessian )
         real(dp), intent(in)  :: shift_weight, rotation_weight, rotation(3,3), shift(2), seed_rotation(3,3), seed_shift(2)
@@ -30,7 +30,7 @@ contains
         penalty = shift_penalty + rotation_penalty
     end subroutine pose_prior_terms
 
-    !> Matrix-Fisher residual with right-increment gradient and Gauss-Newton curvature.
+    ! Matrix-Fisher residual with right-increment gradient and Gauss-Newton curvature.
     pure module subroutine rotation_prior_terms( weight, rotation, seed, penalty, gradient, hessian )
         real(dp), intent(in)  :: weight, rotation(3,3), seed(3,3)
         real(dp), intent(out) :: penalty, gradient(3), hessian(3,3)
@@ -56,7 +56,7 @@ contains
         end do
     end subroutine rotation_prior_terms
 
-    !> Gaussian shift penalty in normalized data-loss units, anchored to the transaction seed.
+    ! Gaussian shift penalty in normalized data-loss units, anchored to the transaction seed.
     pure module subroutine shift_prior_terms( weight, shift, seed, penalty, gradient, hessian )
         real(dp), intent(in)  :: weight, shift(2), seed(2)
         real(dp), intent(out) :: penalty, gradient(2), hessian(2,2)
@@ -69,8 +69,8 @@ contains
         hessian(2,2) = 2._dp*weight
     end subroutine shift_prior_terms
 
-    !> The data-only observability test of the joint solve: the scaled, masked system factors with the
-    !! relative pivot floor. It sees no prior, so a prior can never rescue an unobservable pose.
+    ! The data-only observability test of the joint solve: the scaled, masked system factors with the
+    ! relative pivot floor. It sees no prior, so a prior can never rescue an unobservable pose.
     pure module function pose_data_observable( scaled_gradient, scaled_hessian ) result( observable )
         use simple_linalg, only: spd_solve_rel
         real(dp), intent(in) :: scaled_gradient(:), scaled_hessian(:,:)
@@ -81,7 +81,7 @@ contains
 
     ! THE JOINT SOLVE (refine_joint)
 
-    !> objective, gradient and Gauss-Newton matrix at the trial pose, and its shell residual
+    ! objective, gradient and Gauss-Newton matrix at the trial pose, and its shell residual
     module subroutine pose_problem_eval( self, f, g, curv )
         class(cartft_pose_problem), intent(inout) :: self
         real(dp),                   intent(out)   :: f, g(:), curv(:,:)
@@ -90,7 +90,7 @@ contains
         self%npasses = self%npasses + 1
     end subroutine pose_problem_eval
 
-    !> the rotation and shift norm caps of one step
+    ! the rotation and shift norm caps of one step
     module subroutine pose_problem_limit_step( self, step, bounded )
         class(cartft_pose_problem), intent(inout) :: self
         real(dp),                   intent(inout) :: step(:)
@@ -113,7 +113,7 @@ contains
         endif
     end subroutine pose_problem_limit_step
 
-    !> the right SO(3) increment and the shift increment; infeasible outside the cumulative guard
+    ! the right SO(3) increment and the shift increment; infeasible outside the cumulative guard
     module function pose_problem_propose( self, step ) result( feasible )
         class(cartft_pose_problem), intent(inout) :: self
         real(dp),                   intent(in)    :: step(:)
@@ -131,7 +131,7 @@ contains
             &cumulative_shift > self%max_total_shift + 10._dp*epsilon(1._dp))
     end function pose_problem_propose
 
-    !> adopt the trial pose and its shell residual; bin the ratio for the bench
+    ! adopt the trial pose and its shell residual; bin the ratio for the bench
     module function pose_problem_accept( self, ratio ) result( changed )
         class(cartft_pose_problem), intent(inout) :: self
         real(dp),                   intent(in)    :: ratio
@@ -143,7 +143,7 @@ contains
         changed = .false.
     end function pose_problem_accept
 
-    !> the priors anchored at the transaction seed, at the current or the trial pose
+    ! the priors anchored at the transaction seed, at the current or the trial pose
     module function pose_problem_penalty( self, at_trial, penalty, g, curv ) result( has_penalty )
         class(cartft_pose_problem), intent(inout) :: self
         logical,                    intent(in)    :: at_trial
@@ -170,7 +170,7 @@ contains
         observable = pose_data_observable(scaled_g, scaled_curv)
     end function pose_problem_observable
 
-    !> neither the rotation (radians) nor the shift (cropped pixels) of an accepted step resolves
+    ! neither the rotation (radians) nor the shift (cropped pixels) of an accepted step resolves
     module function pose_problem_negligible_step( self, step ) result( negligible )
         class(cartft_pose_problem), intent(inout) :: self
         real(dp),                   intent(in)    :: step(:)
@@ -199,7 +199,7 @@ contains
         if( all(ieee_is_finite(step)) ) self%max_shift_step = max(self%max_shift_step, sqrt(dot_product(step, step)))
     end subroutine shift_problem_limit_step
 
-    !> infeasible beyond trs of the input shift
+    ! infeasible beyond trs of the input shift
     module function shift_problem_propose( self, step ) result( feasible )
         class(cartft_shift_problem), intent(inout) :: self
         real(dp),                    intent(in)    :: step(:)
@@ -224,7 +224,7 @@ contains
         negligible = sqrt(dot_product(step, step)) < NEGLIGIBLE_STEP
     end function shift_problem_negligible_step
 
-    !> The bench histogram bin of an accepted step's actual over predicted reduction.
+    ! The bench histogram bin of an accepted step's actual over predicted reduction.
     pure integer function ratio_bin( ratio )
         real(dp), intent(in) :: ratio
         ratio_bin = 1 + count(ratio >= RATIO_EDGES)

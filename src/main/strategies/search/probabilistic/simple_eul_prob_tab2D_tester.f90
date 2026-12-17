@@ -51,12 +51,12 @@ contains
         call fix_test_seed()
     end subroutine run_all_eul_prob_tab2D_tests
 
-    !> the dense posterior draw on a synthetic table of 150 particles and 20 classes with ties (a flat particle,
-    !! identical particles, a class tie at the minimum, invalid distances): at a huge temperature every particle with a unique finite minimum takes its
-    !! argmin (its distance and in-plane index), a class tie one of the tied classes, the flat particle any class;
-    !! the invalid one is not assigned (its row says nothing about its class) and stays out of the assigned and
-    !! class-mode counts; a particle without a temperature takes its argmin too; at T = 2 on distances
-    !! in [0, 4] some particles leave the mode; the same seed gives the same assignment and another seed another
+    ! the dense posterior draw on a synthetic table of 150 particles and 20 classes with ties (a flat particle,
+    ! identical particles, a class tie at the minimum, invalid distances): at a huge temperature every particle with a unique finite minimum takes its
+    ! argmin (its distance and in-plane index), a class tie one of the tied classes, the flat particle any class;
+    ! the invalid one is not assigned (its row says nothing about its class) and stays out of the assigned and
+    ! class-mode counts; a particle without a temperature takes its argmin too; at T = 2 on distances
+    ! in [0, 4] some particles leave the mode; the same seed gives the same assignment and another seed another
     subroutine test_dense_posterior_assignment()
         integer, parameter   :: NP = 150, NC = 20
         real,    allocatable :: dists(:,:)
@@ -148,9 +148,9 @@ contains
 
     contains
 
-        !> the pipeline's table over the particles, every row's candidates (one per class, the in-plane index the
-        !! class) appended to the first thread buffer as the fill appends them, the temperature set, the batch of
-        !! every row assigned
+        ! the pipeline's table over the particles, every row's candidates (one per class, the in-plane index the
+        ! class) appended to the first thread buffer as the fill appends them, the temperature set, the batch of
+        ! every row assigned
         subroutine assign_dense( t, temp )
             type(eul_prob_tab2D), intent(inout) :: t
             real,                 intent(in)    :: temp
@@ -174,11 +174,11 @@ contains
 
     end subroutine test_dense_posterior_assignment
 
-    !> the sparse posterior draw on a synthetic candidate batch of 300 particles and 20 classes (1 to 20 candidates
-    !! per particle, ties, candidates without an in-plane index): at a huge temperature every particle takes a
-    !! candidate at its smallest valid distance, with the peak count of the candidates with an in-plane index and
-    !! their fraction of the classes; at T = 2 some particles leave the mode; the same seed gives the same
-    !! assignment and another seed another
+    ! the sparse posterior draw on a synthetic candidate batch of 300 particles and 20 classes (1 to 20 candidates
+    ! per particle, ties, candidates without an in-plane index): at a huge temperature every particle takes a
+    ! candidate at its smallest valid distance, with the peak count of the candidates with an in-plane index and
+    ! their fraction of the classes; at T = 2 some particles leave the mode; the same seed gives the same
+    ! assignment and another seed another
     subroutine test_sparse_posterior_assignment()
         integer,               parameter   :: NP = 300, NC = 20
         class(eul_prob_tab2D), allocatable :: tab
@@ -270,9 +270,9 @@ contains
 
     contains
 
-        !> the pipeline's table over the particles, every particle's candidates appended to the first thread
-        !! buffer in their order (the order the fill gives the batch's store), the temperature set, the batch of
-        !! every row assigned
+        ! the pipeline's table over the particles, every particle's candidates appended to the first thread
+        ! buffer in their order (the order the fill gives the batch's store), the temperature set, the batch of
+        ! every row assigned
         subroutine assign_sparse( t, temp )
             class(eul_prob_tab2D), intent(inout) :: t
             real,                  intent(in)    :: temp
@@ -293,8 +293,8 @@ contains
 
     end subroutine test_sparse_posterior_assignment
 
-    !> refine=prob: every particle carries a candidate per class; at the sharp temperature the draw is the smaller
-    !! distance, and a refined candidate keeps its shift through the batch's rows
+    ! refine=prob: every particle carries a candidate per class; at the sharp temperature the draw is the smaller
+    ! distance, and a refined candidate keeps its shift through the batch's rows
     subroutine test_dense_batch()
         type(prob_candidate) :: candidates(6)
         integer              :: particle_indices(6)
@@ -316,7 +316,7 @@ contains
         call table%kill
     end subroutine test_dense_batch
 
-    !> refine=prob_neigh: the batch carries only the evaluated candidates, one or two per particle
+    ! refine=prob_neigh: the batch carries only the evaluated candidates, one or two per particle
     subroutine test_sparse_batch()
         type(prob_candidate) :: candidates(4)
         integer              :: particle_indices(4)
@@ -332,7 +332,7 @@ contains
         call table%kill
     end subroutine test_sparse_batch
 
-    !> Uneven batches preserve global IDs, seed/refined shifts and untouched rows outside the current batch.
+    ! Uneven batches preserve global IDs, seed/refined shifts and untouched rows outside the current batch.
     subroutine test_sparse_uneven_batches()
         integer,               parameter   :: NP = 11, BS = 4
         class(eul_prob_tab2D), allocatable :: tab
@@ -394,7 +394,7 @@ contains
         params%l_doshift = .false.
     end subroutine test_sparse_uneven_batches
 
-    !> two particles share their best class: at the sharp temperature both draw it, no class forced to be populated
+    ! two particles share their best class: at the sharp temperature both draw it, no class forced to be populated
     subroutine test_sparse_shared_best_class()
         type(prob_candidate) :: candidates(6)
         integer              :: particle_indices(6)
@@ -412,8 +412,8 @@ contains
         call table%kill
     end subroutine test_sparse_shared_best_class
 
-    !> refine=prob_neigh: a particle whose candidates have no finite distance is not assigned (no class, in-plane
-    !! index or shift) and stays out of the assigned and class-mode counts; the others draw their best class
+    ! refine=prob_neigh: a particle whose candidates have no finite distance is not assigned (no class, in-plane
+    ! index or shift) and stays out of the assigned and class-mode counts; the others draw their best class
     subroutine test_sparse_invalid_row()
         type(prob_candidate) :: candidates(6)
         integer              :: particle_indices(6)
@@ -436,22 +436,22 @@ contains
         call table%kill
     end subroutine test_sparse_invalid_row
 
-    !> The in-plane quadrature of one row's posterior (the 2D insertion's selector) against closed forms, on rows of
-    !! n = 360 rotations at temperature 1: a flat row gives K points at the cumulative ranks (j - 1 + v) / K, so with
-    !! K = 8 and v = 0.3 the rotations 14 + 45 (j - 1), weights 1/8, and an angular response that vanishes on every
-    !! harmonic but the multiples of 8 (the rule averages over a cyclic group of order K, not the circle: the harmonics
-    !! 8 and 16 survive at full amplitude); a row with all its mass in one rotation gives that rotation at weight 1, at
-    !! a huge temperature too; two equal rotations split the points; a row across the cut of the index (rotations 359,
-    !! 360, 1, 2) keeps its circular mean; masses 4/7, 2/7, 1/7 in three rotations are recovered exactly by K = 7 at v =
-    !! 0.5 (the points fall at the cumulative ranks 1/14 .. 13/14) with every harmonic equal to the full row's; a row
-    !! without a valid distance gives no entry and one valid distance that one. A Gaussian row of 10 rotations' width
-    !! (n_eff 41.3): at K = 64 the response on the harmonics up to 8 is within 0.02 of the full row's at two phases
-    !! (an emulation of the rule in Python, with the same row, gave a largest difference of 0.0134); K = 32 on a flat
-    !! row leaves the multiples of 32 at 0.988 and every other harmonic up to 20 below 0.05 (emulation: 0.035). The
-    !! points are snapped to the rotation grid, so the cancellation is exact only where K divides n (K = 36 at the
-    !! phase 0.37: rotations 4 + 10 (j - 1), every harmonic up to 50 but the multiples of 36 below 1e-5) and
-    !! otherwise leaves a residual that grows with the harmonic: K = 64 keeps 12.5 % of harmonic 40 at any phase
-    !! (emulation: 0.1250 at the phases 0.3 and 0.7), and no harmonic up to 50 above that
+    ! The in-plane quadrature of one row's posterior (the 2D insertion's selector) against closed forms, on rows of
+    ! n = 360 rotations at temperature 1: a flat row gives K points at the cumulative ranks (j - 1 + v) / K, so with
+    ! K = 8 and v = 0.3 the rotations 14 + 45 (j - 1), weights 1/8, and an angular response that vanishes on every
+    ! harmonic but the multiples of 8 (the rule averages over a cyclic group of order K, not the circle: the harmonics
+    ! 8 and 16 survive at full amplitude); a row with all its mass in one rotation gives that rotation at weight 1, at
+    ! a huge temperature too; two equal rotations split the points; a row across the cut of the index (rotations 359,
+    ! 360, 1, 2) keeps its circular mean; masses 4/7, 2/7, 1/7 in three rotations are recovered exactly by K = 7 at v =
+    ! 0.5 (the points fall at the cumulative ranks 1/14 .. 13/14) with every harmonic equal to the full row's; a row
+    ! without a valid distance gives no entry and one valid distance that one. A Gaussian row of 10 rotations' width
+    ! (n_eff 41.3): at K = 64 the response on the harmonics up to 8 is within 0.02 of the full row's at two phases
+    ! (an emulation of the rule in Python, with the same row, gave a largest difference of 0.0134); K = 32 on a flat
+    ! row leaves the multiples of 32 at 0.988 and every other harmonic up to 20 below 0.05 (emulation: 0.035). The
+    ! points are snapped to the rotation grid, so the cancellation is exact only where K divides n (K = 36 at the
+    ! phase 0.37: rotations 4 + 10 (j - 1), every harmonic up to 50 but the multiples of 36 below 1e-5) and
+    ! otherwise leaves a residual that grows with the harmonic: K = 64 keeps 12.5 % of harmonic 40 at any phase
+    ! (emulation: 0.1250 at the phases 0.3 and 0.7), and no harmonic up to 50 above that
     subroutine test_inpl_quadrature()
         integer, parameter :: N            = 360, KMAX = 64
         real,    parameter :: TOL_HARMONIC = 1.e-5, TOL_GAUSS = 0.02, TOL_QUANT = 0.05
@@ -580,7 +580,7 @@ contains
         call assert_real(1., real(hf), 1.e-5, 'the reference posterior of the test sums to one')
     end subroutine test_inpl_quadrature
 
-    !> the response of an entry set on harmonic m: sum_j w_j exp(i m theta_j), theta_j = 2 pi (ind_j - 1) / n
+    ! the response of an entry set on harmonic m: sum_j w_j exp(i m theta_j), theta_j = 2 pi (ind_j - 1) / n
     complex(dp) function harmonic( m, n, nent, inds, w ) result( h )
         integer, intent(in) :: m, n, nent, inds(:)
         real,    intent(in) :: w(:)
@@ -591,7 +591,7 @@ contains
         enddo
     end function harmonic
 
-    !> the same response of a full posterior over the n rotations
+    ! the same response of a full posterior over the n rotations
     complex(dp) function harmonic_row( m, n, p ) result( h )
         integer, intent(in) :: m, n
         real,    intent(in) :: p(n)
@@ -602,7 +602,7 @@ contains
         enddo
     end function harmonic_row
 
-    !> p_r proportional to exp(-temp (dist_r - dist_min)), normalised
+    ! p_r proportional to exp(-temp (dist_r - dist_min)), normalised
     subroutine posterior_of( n, dists, temp, p )
         integer, intent(in)  :: n
         real,    intent(in)  :: dists(n), temp
@@ -611,8 +611,8 @@ contains
         p = p / sum(p)
     end subroutine posterior_of
 
-    !> The quadrature's phase is one keyed variate per particle in [0,1): the same key gives the same phase, another
-    !! particle another, and the family is its own (the assignment draw of the same particle differs)
+    ! The quadrature's phase is one keyed variate per particle in [0,1): the same key gives the same phase, another
+    ! particle another, and the family is its own (the assignment draw of the same particle differs)
     subroutine test_inpl_phase()
         type(rnd_key) :: scope
         real(dp)      :: v1, v1b, v2, va
@@ -635,10 +635,10 @@ contains
         call assert_true(l_range, 'the phases of 1000 particles lie in [0,1)')
     end subroutine test_inpl_phase
 
-    !> The batch's side channel: entries and weights per slot as set, a slot with no row or a row collapsed onto the
-    !! committed rotation has no entries (the committed pose alone), a row collapsed onto another rotation keeps it as
-    !! its one entry, the counters add the batch's rows, entries (a collapsed row counts one) and collapsed rows and
-    !! persist over batches while begin_batch clears the slots
+    ! The batch's side channel: entries and weights per slot as set, a slot with no row or a row collapsed onto the
+    ! committed rotation has no entries (the committed pose alone), a row collapsed onto another rotation keeps it as
+    ! its one entry, the counters add the batch's rows, entries (a collapsed row counts one) and collapsed rows and
+    ! persist over batches while begin_batch clears the slots
     subroutine test_inpl_insert_channel()
         integer, pointer :: nent(:)
         real,    pointer :: e3(:,:), w(:,:)
@@ -677,10 +677,10 @@ contains
         call ins%kill
     end subroutine test_inpl_insert_channel
 
-    !> The teacher's rows (keep_batch_rows, get_posterior_row): each row's posterior over the classes at beta times the
-    !! particle's temperature, the masses in descending order summing to one with no tail when every class is kept,
-    !! the ratio exp(-T (L_2 - L_1)), the mode's class, distance, in-plane index and refined shift; a particle without
-    !! a temperature read at its argmin; and the batch assigned from the kept rows as from the buffers
+    ! The teacher's rows (keep_batch_rows, get_posterior_row): each row's posterior over the classes at beta times the
+    ! particle's temperature, the masses in descending order summing to one with no tail when every class is kept,
+    ! the ratio exp(-T (L_2 - L_1)), the mode's class, distance, in-plane index and refined shift; a particle without
+    ! a temperature read at its argmin; and the batch assigned from the kept rows as from the buffers
     subroutine test_dense_posterior_rows()
         real, parameter :: TEMP = 2., BETA = 0.5
         type(prob_candidate)  :: candidates(6)
@@ -743,9 +743,9 @@ contains
         candidate%dist = dist
     end subroutine set_candidate
 
-    !> the module's table as the pipeline's over the three particles: the candidates appended to the first thread
-    !! buffer in the given order (as the fill appends them), the temperature sharp enough that the draw is the argmin
-    !! (the distances differ by 0.1 or more), the one batch assigned
+    ! the module's table as the pipeline's over the three particles: the candidates appended to the first thread
+    ! buffer in the given order (as the fill appends them), the temperature sharp enough that the draw is the argmin
+    ! (the distances differ by 0.1 or more), the one batch assigned
     subroutine assign_batch_of( particle_indices, candidates )
         integer,              intent(in) :: particle_indices(:)
         type(prob_candidate), intent(in) :: candidates(:)

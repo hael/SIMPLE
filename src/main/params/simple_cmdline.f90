@@ -20,7 +20,7 @@ logical,          parameter :: DEBUG_HERE  = .false.
 character(len=*), parameter :: INPROCESS_KEYS(7) = [character(len=14) :: &
     &'trail_seed', 'frozen_seed', 'frozen_rec', 'frozen_carry', 'addon_manifest', 'final_halfmaps', 'sphere_fsc']
 
-!> cmdarg key/value pair command-line type
+! cmdarg key/value pair command-line type
 type cmdarg
     type(string) :: key, carg
     logical      :: defined = .false.
@@ -31,8 +31,8 @@ type cmdline
     private
     type(cmdarg)               :: cmds(MAX_CMDARGS)
     character(len=KEYLEN)      :: checker(MAX_CMDARGS)
-    character(len=XLONGSTRLEN) :: entire_line        !! PATH_MAX is 4096 https://github.com/torvalds/linux/blob/master/include/uapi/linux/limits.h
-    integer                    :: argcnt=0, ncheck=0 !! max system args `getconf ARG_MAX`
+    character(len=XLONGSTRLEN) :: entire_line        ! PATH_MAX is 4096 https://github.com/torvalds/linux/blob/master/include/uapi/linux/limits.h
+    integer                    :: argcnt=0, ncheck=0 ! max system args `getconf ARG_MAX`
   contains
     procedure          :: parse
     procedure          :: parse_private
@@ -63,7 +63,7 @@ end type cmdline
 
 contains
 
-    !> \brief for parsing the command line arguments passed as key=val
+    ! for parsing the command line arguments passed as key=val
     subroutine parse( self )
         class(cmdline), intent(inout) :: self
         type(string),     allocatable :: keys_required(:), defined_keys(:)
@@ -202,7 +202,7 @@ contains
         if( sz_keys_req > 0 ) call self%check
     end subroutine parse
 
-    !> \brief for parsing the command line arguments passed as key=val
+    ! for parsing the command line arguments passed as key=val
     subroutine parse_private( self )
         class(cmdline), intent(inout) :: self
         type(string),     allocatable :: keys_required(:), defined_keys(:)
@@ -302,9 +302,9 @@ contains
         if( sz_keys_req > 0 ) call self%check
     end subroutine parse_private
 
-    !> \brief parse a serialized simple_private_exec command line.
-    !! Used by in-process coarray workers, where the private command is staged as
-    !! one chash2str() payload instead of being present in the process argv.
+    ! parse a serialized simple_private_exec command line.
+    ! Used by in-process coarray workers, where the private command is staged as
+    ! one chash2str() payload instead of being present in the process argv.
     subroutine parse_private_line( self, line )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: line
@@ -454,14 +454,14 @@ contains
         self%ncheck      = self2copy%ncheck
     end subroutine copy
 
-    !>  \brief  polymorphic assignment (=)
+    ! polymorphic assignment (=)
     subroutine assign( self, self2copy )
         class(cmdline), intent(inout) :: self
         class(cmdline), intent(in)    :: self2copy
         call self%copy(self2copy)
     end subroutine assign
 
-    !> \brief  for setting a real(kind=8) valued command line argument
+    ! for setting a real(kind=8) valued command line argument
     subroutine set_1( self, key, rarg )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -483,7 +483,7 @@ contains
         endif
     end subroutine set_1
 
-    !> \brief  for setting a real valued command line argument
+    ! for setting a real valued command line argument
     subroutine set_2( self, key, rarg )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -491,7 +491,7 @@ contains
         call self%set_1(key, real(rarg,dp))
     end subroutine set_2
 
-    !> \brief  for setting a char valued command line argument
+    ! for setting a char valued command line argument
     subroutine set_3( self, key, carg )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -513,7 +513,7 @@ contains
         endif
     end subroutine set_3
 
-    !> \brief  for setting an integer valued command line argument as a real
+    ! for setting an integer valued command line argument as a real
     subroutine set_4( self, key, iarg )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -563,8 +563,8 @@ contains
         endif
     end subroutine set_6
 
-    !> Set a key from its command-line text, typed the way the parser types a
-    !! value: a number is a real value, anything else a character value
+    ! Set a key from its command-line text, typed the way the parser types a
+    ! value: a number is a real value, anything else a character value
     subroutine set_from_text( self, key, val )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key, val
@@ -587,8 +587,8 @@ contains
         end select
     end subroutine set_from_text
 
-    !> One argument of another command line, with the type it holds there;
-    !! nothing when src does not define it
+    ! One argument of another command line, with the type it holds there;
+    ! nothing when src does not define it
     subroutine copy_arg( self, src, key )
         class(cmdline),   intent(inout) :: self
         class(cmdline),   intent(in)    :: src
@@ -603,7 +603,7 @@ contains
         endif
     end subroutine copy_arg
 
-    !> \brief for removing a command line argument
+    ! for removing a command line argument
     subroutine delete( self, key )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -619,7 +619,7 @@ contains
         endif
     end subroutine delete
 
-    !> \brief  to set variables to be checked
+    ! to set variables to be checked
     subroutine checkvar( self, str, nr )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: str
@@ -628,7 +628,7 @@ contains
         self%ncheck = nr
     end subroutine checkvar
 
-    !> \brief  for checking that the passed array of keys are present in the struct
+    ! for checking that the passed array of keys are present in the struct
     subroutine check( self )
         class(cmdline), intent(inout) :: self
         logical, allocatable :: cmderr(:)
@@ -671,7 +671,7 @@ contains
         deallocate( cmderr )
     end subroutine check
 
-    !> \brief  for writing the command line
+    ! for writing the command line
     subroutine printline( self, tag, unit )
         class(cmdline), intent(inout) :: self
         character(len=*),           optional, intent(in) :: tag; integer, optional, intent(in) :: unit
@@ -710,7 +710,7 @@ contains
         enddo
     end subroutine read
 
-    !> \brief  for checking the existence of of arg
+    ! for checking the existence of of arg
     function defined( self, key ) result( def )
         class(cmdline),   intent(in) :: self
         character(len=*), intent(in) :: key
@@ -725,7 +725,7 @@ contains
         end do
     end function defined
 
-    !> \brief for looking up a key
+    ! for looking up a key
     function lookup( self, key ) result( which )
         class(cmdline),   intent(in) :: self
         character(len=*), intent(in) :: key
@@ -745,7 +745,7 @@ contains
         class(cmdline), intent(in) :: self
         get_argcnt = self%argcnt
     end function  get_argcnt
-    !> \brief for getting the keys
+    ! for getting the keys
     function get_keys( self ) result( keys )
         class(cmdline), intent(in) :: self
         type(string), allocatable :: keys(:)
@@ -758,7 +758,7 @@ contains
         endif
     end function get_keys
 
-    !> \brief for getting real args
+    ! for getting real args
     elemental function get_rarg( self, key ) result( rval )
         class(cmdline),   intent(in) :: self
         character(len=*), intent(in) :: key
@@ -775,7 +775,7 @@ contains
         end do
     end function get_rarg
 
-    !> \brief for getting real args
+    ! for getting real args
     elemental integer function get_iarg( self, key )
         class(cmdline),   intent(in) :: self
         character(len=*), intent(in) :: key
@@ -791,7 +791,7 @@ contains
         end do
     end function get_iarg
 
-    !> \brief for getting char args
+    ! for getting char args
     function get_carg( self, key ) result( cval )
         class(cmdline),   intent(in) :: self
         character(len=*), intent(in) :: key
@@ -807,7 +807,7 @@ contains
         end do
     end function get_carg
 
-    !> \brief for generating a job description (prg overrides prg in cline)
+    ! for generating a job description (prg overrides prg in cline)
     subroutine gen_job_descr( self, hash, prg )
         class(cmdline),          intent(in)    :: self
         class(chash),            intent(inout) :: hash
@@ -842,7 +842,7 @@ contains
 
     ! EXCEPTION-HANDLING
 
-    !> \brief  is for raising command line exception
+    ! is for raising command line exception
     subroutine cmdline_err( cmdstat, cmdlen, arg, pos )
         integer,          intent(in) :: cmdstat, cmdlen, pos
         character(len=*), intent(in) :: arg

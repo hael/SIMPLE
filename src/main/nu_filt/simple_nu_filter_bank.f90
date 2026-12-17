@@ -139,7 +139,7 @@ contains
         call release_nu_smooth_norm()
     end subroutine setup_nu_dmats
 
-    !> room for ncand candidates, the auxiliary pair among them when it was admitted (it is never filtered)
+    ! room for ncand candidates, the auxiliary pair among them when it was admitted (it is never filtered)
     module subroutine new_nu_filtered_halves( self, ncand )
         class(nu_filtered_halves), intent(inout) :: self
         integer,                   intent(in)    :: ncand
@@ -156,8 +156,8 @@ contains
         if( allocated(self%packed) ) deallocate(self%packed)
     end subroutine kill_nu_filtered_halves
 
-    !> candidate i's filtered halves, as the composition would filter them again: the coarsest whole, the others at
-    !! the support's voxels
+    ! candidate i's filtered halves, as the composition would filter them again: the coarsest whole, the others at
+    ! the support's voxels
     subroutine keep_filtered_candidate( filtered, i, filt_even, filt_odd )
         type(nu_filtered_halves), intent(inout) :: filtered
         integer,                  intent(in)    :: i
@@ -203,14 +203,14 @@ contains
         endif
     end subroutine setup_nu_candidate_coords
 
-    !> min(n_base, size(lowpass_limits)): the bank labels that take their own ladder coordinate
+    ! min(n_base, size(lowpass_limits)): the bank labels that take their own ladder coordinate
     module integer function nu_static_ladder_count( n_base )
         integer, intent(in) :: n_base
         nu_static_ladder_count = max(1, min(size(lowpass_limits), n_base))
     end function nu_static_ladder_count
 
-    !> Ordered-label Potts coordinate of bank label ilabel: its index, capped at the ladder length.
-    !! setup_nu_candidate_coords then moves an appended auxiliary label onto the finest rung's coordinate.
+    ! Ordered-label Potts coordinate of bank label ilabel: its index, capped at the ladder length.
+    ! setup_nu_candidate_coords then moves an appended auxiliary label onto the finest rung's coordinate.
     module real function nu_potts_coord_for_label( ilabel, n_base )
         integer, intent(in) :: ilabel, n_base
         nu_potts_coord_for_label = real(min(ilabel, nu_static_ladder_count(n_base)))
@@ -286,7 +286,7 @@ contains
         call clamp_nu_filtmap_labels(n_base)
         if( L_BENCH_GLOB ) nu_rt_optimise = nu_rt_optimise + toc(t0)
     contains
-        !> the winners on the grid; label 1 outside the NU sphere
+        ! the winners on the grid; label 1 outside the NU sphere
         subroutine unpack_winners
             integer :: i, j, k, imask
             allocate(filtmap(nx,ny,nz), source=1_NU_LABEL_KIND)

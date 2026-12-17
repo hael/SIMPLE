@@ -26,7 +26,7 @@ end type commander_auto_spher_mask
 
 contains
 
-    !> for masking images and volumes
+    ! for masking images and volumes
     subroutine exec_mask( self, cline )
         use simple_procimgstk, only: mask_imgfile, taper_edges_imgfile
         use simple_atoms,      only: atoms
@@ -78,7 +78,7 @@ contains
         call simple_end('**** SIMPLE_MASK NORMAL STOP ****')
     end subroutine exec_mask
 
-    !> for automasking of class averages
+    ! for automasking of class averages
     subroutine exec_automask2D( self, cline )
         class(commander_automask2D), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
@@ -109,7 +109,7 @@ contains
         call simple_end('**** SIMPLE_AUTOMASK2D NORMAL STOP ****')
     end subroutine exec_automask2D
 
-    !> for automasking of volume
+    ! for automasking of volume
     subroutine exec_automask( self, cline )
         class(commander_automask), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline

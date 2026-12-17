@@ -47,9 +47,9 @@ contains
         endif
     end subroutine simimg
 
-    !> Wave mode's detector on img, the relative intensity I of the native box: shot noise at the dose on the
-    !! counts D a^2 I (unless shot_noise is false), Gaussian detector noise of standard deviation sqrt(var / snr)
-    !! for snr < 5 (add_gauran's rule), then SIMPLE's particles: x = -(counts - D a^2) / sqrt(D a^2)
+    ! Wave mode's detector on img, the relative intensity I of the native box: shot noise at the dose on the
+    ! counts D a^2 I (unless shot_noise is false), Gaussian detector noise of standard deviation sqrt(var / snr)
+    ! for snr < 5 (add_gauran's rule), then SIMPLE's particles: x = -(counts - D a^2) / sqrt(D a^2)
     subroutine simimg_wave( img, total_dose, snr, shot_noise )
         use simple_image,        only: image
         use simple_wave_imaging, only: detect_intensity

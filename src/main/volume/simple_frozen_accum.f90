@@ -25,20 +25,20 @@ character(len=*), parameter :: FROZEN_SET_SCHEMA     = 'solve3D_addon_frozen_set
 real,             parameter :: SMPD_RELTOL           = 1.e-5
 character(len=*), parameter :: BUNDLE_SCHEMA         = 'solve3D_addon_carried_bundle'
 
-!> one add-on run's frozen contribution: its identity (the run context) and
-!! the per-box accumulator sets bound to it
+! one add-on run's frozen contribution: its identity (the run context) and
+! the per-box accumulator sets bound to it
 type :: frozen_accum
     private
     character(len=64)    :: run_id       = ''
-    integer              :: nstates      = 0     !< inherited state count
-    integer              :: nrows        = 0     !< rows of the add-on's working project (the consumers' index space)
-    integer              :: nrows_frozen = 0     !< rows of the frozen project (the producers' index space)
-    integer              :: nfrozen      = 0     !< frozen particles (state > 0 and updatecnt > 0 in the frozen project)
+    integer              :: nstates      = 0     ! inherited state count
+    integer              :: nrows        = 0     ! rows of the add-on's working project (the consumers' index space)
+    integer              :: nrows_frozen = 0     ! rows of the frozen project (the producers' index space)
+    integer              :: nfrozen      = 0     ! frozen particles (state > 0 and updatecnt > 0 in the frozen project)
     integer, allocatable :: nfrozen_state(:)
-    character(len=8)     :: weighting  = ''      !< the loading run's reconstruction weighting (euclid|cc)
-    integer(kind=8)      :: wset_id(2) = 0_8     !< the loading run's state weight set identity (0 under hard labels)
-    logical              :: l_carried  = .false. !< a carried store: carried_* sets
-    type(string)         :: dir                  !< directory of the sets, the working directory when empty
+    character(len=8)     :: weighting  = ''      ! the loading run's reconstruction weighting (euclid|cc)
+    integer(kind=8)      :: wset_id(2) = 0_8     ! the loading run's state weight set identity (0 under hard labels)
+    logical              :: l_carried  = .false. ! a carried store: carried_* sets
+    type(string)         :: dir                  ! directory of the sets, the working directory when empty
   contains
     ! the run context
     procedure          :: new
@@ -61,17 +61,17 @@ type :: frozen_accum
     procedure          :: kill
 end type frozen_accum
 
-!> The carried bundle of one add-on run: what its carried sets are bound to (run, rows, per-state
-!! counts, weighting), where they are (states x boxes at one sampling), the run it continued (parent)
-!! and the sigma2 generation it published with them; the membership file names the rows inside the sums
+! The carried bundle of one add-on run: what its carried sets are bound to (run, rows, per-state
+! counts, weighting), where they are (states x boxes at one sampling), the run it continued (parent)
+! and the sigma2 generation it published with them; the membership file names the rows inside the sums
 type :: carried_bundle
     character(len=64)    :: run_id     = ''
     character(len=64)    :: parent_run = ''
-    character(len=8)     :: route      = '' !< first: the frozen particles were read once; carried: none was read
+    character(len=8)     :: route      = '' ! first: the frozen particles were read once; carried: none was read
     integer              :: nstates    = 0
     integer              :: nrows      = 0
-    integer, allocatable :: boxes(:)        !< the stage box and the native box (one when equal)
-    real,    allocatable :: smpds(:)        !< the sampling at each box
+    integer, allocatable :: boxes(:)        ! the stage box and the native box (one when equal)
+    real,    allocatable :: smpds(:)        ! the sampling at each box
     integer, allocatable :: ncarried_state(:)
     character(len=8)     :: weighting         = ''
     integer(kind=8)      :: wset_id(2)        = 0_8
@@ -85,7 +85,7 @@ type :: carried_bundle
 end type carried_bundle
 
 interface
-    !> white-box tests (submodule simple_frozen_accum_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_frozen_accum_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_frozen_accum_tests()
     end subroutine run_all_frozen_accum_tests
 end interface
@@ -94,9 +94,9 @@ contains
 
     ! RUN CONTEXT
 
-    !> the store of one add-on run: nrows and nrows_frozen are the row counts
-    !! of the working and the frozen project, nstates is the length of the
-    !! per-state frozen counts and nfrozen their sum
+    ! the store of one add-on run: nrows and nrows_frozen are the row counts
+    ! of the working and the frozen project, nstates is the length of the
+    ! per-state frozen counts and nfrozen their sum
     subroutine new( self, run_id, nrows, nrows_frozen, nfrozen_state, carried )
         class(frozen_accum), intent(inout) :: self
         character(len=*),    intent(in)    :: run_id
@@ -118,7 +118,7 @@ contains
         self%nfrozen       = sum(nfrozen_state)
     end subroutine new
 
-    !> atomically publish the run context (written to .tmp, then renamed)
+    ! atomically publish the run context (written to .tmp, then renamed)
     subroutine write( self, fname )
         class(frozen_accum), intent(in) :: self
         class(string),       intent(in) :: fname
@@ -144,7 +144,7 @@ contains
         call tmpname%kill
     end subroutine write
 
-    !> parse a run context; status /= 0 with a message on any defect
+    ! parse a run context; status /= 0 with a message on any defect
     subroutine read( self, fname, status, msg )
         class(frozen_accum), intent(inout) :: self
         class(string),       intent(in)    :: fname
@@ -244,10 +244,10 @@ contains
         if( status /= 0 ) call self%kill
     end subroutine read
 
-    !> the context must describe the loading run: state layout and particle
-    !! index space, which is the frozen project's for a producer (a
-    !! reconstruct3D on the frozen project) and the working project's for a
-    !! consumer (an add-on reconstruction)
+    ! the context must describe the loading run: state layout and particle
+    ! index space, which is the frozen project's for a producer (a
+    ! reconstruct3D on the frozen project) and the working project's for a
+    ! consumer (an add-on reconstruction)
     subroutine validate( self, nstates, nrows, producer, status, msg )
         class(frozen_accum), intent(in)  :: self
         integer,             intent(in)  :: nstates, nrows
@@ -267,10 +267,10 @@ contains
         endif
     end subroutine validate
 
-    !> Read and validate the context named by a handshake; any defect is fatal:
-    !! a consumer never falls back to a reconstruction without its frozen term.
-    !! cc_objfun is the loading run's reconstruction weighting; producer is
-    !! true for the frozen_seed handshake, false for frozen_rec.
+    ! Read and validate the context named by a handshake; any defect is fatal:
+    ! a consumer never falls back to a reconstruction without its frozen term.
+    ! cc_objfun is the loading run's reconstruction weighting; producer is
+    ! true for the frozen_seed handshake, false for frozen_rec.
     subroutine load( self, fname, nstates, nrows, cc_objfun, producer, wset_id, carried )
         class(frozen_accum), intent(inout) :: self
         class(string),       intent(in)    :: fname
@@ -288,7 +288,7 @@ contains
         if( present(carried) ) self%l_carried = carried
     end subroutine load
 
-    !> the reconstruction weighting and state weight set identity the sets are bound to
+    ! the reconstruction weighting and state weight set identity the sets are bound to
     subroutine set_weighting( self, cc_objfun, wset_id )
         class(frozen_accum), intent(inout) :: self
         integer,             intent(in)    :: cc_objfun
@@ -297,14 +297,14 @@ contains
         self%wset_id   = wset_id
     end subroutine set_weighting
 
-    !> the directory holding the sets (a carried bundle of an earlier run)
+    ! the directory holding the sets (a carried bundle of an earlier run)
     subroutine set_dir( self, dir )
         class(frozen_accum), intent(inout) :: self
         class(string),       intent(in)    :: dir
         self%dir = dir
     end subroutine set_dir
 
-    !> frozen particles of one inherited state
+    ! frozen particles of one inherited state
     integer function get_nfrozen_state( self, state ) result( n )
         class(frozen_accum), intent(in) :: self
         integer,             intent(in) :: state
@@ -328,7 +328,7 @@ contains
 
     ! SETS
 
-    !> one of the two components (eo 0: even, 1: odd) of the set of state at box, in the store's directory
+    ! one of the two components (eo 0: even, 1: odd) of the set of state at box, in the store's directory
     function component( self, state, box, eo ) result( fname )
         class(frozen_accum), intent(in) :: self
         integer,             intent(in) :: state, box, eo
@@ -350,7 +350,7 @@ contains
         call fbody%kill
     end function component
 
-    !> the manifest of the set of state at box, written last
+    ! the manifest of the set of state at box, written last
     function set_manifest( self, state, box ) result( fname )
         class(frozen_accum), intent(in) :: self
         integer,             intent(in) :: state, box
@@ -363,9 +363,9 @@ contains
         if( self%dir%is_allocated() ) fname = self%dir//'/'//fname
     end function set_manifest
 
-    !> One half of the set of state at box: rec's open raw reduction, written as part 1 of 1 with its
-    !! contributors and applied mass. The set's manifest is removed here and written by publish_set
-    !! after both halves, so an interrupted write leaves no valid set.
+    ! One half of the set of state at box: rec's open raw reduction, written as part 1 of 1 with its
+    ! contributors and applied mass. The set's manifest is removed here and written by publish_set
+    ! after both halves, so an interrupted write leaves no valid set.
     subroutine write_set_half( self, state, box, eo, rec, nptcls, mass, provenance )
         class(frozen_accum),  intent(in) :: self
         integer,              intent(in) :: state, box, eo, nptcls
@@ -381,7 +381,7 @@ contains
         call manifest%kill
     end subroutine write_set_half
 
-    !> publish the set of state at (box, smpd) whose two halves write_set_half wrote
+    ! publish the set of state at (box, smpd) whose two halves write_set_half wrote
     subroutine publish_set( self, state, box, smpd )
         class(frozen_accum), intent(in) :: self
         integer,             intent(in) :: state, box
@@ -400,7 +400,7 @@ contains
         endif
     end subroutine publish_set
 
-    !> the manifest of the set of state at box, bound to this store, through a temporary name
+    ! the manifest of the set of state at box, bound to this store, through a temporary name
     subroutine write_set_manifest( self, state, box, smpd, sizes )
         class(frozen_accum), intent(in) :: self
         integer,             intent(in) :: state, box
@@ -431,9 +431,9 @@ contains
         call tmpname%kill
     end subroutine write_set_manifest
 
-    !> The set of state at (box, smpd) of another store (a carried bundle), validated against that
-    !! store, becomes this store's set: its components are copied under this store's names and its
-    !! manifest is bound to this store (run, rows, counts, weighting). No component is decoded.
+    ! The set of state at (box, smpd) of another store (a carried bundle), validated against that
+    ! store, becomes this store's set: its components are copied under this store's names and its
+    ! manifest is bound to this store (run, rows, counts, weighting). No component is decoded.
     subroutine import_set( self, src, state, box, smpd )
         class(frozen_accum), intent(in) :: self
         class(frozen_accum), intent(in) :: src
@@ -459,9 +459,9 @@ contains
             &self%nfrozen_state(state), ' PARTICLES, NO PARTICLE READ)'
     end subroutine import_set
 
-    !> Validate the set a consumer at (box, smpd) would read for state: the manifest must be
-    !! complete and bound to the context, the grid must be exactly the consumer's and both
-    !! components must have their recorded sizes.
+    ! Validate the set a consumer at (box, smpd) would read for state: the manifest must be
+    ! complete and bound to the context, the grid must be exactly the consumer's and both
+    ! components must have their recorded sizes.
     subroutine set_status( self, state, box, smpd, status, msg )
         class(frozen_accum), intent(in)  :: self
         integer,             intent(in)  :: state, box
@@ -557,9 +557,9 @@ contains
         endif
     end subroutine set_status
 
-    !> Add half eo of the validated set of state at (box, smpd) into rec's open raw reduction with
-    !! coefficient one; nadded and mass_added are the set's contributors and applied mass.
-    !! A missing or invalid set is fatal.
+    ! Add half eo of the validated set of state at (box, smpd) into rec's open raw reduction with
+    ! coefficient one; nadded and mass_added are the set's contributors and applied mass.
+    ! A missing or invalid set is fatal.
     subroutine add_set_half( self, state, box, smpd, eo, rec, provenance, nadded, mass_added )
         class(frozen_accum),  intent(in)    :: self
         integer,              intent(in)    :: state, box, eo
@@ -578,7 +578,7 @@ contains
 
     ! CARRIED BUNDLE
 
-    !> publish the bundle manifest atomically: the sets and the membership are complete before it
+    ! publish the bundle manifest atomically: the sets and the membership are complete before it
     subroutine write_bundle( self, fname )
         class(carried_bundle), intent(in) :: self
         class(string),         intent(in) :: fname
@@ -610,7 +610,7 @@ contains
         call tmpname%kill
     end subroutine write_bundle
 
-    !> parse a bundle manifest; status /= 0 with a message on any defect
+    ! parse a bundle manifest; status /= 0 with a message on any defect
     subroutine read_bundle( self, fname, status, msg )
         class(carried_bundle), intent(inout) :: self
         class(string),         intent(in)    :: fname
@@ -724,7 +724,7 @@ contains
         if( status /= 0 ) call self%kill
     end subroutine read_bundle
 
-    !> the carried store the bundle describes, its sets in dir
+    ! the carried store the bundle describes, its sets in dir
     function bundle_store( self, dir ) result( store )
         class(carried_bundle), intent(in) :: self
         class(string),         intent(in) :: dir
@@ -735,8 +735,8 @@ contains
         call store%set_dir(dir)
     end function bundle_store
 
-    !> every set (state x box) of the bundle in dir is complete and bound to it, and the
-    !! membership file has the bundle's row count: headers and sizes only
+    ! every set (state x box) of the bundle in dir is complete and bound to it, and the
+    ! membership file has the bundle's row count: headers and sizes only
     subroutine validate_bundle( self, dir, status, msg )
         class(carried_bundle), intent(in)  :: self
         class(string),         intent(in)  :: dir
@@ -790,8 +790,8 @@ contains
 
     ! MEMBERSHIP
 
-    !> the rows inside a carried bundle's sums: one int32 state label per row (0: not inside),
-    !! written through a temporary name
+    ! the rows inside a carried bundle's sums: one int32 state label per row (0: not inside),
+    ! written through a temporary name
     subroutine write_carried_membership( fname, states )
         class(string), intent(in) :: fname
         integer,       intent(in) :: states(:)
@@ -807,7 +807,7 @@ contains
         call tmpname%kill
     end subroutine write_carried_membership
 
-    !> the membership of nrows rows; status /= 0 when the file is missing or of another size
+    ! the membership of nrows rows; status /= 0 when the file is missing or of another size
     subroutine read_carried_membership( fname, nrows, states, status )
         class(string),        intent(in)  :: fname
         integer,              intent(in)  :: nrows

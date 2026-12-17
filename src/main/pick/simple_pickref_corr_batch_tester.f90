@@ -10,10 +10,10 @@ private
 public :: run_all_pickref_corr_batch_tests
 
 integer,  parameter :: T_NX      = 96, T_NY = 80, T_BOX = 12, T_NREFS = 3, T_NFIX = 8, T_NPOS = 40, T_BATCH = 7
-integer,  parameter :: T_YDRAW   = 44    !< the drawn windows' last corner row: they stay clear of the flat block
-real,     parameter :: T_NOISE   = 0.1   !< the micrograph's noise relative to the planted unit-variance references
-real(dp), parameter :: TOL_SCORE = 1.d-4 !< single-precision products of T_BOX**2 terms against the double sums
-real,     parameter :: PLANT_MIN = 0.98  !< a planted reference under T_NOISE correlates at 1/sqrt(1 + 0.01)
+integer,  parameter :: T_YDRAW   = 44    ! the drawn windows' last corner row: they stay clear of the flat block
+real,     parameter :: T_NOISE   = 0.1   ! the micrograph's noise relative to the planted unit-variance references
+real(dp), parameter :: TOL_SCORE = 1.d-4 ! single-precision products of T_BOX**2 terms against the double sums
+real,     parameter :: PLANT_MIN = 0.98  ! a planted reference under T_NOISE correlates at 1/sqrt(1 + 0.01)
 
 contains
 
@@ -23,9 +23,9 @@ contains
         call test_team_identity()
     end subroutine run_all_pickref_corr_batch_tests
 
-    !> A noise micrograph with reference 1 planted at (8,8) and (60,8), reference 2 (refused) at (34,40) and a flat
-    !! block in the corner from (72,56); three zero-mean unit-variance references; positions 1-8 fixed (the plants, an
-    !! unrelated window, the flat block, three outside the micrograph), the rest drawn above the flat block
+    ! A noise micrograph with reference 1 planted at (8,8) and (60,8), reference 2 (refused) at (34,40) and a flat
+    ! block in the corner from (72,56); three zero-mean unit-variance references; positions 1-8 fixed (the plants, an
+    ! unrelated window, the flat block, three outside the micrograph), the rest drawn above the flat block
     subroutine make_fixture( mic, refs, valid, pos, micn )
         type(image), intent(inout) :: mic, refs(T_NREFS)
         logical,     intent(out)   :: valid(T_NREFS)
@@ -68,7 +68,7 @@ contains
         enddo
     end subroutine make_fixture
 
-    !> the best Pearson correlation over the accepted references of the window at corner pos, in double precision
+    ! the best Pearson correlation over the accepted references of the window at corner pos, in double precision
     real(dp) function brute_score( micn, refs, valid, pos )
         real(dp),    intent(in) :: micn(T_NX,T_NY)
         type(image), intent(in) :: refs(T_NREFS)
@@ -89,9 +89,9 @@ contains
         enddo
     end function brute_score
 
-    !> every window inside the micrograph scores the brute force's correlation over the accepted references; a planted
-    !! accepted reference correlates, an unrelated window and a refused reference's plant do not, and a flat window or
-    !! one reaching outside the micrograph scores -1
+    ! every window inside the micrograph scores the brute force's correlation over the accepted references; a planted
+    ! accepted reference correlates, an unrelated window and a refused reference's plant do not, and a flat window or
+    ! one reaching outside the micrograph scores -1
     subroutine test_scores()
         type(pickref_corr_batch) :: corr
         type(image)              :: mic, refs(T_NREFS)
@@ -121,7 +121,7 @@ contains
         enddo
     end subroutine test_scores
 
-    !> batches of T_BATCH positions on a team of three give the scores of one thread, bit for bit
+    ! batches of T_BATCH positions on a team of three give the scores of one thread, bit for bit
     subroutine test_team_identity()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         type(pickref_corr_batch) :: corr

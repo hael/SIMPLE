@@ -559,7 +559,7 @@ contains
         call add_suite(s, n, 'wave simulation',           run_all_simulator_tests)
     end subroutine suites_reconstruction
 
-    !> registration on the polar Fourier transform, shared by the 2D and 3D searches
+    ! registration on the polar Fourier transform, shared by the 2D and 3D searches
     subroutine suites_pftc_align2D3D( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -583,17 +583,17 @@ contains
         call add_suite(s, n, 'solve2D stage rules',        run_all_solve2D_stage_rule_tests)
     end subroutine suites_pftc_align2D3D
 
-    !> nightly: the polar matching tests too heavy for the fast gate: the stand-in device's matrix of the dense
-    !! table's tile fill against its block fill, and the tile fill on the GPU
+    ! nightly: the polar matching tests too heavy for the fast gate: the stand-in device's matrix of the dense
+    ! table's tile fill against its block fill, and the tile fill on the GPU
     subroutine suites_lib_polar_matching( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         call add_suite(s, n, 'fill tiles matrix', run_all_eul_prob_fill_matrix_tests)
     end subroutine suites_lib_polar_matching
 
-    !> the Cartesian (continuous) 3D registration: the neutral Cartesian Fourier layer (shared
-    !! with PCG), the Cartesian calculator and pose optimizer, the Cartesian 3D strategy, and
-    !! the pose statistics of the convergence report
+    ! the Cartesian (continuous) 3D registration: the neutral Cartesian Fourier layer (shared
+    ! with PCG), the Cartesian calculator and pose optimizer, the Cartesian 3D strategy, and
+    ! the pose statistics of the convergence report
     subroutine suites_cart_align3D( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -608,16 +608,16 @@ contains
         call add_suite(s, n, 'pose statistics',   run_all_convergence_tests)
     end subroutine suites_cart_align3D
 
-    !> nightly: 1 000 simulated 1JYX particles through the Cartesian 3D strategy under both
-    !! objectives at lp 8 A and 4 A, minutes
+    ! nightly: 1 000 simulated 1JYX particles through the Cartesian 3D strategy under both
+    ! objectives at lp 8 A and 4 A, minutes
     subroutine suites_lib_cart_align3D( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         call add_suite(s, n, 'pose 1JYX recovery', run_all_strategy3D_cont_1jyx_tests)
     end subroutine suites_lib_cart_align3D
 
-    !> SINGLE (nanoparticles, atomic models): the atoms module, the C-alpha candidate search, the
-    !! species-discovery numerics and the atomic density model
+    ! SINGLE (nanoparticles, atomic models): the atoms module, the C-alpha candidate search, the
+    ! species-discovery numerics and the atomic density model
     subroutine suites_single( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -629,7 +629,7 @@ contains
         call add_suite(s, n, 'tracking denoise', run_all_tseries_denoise_tests)
     end subroutine suites_single
 
-    !> nightly molecular maps and full-particle atomic density fits
+    ! nightly molecular maps and full-particle atomic density fits
     subroutine suites_lib_single( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -638,11 +638,11 @@ contains
         call add_suite(s, n, 'prep4tracking', run_all_tseries_prep4tracking_tests)
     end subroutine suites_lib_single
 
-    !> STREAM stages (src/main/stream/stages), step by step without a queue or waits:
-    !! preprocessing, optics assignment, initial analysis, reference picking, particle sieving,
-    !! pool 2D, solve 3D, the job sets preprocessing and reference picking run on, the GUI plots
-    !! preprocessing fills, the master's GUI commands, metadata store and stage pipes, and the
-    !! watcher's history
+    ! STREAM stages (src/main/stream/stages), step by step without a queue or waits:
+    ! preprocessing, optics assignment, initial analysis, reference picking, particle sieving,
+    ! pool 2D, solve 3D, the job sets preprocessing and reference picking run on, the GUI plots
+    ! preprocessing fills, the master's GUI commands, metadata store and stage pipes, and the
+    ! watcher's history
     subroutine suites_stream( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -660,8 +660,8 @@ contains
         call add_suite(s, n, 'stream watcher',     run_all_stream_watcher_tests)
     end subroutine suites_stream
 
-    !> nightly: the stream stages that run in-process, with the arguments the stream gives them
-    !! (Ruben's stream tests; optics assignment waits a minute for the stream watcher)
+    ! nightly: the stream stages that run in-process, with the arguments the stream gives them
+    ! (Ruben's stream tests; optics assignment waits a minute for the stream watcher)
     subroutine suites_lib_stream( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -671,8 +671,8 @@ contains
         call add_suite(s, n, 'solve 3D reference docking', run_all_stream_stage_solve3D_lib_tests)
     end subroutine suites_lib_stream
 
-    !> high-level: production stream stages chained without the master. Both cases submit local
-    !! worker jobs and compare the recovered multistate maps with their planted volumes.
+    ! high-level: production stream stages chained without the master. Both cases submit local
+    ! worker jobs and compare the recovered multistate maps with their planted volumes.
     subroutine suites_stream_chains( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -680,7 +680,7 @@ contains
         call add_suite(s, n, 'movies to 3D', run_all_stream_chain_movie_tests)
     end subroutine suites_stream_chains
 
-    !> distributed execution: the job controller and the queue-system environment
+    ! distributed execution: the job controller and the queue-system environment
     subroutine suites_parallel( s, n )
         use simple_memory_monitor,        only: run_all_memory_monitor_tests
         use simple_matcher_ptcl_io,       only: run_all_matcher_ptcl_io_tests
@@ -700,8 +700,8 @@ contains
         call add_suite(s, n, 'OpenMP loops',     run_all_omp_loop_start_tests)
     end subroutine suites_parallel
 
-    !> heterogeneity analysis (flex_pca): latent model, state weights, deconvolution,
-    !! the PCG M-step operator, the cls_expansion subclass budget and its kernel route
+    ! heterogeneity analysis (flex_pca): latent model, state weights, deconvolution,
+    ! the PCG M-step operator, the cls_expansion subclass budget and its kernel route
     subroutine suites_heterogeneity( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -712,8 +712,8 @@ contains
         call add_suite(s, n, 'flex cls_expansion kernel', run_all_flex_cls_kernel_tests)
     end subroutine suites_heterogeneity
 
-    !> nightly: application-level two-state phantom, deconvolution of 20000 particles at realistic
-    !! noise, the PCG M-step operator at box 64, and the twelve-setting PCG solve sweep at box 32
+    ! nightly: application-level two-state phantom, deconvolution of 20000 particles at realistic
+    ! noise, the PCG M-step operator at box 64, and the twelve-setting PCG solve sweep at box 32
     subroutine suites_lib_heterogeneity( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -723,7 +723,7 @@ contains
         call add_suite(s, n, 'flex coupled solve sweep',   run_all_flex_coupled_op_sweep_tests)
     end subroutine suites_lib_heterogeneity
 
-    !> nightly library suite: minutes, full boxes allowed, same assertions and runner
+    ! nightly library suite: minutes, full boxes allowed, same assertions and runner
     subroutine suites_lib_reconstruction( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -1027,8 +1027,8 @@ contains
         call run_unit_suites('forked_process', cline, s(1:n))
     end subroutine exec_test_forked_process
 
-    !> GTK 3 through gtk-fortran: the cairo tile offscreen and a window that closes itself (needs a
-    !! display, otherwise skipped); label `platform`
+    ! GTK 3 through gtk-fortran: the cairo tile offscreen and a window that closes itself (needs a
+    ! display, otherwise skipped); label `platform`
     subroutine exec_test_gtk( self, cline )
         class(commander_test_gtk), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
@@ -1040,9 +1040,9 @@ contains
         call run_unit_suites('gtk', cline, s(1:n))
     end subroutine exec_test_gtk
 
-    !> The GPU route on this node: the route's table, the traffic counters, the look at the node under the key
-    !! mlx (auto unless given: the CPU route with its reason where no GPU can be used; mlx=yes fails there) and
-    !! the calculator's device; label `platform`, registered with USE_MLX
+    ! The GPU route on this node: the route's table, the traffic counters, the look at the node under the key
+    ! mlx (auto unless given: the CPU route with its reason where no GPU can be used; mlx=yes fails there) and
+    ! the calculator's device; label `platform`, registered with USE_MLX
     subroutine exec_test_gpu_route( self, cline )
         class(commander_test_gpu_route), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
@@ -1066,11 +1066,11 @@ contains
 
     ! ---- the runner ----------------------------------------------------------
 
-    !> Runs the sub-suites of one area in this process, in its own dated
-    !! directory, accumulating failures through simple_test_utils; exits
-    !! non-zero if any check failed. `suite=<name>` (from the command line)
-    !! runs one sub-suite, and `suite=list` prints the accepted names without
-    !! starting a test run; SIMPLE_UNIT_ORDER=reverse walks the table backwards.
+    ! Runs the sub-suites of one area in this process, in its own dated
+    ! directory, accumulating failures through simple_test_utils; exits
+    ! non-zero if any check failed. `suite=<name>` (from the command line)
+    ! runs one sub-suite, and `suite=list` prints the accepted names without
+    ! starting a test run; SIMPLE_UNIT_ORDER=reverse walks the table backwards.
     subroutine run_unit_suites( label, cline, suites, arg )
         character(len=*),           intent(in)    :: label
         class(cmdline),             intent(inout) :: cline
@@ -1132,11 +1132,11 @@ contains
         call simple_end('**** SIMPLE_TEST_'//trim(label)//' NORMAL STOP ****')
     end subroutine run_unit_suites
 
-    !> command-line spelling of a sub-suite name: lowercase, blanks and hyphens as underscores,
-    !! commas and slashes dropped ('search, sort, locate' -> search_sort_locate, 'stack I/O' ->
-    !! stack_io). Only the name up to its last non-blank counts: the stored names are character(32),
-    !! and their padding must not become underscores, or suite= matches nothing;
-    !! scripts/simple_check.py test_registry applies the same rule to the lists in the test UI
+    ! command-line spelling of a sub-suite name: lowercase, blanks and hyphens as underscores,
+    ! commas and slashes dropped ('search, sort, locate' -> search_sort_locate, 'stack I/O' ->
+    ! stack_io). Only the name up to its last non-blank counts: the stored names are character(32),
+    ! and their padding must not become underscores, or suite= matches nothing;
+    ! scripts/simple_check.py test_registry applies the same rule to the lists in the test UI
     function suite_id( name ) result( id )
         character(len=*), intent(in) :: name
         character(len=len(name)) :: id, lname

@@ -65,8 +65,8 @@ contains
         call assert_real(35.,      st%maxv, 0.,    'calc_stats with mask: maximum')
     end subroutine test_calc_stats
 
-    !> logsumexp of log(1), log(2), log(3) is log(6) with weights 1/6, 2/6, 3/6; shifting every entry by
-    !! 1000 (exp would overflow) shifts the result by 1000 and leaves the weights
+    ! logsumexp of log(1), log(2), log(3) is log(6) with weights 1/6, 2/6, 3/6; shifting every entry by
+    ! 1000 (exp would overflow) shifts the result by 1000 and leaves the weights
     subroutine test_logsumexp()
         real(dp) :: x(3), w(3), lse
         write(*,'(A)') 'test_logsumexp'

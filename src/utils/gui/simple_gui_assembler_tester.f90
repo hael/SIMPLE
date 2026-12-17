@@ -650,7 +650,7 @@ contains
 
     !---------------- reading the payload back ----------------
 
-    ! The integer at @p path of @p payload; -1 when there is none
+    ! The integer at `path` of payload; -1 when there is none
     function json_int( payload, path ) result( val )
         type(string),     intent(in) :: payload
         character(len=*), intent(in) :: path
@@ -666,7 +666,7 @@ contains
         call json%destroy(root)
     end function json_int
 
-    ! The string at @p path of @p payload; '' when there is none
+    ! The string at `path` of payload; '' when there is none
     function json_str_field( payload, path ) result( val )
         type(string),     intent(in) :: payload
         character(len=*), intent(in) :: path
@@ -683,7 +683,7 @@ contains
         call json%destroy(root)
     end function json_str_field
 
-    ! The number of children at @p path of @p payload; -1 when there is nothing there
+    ! The number of children at `path` of payload; -1 when there is nothing there
     function json_count( payload, path ) result( n )
         type(string),     intent(in) :: payload
         character(len=*), intent(in) :: path

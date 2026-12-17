@@ -65,8 +65,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_init_params
 
-    !> an existing output folder is a restart, and a leftover termination file is removed, so the
-    !! restarted stage runs
+    ! an existing output folder is a restart, and a leftover termination file is removed, so the
+    ! restarted stage runs
     subroutine test_restart_removes_term_stream()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -89,9 +89,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_removes_term_stream
 
-    !> restart: a set the sieve has chunked from (its chunked_mics.txt) is imported again with the
-    !! chunked micrographs marked, so the rest of a partly chunked set is still sieved, and goes into
-    !! the watcher history once the upstream folder is attached
+    ! restart: a set the sieve has chunked from (its chunked_mics.txt) is imported again with the
+    ! chunked micrographs marked, so the rest of a partly chunked set is still sieved, and goes into
+    ! the watcher history once the upstream folder is attached
     subroutine test_restore_and_attach()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -129,9 +129,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restore_and_attach
 
-    !> a restart after a rejected coarse chunk and a crash between the next chunk's project and chunked_mics.txt:
-    !! the rejected chunk kept its list, so the rebuild lists both chunks, both sets are restored and in the
-    !! history, and nothing is imported again
+    ! a restart after a rejected coarse chunk and a crash between the next chunk's project and chunked_mics.txt:
+    ! the rejected chunk kept its list, so the rebuild lists both chunks, both sets are restored and in the
+    ! history, and nothing is imported again
     subroutine test_restore_after_rejected_chunk()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -172,7 +172,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restore_after_rejected_chunk
 
-    !> a restart with chunks to take up makes the sieve with nothing new to import
+    ! a restart with chunks to take up makes the sieve with nothing new to import
     subroutine test_restart_resumes_sieve()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -199,7 +199,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_resumes_sieve
 
-    !> one record per micrograph of each newly completed set, each set once
+    ! one record per micrograph of each newly completed set, each set once
     subroutine test_import_projects()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -226,7 +226,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_import_projects
 
-    !> the mask diameter is the one make_pickrefs wrote beside the picking references
+    ! the mask diameter is the one make_pickrefs wrote beside the picking references
     subroutine test_read_mask_diameter()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -247,8 +247,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_read_mask_diameter
 
-    !> the sieve is made on the first import, with the picking references' mask diameter, and runs
-    !! its warm-up cycles; too few particles for a chunk, so none is generated
+    ! the sieve is made on the first import, with the picking references' mask diameter, and runs
+    ! its warm-up cycles; too few particles for a chunk, so none is generated
     subroutine test_start_sieve()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -281,8 +281,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_start_sieve
 
-    !> final ingestion is set once reference picking's idle marker has been seen and a later watch
-    !! found nothing, and withdrawn when the marker goes
+    ! final ingestion is set once reference picking's idle marker has been seen and a later watch
+    ! found nothing, and withdrawn when the marker goes
     subroutine test_final_ingestion_follows_marker()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -318,7 +318,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_final_ingestion_follows_marker
 
-    !> one status message per call, with the particle count and the classes the sieve selected
+    ! one status message per call, with the particle count and the classes the sieve selected
     subroutine test_send_status()
         class(stream_stage_sieve), allocatable :: stage
         character(len=:),          allocatable :: buffer
@@ -364,7 +364,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_status
 
-    !> the public loop waits for the upstream folder, then attaches; no sieve until a set arrives
+    ! the public loop waits for the upstream folder, then attaches; no sieve until a set arrives
     subroutine test_iterate_waits()
         class(stream_stage_sieve), allocatable :: stage
         type(cmdline) :: cline
@@ -457,7 +457,7 @@ contains
         call moldiam%kill
     end subroutine write_moldiam
 
-    ! the sieve's record of the micrographs @p micinds of set @p set put in a chunk
+    ! the sieve's record of the micrographs micinds of set `set` put in a chunk
     subroutine write_chunked_mics( set, micinds )
         type(string), intent(in) :: set
         integer,      intent(in) :: micinds(:)
@@ -469,8 +469,8 @@ contains
         close(funit)
     end subroutine write_chunked_mics
 
-    ! completed reference-picking set number @p id: one micrograph and one stack per entry of
-    ! @p nptcls_mic; returns its absolute path
+    ! completed reference-picking set number `id`: one micrograph and one stack per entry of
+    ! nptcls_mic; returns its absolute path
     function write_completed_set( id, nptcls_mic ) result( fname )
         integer, intent(in) :: id, nptcls_mic(:)
         type(string)     :: fname

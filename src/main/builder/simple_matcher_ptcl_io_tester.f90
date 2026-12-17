@@ -11,7 +11,7 @@ contains
         call test_record_buffer_bytes
     end subroutine run_all_matcher_ptcl_io_tests
 
-    !> imgbatch_bytes is the image buffers prepimgbatch allocates, at two boxes and batch sizes
+    ! imgbatch_bytes is the image buffers prepimgbatch allocates, at two boxes and batch sizes
     subroutine test_imgbatch_bytes()
         integer,           parameter   :: BOXES(2) = [32, 48], NIMGS(2) = [3, 5]
         class(parameters), allocatable :: params
@@ -32,7 +32,7 @@ contains
         deallocate(params, build)
     end subroutine test_imgbatch_bytes
 
-    !> pass_buffer_need_bytes is the slab, slot table and put flags of an open record buffer, at two crops and spans
+    ! pass_buffer_need_bytes is the slab, slot table and put flags of an open record buffer, at two crops and spans
     subroutine test_record_buffer_bytes()
         integer,           parameter   :: BOXES(2) = [32, 64], CROPS(2) = [16, 40]
         class(parameters), allocatable :: params

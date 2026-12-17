@@ -400,8 +400,8 @@ contains
         call self%os_cls3D%set_all('state',real(cls_states))
     end subroutine map_ptcls_state_to_cls
 
-    !> ptcl3D states from the cls3D states of the particles' ptcl2D classes; particles outside active, or
-    !! without a class, get state 0. Poses and the ptcl2D field are left alone.
+    ! ptcl3D states from the cls3D states of the particles' ptcl2D classes; particles outside active, or
+    ! without a class, get state 0. Poses and the ptcl2D field are left alone.
     module subroutine map_cls3D_states2ptcls( self, active )
         class(sp_project), intent(inout) :: self
         logical,           intent(in)    :: active(:)
@@ -691,8 +691,8 @@ contains
         has_valid_ptcl3D_alignment = .not. self%is_virgin_field('ptcl3D')
     end function has_valid_ptcl3D_alignment
 
-    !> Whether row i of self's particle field is row rows(i) of source's for every row, in order: the same stack
-    !! file and index in the stack (a pruned selection renumbers stacks). msg names the first disagreement.
+    ! Whether row i of self's particle field is row rows(i) of source's for every row, in order: the same stack
+    ! file and index in the stack (a pruned selection renumbers stacks). msg names the first disagreement.
     module logical function ptcl_rows_match( self, source, oritype, rows, msg )
         class(sp_project), target, intent(inout) :: self, source
         character(len=*),          intent(in)    :: oritype
@@ -736,9 +736,9 @@ contains
         nullify(os, os_src)
     end function ptcl_rows_match
 
-    !> A state's work project folded back: row i of work's ptcl3D is self's row rows(i) (ptcl_rows_match), and each
-    !! such row labelled state takes work's record with self's label and stack number kept. False, with msg and
-    !! self unchanged, when the rows do not match or a row's half, image or observation differs from self's.
+    ! A state's work project folded back: row i of work's ptcl3D is self's row rows(i) (ptcl_rows_match), and each
+    ! such row labelled state takes work's record with self's label and stack number kept. False, with msg and
+    ! self unchanged, when the rows do not match or a row's half, image or observation differs from self's.
     module logical function merge_state_rows( self, work, state, rows, msg )
         class(sp_project), target, intent(inout) :: self, work
         integer,                   intent(in)    :: state

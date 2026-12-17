@@ -1,10 +1,10 @@
 !@descr: flex_pca project gateway: the one owner of what the run reads from and writes into the project
-!!
-!! Selection and validation of the run's particles, the even/odd repair the master persists for its
-!! workers, the canonical sigma2 load with the master/worker pin, and the deliveries a non-worker
-!! writes into the run's project at publish (the mkdir=yes copy, or the caller's own project under
-!! mkdir=no, as refine3D_states runs it): the state weight set and embedding entry (out), the hard
-!! state labels (ptcl3D), and the state maps reconstructed from that set as vol and FSC entries (out).
+!
+! Selection and validation of the run's particles, the even/odd repair the master persists for its
+! workers, the canonical sigma2 load with the master/worker pin, and the deliveries a non-worker
+! writes into the run's project at publish (the mkdir=yes copy, or the caller's own project under
+! mkdir=no, as refine3D_states runs it): the state weight set and embedding entry (out), the hard
+! state labels (ptcl3D), and the state maps reconstructed from that set as vol and FSC entries (out).
 module simple_flex_pca_project_gateway
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api,        only: fclose, file_exists, fileiochk, fopen, logfhandle, nlines, simple_exception, string, tiny
@@ -28,8 +28,8 @@ character(len=*), parameter :: SIGMA_STATE_FNAME = 'flex_pca_sigma_state.txt'
 
 contains
 
-    !> Read a part's particle-index list (one integer per line, as written by the master's
-    !! flex_pca_plan_partitions through arr2txtfile).
+    ! Read a part's particle-index list (one integer per line, as written by the master's
+    ! flex_pca_plan_partitions through arr2txtfile).
     subroutine read_pind_list( fname, pinds, nptcls )
         character(len=*),     intent(in)  :: fname
         integer, allocatable, intent(out) :: pinds(:)
@@ -113,9 +113,9 @@ contains
             &THROW_HARD('flex_pca requires populated even and odd halfsets')
     end subroutine validate_covariance_inputs
 
-    !> The canonical sigma2 state through the one rebuild entry (simple_sigma2_bootstrap), before any
-    !! part command line is generated; the master and shared-memory roles only, workers consume what
-    !! it committed.
+    ! The canonical sigma2 state through the one rebuild entry (simple_sigma2_bootstrap), before any
+    ! part command line is generated; the master and shared-memory roles only, workers consume what
+    ! it committed.
     subroutine ensure_canonical_sigma_state( params, build, cline )
         use simple_core_module_api,  only: OBJFUN_EUCLID
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
@@ -159,10 +159,10 @@ contains
         endif
     end subroutine load_and_validate_sigma
 
-    !> Whether the master resolved real sigma2 spectra or fell back to the unit white-noise spectrum.
-    !! Discovery is re-run independently in every worker, and a worker that resolves it differently
-    !! whitens against a different noise model -- which changes every inner product without any error
-    !! being raised, because both outcomes are individually legitimate. Pin it and make workers assert.
+    ! Whether the master resolved real sigma2 spectra or fell back to the unit white-noise spectrum.
+    ! Discovery is re-run independently in every worker, and a worker that resolves it differently
+    ! whitens against a different noise model -- which changes every inner product without any error
+    ! being raised, because both outcomes are individually legitimate. Pin it and make workers assert.
     subroutine write_sigma_state( loaded )
         logical, intent(in) :: loaded
         integer :: funit, io_stat
@@ -188,9 +188,9 @@ contains
         endif
     end subroutine check_sigma_state
 
-    !>  The delivered weight table as the project's state weight set (simple_state_weight_set): one
-    !!  file per state over every project row (zero outside the selection) with the hard labels, a
-    !!  manifest published last, registered in the out segment of the run's project (params%projfile).
+    !  The delivered weight table as the project's state weight set (simple_state_weight_set): one
+    !  file per state over every project row (zero outside the selection) with the hard labels, a
+    !  manifest published last, registered in the out segment of the run's project (params%projfile).
     subroutine write_state_weight_set( params, build, pinds, weights, labels )
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
@@ -206,8 +206,8 @@ contains
         call weight_set%kill
     end subroutine write_state_weight_set
 
-    !>  The run's embedding artifact as the project's out-segment entry flex_embedding (absolute path), so
-    !!  consumers find it through the project; written with the out segment. No artifact, no entry.
+    !  The run's embedding artifact as the project's out-segment entry flex_embedding (absolute path), so
+    !  consumers find it through the project; written with the out segment. No artifact, no entry.
     subroutine register_embedding_artifact( params, build, fname )
         use simple_syslib, only: simple_abspath
         class(parameters), intent(in)    :: params
@@ -225,12 +225,12 @@ contains
         call path%kill
     end subroutine register_embedding_artifact
 
-    !>  Write the hard state assignment INTO the run's own project: ptcl3D/state carries each embedded
-    !!  particle's label, 0 elsewhere. Judge the clusters independently of the kernel-weighted backend with
-    !!      simple_exec prg=reconstruct3D projfile=<projfile> nstates=<nstates>
-    !!  projfile is the run's project: the copy mkdir=yes made, or under mkdir=no the caller's own
-    !!  (refine3D_states reads these labels back). MUTATES the live field, so it must run after every
-    !!  stage that reads the input particle selection, and on the master only.
+    !  Write the hard state assignment INTO the run's own project: ptcl3D/state carries each embedded
+    !  particle's label, 0 elsewhere. Judge the clusters independently of the kernel-weighted backend with
+    !      simple_exec prg=reconstruct3D projfile=<projfile> nstates=<nstates>
+    !  projfile is the run's project: the copy mkdir=yes made, or under mkdir=no the caller's own
+    !  (refine3D_states reads these labels back). MUTATES the live field, so it must run after every
+    !  stage that reads the input particle selection, and on the master only.
     subroutine write_discrete_state_project( spproj, pinds, labels, nstates, projfile )
         type(sp_project), intent(inout) :: spproj
         integer,          intent(in)    :: pinds(:), labels(:), nstates
@@ -276,10 +276,10 @@ contains
         deallocate(assigned)
     end subroutine write_discrete_state_project
 
-    !> The delivered state maps (the native box, as reconstruct3D does): reconstruct3D
-    !! with m_estimator=flex from the weight set just published, in this process and directory, then
-    !! registered as the project's ordinary vol and FSC entries of every state; the vol and FSC
-    !! entries of states it does not deliver, and an earlier release's vol_flex entries, are removed
+    ! The delivered state maps (the native box, as reconstruct3D does): reconstruct3D
+    ! with m_estimator=flex from the weight set just published, in this process and directory, then
+    ! registered as the project's ordinary vol and FSC entries of every state; the vol and FSC
+    ! entries of states it does not deliver, and an earlier release's vol_flex entries, are removed
     subroutine deliver_state_maps( params, build, nstates, nparts )
         use simple_rec3D_strategy,  only: run_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_fsc_fname

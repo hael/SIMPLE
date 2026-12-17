@@ -23,14 +23,14 @@ private
 public :: run_all_class_student_align_tests
 
 character(len=*), parameter :: PHANTOM = 'tmp_class_student_align_tester_phantom.mrc'
-integer,          parameter :: NREFS   = 4    !< the class averages
-integer,          parameter :: NPTCLS  = 12   !< the particles: three per class
-integer,          parameter :: NTEAM   = 4    !< the team of the thread check
-real,             parameter :: TRS     = 2.   !< the window (pixels): the planted shifts lie beyond it
-real,             parameter :: SHSIG   = 3.   !< the prior width (A): a disk of 9 A, 6 px at 1.5 A per pixel
-real,             parameter :: SH_TOL  = 0.25 !< the recovered shift's tolerance (pixels)
+integer,          parameter :: NREFS   = 4    ! the class averages
+integer,          parameter :: NPTCLS  = 12   ! the particles: three per class
+integer,          parameter :: NTEAM   = 4    ! the team of the thread check
+real,             parameter :: TRS     = 2.   ! the window (pixels): the planted shifts lie beyond it
+real,             parameter :: SHSIG   = 3.   ! the prior width (A): a disk of 9 A, 6 px at 1.5 A per pixel
+real,             parameter :: SH_TOL  = 0.25 ! the recovered shift's tolerance (pixels)
 
-real, allocatable, target :: sigma2_fix(:,:) !< the fixture's unit noise spectra: the calculator points at them
+real, allocatable, target :: sigma2_fix(:,:) ! the fixture's unit noise spectra: the calculator points at them
 
 contains
 
@@ -42,7 +42,7 @@ contains
         ! call report_summary()
     end subroutine run_all_class_student_align_tests
 
-    !> a list of the planted class alone: its rotation, and the planted shift (5 px, beyond the 2 px window) as the increment
+    ! a list of the planted class alone: its rotation, and the planted shift (5 px, beyond the 2 px window) as the increment
     subroutine test_one_class_recovers_planted_pose()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -65,8 +65,8 @@ contains
         call kill_fixture(b, cline)
     end subroutine test_one_class_recovers_planted_pose
 
-    !> lists of every class with the planted class first, in the middle and last: the planted class, rotation and shift;
-    !! another class alone keeps that class at a lower score
+    ! lists of every class with the planted class first, in the middle and last: the planted class, rotation and shift;
+    ! another class alone keeps that class at a lower score
     subroutine test_list_keeps_planted_class()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -97,7 +97,7 @@ contains
 
     contains
 
-        !> the classes with c first (1), in the middle (2) or last (3)
+        ! the classes with c first (1), in the middle (2) or last (3)
         function list_with( c, iorder ) result( l )
             integer, intent(in) :: c, iorder
             integer :: l(NREFS), j, n, others(NREFS-1)
@@ -119,7 +119,7 @@ contains
 
     end subroutine test_list_keeps_planted_class
 
-    !> every particle aligned over the whole list by a team of NTEAM, one object per thread, against one thread
+    ! every particle aligned over the whole list by a team of NTEAM, one object per thread, against one thread
     subroutine test_team_as_one_thread()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -157,9 +157,9 @@ contains
 
     ! ===== the fixture =====
 
-    !> NREFS white class averages on the band and NPTCLS particles, particle i of class 1 + mod(i-1, NREFS), rotated by
-    !! a grid rotation and shifted by a planted 5 px in a direction of its own, every particle not yet centred; the
-    !! search reports the planted shift as the increment (the optimizer's shift rotated into the particle's axes)
+    ! NREFS white class averages on the band and NPTCLS particles, particle i of class 1 + mod(i-1, NREFS), rotated by
+    ! a grid rotation and shifted by a planted 5 px in a direction of its own, every particle not yet centred; the
+    ! search reports the planted shift as the increment (the optimizer's shift rotated into the particle's axes)
     subroutine make_fixture( b, p, cline, cls_true, inpl_true, sh_true )
         type(builder),    target,      intent(inout) :: b
         type(parameters), target,      intent(inout) :: p
@@ -225,7 +225,7 @@ contains
 
     contains
 
-        !> a half ring shifted by s with the calculator's phase, as a particle at shift s
+        ! a half ring shifted by s with the calculator's phase, as a particle at shift s
         subroutine shift_ptcl( s_here, pft )
             real,        intent(in)    :: s_here(2)
             complex(sp), intent(inout) :: pft(pftsz,kfromto(1):kfromto(2))
@@ -247,7 +247,7 @@ contains
         if( allocated(sigma2_fix) ) deallocate(sigma2_fix)
     end subroutine kill_fixture
 
-    !> a 32^3 two-blob phantom: the builder's volume (the alignment reads only the calculator)
+    ! a 32^3 two-blob phantom: the builder's volume (the alignment reads only the calculator)
     subroutine write_phantom
         integer, parameter   :: BOX = 32
         real,    allocatable :: rmat(:,:,:)

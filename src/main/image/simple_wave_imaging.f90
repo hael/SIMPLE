@@ -16,14 +16,14 @@ private
 
 public :: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE, detect_intensity
 
-integer, parameter :: WAVE_PROJECTION = 1 !< exp(c u) of the central section
-integer, parameter :: WAVE_FIRST_BORN = 2 !< 1 + c u
-integer, parameter :: WAVE_RYTOV      = 3 !< exp(c u) of the paraboloid section
-integer, parameter :: WAVE_MSLICE     = 4 !< the exit wave is given (simple_wave_multislice): lens and detection
+integer, parameter :: WAVE_PROJECTION = 1 ! exp(c u) of the central section
+integer, parameter :: WAVE_FIRST_BORN = 2 ! 1 + c u
+integer, parameter :: WAVE_RYTOV      = 3 ! exp(c u) of the paraboloid section
+integer, parameter :: WAVE_MSLICE     = 4 ! the exit wave is given (simple_wave_multislice): lens and detection
 
-!> One thread's image formation from a native-disk spectrum s (volts times voxels, unnormalised native DFT):
-!! exit wave, lens, intensity, crop; forward stores psi and psi_T, linearize and
-!! adjoint act at that point under Re<a,b>. The fine grid's real-space origin is its first point
+! One thread's image formation from a native-disk spectrum s (volts times voxels, unnormalised native DFT):
+! exit wave, lens, intensity, crop; forward stores psi and psi_T, linearize and
+! adjoint act at that point under Re<a,b>. The fine grid's real-space origin is its first point
 type :: wave_imaging
     private
     integer              :: nat   = 0
@@ -31,22 +31,22 @@ type :: wave_imaging
     integer              :: n     = 0
     integer              :: osf   = 0
     integer              :: model = 0
-    complex              :: c     = cmplx(0.,0.)        !< the scattering coefficient of the current particle
-    real                 :: wl    = 0.                  !< the current particle's wavelength in native pixels
-    type(wave_field)     :: fpsi                        !< psi, the exit wave on the fine grid
-    type(wave_field)     :: fpt                         !< psi_T, the wave after the lens
-    type(wave_field)     :: fw                          !< work field
-    complex, allocatable :: tlens(:,:)                  !< T P^-1 on the fine grid, FFT order
-    complex, allocatable :: pexit(:,:)                  !< P on the native disk (Rytov), 1 otherwise
-    real,    allocatable :: fsq(:,:)                    !< |k|^2 of the fine grid in native cycles per pixel
-    real,    allocatable :: c2ang(:,:), s2ang(:,:)      !< cos and sin of twice the azimuth atan2(k,h) of the fine grid
-    real,    allocatable :: env(:,:)                    !< the B-factor envelope of env_bfac at env_smpd
-    complex, allocatable :: pinv(:,:)                   !< P^-1 on the fine grid, of pexit_wl and pexit_d
+    complex              :: c     = cmplx(0.,0.)        ! the scattering coefficient of the current particle
+    real                 :: wl    = 0.                  ! the current particle's wavelength in native pixels
+    type(wave_field)     :: fpsi                        ! psi, the exit wave on the fine grid
+    type(wave_field)     :: fpt                         ! psi_T, the wave after the lens
+    type(wave_field)     :: fw                          ! work field
+    complex, allocatable :: tlens(:,:)                  ! T P^-1 on the fine grid, FFT order
+    complex, allocatable :: pexit(:,:)                  ! P on the native disk (Rytov), 1 otherwise
+    real,    allocatable :: fsq(:,:)                    ! |k|^2 of the fine grid in native cycles per pixel
+    real,    allocatable :: c2ang(:,:), s2ang(:,:)      ! cos and sin of twice the azimuth atan2(k,h) of the fine grid
+    real,    allocatable :: env(:,:)                    ! the B-factor envelope of env_bfac at env_smpd
+    complex, allocatable :: pinv(:,:)                   ! P^-1 on the fine grid, of pexit_wl and pexit_d
     real                 :: env_bfac = 0., env_smpd = 0.
-    real                 :: pexit_wl = 0., pexit_d = 0. !< the wavelength and depth of pexit
+    real                 :: pexit_wl = 0., pexit_d = 0. ! the wavelength and depth of pexit
     logical              :: l_env    = .false., l_pexit = .false.
     logical              :: l_optics = .false.
-    logical              :: l_point  = .false.          !< forward has stored a point
+    logical              :: l_point  = .false.          ! forward has stored a point
   contains
     procedure          :: new
     procedure          :: set_optics
@@ -68,7 +68,7 @@ end type wave_imaging
 
 contains
 
-    !> nat the native box (even), osf the oversampling of the fine grid, model one of WAVE_*
+    ! nat the native box (even), osf the oversampling of the fine grid, model one of WAVE_*
     subroutine new( self, nat, osf, model )
         class(wave_imaging), intent(inout) :: self
         integer,             intent(in)    :: nat, osf, model
@@ -105,9 +105,9 @@ contains
         end do
     end subroutine new
 
-    !> The particle's lens and scattering coefficient: ctfparms at the native sampling (smpd), bfac the
-    !! B-factor (A^2) of the lens envelope, exit_depth (native pixels) the distance from the midplane to
-    !! where Rytov exponentiates (0: at the midplane). ctfflag no is an aberration-free lens
+    ! The particle's lens and scattering coefficient: ctfparms at the native sampling (smpd), bfac the
+    ! B-factor (A^2) of the lens envelope, exit_depth (native pixels) the distance from the midplane to
+    ! where Rytov exponentiates (0: at the midplane). ctfflag no is an aberration-free lens
     subroutine set_optics( self, ctfparms, bfac, exit_depth )
         class(wave_imaging), intent(inout) :: self
         type(ctfparams),     intent(in)    :: ctfparms
@@ -181,7 +181,7 @@ contains
         self%l_point  = .false.
     end subroutine set_optics
 
-    !> ihat, the native DFT of the relative intensity, of the spectrum s; stores psi and psi_T
+    ! ihat, the native DFT of the relative intensity, of the spectrum s; stores psi and psi_T
     subroutine forward( self, s, ihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: s(-self%R:self%R,-self%R:self%R)
@@ -202,8 +202,8 @@ contains
         call self%lens_forward(ihat)
     end subroutine forward
 
-    !> ihat of the exit wave psi_in (fine grid, real space, origin at the first point, referred to the
-    !! midplane); stores it as the point
+    ! ihat of the exit wave psi_in (fine grid, real space, origin at the first point, referred to the
+    ! midplane); stores it as the point
     subroutine forward_wave( self, psi_in, ihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: psi_in(self%n,self%n)
@@ -216,7 +216,7 @@ contains
         call self%lens_forward(ihat)
     end subroutine forward_wave
 
-    !> the lens and the detector from the exit wave in fpsi: psi_T = bwd(T fwd(psi)), ihat = crop(fwd |psi_T|^2)
+    ! the lens and the detector from the exit wave in fpsi: psi_T = bwd(T fwd(psi)), ihat = crop(fwd |psi_T|^2)
     subroutine lens_forward( self, ihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(out)   :: ihat(-self%R:self%R,-self%R:self%R)
@@ -234,7 +234,7 @@ contains
         self%l_point = .true.
     end subroutine lens_forward
 
-    !> d ihat = J ds at the point forward stored
+    ! d ihat = J ds at the point forward stored
     subroutine linearize( self, ds, dihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: ds(-self%R:self%R,-self%R:self%R)
@@ -251,7 +251,7 @@ contains
         call self%lens_linearize(dihat)
     end subroutine linearize
 
-    !> d ihat of a change dpsi of the exit wave at the point stored
+    ! d ihat of a change dpsi of the exit wave at the point stored
     subroutine linearize_wave( self, dpsi, dihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: dpsi(self%n,self%n)
@@ -264,7 +264,7 @@ contains
         call self%lens_linearize(dihat)
     end subroutine linearize_wave
 
-    !> the lens and detector linearised, from d psi in fw
+    ! the lens and detector linearised, from d psi in fw
     subroutine lens_linearize( self, dihat )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(out)   :: dihat(-self%R:self%R,-self%R:self%R)
@@ -280,7 +280,7 @@ contains
         call self%fw%fwd_real_crop(dihat, self%R)
     end subroutine lens_linearize
 
-    !> ds_adj = J^T q at the point forward stored, under Re<a,b>
+    ! ds_adj = J^T q at the point forward stored, under Re<a,b>
     subroutine adjoint( self, q, ds_adj )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: q(-self%R:self%R,-self%R:self%R)
@@ -299,7 +299,7 @@ contains
         ds_adj = ds_adj * conjg(self%pexit)
     end subroutine adjoint
 
-    !> dpsi_adj, the transpose of linearize_wave applied to q (under Re<a,b>), at the point stored
+    ! dpsi_adj, the transpose of linearize_wave applied to q (under Re<a,b>), at the point stored
     subroutine adjoint_wave( self, q, dpsi_adj )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: q(-self%R:self%R,-self%R:self%R)
@@ -312,7 +312,7 @@ contains
         dpsi_adj = w
     end subroutine adjoint_wave
 
-    !> the transpose of the lens and detector: fw receives the exit wave's cotangent of q
+    ! the transpose of the lens and detector: fw receives the exit wave's cotangent of q
     subroutine lens_adjoint( self, q )
         class(wave_imaging), intent(inout) :: self
         complex,             intent(in)    :: q(-self%R:self%R,-self%R:self%R)
@@ -331,7 +331,7 @@ contains
         call self%fw%bwd
     end subroutine lens_adjoint
 
-    !> the exit wave psi on the fine grid (real space, origin at the first point), of the point forward stored
+    ! the exit wave psi on the fine grid (real space, origin at the first point), of the point forward stored
     subroutine get_exit_wave( self, psi_out )
         class(wave_imaging), intent(in)  :: self
         complex,             intent(out) :: psi_out(self%n,self%n)
@@ -346,19 +346,19 @@ contains
         get_n = self%n
     end function get_n
 
-    !> the scattering coefficient c = i sigma a (sqrt(1-fraca^2) + i fraca) of the particle set_optics set
+    ! the scattering coefficient c = i sigma a (sqrt(1-fraca^2) + i fraca) of the particle set_optics set
     pure complex function get_c( self )
         class(wave_imaging), intent(in) :: self
         get_c = self%c
     end function get_c
 
-    !> the particle's wavelength in native pixels
+    ! the particle's wavelength in native pixels
     pure real function get_wl( self )
         class(wave_imaging), intent(in) :: self
         get_wl = self%wl
     end function get_wl
 
-    !> idempotent
+    ! idempotent
     subroutine kill( self )
         class(wave_imaging), intent(inout) :: self
         call self%fpsi%kill
@@ -380,9 +380,9 @@ contains
         self%l_point  = .false.
     end subroutine kill
 
-    !> The detector of simulate_scattering on a relative-intensity image (vacuum 1): with total_dose > 0 the
-    !! intensity becomes expected electrons per pixel (total_dose smpd^2), Poisson-sampled and normalised back
-    !! by the same dose; noise_sdev adds Gaussian detector noise after that. The result stays nonnegative
+    ! The detector of simulate_scattering on a relative-intensity image (vacuum 1): with total_dose > 0 the
+    ! intensity becomes expected electrons per pixel (total_dose smpd^2), Poisson-sampled and normalised back
+    ! by the same dose; noise_sdev adds Gaussian detector noise after that. The result stays nonnegative
     subroutine detect_intensity( img, total_dose, noise_sdev )
         class(image), intent(inout) :: img
         real,         intent(in)    :: total_dose, noise_sdev

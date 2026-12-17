@@ -54,7 +54,7 @@ contains
 
     ! windowing
 
-    !>  \brief window extracts a particle image from a box as defined by EMAN 1.9
+    ! window extracts a particle image from a box as defined by EMAN 1.9
     module subroutine window( self_in, coord, box, self_out, noutside )
         class(image),      intent(in)    :: self_in
         integer,           intent(in)    :: coord(2), box
@@ -132,7 +132,7 @@ contains
         endif
     end subroutine window
 
-    !>  window_slim  extracts a particle image from a box as defined by EMAN 1.9
+    !  window_slim  extracts a particle image from a box as defined by EMAN 1.9
     module subroutine window_slim( self_in, coord, box, self_out, outside )
         class(image), intent(in)    :: self_in
         integer,      intent(in)    :: coord(:), box
@@ -197,7 +197,7 @@ contains
         endif
     end subroutine add_window
 
-    !>  \brief win2arr extracts a small window into an array (circular indexing)
+    ! win2arr extracts a small window into an array (circular indexing)
     module function win2arr( self, i, j, k, winsz ) result( pixels )
         class(image), intent(inout) :: self
         integer,      intent(in)    :: i, j, k, winsz
@@ -229,8 +229,8 @@ contains
         end do
     end function win2arr
 
-    !>  \brief win2arr_rad extracts the pixels within maxrad of (i,j,k) into pixels(1:npix_out), circular indexing;
-    !!  the window is the cube (or square) of half-width winsz around the centre and npix_in is pixels' size
+    ! win2arr_rad extracts the pixels within maxrad of (i,j,k) into pixels(1:npix_out), circular indexing;
+    ! the window is the cube (or square) of half-width winsz around the centre and npix_in is pixels' size
     module subroutine win2arr_rad( self, i, j, k, winsz, npix_in, maxrad, npix_out, pixels )
         class(image), intent(in)    :: self
         integer,      intent(in)    :: i, j, k, winsz, npix_in
@@ -275,7 +275,7 @@ contains
 
     ! shapes
 
-    !>  \brief corner extracts a corner of a volume with size box
+    ! corner extracts a corner of a volume with size box
     module subroutine corner( self_in, box, self_out )
         class(image), intent(in)    :: self_in
         integer,      intent(in)    :: box
@@ -286,8 +286,8 @@ contains
         self_out%rmat(:box,:box,:box) = self_in%rmat(:box,:box,:box)
     end subroutine corner
 
-    !>  \brief  just a corner filling fun for testing purposes
-    !! \param sqrad half width of square
+    ! just a corner filling fun for testing purposes
+    ! sqrad: half width of square
     module subroutine corners( self, sqrad )
         class(image), intent(inout) :: self
         integer,      intent(in)    :: sqrad
@@ -859,7 +859,7 @@ contains
         call avg%set_rmat(real(sum(avgs_rmat, dim=1)/real(360/angstep,dp)),.false.)
     end subroutine roavg
 
-    !> \brief rtsq  rotation of image by quadratic interpolation (from spider)
+    ! rtsq  rotation of image by quadratic interpolation (from spider)
     module subroutine rtsq( self_in, ang, shxi, shyi, self_out )
         class(image),           intent(inout) :: self_in
         real,                   intent(in)    :: ang,shxi,shyi
@@ -939,7 +939,7 @@ contains
         endif
     end subroutine rtsq
 
-    !> \brief rtsq  rotation of image by quadratic interpolation (from spider)
+    ! rtsq  rotation of image by quadratic interpolation (from spider)
     module subroutine rtsq_serial( self_in, ang, shxi, shyi, rmat_out )
         class(image), intent(inout) :: self_in
         real,         intent(in)    :: ang,shxi,shyi
@@ -990,7 +990,7 @@ contains
         enddo
     end subroutine rtsq_serial
 
-    !>  \brief  an image shifter to prepare for Fourier transformation
+    ! an image shifter to prepare for Fourier transformation
     module subroutine shift_phorig( self )
         class(image), intent(inout) :: self
         complex(sp) :: cswap
@@ -1082,10 +1082,10 @@ contains
         endif
     end subroutine shift_phorig
 
-    !> \brief shift  is for origin shifting an image
-    !! \param x position in axis 0
-    !! \param y position in axis 1
-    !! \param z position in axis 2
+    ! shift  is for origin shifting an image
+    ! x: position in axis 0
+    ! y: position in axis 1
+    ! z: position in axis 2
     module subroutine shift( self, shvec )
         class(image), intent(inout) :: self
         real,         intent(in)    :: shvec(3)
@@ -1238,7 +1238,7 @@ contains
         if( self%ldim(3) == 1 ) xyz(3) = 0.
     end subroutine masscen
 
-    !>  Warps weighted frames according to inputted polynomial deformation model
+    !  Warps weighted frames according to inputted polynomial deformation model
     !   (bilinear interpolation) and sums them into self (micrograph)
     module subroutine warp_frames_and_sum( self, interp_fixed_frame, fixed_frame, fromtof,&
         &frames, weights, poly_coeffs_dim, poly_coeffs )

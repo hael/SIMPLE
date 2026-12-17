@@ -9,7 +9,7 @@ use simple_defs
 use, intrinsic :: iso_c_binding
 implicit none
 
-integer, parameter :: LOG_LABEL_LEN = 17 !< label column of an iteration's readout lines (log_item)
+integer, parameter :: LOG_LABEL_LEN = 17 ! label column of an iteration's readout lines (log_item)
 
 private :: round_sig, exp_text, strip_trailing_zeros
 
@@ -73,7 +73,7 @@ contains
         end select
     end function cast_str_types
 
-    !> \brief  assesses whether a string represents a filename
+    ! assesses whether a string represents a filename
     subroutine str2format_real( str, format, rvar, ivar )
         character(len=*),              intent(in)  :: str
         character(len=:), allocatable, intent(out) :: format
@@ -84,7 +84,7 @@ contains
         rvar = real(rvar_dp)
     end subroutine str2format_real
 
-    !> \brief  assesses whether a string represents a filename
+    ! assesses whether a string represents a filename
     subroutine str2format_dp( str, format, rvar, ivar )
         character(len=*),              intent(in)  :: str
         character(len=:), allocatable, intent(out) :: format
@@ -140,9 +140,9 @@ contains
         char_is_a_number = scan(INTEGERS,c) > 0
     end function char_is_a_number
 
-    !> \brief  parses the string 'str' into arguments args(1), ..., args(nargs) based on
-    !!         the delimiters contained in the string 'delim'. The integer output variable
-    !!         nargs contains the number of arguments found.
+    ! parses the string 'str' into arguments args(1), ..., args(nargs) based on
+    ! the delimiters contained in the string 'delim'. The integer output variable
+    ! nargs contains the number of arguments found.
     subroutine parsestr( str, delim, args, nargs )
         character(len=*), intent(inout) :: str
         character(len=*), intent(in)    :: delim
@@ -167,8 +167,8 @@ contains
         str=strsav
     end subroutine parsestr
 
-    !> \brief  converts multiple spaces and tabs to single spaces;
-    !!         deletes control characters; removes initial spaces.
+    ! converts multiple spaces and tabs to single spaces;
+    ! deletes control characters; removes initial spaces.
     subroutine compact( str )
         character(len=*), intent(inout) :: str
         character(len=1)             :: ch
@@ -198,10 +198,10 @@ contains
         str=adjustl(outstr)
     end subroutine compact
 
-    !> \brief  finds the first instance of a character 'delim' in the
-    !!         the string 'str'. The characters before the found delimiter are
-    !!         output in 'before'. The characters after the found delimiter are
-    !!         output in 'str'.
+    ! finds the first instance of a character 'delim' in the
+    ! the string 'str'. The characters before the found delimiter are
+    ! output in 'before'. The characters after the found delimiter are
+    ! output in 'str'.
     subroutine split_str( str, delim, before )
         character(len=*), intent(inout) :: str
         character(len=1), intent(in)    :: delim
@@ -213,10 +213,10 @@ contains
         str    = adjustl(str(index+1:))
     end subroutine split_str
 
-    !> \brief  finds the first instance of a character 'delim' in the
-    !!         the string 'str'. The characters before the found delimiter are
-    !!         output in 'before'. The characters after the found delimiter are
-    !!         output in 'str'.
+    ! finds the first instance of a character 'delim' in the
+    ! the string 'str'. The characters before the found delimiter are
+    ! output in 'before'. The characters after the found delimiter are
+    ! output in 'str'.
     subroutine split_char( str, delim, before )
         character(len=*), intent(inout) :: str
         character(len=*), intent(in)    :: delim
@@ -299,8 +299,8 @@ contains
         return
     end subroutine split_string
 
-    !> the integers of a comma-separated list; blanks around an entry and empty entries (a
-    !! trailing or doubled comma) are ignored
+    ! the integers of a comma-separated list; blanks around an entry and empty entries (a
+    ! trailing or doubled comma) are ignored
     function list_of_ints2arr( listofints ) result( iarr )
         character(len=*), intent(in) :: listofints
         integer, allocatable :: iarr(:)
@@ -326,8 +326,8 @@ contains
 
     end function list_of_ints2arr
 
-    !> the entries of a comma-separated list, left-adjusted; blanks around an entry and empty
-    !! entries (a trailing or doubled comma) are ignored, as in list_of_ints2arr
+    ! the entries of a comma-separated list, left-adjusted; blanks around an entry and empty
+    ! entries (a trailing or doubled comma) are ignored, as in list_of_ints2arr
     function list_of_strs2arr( listofstrs ) result( sarr )
         character(len=*), intent(in) :: listofstrs
         character(len=len(listofstrs)), allocatable :: sarr(:)
@@ -353,7 +353,7 @@ contains
 
     end function list_of_strs2arr
 
-    !> \brief  removes punctuation (except comma) characters in string str
+    ! removes punctuation (except comma) characters in string str
     subroutine removepunct( str )
         character(len=*), intent(inout) :: str
         character(len=1)             :: ch
@@ -385,7 +385,7 @@ contains
         str = adjustl(outstr)
     end subroutine removepunct
 
-    !> \brief  removes spaces, tabs, and control characters in string str
+    ! removes spaces, tabs, and control characters in string str
     pure subroutine removesp( str )
         character(len=*), intent(inout) :: str
         character(len=1)             :: ch
@@ -424,7 +424,7 @@ contains
         rval = str%to_real()
     end function str2real_str
 
-    !> \brief  converts a real number to a string
+    ! converts a real number to a string
     function realsp2str( rval ) result( str )
         real, intent(in) :: rval
         character(len=32) :: str
@@ -434,7 +434,7 @@ contains
         call str_cast%kill
     end function realsp2str
 
-    !> \brief  converts a real number to a string
+    ! converts a real number to a string
     function realdp2str( rval ) result( str )
         real(kind=dp), intent(in) :: rval
         character(len=32) :: str
@@ -444,7 +444,7 @@ contains
         call str_cast%kill
     end function realdp2str
 
-    !> a real with ndec decimals and its leading zero (0.04, not the .04 of the F0.d edit), no padding
+    ! a real with ndec decimals and its leading zero (0.04, not the .04 of the F0.d edit), no padding
     pure function fmt_dec( rval, ndec ) result( str )
         real,    intent(in) :: rval
         integer, intent(in) :: ndec
@@ -461,7 +461,7 @@ contains
         str = trim(adjustl(buf))
     end function fmt_dec
 
-    !> a real in scientific notation with ndec decimals (1.234E-02), no padding
+    ! a real in scientific notation with ndec decimals (1.234E-02), no padding
     pure function fmt_sci( rval, ndec ) result( str )
         real,    intent(in) :: rval
         integer, intent(in) :: ndec
@@ -473,14 +473,14 @@ contains
         str = trim(adjustl(buf))
     end function fmt_sci
 
-    !> one line of an iteration's readout: '>>> ', the label padded to LOG_LABEL_LEN, then the text
+    ! one line of an iteration's readout: '>>> ', the label padded to LOG_LABEL_LEN, then the text
     pure function log_item( label, text ) result( line )
         character(len=*), intent(in) :: label, text
         character(len=:), allocatable :: line
         line = '>>> '//label//repeat(' ', max(1, LOG_LABEL_LEN - len(label)))//text
     end function log_item
 
-    !>  \brief  turn integer variable into character variable
+    ! turn integer variable into character variable
     function int2str( intg ) result( str )
         integer, intent(in) :: intg
         character(len=:), allocatable :: str
@@ -490,7 +490,7 @@ contains
         call str_cast%kill
     end function int2str
 
-    !> an integer with thousands separators (12,345)
+    ! an integer with thousands separators (12,345)
     function int2str_sep( intg ) result( str )
         integer(kind=8), intent(in) :: intg
         character(len=:), allocatable :: str
@@ -507,7 +507,7 @@ contains
         if( intg < 0_8 ) str = '-'//str
     end function int2str_sep
 
-    !> a byte count in GiB with one decimal (96.0 GiB); 'unknown' for a negative count, the queries' "not known"
+    ! a byte count in GiB with one decimal (96.0 GiB); 'unknown' for a negative count, the queries' "not known"
     function bytes2str( nbytes ) result( str )
         integer(kind=8), intent(in) :: nbytes
         character(len=:), allocatable :: str
@@ -520,8 +520,8 @@ contains
         endif
     end function bytes2str
 
-    !> a real with nsig significant digits as Python's '%.<nsig>g': fixed notation for decimal exponents
-    !! -4 .. nsig-1, else e-notation, trailing zeros dropped (8.5, 0.00123, 2.5e+05)
+    ! a real with nsig significant digits as Python's '%.<nsig>g': fixed notation for decimal exponents
+    ! -4 .. nsig-1, else e-notation, trailing zeros dropped (8.5, 0.00123, 2.5e+05)
     function real2str_sig( rval, nsig ) result( str )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         real(dp), intent(in) :: rval
@@ -558,7 +558,7 @@ contains
         endif
     end function real2str_sig
 
-    !> a real in e-notation with ndec decimals, as Python's '%.<ndec>e' (1.23e+05)
+    ! a real in e-notation with ndec decimals, as Python's '%.<ndec>e' (1.23e+05)
     function real2str_exp( rval, ndec ) result( str )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         real(dp), intent(in) :: rval
@@ -633,7 +633,7 @@ contains
         str = str(1:n)
     end function strip_trailing_zeros
 
-    !>  \brief  turn integer variable into zero padded character variable
+    ! turn integer variable into zero padded character variable
     function int2str_pad( intg, numlen ) result( str )
         integer, intent(in) :: intg, numlen
         character(len=:), allocatable :: str, str_tmp, str_tmp2
@@ -687,7 +687,7 @@ contains
         call str_cast%kill
     end function str2int_char_stat
 
-    !>  \brief  pad string with spaces
+    ! pad string with spaces
     function str_pad( str_in, len_padded ) result( str_out )
         character(len=*), intent(in) :: str_in
         integer,          intent(in) :: len_padded
@@ -701,8 +701,8 @@ contains
         endif
     end function str_pad
 
-    !>  \brief  maps out the number characters in a string
-    !!          .true. means is number, .false. means is not
+    ! maps out the number characters in a string
+    ! .true. means is number, .false. means is not
     function map_str_nrs( str ) result( map )
         character(len=*), intent(in) :: str
         logical, allocatable :: map(:)
@@ -723,13 +723,13 @@ contains
         end do
     end function map_str_nrs
 
-    !>  \brief  check for presence of substring
+    ! check for presence of substring
     logical function str_has_substr( str, substr )
         character(len=*), intent(in) :: str, substr
         str_has_substr = .not. (index(str, substr) == 0)
     end function str_has_substr
 
-    !>  \brief  Convert string to lower case
+    ! Convert string to lower case
     pure function lowercase( str )
         character(len=*), intent(in) :: str
         character(len=(len(str))) :: lowercase
@@ -741,7 +741,7 @@ contains
         end do
     end function lowercase
 
-    !>  \brief  Convert string to upper case
+    ! Convert string to upper case
     pure function uppercase( str )
         character(len=*), intent(in) :: str
         character(len=len(str)) :: uppercase
@@ -809,7 +809,7 @@ contains
         is_fortran_symbol_char = char_is_a_letter(ch) .or. char_is_a_number(ch) .or. ch == '_'
     end function is_fortran_symbol_char
 
-    !> str as one POSIX shell word: single-quoted, each embedded single quote closed, escaped and reopened
+    ! str as one POSIX shell word: single-quoted, each embedded single quote closed, escaped and reopened
     pure function posix_quote( str ) result( quoted )
         character(len=*), intent(in) :: str
         character(len=:), allocatable :: quoted
@@ -859,7 +859,7 @@ contains
         endif
     end function fortran_logical
 
-    !>  \brief works out whether a character string is a comment line
+    ! works out whether a character string is a comment line
     logical function str_is_comment( line )
         character(len=*), intent(in) :: line
         integer :: pos1,linelen
@@ -875,7 +875,7 @@ contains
         endif
     end function str_is_comment
 
-    !>  \brief works out whether a character string is blank
+    ! works out whether a character string is blank
     pure logical function str_is_blank( line )
         character(len=*), intent(in) :: line
         if( len_trim(line) == 0 )then
@@ -885,7 +885,7 @@ contains
         end if
     end function str_is_blank
 
-    !>  \brief works out whether a character string represents a true logical value
+    ! works out whether a character string represents a true logical value
     pure logical function str_is_true( str )
         character(len=*), intent(in) :: str
         character(len=len(str)) :: tmp
@@ -916,10 +916,10 @@ contains
         end do
     end function csv_field
 
-    !>  \brief  Find the first non-blank character in a string and return its position.
+    ! Find the first non-blank character in a string and return its position.
     pure integer function first_non_blank( str, back )
-        character(len=*),  intent(in) :: str  !< input string
-        logical, optional, intent(in) :: back !<  if .true., we'll look for the last non-blank character in the string
+        character(len=*),  intent(in) :: str  ! input string
+        logical, optional, intent(in) :: back !  if .true., we'll look for the last non-blank character in the string
         logical :: bback
         ! reverse?
         bback = .false.
@@ -927,10 +927,10 @@ contains
         first_non_blank = verify(str,BLANKS_AND_NEW_LINES,back=bback)
     end function first_non_blank
 
-    !>  \brief  find the first blank character in a string and return its position.
+    ! find the first blank character in a string and return its position.
     pure integer function first_blank( str, back )
-        character(len=*),  intent(in) :: str  !< input string
-        logical, optional, intent(in) :: back !<  if .true., we'll look for the last blank character in the string
+        character(len=*),  intent(in) :: str  ! input string
+        logical, optional, intent(in) :: back !  if .true., we'll look for the last blank character in the string
         logical :: bback
         ! reverse?
         if (present(back)) then
@@ -941,11 +941,11 @@ contains
         first_blank = scan(str,BLANKS_AND_NEW_LINES,back=bback)
     end function first_blank
 
-    !>  \brief  test whether two strings are equal, ignoring blank characters
+    ! test whether two strings are equal, ignoring blank characters
     logical function strings_are_equal( instr1, instr2, case_sensitive )
-        character(len=*),  intent(in) :: instr1         !< input string
-        character(len=*),  intent(in) :: instr2         !< input string
-        logical, optional, intent(in) :: case_sensitive !< is the comparison case-sensitive
+        character(len=*),  intent(in) :: instr1         ! input string
+        character(len=*),  intent(in) :: instr2         ! input string
+        logical, optional, intent(in) :: case_sensitive ! is the comparison case-sensitive
         character(len=:), allocatable :: local_str1, local_str2
         integer :: first_non_blank_1, first_non_blank_2
         integer :: last_non_blank_1, last_non_blank_2
@@ -983,10 +983,10 @@ contains
         endif
     end function strings_are_equal
 
-    !>  \brief  count the number of records in a line
+    ! count the number of records in a line
     function cnt_recs_per_line( line, separators ) result( nrecs )
-        character(len=*), optional :: separators !<  characters which separate words, if not present, default is blank characters (space, tabs...)
-        character(len=*)           :: line !<  line to be split
+        character(len=*), optional :: separators !  characters which separate words, if not present, default is blank characters (space, tabs...)
+        character(len=*)           :: line !  line to be split
         character(len=XLONGSTRLEN) :: buffer
         integer                    :: nrecs, pos1, pos2
         if (str_is_blank(line) .or. str_is_comment(line)) then
@@ -1048,10 +1048,10 @@ contains
         end do
     end function findloc_str_char
 
-    !> Stable lexicographic sort:
-    !>  - case-insensitive
-    !>  - ignores leading/trailing spaces
-    !>  - stable (preserves original order for equal keys)
+    ! Stable lexicographic sort:
+    !  - case-insensitive
+    !  - ignores leading/trailing spaces
+    !  - stable (preserves original order for equal keys)
     subroutine lex_sort_char( strArr, inds )
         implicit none
         character(len=*),               intent(inout) :: strArr(:)
@@ -1152,10 +1152,10 @@ contains
 
     end subroutine lex_sort_char
 
-    !> Stable lexicographic sort for SIMPLE string:
-    !>  - case-insensitive (ASCII a-z only)
-    !>  - ignores leading/trailing spaces
-    !>  - stable
+    ! Stable lexicographic sort for SIMPLE string:
+    !  - case-insensitive (ASCII a-z only)
+    !  - ignores leading/trailing spaces
+    !  - stable
     subroutine lex_sort_str( strArr, inds )
         type(string),                   intent(inout) :: strArr(:)
         integer, optional, allocatable, intent(out)   :: inds(:)
@@ -1263,7 +1263,7 @@ contains
 
     end subroutine lex_sort_str
 
-    !>  \brief  converst to C string
+    ! converst to C string
     pure function to_cstring( f_string )result( c_string )
         character(len=*), intent(in) :: f_string
         character(len=1,kind=c_char) :: c_string(len_trim(f_string)+1)

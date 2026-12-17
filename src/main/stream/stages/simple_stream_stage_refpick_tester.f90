@@ -66,8 +66,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_init_params
 
-    !> the stage waits for preprocessing's completed folder; once attached, a restart's upstream
-    !! projects are in the watcher history
+    ! the stage waits for preprocessing's completed folder; once attached, a restart's upstream
+    ! projects are in the watcher history
     subroutine test_attach_upstream()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline) :: cline
@@ -97,7 +97,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_attach_upstream
 
-    !> the stage waits for the input picking references
+    ! the stage waits for the input picking references
     subroutine test_pickrefs_available()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline) :: cline
@@ -119,9 +119,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_pickrefs_available
 
-    !> an upstream project becomes a job set of its accepted micrographs, without the picking
-    !! preprocessing outputs; a project with nothing accepted makes no set; the pixel size for
-    !! make_pickrefs is that of the first waiting project with an accepted micrograph
+    ! an upstream project becomes a job set of its accepted micrographs, without the picking
+    ! preprocessing outputs; a project with nothing accepted makes no set; the pixel size for
+    ! make_pickrefs is that of the first waiting project with an accepted micrograph
     subroutine test_create_set_project()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline)    :: cline
@@ -163,8 +163,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_create_set_project
 
-    !> finished sets with micrographs move to the completed folder and are imported, unchanged; an
-    !! empty one stays
+    ! finished sets with micrographs move to the completed folder and are imported, unchanged; an
+    ! empty one stays
     subroutine test_import_finished_sets()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline)    :: cline
@@ -204,8 +204,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_import_finished_sets
 
-    !> the project gets one stack per micrograph of every imported set, in import order, with the
-    !! particle ranges renumbered and each particle pointing at its stack
+    ! the project gets one stack per micrograph of every imported set, in import order, with the
+    ! particle ranges renumbered and each particle pointing at its stack
     subroutine test_write_project()
         class(stream_stage_refpick), allocatable :: stage
         integer,                     parameter   :: STKINDS(9) = [1,1,1,2,2,3,3,3,3]
@@ -259,8 +259,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_write_project
 
-    !> with a map published by optics assignment, the micrographs, stacks and particles take its
-    !! groups by import index, in the STAR file and in the project
+    ! with a map published by optics assignment, the micrographs, stacks and particles take its
+    ! groups by import index, in the STAR file and in the project
     subroutine test_optics_map_applied()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline)    :: cline
@@ -308,7 +308,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_optics_map_applied
 
-    !> before optics assignment has published a map, every micrograph is in one optics group
+    ! before optics assignment has published a map, every micrograph is in one optics group
     subroutine test_without_optics_map()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline)    :: cline
@@ -338,9 +338,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_without_optics_map
 
-    !> restart: the completed sets are imported again and their upstream projects are put in the
-    !! watcher history; an unfinished set is set aside with its job folder, its upstream project is
-    !! picked again, and the numbering continues past it (a job left running keeps its number)
+    ! restart: the completed sets are imported again and their upstream projects are put in the
+    ! watcher history; an unfinished set is set aside with its job folder, its upstream project is
+    ! picked again, and the numbering continues past it (a job left running keeps its number)
     subroutine test_restart_history()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline) :: cline
@@ -372,7 +372,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_history
 
-    !> a restart with clear=yes discards the completed sets and starts the numbering again
+    ! a restart with clear=yes discards the completed sets and starts the numbering again
     subroutine test_restart_clear()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline) :: cline
@@ -446,8 +446,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_status
 
-    !> the public loop waits for the upstream folder, then for the picking references, submitting
-    !! nothing meanwhile
+    ! the public loop waits for the upstream folder, then for the picking references, submitting
+    ! nothing meanwhile
     subroutine test_iterate_waits()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline) :: cline
@@ -527,9 +527,9 @@ contains
         stage%l_exists = .true.
     end subroutine make_test_stage
 
-    !> markers of an earlier run go at the start; preprocessing's marker is first noted, the idle
-    !! marker waits for a later watch, and goes once preprocessing has neither marker (the queue
-    !! check before the marker is written needs a queue and is left to the stream tests)
+    ! markers of an earlier run go at the start; preprocessing's marker is first noted, the idle
+    ! marker waits for a later watch, and goes once preprocessing has neither marker (the queue
+    ! check before the marker is written needs a queue and is left to the stream tests)
     subroutine test_idle_marker_follows_upstream()
         class(stream_stage_refpick), allocatable :: stage
         type(cmdline) :: cline
@@ -569,7 +569,7 @@ contains
         call simple_mkdir(UPSTREAM//'/'//DIR_STREAM_COMPLETED)
     end subroutine make_upstream
 
-    ! completed preprocessing project number @p id: five micrographs with the given states, a
+    ! completed preprocessing project number `id`: five micrographs with the given states, a
     ! picking-preprocessing output, and the pixel size; returns its absolute path
     function write_upstream_project( id, states ) result( fname )
         integer, intent(in) :: id, states(STREAM_NMOVS_SET)
@@ -594,8 +594,8 @@ contains
     end function write_upstream_project
 
     ! the project a pick_extract job leaves: one micrograph and one stack per entry of
-    ! @p nptcls_mic, the particles tagged (dfx) tag_offset+1, +2, ..., and one output entry;
-    ! with @p l_importind the micrographs have import indices 1, 2, ... and CTF constants
+    ! nptcls_mic, the particles tagged (dfx) tag_offset+1, +2, ..., and one output entry;
+    ! with l_importind the micrographs have import indices 1, 2, ... and CTF constants
     subroutine make_extracted_set( proj, nptcls_mic, tag_offset, l_importind )
         type(sp_project),  intent(inout) :: proj
         integer,           intent(in)    :: nptcls_mic(:)
@@ -631,7 +631,7 @@ contains
         call proj%os_out%set(1, 'imgkind', 'boxes')
     end subroutine make_extracted_set
 
-    ! map 1 in @p dir, as optics assignment publishes it: import indices 1, 2, 3 in optics groups
+    ! map 1 in `dir`, as optics assignment publishes it: import indices 1, 2, 3 in optics groups
     ! 1, 2, 2, and the two groups' rows
     subroutine publish_test_optics_map( dir )
         class(string), intent(in) :: dir

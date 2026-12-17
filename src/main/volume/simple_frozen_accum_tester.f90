@@ -33,24 +33,24 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> two inherited states of NFROZEN and 1 frozen particles; the working
-    !! project has NFROZEN+NCOHORT+3 rows, the frozen project its first
-    !! NFROZEN+NCOHORT (three appended rows)
+    ! two inherited states of NFROZEN and 1 frozen particles; the working
+    ! project has NFROZEN+NCOHORT+3 rows, the frozen project its first
+    ! NFROZEN+NCOHORT (three appended rows)
     subroutine make_context( ctx, rid )
         type(frozen_accum), intent(inout) :: ctx
         character(len=*),   intent(in)    :: rid
         call ctx%new(rid, NFROZEN + NCOHORT + 3, NFROZEN + NCOHORT, [NFROZEN, 1])
     end subroutine make_context
 
-    !> NFROZEN + NCOHORT well-spread orientations; the first NFROZEN are frozen
+    ! NFROZEN + NCOHORT well-spread orientations; the first NFROZEN are frozen
     subroutine make_orientations( all_oris )
         type(oris), intent(inout) :: all_oris
         call all_oris%new(NFROZEN + NCOHORT, .false.)
         call all_oris%spiral()
     end subroutine make_orientations
 
-    !> the open raw reduction of rows ifrom..ito of half eo on a new operator: row i's plane is seeded
-    !! white noise of its own seed, so any grouping of the rows sums the same planes; n is the row count
+    ! the open raw reduction of rows ifrom..ito of half eo on a new operator: row i's plane is seeded
+    ! white noise of its own seed, so any grouping of the rows sums the same planes; n is the row count
     subroutine make_reduction( op, all_oris, ifrom, ito, eo, n )
         class(reconstructor), intent(inout) :: op
         class(oris),          intent(inout) :: all_oris
@@ -93,8 +93,8 @@ contains
         call os%kill
     end subroutine make_reduction
 
-    !> the persisted rows of op's open reduction (h >= 0 and the wrapped mate at the lower h bound) equal
-    !! base's plus add's, every other row base's: word for word
+    ! the persisted rows of op's open reduction (h >= 0 and the wrapped mate at the lower h bound) equal
+    ! base's plus add's, every other row base's: word for word
     logical function is_raw_sum( op, b_base, d_base, b_add, d_add ) result( l_sum )
         class(reconstructor), intent(in) :: op
         complex,              intent(in) :: b_base(:,:,:), b_add(:,:,:)
@@ -113,7 +113,7 @@ contains
         l_sum = all(b == b_exp) .and. all(d == d_exp)
     end function is_raw_sum
 
-    !> the two text files hold the same lines
+    ! the two text files hold the same lines
     logical function same_text( fname1, fname2 ) result( l_same )
         character(len=*), intent(in) :: fname1, fname2
         character(len=256) :: lines1(64), lines2(64)
@@ -160,7 +160,7 @@ contains
         call fclose(funit)
     end subroutine truncate_file
 
-    !> the set of state at BOX of ctx: both halves and the manifest
+    ! the set of state at BOX of ctx: both halves and the manifest
     subroutine write_set( ctx, state, even, odd, n_even, n_odd )
         class(frozen_accum),  intent(in) :: ctx
         integer,              intent(in) :: state, n_even, n_odd
@@ -170,7 +170,7 @@ contains
         call ctx%publish_set(state, BOX, SMPD)
     end subroutine write_set
 
-    !> both halves of the set of state at BOX of ctx added into even and odd
+    ! both halves of the set of state at BOX of ctx added into even and odd
     subroutine add_set( ctx, state, even, odd )
         class(frozen_accum),  intent(in)    :: ctx
         integer,              intent(in)    :: state
@@ -333,11 +333,11 @@ contains
         deallocate(f_even, f_odd, c_even, c_odd, u_even, u_odd, z_even, z_odd)
     end subroutine test_union_equals_sum
 
-    !> A chain of two add-ons on three groups of rows: the first add-on's frozen set (group 1), its
-    !! carried sums (the frozen set plus group 2) in a bundle, adopted by the second add-on without any
-    !! plane, plus group 3, equal the direct union of all three groups within the reassociation
-    !! tolerance; the bundle is refused when its run, a component, its membership, its route or its
-    !! manifest is wrong.
+    ! A chain of two add-ons on three groups of rows: the first add-on's frozen set (group 1), its
+    ! carried sums (the frozen set plus group 2) in a bundle, adopted by the second add-on without any
+    ! plane, plus group 3, equal the direct union of all three groups within the reassociation
+    ! tolerance; the bundle is refused when its run, a component, its membership, its route or its
+    ! manifest is wrong.
     subroutine test_carried_chain()
         class(reconstructor), allocatable :: g1_e, g1_o, g2_e, g2_o, g3_e, g3_o, u_e, u_o
         integer,              allocatable :: members(:), back_members(:)

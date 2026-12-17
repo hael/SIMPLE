@@ -261,8 +261,8 @@ contains
             call shifted_control
         end subroutine compare_atom_coordinates
 
-        !> the negative control: the detected atoms moved by half the shortest bond of the model must fail
-        !! the recall floor (a detector that misplaces every atom)
+        ! the negative control: the detected atoms moved by half the shortest bond of the model must fail
+        ! the recall floor (a detector that misplaces every atom)
         subroutine shifted_control
             integer :: i, j, nmatched
             real    :: bond, distance, min_distance, half(3), shifted_recall
@@ -2101,13 +2101,13 @@ contains
         call simple_end('**** SIMPLE_TEST_SINGLE_WORKFLOW NORMAL STOP ****')
 
     contains
-        !> The median rotation error of run_proj's particles against the truth: each pose carried into
-        !! the truth's frame by the docking of the autorefine3D_nano map, the error the smallest over the
-        !! near-symmetries of the lattice, which refinement cannot tell apart: the rotations of its group
-        !! (O for the face-centred cubic cluster, D6 for the wurtzite one; the clusters' exact symmetry is
-        !! only C3 and C1) and, as both lattices are nearly centrosymmetric, the in-plane rotation by 180
-        !! degrees. A pose off by one of them scores zero and a random one tens of degrees
-        !! The truth of a particle is that of its frame of the trajectory (a pruned project may hold fewer)
+        ! The median rotation error of run_proj's particles against the truth: each pose carried into
+        ! the truth's frame by the docking of the autorefine3D_nano map, the error the smallest over the
+        ! near-symmetries of the lattice, which refinement cannot tell apart: the rotations of its group
+        ! (O for the face-centred cubic cluster, D6 for the wurtzite one; the clusters' exact symmetry is
+        ! only C3 and C1) and, as both lattices are nearly centrosymmetric, the in-plane rotation by 180
+        ! degrees. A pose off by one of them scores zero and a random one tens of degrees
+        ! The truth of a particle is that of its frame of the trajectory (a pruned project may hold fewer)
         real function group_pose_error() result( err )
             real, allocatable :: rc(:,:,:), rt(:,:,:), ops(:,:,:)
             real    :: shc(2)
@@ -2136,9 +2136,9 @@ contains
             err = median(group_errors(rc(:,:,1:n), rt(:,:,1:n), ops, projection_inversion=.true.))
         end function group_pose_error
 
-        !> fcc: the simulated trajectory through trajectory_solve3D in its own stage directory; the frames its two gates
-        !! remove (the pruned project of its model-gate stage) against MAX_FRAMES_LOST; the 3D checks then read its
-        !! autorefine3D_nano directory and project
+        ! fcc: the simulated trajectory through trajectory_solve3D in its own stage directory; the frames its two gates
+        ! remove (the pruned project of its model-gate stage) against MAX_FRAMES_LOST; the 3D checks then read its
+        ! autorefine3D_nano directory and project
         subroutine run_trajectory_solve3D
             class(cmdline),    allocatable :: cline_tsolve3D
             class(sp_project), allocatable :: gated_proj
@@ -2177,8 +2177,8 @@ contains
             if( chdir_status /= 0 ) THROW_HARD('Could not enter the autorefine3D_nano directory of trajectory_solve3D')
         end subroutine run_trajectory_solve3D
 
-        !> NCONT_ITERS refine3D_nano iterations (refine=neigh, objfun=cc) from the autorefine3D_nano
-        !! project with pose_cont, in their own stage directory; the median rotation error of the result
+        ! NCONT_ITERS refine3D_nano iterations (refine=neigh, objfun=cc) from the autorefine3D_nano
+        ! project with pose_cont, in their own stage directory; the median rotation error of the result
         subroutine run_nano_refine( dir, pose_cont, pair_err )
             character(len=*), intent(in)  :: dir, pose_cont
             real,             intent(out) :: pair_err

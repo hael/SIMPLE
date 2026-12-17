@@ -1,5 +1,5 @@
 !@descr: polarft class submodule: the block kernel, the posterior in-plane draws of a block of particles against many
-!! references as one complex matrix product per angular bin, with its per-thread work and inverse transform plan
+! references as one complex matrix product per angular bin, with its per-thread work and inverse transform plan
 submodule (simple_polarft_calc) simple_polarft_block
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_linalg,                 only: cgemm
@@ -11,8 +11,8 @@ complex(sp), parameter :: CONE = cmplx(1.,0.,kind=sp), CZERO = cmplx(0.,0.,kind=
 
 contains
 
-    !> the work of a team of nthr_team and the plan of one particle's tile (PFTC_BLOCK_NR inverse transforms, out of
-    !! place), planned with the calculator's other plans
+    ! the work of a team of nthr_team and the plan of one particle's tile (PFTC_BLOCK_NR inverse transforms, out of
+    ! place), planned with the calculator's other plans
     module subroutine new_block_work( self, nthr_team, plan_flags )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: nthr_team
@@ -60,17 +60,17 @@ contains
         self%plan_block = c_null_ptr
     end subroutine kill_block_work
 
-    !> gen_posterior_val at zero shift (gen_posterior_val_bank where l_bank) for nb particles of one half against nr
-    !! references: per tile of PFTC_BLOCK_NR references both sums of every angular bin are one product over the 2nk
-    !! shell terms (cgemm) of the particle terms and the reference terms, the memo every kernel reads, then each pair's
-    !! inverse transform and the per-pair kernels' distances and keyed draw. The
-    !! product always has the shape PFTC_BLOCK_NB x PFTC_BLOCK_NR, a particle on any row (absent ones zero) and a
-    !! reference on the column of its place in irefs, so that a pair's value depends on neither its block nor its
-    !! thread, as the BLAS gives it. The sums (weights per term, their order) and the inverse transform (batched, out of
-    !! place) differ from the per-pair kernels' in the last bits only. Thread-safe: the calling thread's work.
-    !! objfun=euclid only. dmins, when present, takes each pair's least distance over the rotations beside its draw
-    !! (the row's best at the stored shift, which the shift map path's cell refinement compares against:
-    !! minimize_in_cell's origin_corr).
+    ! gen_posterior_val at zero shift (gen_posterior_val_bank where l_bank) for nb particles of one half against nr
+    ! references: per tile of PFTC_BLOCK_NR references both sums of every angular bin are one product over the 2nk
+    ! shell terms (cgemm) of the particle terms and the reference terms, the memo every kernel reads, then each pair's
+    ! inverse transform and the per-pair kernels' distances and keyed draw. The
+    ! product always has the shape PFTC_BLOCK_NB x PFTC_BLOCK_NR, a particle on any row (absent ones zero) and a
+    ! reference on the column of its place in irefs, so that a pair's value depends on neither its block nor its
+    ! thread, as the BLAS gives it. The sums (weights per term, their order) and the inverse transform (batched, out of
+    ! place) differ from the per-pair kernels' in the last bits only. Thread-safe: the calling thread's work.
+    ! objfun=euclid only. dmins, when present, takes each pair's least distance over the rotations beside its draw
+    ! (the row's best at the stored shift, which the shift map path's cell refinement compares against:
+    ! minimize_in_cell's origin_corr).
     module subroutine score_block_posterior( self, nb, iptcls, nr, irefs, temps, dists, irots, banks, l_bank, dmins )
         class(polarft_calc),   intent(inout) :: self
         integer,               intent(in)    :: nb, nr

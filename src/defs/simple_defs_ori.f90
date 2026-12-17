@@ -401,7 +401,7 @@ contains
         end select
     end function oriparam_isthere
 
-    !> a spare slot of the particle record (no field yet)
+    ! a spare slot of the particle record (no field yet)
     pure logical function oriparam_is_spare( ind )
         integer, intent(in) :: ind
         oriparam_is_spare = ind > I_LAST_NAMED_ORIPARAM

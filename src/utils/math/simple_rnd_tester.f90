@@ -41,8 +41,8 @@ integer(int64), parameter :: VEC_WORD(NVEC) = [-4131892048949355934_int64, -3402
 real(dp),       parameter :: VEC_UNIT(NVEC) = [0.7760096832026763_dp, 0.8155373330931133_dp, 0.25384644210001805_dp, &
     &0.8425546875220895_dp, 0.36810200638740853_dp, 0.7613896385335287_dp, 0.8889266156555558_dp, &
     &0.19453614615930637_dp, 0.7987128821603042_dp, 0.6909857438342711_dp]
-integer,        parameter :: RND_FSC_SCOPE_EXPECTED = 52 !< FSC diagnostic scope = 3*16 + 4
-integer,        parameter :: RND_SCOPE_EXPECTED     = 17 !< rnd_scope(RND_PROG_REFINE3D, RND_PASS_ALIGN) = 16 + 1
+integer,        parameter :: RND_FSC_SCOPE_EXPECTED = 52 ! FSC diagnostic scope = 3*16 + 4
+integer,        parameter :: RND_SCOPE_EXPECTED     = 17 ! rnd_scope(RND_PROG_REFINE3D, RND_PASS_ALIGN) = 16 + 1
 
 contains
 
@@ -88,8 +88,8 @@ contains
         call assert_true(abs(draw - EXPECTED) <= 4. * spacing(EXPECTED), 'gasdev returns the near-unit proposal deviate')
     end subroutine test_gasdev_rejection_boundary
 
-    !> a routine that reseeds (a parameters object of its own) and restores the saved state leaves its caller's
-    !! stream as if it had not run: the next draw and the reseed count are the caller's
+    ! a routine that reseeds (a parameters object of its own) and restores the saved state leaves its caller's
+    ! stream as if it had not run: the next draw and the reseed count are the caller's
     subroutine test_rnd_state_restore()
         integer, allocatable :: seed(:)
         integer :: ncalls
@@ -106,8 +106,8 @@ contains
         call assert_true(r_after == r_ref, 'put_rnd_state restores the caller''s next draw')
     end subroutine test_rnd_state_restore
 
-    !> unset_run_seed returns the process to the unseeded state: SIMPLE_SEED gone, no cached seed or reseed count;
-    !! the next ensure_run_seed draws and exports a seed of its own
+    ! unset_run_seed returns the process to the unseeded state: SIMPLE_SEED gone, no cached seed or reseed count;
+    ! the next ensure_run_seed draws and exports a seed of its own
     subroutine test_unset_run_seed()
         character(len=64) :: seed_value
         integer(int64)    :: seed
@@ -129,7 +129,7 @@ contains
         call fix_test_seed()
     end subroutine test_unset_run_seed
 
-    !> Library reseeding and intrinsic draws must replay from the propagated root seed.
+    ! Library reseeding and intrinsic draws must replay from the propagated root seed.
     subroutine test_global_seed()
         real              :: first(16), replay(16), next(16), changed(16)
         character(len=64) :: seed_value
@@ -162,9 +162,9 @@ contains
         call fix_test_seed()
     end subroutine test_global_seed
 
-    !> Guard against single-precision rounding that makes valid indices unreachable for large NP.
-    !! Check bounds around 2**23 and 2**24, and huge(0), by comparing each sampled index with
-    !! the probability interval containing the same underlying double-precision random draw.
+    ! Guard against single-precision rounding that makes valid indices unreachable for large NP.
+    ! Check bounds around 2**23 and 2**24, and huge(0), by comparing each sampled index with
+    ! the probability interval containing the same underlying double-precision random draw.
     subroutine test_irnd_uni()
         integer, parameter   :: BOUNDS(7)    = [2**23-1, 2**23, 2**23+1, 2**24-1, 2**24, 2**24+1, huge(0)]
         integer, parameter   :: NBOUND_DRAWS = 256
@@ -206,7 +206,7 @@ contains
         deallocate(seed)
     end subroutine test_irnd_uni
 
-    !> a full shuffle is a permutation of its input, and it does permute
+    ! a full shuffle is a permutation of its input, and it does permute
     subroutine test_shuffle()
         integer :: iarr(N), iarr_copy(N), expected(N), i
         real    :: rarr(N), rarr_copy(N), rexpected(N)
@@ -228,7 +228,7 @@ contains
         call assert_true(all(rarr_copy == rexpected), 'real full shuffle preserves the input permutation')
     end subroutine test_shuffle
 
-    !> a partial shuffle selects an ordered, duplicate-free prefix and keeps every value
+    ! a partial shuffle selects an ordered, duplicate-free prefix and keeps every value
     subroutine test_partial_shuffle()
         integer :: iarr(N), iarr_copy(N), expected(N), i
         real    :: rarr(N), rarr_copy(N), rexpected(N)
@@ -260,7 +260,7 @@ contains
         call assert_true(all(iarr_copy == expected), 'complete partial shuffle preserves the input permutation')
     end subroutine test_partial_shuffle
 
-    !> the draw frequencies follow the probabilities; a zero probability is never drawn
+    ! the draw frequencies follow the probabilities; a zero probability is never drawn
     subroutine test_multinomal()
         real    :: pvec(10), pzero(4), freq
         integer :: i, cnt, which
@@ -291,9 +291,9 @@ contains
         call assert_false(l_zero_drawn, 'an entry of probability zero is never drawn')
     end subroutine test_multinomal
 
-    !> Poisson deviates: zero at mean zero, never negative, and the sample mean and variance of NPOIS
-    !! draws within four standard errors of the mean (sqrt(mu/n) for the mean, about mu sqrt(2/n) for
-    !! the variance) on both branches, multiplication below 30 and the transformed rejection above
+    ! Poisson deviates: zero at mean zero, never negative, and the sample mean and variance of NPOIS
+    ! draws within four standard errors of the mean (sqrt(mu/n) for the mean, about mu sqrt(2/n) for
+    ! the variance) on both branches, multiplication below 30 and the transformed rejection above
     subroutine test_poisson()
         integer, parameter :: NPOIS    = 20000
         real,    parameter :: MEANS(2) = [4.0, 250.0]
@@ -322,9 +322,9 @@ contains
 
     ! ---- the keyed generator ----
 
-    !> The ten pinned vectors: the key, its 64-bit word and its unit variate, from the independent Python
-    !! reference. The words are printed so that a build's values can be recorded; Debug and Release of
-    !! GCC 15.2 on the Dell agree.
+    ! The ten pinned vectors: the key, its 64-bit word and its unit variate, from the independent Python
+    ! reference. The words are printed so that a build's values can be recorded; Debug and Release of
+    ! GCC 15.2 on the Dell agree.
     subroutine test_keyed_vectors()
         type(rnd_key)      :: key
         integer(int64)     :: word
@@ -347,7 +347,7 @@ contains
         enddo
     end subroutine test_keyed_vectors
 
-    !> the ith pinned key
+    ! the ith pinned key
     function vec_key( i ) result( key )
         integer, intent(in) :: i
         type(rnd_key) :: key
@@ -361,10 +361,10 @@ contains
         key%ordinal   = VEC_FIELDS(7,i)
     end function vec_key
 
-    !> The unit-interval mapping's endpoints: the all-zero word gives 0, the all-one word 1 - 2^-53 (below 1),
-    !! the low eleven bits are dropped (2^11 is the smallest word above zero, 2^11 - 1 still zero), and the
-    !! lanes are the key's fields as unsigned 32-bit words in the pinned order (a negative seed gives its
-    !! two's-complement words)
+    ! The unit-interval mapping's endpoints: the all-zero word gives 0, the all-one word 1 - 2^-53 (below 1),
+    ! the low eleven bits are dropped (2^11 is the smallest word above zero, 2^11 - 1 still zero), and the
+    ! lanes are the key's fields as unsigned 32-bit words in the pinned order (a negative seed gives its
+    ! two's-complement words)
     subroutine test_keyed_mapping()
         type(rnd_key)  :: key
         integer(int64) :: lanes(RND_KEY_NLANES)
@@ -389,8 +389,8 @@ contains
         call assert_int(RND_FSC_SCOPE_EXPECTED,rnd_scope(RND_PROG_FSC,RND_PASS_DIAG),'FSC diagnostic scope has a separate namespace')
     end subroutine test_keyed_mapping
 
-    !> Independence of order: the variates of a key sequence are the same drawn in order, in reverse, and
-    !! interleaved with intrinsic draws and reseeds; the keyed draws leave the intrinsic stream untouched
+    ! Independence of order: the variates of a key sequence are the same drawn in order, in reverse, and
+    ! interleaved with intrinsic draws and reseeds; the keyed draws leave the intrinsic stream untouched
     subroutine test_keyed_order()
         integer, parameter :: NKEYS = 200
         type(rnd_key) :: key
@@ -431,11 +431,11 @@ contains
         call assert_true(all(replay == before), 'the intrinsic stream replays from its seed')
     end subroutine test_keyed_order
 
-    !> Every field of the key moves the word (version, scope, iteration, particle, family, reference, ordinal and
-    !! both seed words); consecutive particle keys give distinct variates; and over a long run of consecutive
-    !! keys the variates are uniform (64 bins, chi-square of 63 degrees of freedom below 110, which a uniform
-    !! source exceeds with probability 2e-4) with no serial correlation (|lag-1| below 0.02 where its standard
-    !! error is 0.003)
+    ! Every field of the key moves the word (version, scope, iteration, particle, family, reference, ordinal and
+    ! both seed words); consecutive particle keys give distinct variates; and over a long run of consecutive
+    ! keys the variates are uniform (64 bins, chi-square of 63 degrees of freedom below 110, which a uniform
+    ! source exceeds with probability 2e-4) with no serial correlation (|lag-1| below 0.02 where its standard
+    ! error is 0.003)
     subroutine test_keyed_sensitivity()
         integer, parameter :: NBASE = 20, NRUN = 100000, NBINS = 64
         type(rnd_key)  :: key, kmod
@@ -497,7 +497,7 @@ contains
         call assert_true(abs(mean - 0.5_dp) < 0.005_dp, 'the variates of consecutive keys have mean one half')
     end subroutine test_keyed_sensitivity
 
-    !> The keyed integer draw stays in range and follows the variate's equal-width bin, around 2^24 and at huge
+    ! The keyed integer draw stays in range and follows the variate's equal-width bin, around 2^24 and at huge
     subroutine test_keyed_int()
         integer, parameter :: BOUNDS(5) = [2**23, 2**24-1, 2**24+1, 2**30, huge(0)]
         type(rnd_key) :: key
@@ -522,11 +522,11 @@ contains
         enddo
     end subroutine test_keyed_int
 
-    !> The keyed partial permutation: a duplicate-free prefix of a permutation of the input; the same key
-    !! gives the same permutation whatever was drawn before, another key another; every subset of size three of
-    !! six is equally likely over many keys (20 subsets, chi-square of 19 degrees of freedom below 60) and so is
-    !! every order of a full permutation of four (24 orders, chi-square of 23 degrees of freedom below 70; a
-    !! uniform source exceeds either bound with probability below 1e-5)
+    ! The keyed partial permutation: a duplicate-free prefix of a permutation of the input; the same key
+    ! gives the same permutation whatever was drawn before, another key another; every subset of size three of
+    ! six is equally likely over many keys (20 subsets, chi-square of 19 degrees of freedom below 60) and so is
+    ! every order of a full permutation of four (24 orders, chi-square of 23 degrees of freedom below 70; a
+    ! uniform source exceeds either bound with probability below 1e-5)
     subroutine test_keyed_partial_shuffle()
         integer, parameter :: NSUB = 20000, NPERM = 24000
         type(rnd_key) :: key
@@ -595,7 +595,7 @@ contains
 
     contains
 
-        !> 1..20 for a sorted triple of 1..6
+        ! 1..20 for a sorted triple of 1..6
         integer function subset_code( a, b, c )
             integer, intent(in) :: a, b, c
             integer :: ia, ib, ic
@@ -611,7 +611,7 @@ contains
             THROW_HARD('not a subset of size three of six; subset_code')
         end function subset_code
 
-        !> 1..24 for a permutation of 1..4 (its Lehmer code)
+        ! 1..24 for a permutation of 1..4 (its Lehmer code)
         integer function perm_code( p )
             integer, intent(in) :: p(4)
             integer :: ia, ib, lesser
@@ -628,9 +628,9 @@ contains
 
     end subroutine test_keyed_partial_shuffle
 
-    !> The run seed and the scope: ensure_run_seed keeps a set SIMPLE_SEED and rnd_run_seed reads it back; the
-    !! scope key packs the seed, the version, the program and pass kind and the iteration with the draw's
-    !! fields zero; a draw key within it carries the particle, family, reference and ordinal and nothing else
+    ! The run seed and the scope: ensure_run_seed keeps a set SIMPLE_SEED and rnd_run_seed reads it back; the
+    ! scope key packs the seed, the version, the program and pass kind and the iteration with the draw's
+    ! fields zero; a draw key within it carries the particle, family, reference and ordinal and nothing else
     subroutine test_keyed_scope()
         type(rnd_key)  :: scope, key
         integer(int64) :: seed

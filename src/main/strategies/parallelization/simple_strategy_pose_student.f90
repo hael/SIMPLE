@@ -49,7 +49,7 @@ contains
 
     ! ===== LEARN_POSE_STUDENT =====
 
-    !> learn_pose_student on its own parameters and builder, built from cline
+    ! learn_pose_student on its own parameters and builder, built from cline
     subroutine run_learn_pose_student( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target :: params
@@ -60,9 +60,9 @@ contains
         call simple_end('**** SIMPLE_LEARN_POSE_STUDENT NORMAL STOP ****', print_simple=.false.)
     end subroutine run_learn_pose_student
 
-    !> The physical posterior's best pose of the selected particles against vol1 (the validation's reference): learn's
-    !! rows at the caller's prob_beta (1), each row's mode with its in-plane angle and refined shift, to the particle
-    !! field and to <fname base>_poses.txt. Project: writes the particle field; no student
+    ! The physical posterior's best pose of the selected particles against vol1 (the validation's reference): learn's
+    ! rows at the caller's prob_beta (1), each row's mode with its in-plane angle and refined shift, to the particle
+    ! field and to <fname base>_poses.txt. Project: writes the particle field; no student
     subroutine run_pose_posterior_mode( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target :: params
@@ -73,9 +73,9 @@ contains
         call simple_end('**** SIMPLE_POSE_POSTERIOR_MODE NORMAL STOP ****', print_simple=.false.)
     end subroutine run_pose_posterior_mode
 
-    !> The teacher's rows of the selected particles at the student grid and band against vol1 (refine3D's preparation
-    !! and fill), audited against the physical posterior, written beside fname with their features, and the student
-    !! trained on them and written as fname; with mode each row's best pose instead
+    ! The teacher's rows of the selected particles at the student grid and band against vol1 (refine3D's preparation
+    ! and fill), audited against the physical posterior, written beside fname with their features, and the student
+    ! trained on them and written as fname; with mode each row's best pose instead
     subroutine learn_pose_student_exec( params, build, cline, mode )
         type(parameters), target,   intent(inout) :: params
         type(builder),    target,   intent(inout) :: build
@@ -418,8 +418,8 @@ contains
 
     contains
 
-        !> Reuse the loss vectors and temperatures of an earlier supervised run. Check
-        !! the grid, teacher map, selection and shell weights against its model header.
+        ! Reuse the loss vectors and temperatures of an earlier supervised run. Check
+        ! the grid, teacher map, selection and shell weights against its model header.
         subroutine open_frozen_rows
             type(polar_student_header) :: hdr
             type(string)               :: source_base, source_rows, output_rows
@@ -458,8 +458,8 @@ contains
             write(logfhandle,'(A,A)') '>>> POSE STUDENT USING FROZEN TEACHER ROWS FROM ', source_rows%to_char()
         end subroutine open_frozen_rows
 
-        !> the row the student trains on against the physical posterior at the table's own temperature (audit_rep: the
-        !! rows, those read off the physical temperature, the largest mass difference and its ratio to the rounding bound)
+        ! the row the student trains on against the physical posterior at the table's own temperature (audit_rep: the
+        ! rows, those read off the physical temperature, the largest mass difference and its ratio to the rounding bound)
         subroutine audit_row
             call tab%get_posterior_row(i, 1., 1, rec_phys)
             call physical_row_audit(params%nspace, dists(1:params%nspace), rec%temp, rec_phys%temp, audit_dev)
@@ -469,8 +469,8 @@ contains
             audit_rep(4) = max(audit_rep(4), audit_dev(2))
         end subroutine audit_row
 
-        !> the audit to the log; the teacher (the student's rows and the mode's pass) must read every row at the physical
-        !! temperature and give the physical masses within their rounding bound
+        ! the audit to the log; the teacher (the student's rows and the mode's pass) must read every row at the physical
+        ! temperature and give the physical masses within their rounding bound
         subroutine report_audit
             write(logfhandle,'(A,I0,A,I0,A,ES10.2,A,ES10.2)') '>>> POSE STUDENT TEACHER AUDIT: ', nint(audit_rep(1)), &
                 &' rows, ', nint(audit_rep(2)), ' off the physical temperature, max |mass - physical| ', audit_rep(3), &
@@ -479,8 +479,8 @@ contains
             if( audit_rep(4) > 1.d0 ) THROW_HARD('the teacher''s rows differ from the physical posterior; learn_pose_student')
         end subroutine report_audit
 
-        !> the mode's pose of row i: its direction, the in-plane angle of its rotation (e3 = 360 - rot) and the stored
-        !! shift plus its refined increment, as refine3D's assignment commits a pose
+        ! the mode's pose of row i: its direction, the in-plane angle of its rotation (e3 = 360 - rot) and the stored
+        ! shift plus its refined increment, as refine3D's assignment commits a pose
         subroutine keep_mode_pose
             if( rec%imin < 1 ) return
             pose_m(:,i)  = build%eulspace%get_euler(tab%ref_proj(rec%imin))
@@ -489,8 +489,8 @@ contains
             lmin_m(i)    = rec%lmin
         end subroutine keep_mode_pose
 
-        !> the mode's poses to the particle field (written once) and to <base>_poses.txt (iptcl e1 e2 e3 x y iproj lmin,
-        !! the costs per particle in the header); the shift's centring state is left to the caller
+        ! the mode's poses to the particle field (written once) and to <base>_poses.txt (iptcl e1 e2 e3 x y iproj lmin,
+        ! the costs per particle in the header); the shift's centring state is left to the caller
         subroutine write_mode_poses
             type(string) :: fname_poses
             integer      :: pose_unit, i_here
@@ -512,7 +512,7 @@ contains
                 &fname_poses%to_char()
         end subroutine write_mode_poses
 
-        !> the mode's pass's provenance and cost
+        ! the mode's pass's provenance and cost
         subroutine write_mode_header
             call fopen(head_unit, fname_header, status='replace', action='write', iostat=io_stat)
             call fileiochk('pose_posterior_mode; open '//fname_header%to_char(), io_stat)
@@ -539,7 +539,7 @@ contains
             call fclose(head_unit)
         end subroutine write_mode_header
 
-        !> the audit's record in a header
+        ! the audit's record in a header
         subroutine write_audit_keys( u )
             integer, intent(in) :: u
             write(u,'(A,I0)')     'audit_rows=', nint(audit_rep(1))
@@ -548,9 +548,9 @@ contains
             write(u,'(A,ES12.4)') 'audit_max_mass_diff_over_rounding_bound=', audit_rep(4)
         end subroutine write_audit_keys
 
-        !> BENCH/POSE_STUDENT_LEARN_BENCH.txt: the context, the rows' costs, every design's training broken into the
-        !! batch assembly, the gradients (the parallel region), the optimiser steps and the held-out evaluation, the
-        !! design choice and the kept model, with the share accounted for
+        ! BENCH/POSE_STUDENT_LEARN_BENCH.txt: the context, the rows' costs, every design's training broken into the
+        ! batch assembly, the gradients (the parallel region), the optimiser steps and the held-out evaluation, the
+        ! design choice and the kept model, with the share accounted for
         subroutine write_learn_bench
             use simple_bench_io, only: open_bench_report
             integer  :: fnr, jw
@@ -621,8 +621,8 @@ contains
             call fclose(fnr)
         end subroutine write_learn_bench
 
-        !> design iw (choose_student_design's trial): built with the grid's reprojections as its templates, trained on
-        !! the rows, and judged on the held-out rows, recov_iw the seeds it recovers
+        ! design iw (choose_student_design's trial): built with the grid's reprojections as its templates, trained on
+        ! the rows, and judged on the held-out rows, recov_iw the seeds it recovers
         subroutine try_design( iw_here, recov_iw )
             integer, intent(in)    :: iw_here
             logical, intent(inout) :: recov_iw(:)
@@ -672,7 +672,7 @@ contains
                 &', held-out mode agreement ', mode_held, ', held-out seeds recovered ', recov_cand(iw_here), ', ', time_train_s, ' s'
         end subroutine try_design
 
-        !> design iw kept (choose_student_design): its model written
+        ! design iw kept (choose_student_design): its model written
         subroutine keep_design( iw_here )
             integer, intent(in) :: iw_here
             integer(timer_int_kind) :: tw
@@ -681,8 +681,8 @@ contains
             rt_write = rt_write + toc(tw)
         end subroutine keep_design
 
-        !> a held-out seed recovered: the folded cone within the cap and the route's bound, and the
-        !! teacher's direction or its mirror partner among the cone's folded directions
+        ! a held-out seed recovered: the folded cone within the cap and the route's bound, and the
+        ! teacher's direction or its mirror partner among the cone's folded directions
         logical function l_recovered( pred_loc, imode_loc )
             type(student_pred), intent(in) :: pred_loc
             integer,            intent(in) :: imode_loc
@@ -695,7 +695,7 @@ contains
             enddo
         end function l_recovered
 
-        !> the held-out rows the route would seed: a cone within the cap and within the bound bound_here
+        ! the held-out rows the route would seed: a cone within the cap and within the bound bound_here
         subroutine eligible_held( bound_here, elig )
             real,    intent(in)  :: bound_here
             logical, intent(out) :: elig(nheld)
@@ -705,8 +705,8 @@ contains
             enddo
         end subroutine eligible_held
 
-        !> the confidence threshold on the held-out rows the route would seed (student_conf_threshold), the seeded
-        !! share of the held-out rows and the recovered share among them
+        ! the confidence threshold on the held-out rows the route would seed (student_conf_threshold), the seeded
+        ! share of the held-out rows and the recovered share among them
         subroutine set_conf_threshold
             logical :: elig(nheld)
             integer :: nrec
@@ -717,8 +717,8 @@ contains
             if( nsel > 0 ) heldout_recovered = real(nrec) / real(nsel)
         end subroutine set_conf_threshold
 
-        !> the model read back from its file seeds exactly the calibrated held-out rows (its threshold and bound
-        !! survive the file)
+        ! the model read back from its file seeds exactly the calibrated held-out rows (its threshold and bound
+        ! survive the file)
         subroutine check_reread_population
             logical :: elig(nheld)
             real    :: thr, cf, hs, hr, bound_read
@@ -731,8 +731,8 @@ contains
                 &THROW_HARD('the model read back seeds other held-out rows than the calibration; learn_pose_student')
         end subroutine check_reread_population
 
-        !> the held-out table: per held-out row its micrograph, confidence, 99% set size, the teacher's and the
-        !! student's modes and whether the teacher's lies in the cone, for the kept design
+        ! the held-out table: per held-out row its micrograph, confidence, 99% set size, the teacher's and the
+        ! student's modes and whether the teacher's lies in the cone, for the kept design
         subroutine write_heldout_table
             type(string) :: fname_held
             integer      :: jj, i_here
@@ -749,10 +749,10 @@ contains
             call fname_held%kill
         end subroutine write_heldout_table
 
-        !> the row's statistics and its error against the particle's stored direction (the truth on a truth set, the
-        !! reference alignment on a real one): the angle between the mode's direction and the stored one across the
-        !! point group, the stored direction's nearest grid point with its mass and rank in the row, whether it lies in
-        !! the cone (the KMAX_STUDENT entries of largest mass) and in the 99% set
+        ! the row's statistics and its error against the particle's stored direction (the truth on a truth set, the
+        ! reference alignment on a real one): the angle between the mode's direction and the stored one across the
+        ! point group, the stored direction's nearest grid point with its mass and rank in the row, whether it lies in
+        ! the cone (the KMAX_STUDENT entries of largest mass) and in the 99% set
         subroutine write_stats_line
             real(dp) :: fw
             real     :: fl, ft
@@ -810,7 +810,7 @@ contains
             valid_dist = ieee_is_finite(d) .and. d < PFTC_DIST_VALID_BELOW
         end function valid_dist
 
-        !> the student grid: one line per direction, its index and Euler angles
+        ! the student grid: one line per direction, its index and Euler angles
         subroutine write_grid
             integer :: iproj
             real    :: euls(3)
@@ -824,9 +824,9 @@ contains
             call fclose(grid_unit)
         end subroutine write_grid
 
-        !> the rows' provenance and cost: the project, the selection, the grid, the band, the references and their
-        !! hash, the objective's temperatures and shell weights, the fill's budget and its cost per particle, and the
-        !! training's record
+        ! the rows' provenance and cost: the project, the selection, the grid, the band, the references and their
+        ! hash, the objective's temperatures and shell weights, the fill's budget and its cost per particle, and the
+        ! training's record
         subroutine write_header
             integer :: k
             call fopen(head_unit, fname_header, status='replace', action='write', iostat=io_stat)
@@ -918,8 +918,8 @@ contains
 
     ! ===== PREDICT_POSES =====
 
-    !> predict_poses on its own parameters and builder: the model's grid, point group and band are set on the
-    !! command line from its header before the parameters are made
+    ! predict_poses on its own parameters and builder: the model's grid, point group and band are set on the
+    ! command line from its header before the parameters are made
     subroutine run_predict_poses( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target :: params
@@ -947,8 +947,8 @@ contains
         call simple_end('**** SIMPLE_PREDICT_POSES NORMAL STOP ****', print_simple=.false.)
     end subroutine run_predict_poses
 
-    !> predict_poses over nparts parts: given vol1, the halves, sigma2 and the reprojection model made first; the parts'
-    !! records merged and written once, their tables joined
+    ! predict_poses over nparts parts: given vol1, the halves, sigma2 and the reprojection model made first; the parts'
+    ! records merged and written once, their tables joined
     subroutine predict_poses_master( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target      :: params
@@ -976,15 +976,15 @@ contains
         call simple_end('**** SIMPLE_PREDICT_POSES NORMAL STOP ****', print_simple=.false.)
     end subroutine predict_poses_master
 
-    !> The student's prediction for the selected particles (the mode, the 99% cone, the confidence) and, given the map
-    !! vol1, each particle at its stored shift (the prior solve2D's) aligned over the cone's directions and their
-    !! mirrors (committed); to <fname>_pred.txt and <fname>_times.txt
+    ! The student's prediction for the selected particles (the mode, the 99% cone, the confidence) and, given the map
+    ! vol1, each particle at its stored shift (the prior solve2D's) aligned over the cone's directions and their
+    ! mirrors (committed); to <fname>_pred.txt and <fname>_times.txt
     subroutine predict_poses_exec( params, build, cline )
         use simple_ori_utils, only: euler_inpl_closest
         type(parameters), target, intent(inout) :: params
         type(builder),    target, intent(inout) :: build
         class(cmdline),           intent(inout) :: cline
-        integer, parameter :: TH_NSTEPS = 6 !< the timed per-particle steps
+        integer, parameter :: TH_NSTEPS = 6 ! the timed per-particle steps
         ! the committed pose (the cone's alignment given the map, the readout's at the stored shift otherwise) and the
         ! readout's direction and in-plane angle
         character(len=*),         parameter   :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
@@ -1311,8 +1311,8 @@ contains
 
     contains
 
-        !> a part whose range holds no selected particle: the table's header and the range's records unchanged, the
-        !! contribution the merge expects
+        ! a part whose range holds no selected particle: the table's header and the range's records unchanged, the
+        ! contribution the merge expects
         subroutine write_empty_part
             call fopen(pred_unit, fname_pred, status='replace', action='write', iostat=io_stat)
             call fileiochk('predict_poses; open '//fname_pred%to_char(), io_stat)
@@ -1326,8 +1326,8 @@ contains
             deallocate(pinds, wk)
         end subroutine write_empty_part
 
-        !> BENCH/POSE_STUDENT_PREDICT_BENCH.txt: the context, the phases, the prediction's per-particle steps summed
-        !! over the threads (thread-seconds) and the team's load balance, with the share accounted for
+        ! BENCH/POSE_STUDENT_PREDICT_BENCH.txt: the context, the phases, the prediction's per-particle steps summed
+        ! over the threads (thread-seconds) and the team's load balance, with the share accounted for
         subroutine write_predict_bench
             use simple_bench_io, only: open_bench_report
             character(len=*), parameter :: STEP_NAMES(TH_NSTEPS) = [character(len=32) :: 'features (pooled tensor)', &
@@ -1379,9 +1379,9 @@ contains
             call fclose(fnr)
         end subroutine write_predict_bench
 
-        !> one particle's features, forward pass, folded cone, the readout's pose (direction, mirror and in-plane angle,
-        !! no search) and error against its stored direction (the smaller of a direction's and its mirror partner's
-        !! angle), on the calling thread; the shift check on the first particles
+        ! one particle's features, forward pass, folded cone, the readout's pose (direction, mirror and in-plane angle,
+        ! no search) and error against its stored direction (the smaller of a direction's and its mirror partner's
+        ! angle), on the calling thread; the shift check on the first particles
         subroutine predict_one( i_here, iptcl_here, islot )
             integer, intent(in) :: i_here, iptcl_here, islot
             real           :: euls_ref(3), d
@@ -1424,8 +1424,8 @@ contains
             th_n(ithr_here) = th_n(ithr_here) + 1
         end subroutine predict_one
 
-        !> one particle at its stored shift aligned against the map's reprojections of the cone's directions and
-        !! their mirrors, on the calling thread: the best alignment and its pose (e3 = 360 - rot)
+        ! one particle at its stored shift aligned against the map's reprojections of the cone's directions and
+        ! their mirrors, on the calling thread: the best alignment and its pose (e3 = 360 - rot)
         subroutine align_one( i_here, iptcl_here )
             integer, intent(in) :: i_here, iptcl_here
             integer        :: ithr_here
@@ -1439,7 +1439,7 @@ contains
             call lap(6, ithr_here, c0)
         end subroutine align_one
 
-        !> the time since c0 to step k of thread ithr_here, c0 moved on (system_clock: tic/toc share module state)
+        ! the time since c0 to step k of thread ithr_here, c0 moved on (system_clock: tic/toc share module state)
         subroutine lap( k, ithr_here, c0 )
             integer,        intent(in)    :: k, ithr_here
             integer(int64), intent(inout) :: c0
@@ -1449,10 +1449,10 @@ contains
             c0 = c1
         end subroutine lap
 
-        !> the shift check of one particle: its tensor shifted through the calculator's phase ramps by each
-        !! magnitude in each direction, predicted again; per magnitude the largest total variation of the posterior,
-        !! how many directions keep the folded mode and keep the unshifted mode inside the shifted cone, the mean
-        !! Jaccard index of the cones' folded sets, and the relative change of each pooled feature group
+        ! the shift check of one particle: its tensor shifted through the calculator's phase ramps by each
+        ! magnitude in each direction, predicted again; per magnitude the largest total variation of the posterior,
+        ! how many directions keep the folded mode and keep the unshifted mode inside the shifted cone, the mean
+        ! Jaccard index of the cones' folded sets, and the relative change of each pooled feature group
         subroutine shift_check( i_here, ithr_here, islot, feat_here )
             integer,          intent(in) :: i_here, ithr_here, islot
             type(polar_feat), intent(in) :: feat_here
@@ -1514,7 +1514,7 @@ contains
             enddo
         end subroutine shift_check
 
-        !> the shift check's table and summary: per shift magnitude over the checked particles
+        ! the shift check's table and summary: per shift magnitude over the checked particles
         subroutine write_shift_check
             integer :: im, io_here, g
             real    :: tv_mean, tv_q90, mode_frac, cone_frac, jacc_mean, fchg(POSE_SHIFT_CHECK_NGROUPS)

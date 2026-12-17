@@ -15,9 +15,9 @@ public :: component_reliability_proxy, orth_block
 
 contains
 
-    !> Manifold-covering state targets by diffusion-map k-center: k-means misses sparse states and a 1-D path
-    !! merges branches, while greedy farthest-point on the diffusion embedding covers any shape. Reliability
-    !! weighting is essential: the largest-eigenvalue component is typically the worst measured.
+    ! Manifold-covering state targets by diffusion-map k-center: k-means misses sparse states and a 1-D path
+    ! merges branches, while greedy farthest-point on the diffusion embedding covers any shape. Reliability
+    ! weighting is essential: the largest-eigenvalue component is typically the worst measured.
     subroutine diffusion_kcenter_targets( z, nptcls, ncomp, nstates, wcomp, rho, centroids, ok )
         integer,  intent(in)  :: nptcls, ncomp, nstates
         real(dp), intent(in)  :: z(nptcls,ncomp), wcomp(ncomp), rho(ncomp)
@@ -173,9 +173,9 @@ contains
         deallocate(feats, nodes, er, ec, ev, sig, qdeg, ddeg, V, W, lam, psi, sel, rw, zbar, sdv, cell, ccnt)
     end subroutine diffusion_kcenter_targets
 
-    !> Deterministic k-means (simple_kmeans) in the SAME wcomp metric the state weights use, so placement and
-    !! weighting agree: seeded at the particle nearest the latent mean, then farthest-point, no RNG.
-    !! Targets come ordered by decreasing population.
+    ! Deterministic k-means (simple_kmeans) in the SAME wcomp metric the state weights use, so placement and
+    ! weighting agree: seeded at the particle nearest the latent mean, then farthest-point, no RNG.
+    ! Targets come ordered by decreasing population.
     subroutine kmeans_latent_targets( z, nptcls, ncomp, nstates, wcomp, centroids )
         integer,  intent(in)  :: nptcls, ncomp, nstates
         real(dp), intent(in)  :: z(nptcls,ncomp), wcomp(ncomp)
@@ -192,8 +192,8 @@ contains
         deallocate(labels)
     end subroutine kmeans_latent_targets
 
-    !> Reliability proxy from a cached embedding: observed spread over mean posterior variance, mapped
-    !! through r/(1+r) onto the split-half rho scale. Posterior variances are stride-sampled.
+    ! Reliability proxy from a cached embedding: observed spread over mean posterior variance, mapped
+    ! through r/(1+r) onto the split-half rho scale. Posterior variances are stride-sampled.
     subroutine component_reliability_proxy( z, precision, nptcls, ncomp, rho )
         integer,  intent(in)  :: nptcls, ncomp
         real(dp), intent(in)  :: z(nptcls,ncomp), precision(ncomp,ncomp,nptcls)
@@ -238,8 +238,8 @@ contains
         end do
     end subroutine orth_block
 
-    !> eigenpairs (@p lam, the columns of @p V) in decreasing eigenvalue order; equal eigenvalues keep
-    !! their order
+    ! eigenpairs (lam, the columns of V) in decreasing eigenvalue order; equal eigenvalues keep
+    ! their order
     subroutine sort_block_desc( V, lam, n, m )
         integer,  intent(in)    :: n, m
         real(dp), intent(inout) :: V(n,m), lam(m)

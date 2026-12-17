@@ -42,8 +42,8 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> three blobs over weak noise; independent noise; the blobs under strong
-    !! noise; and a smaller map
+    ! three blobs over weak noise; independent noise; the blobs under strong
+    ! noise; and a smaller map
     subroutine write_fixtures()
         real, allocatable :: blobs(:,:,:), noise(:,:,:)
         call set_fixed_seed(SEED)

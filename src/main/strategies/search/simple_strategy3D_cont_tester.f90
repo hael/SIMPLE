@@ -81,7 +81,7 @@ contains
         call test_rotation_bound()
     end subroutine run_all_strategy3D_cont_tests
 
-    !> All active records, including zeros, contribute independently of sampling markers.
+    ! All active records, including zeros, contribute independently of sampling markers.
     subroutine test_shift_prior_width()
         type(oris) :: os
         call os%new(4, is_ptcl=.true.)
@@ -102,7 +102,7 @@ contains
         call os%kill
     end subroutine test_shift_prior_width
 
-    !> Three Angstroms spans 2, 1.5 and 1 native pixels at these samplings, independently of cropping.
+    ! Three Angstroms spans 2, 1.5 and 1 native pixels at these samplings, independently of cropping.
     subroutine test_shift_prior_angstrom_units()
         real,              parameter           :: SAMPLINGS(3) = [1.5, 2., 3.]
         real(dp),          parameter           :: VARIANCES(3) = [4._dp, 2.25_dp, 1._dp]
@@ -187,8 +187,8 @@ contains
         call os%kill
     end subroutine reject_invalid_prior_width
 
-    !> Relay a real invalid-width worker exit through the production queue status boundary.
-    !! The master must stop before merge; a watchdog makes a missed failure a bounded test.
+    ! Relay a real invalid-width worker exit through the production queue status boundary.
+    ! The master must stop before merge; a watchdog makes a missed failure a bounded test.
     subroutine test_prior_master_failure()
         class(cmdline), allocatable :: cline
         type(invalid_prior_width_child)  :: worker
@@ -253,7 +253,7 @@ contains
         call queue%kill()
     end subroutine reject_failed_prior_part
 
-    !> Exercise the production strategy with prior on and independently recompute its data score.
+    ! Exercise the production strategy with prior on and independently recompute its data score.
     subroutine test_prior_strategy_commit()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
@@ -297,9 +297,9 @@ contains
         truth_e3 = 28. + 3.*real(i)
     end function truth_e3
 
-    !> Parameters, a builder with NPTCLS seeds perturbed from their truth poses, and the
-    !! Cartesian calculator with every particle's slot: particle i in slot NPTCLS+1-i, holding
-    !! the truth prediction centred on the stored shift. Particle 2 has state zero.
+    ! Parameters, a builder with NPTCLS seeds perturbed from their truth poses, and the
+    ! Cartesian calculator with every particle's slot: particle i in slot NPTCLS+1-i, holding
+    ! the truth prediction centred on the stored shift. Particle 2 has state zero.
     subroutine build_fixture( b, p, objfun )
         class(builder),    target, intent(inout) :: b
         class(parameters), target, intent(inout) :: p
@@ -370,7 +370,7 @@ contains
         nullify(b%spproj_field)
     end subroutine kill_fixture
 
-    !> One particle through a class(strategy3D) pointer, as the matcher runs it.
+    ! One particle through a class(strategy3D) pointer, as the matcher runs it.
     subroutine run_particle( b, p, iptcl )
         class(builder),    target, intent(inout) :: b
         class(parameters), target, intent(inout) :: p
@@ -615,7 +615,7 @@ contains
 
     contains
 
-        !> a fresh fixture's batch through srch, then its record
+        ! a fresh fixture's batch through srch, then its record
         subroutine run_batch( values )
             real, intent(out) :: values(9,NPTCLS)
             integer :: i

@@ -24,23 +24,23 @@ public :: run_all_cartft_calc_tests
 real(dp), parameter :: NUMERIC_FLOOR = epsilon(1._dp)**2
 ! range of the regression slope of data on model that scales the Gauss-Newton matrices
 real(dp), parameter :: CURVATURE_SCALE_MIN         = 0.05_dp, CURVATURE_SCALE_MAX = 20._dp
-integer,  parameter :: CART_REFVOLS_FORMAT_VERSION = 1 !< format_version of the reference-volume files (6.6)
-integer,  parameter :: CART_REFVOLS_NHEADER        = 5 !< [format_version, box_crop, nstates, kfrom, kto]
+integer,  parameter :: CART_REFVOLS_FORMAT_VERSION = 1 ! format_version of the reference-volume files (6.6)
+integer,  parameter :: CART_REFVOLS_NHEADER        = 5 ! [format_version, box_crop, nstates, kfrom, kto]
 ! the single-precision pose kernels' float32 partial sums: blocks of CART_POSE_BLOCK pixel-table entries added in
 ! double; the euclid kernel takes each block in passes of at most CART_POSE_CHUNK pixels (gather, then arithmetic)
 integer,  parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
 
-!> One reference: the padded Fourier transform of a prepared physical volume, weighted by
-!! ref_weight, times padf**3 (matcher side), or the staged prepared volume itself (materializer
-!! side, written by write).
+! One reference: the padded Fourier transform of a prepared physical volume, weighted by
+! ref_weight, times padf**3 (matcher side), or the staged prepared volume itself (materializer
+! side, written by write).
 type :: cartft_ref
     complex, allocatable :: cmat(:,:,:)
     real,    allocatable :: vol(:,:,:)
 end type cartft_ref
 
-!> One prepared particle for one objective: the observation X and the shift-free transfer
-!! abs(C) over its shells, whitened by 1/sqrt(sigma2) of its half under OBJFUN_EUCLID,
-!! unweighted under OBJFUN_CC.
+! One prepared particle for one objective: the observation X and the shift-free transfer
+! abs(C) over its shells, whitened by 1/sqrt(sigma2) of its half under OBJFUN_EUCLID,
+! unweighted under OBJFUN_CC.
 type :: cartft_ptcl
     complex, allocatable :: observed(:,:)
     real,    allocatable :: transfer(:,:)
@@ -50,36 +50,36 @@ type :: cartft_ptcl
     integer, allocatable :: tab_h(:), tab_k(:), tab_shell(:)
     real,    allocatable :: tab_fh(:), tab_fk(:), tab_transfer(:)
     complex, allocatable :: tab_observed(:)
-    real(dp)             :: power      = 0._dp   !< sum |X|^2 (whitened under OBJFUN_EUCLID)
+    real(dp)             :: power      = 0._dp   ! sum |X|^2 (whitened under OBJFUN_EUCLID)
     integer              :: kfromto(2) = 0
-    integer              :: npix       = 0       !< pixels of its shells in the full disk
-    integer              :: half       = 0       !< column of its half in sigma2 (OBJFUN_EUCLID only)
-    integer              :: objfun     = 0       !< OBJFUN_CC or OBJFUN_EUCLID once prepared
+    integer              :: npix       = 0       ! pixels of its shells in the full disk
+    integer              :: half       = 0       ! column of its half in sigma2 (OBJFUN_EUCLID only)
+    integer              :: objfun     = 0       ! OBJFUN_CC or OBJFUN_EUCLID once prepared
     logical              :: valid      = .false.
-    logical              :: stale      = .false. !< unprepared by new spectra (set_sigma2): stops when used
+    logical              :: stale      = .false. ! unprepared by new spectra (set_sigma2): stops when used
 end type cartft_ptcl
 
 type :: cartft_calc
     private
-    integer                        :: nstates    = 0    !< number of states
-    integer                        :: nptcls     = 0    !< number of particle slots
-    integer                        :: box        = 0    !< (cropped) box of particles and references
-    integer                        :: boxpd      = 0    !< padded box of the references
-    integer                        :: padf       = 1    !< padding factor
-    integer                        :: iwinsz     = 0    !< integer half-width of the gather stencil
-    integer                        :: lims2(2,2) = 0    !< full-disk 2D Fourier limits
-    real                           :: padsc      = 1.   !< padf**3, the native Fourier scale folded into the references
-    type(kbinterpol)               :: kbwin             !< KB window of the polar branch (particle taper, ref_weight)
-    real,              allocatable :: ref_weight(:)     !< (boxpd) per-axis weight of the padded reference (set_ref)
-    integer,           allocatable :: wrap(:)           !< periodic wrap table of the padded grid
-    type(cartft_ref),  allocatable :: refs(:,:)         !< (2,nstates): 1 even, 2 odd
-    type(cartft_ptcl), allocatable :: ptcls(:)          !< (nptcls) prepared particles
-    integer,           allocatable :: slots(:)          !< particle index -> slot of the current batch (0 when absent)
-    integer,           allocatable :: shells(:,:)       !< (lims2) shell nint(sqrt(h*h+k*k)) of a pixel inside the Nyquist disk, -1 outside
-    integer,           allocatable :: shell_npix(:)     !< (0:box/2) pixels of each shell in the full disk
-    real,              allocatable :: sigma2(:,:)       !< (shell, half) the two global spectra (OBJFUN_EUCLID)
-    real,              allocatable :: rsqrt_sigma2(:,:) !< 1/sqrt(sigma2) where valid
-    logical,           allocatable :: sigma2_ok(:,:)    !< finite and positive
+    integer                        :: nstates    = 0    ! number of states
+    integer                        :: nptcls     = 0    ! number of particle slots
+    integer                        :: box        = 0    ! (cropped) box of particles and references
+    integer                        :: boxpd      = 0    ! padded box of the references
+    integer                        :: padf       = 1    ! padding factor
+    integer                        :: iwinsz     = 0    ! integer half-width of the gather stencil
+    integer                        :: lims2(2,2) = 0    ! full-disk 2D Fourier limits
+    real                           :: padsc      = 1.   ! padf**3, the native Fourier scale folded into the references
+    type(kbinterpol)               :: kbwin             ! KB window of the polar branch (particle taper, ref_weight)
+    real,              allocatable :: ref_weight(:)     ! (boxpd) per-axis weight of the padded reference (set_ref)
+    integer,           allocatable :: wrap(:)           ! periodic wrap table of the padded grid
+    type(cartft_ref),  allocatable :: refs(:,:)         ! (2,nstates): 1 even, 2 odd
+    type(cartft_ptcl), allocatable :: ptcls(:)          ! (nptcls) prepared particles
+    integer,           allocatable :: slots(:)          ! particle index -> slot of the current batch (0 when absent)
+    integer,           allocatable :: shells(:,:)       ! (lims2) shell nint(sqrt(h*h+k*k)) of a pixel inside the Nyquist disk, -1 outside
+    integer,           allocatable :: shell_npix(:)     ! (0:box/2) pixels of each shell in the full disk
+    real,              allocatable :: sigma2(:,:)       ! (shell, half) the two global spectra (OBJFUN_EUCLID)
+    real,              allocatable :: rsqrt_sigma2(:,:) ! 1/sqrt(sigma2) where valid
+    logical,           allocatable :: sigma2_ok(:,:)    ! finite and positive
     logical                        :: exists = .false.
   contains
     ! lifecycle
@@ -135,7 +135,7 @@ type :: cartft_calc
 end type cartft_calc
 
 interface
-    !> white-box tests (submodule simple_cartft_calc_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_cartft_calc_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cartft_calc_tests()
     end subroutine run_all_cartft_calc_tests
 end interface
@@ -144,9 +144,9 @@ contains
 
     ! LIFECYCLE
 
-    !> Allocate nstates even/odd reference slots and nptcls particle slots for an even box.
-    !! A previous instance is killed first. THROW_HARD for nstates < 1, nptcls < 1 or a box
-    !! that is not even and >= 2.
+    ! Allocate nstates even/odd reference slots and nptcls particle slots for an even box.
+    ! A previous instance is killed first. THROW_HARD for nstates < 1, nptcls < 1 or a box
+    ! that is not even and >= 2.
     subroutine new( self, nstates, box, nptcls )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: nstates, box, nptcls
@@ -190,7 +190,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> Release every reference and particle; safe on a killed or never-built instance.
+    ! Release every reference and particle; safe on a killed or never-built instance.
     subroutine kill( self )
         class(cartft_calc), intent(inout) :: self
         if( allocated(self%refs)  ) deallocate(self%refs)
@@ -216,9 +216,9 @@ contains
 
     ! REFERENCES
 
-    !> Build the reference of one state and half from a prepared physical volume (box**3, the
-    !! volume the polar branch pads and reprojects): pad by OSMPL_PAD_FAC, weight by ref_weight
-    !! and Fourier transform once. THROW_HARD for a state outside 1..nstates or not box**3.
+    ! Build the reference of one state and half from a prepared physical volume (box**3, the
+    ! volume the polar branch pads and reprojects): pad by OSMPL_PAD_FAC, weight by ref_weight
+    ! and Fourier transform once. THROW_HARD for a state outside 1..nstates or not box**3.
     subroutine set_ref( self, state, iseven, volume )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: state
@@ -259,7 +259,7 @@ contains
         call padded_image%kill
     end subroutine set_ref
 
-    !> True when the reference of this state and half has been set.
+    ! True when the reference of this state and half has been set.
     pure logical function ref_exists( self, state, iseven )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: state
@@ -272,9 +272,9 @@ contains
 
     ! REFERENCE-VOLUME FILE
 
-    !> Stage the prepared physical volume (box**3) of one state and half for write, without a
-    !! transform (the materializer needs no padded reference). THROW_HARD for a state outside
-    !! 1..nstates or a volume that is not box**3.
+    ! Stage the prepared physical volume (box**3) of one state and half for write, without a
+    ! transform (the materializer needs no padded reference). THROW_HARD for a state outside
+    ! 1..nstates or a volume that is not box**3.
     subroutine set_refvol( self, state, iseven, volume )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: state
@@ -286,11 +286,11 @@ contains
         self%refs(self%ref_index(iseven),state)%vol = volume
     end subroutine set_refvol
 
-    !> Write the staged volumes of every state, one file per half (fname_even, fname_odd),
-    !! replacing existing files. Stream binary: five default integers [format_version,
-    !! box_crop, nstates, kfrom, kto], one default real smpd_crop, then nstates volumes of
-    !! box_crop**3 default reals, state 1 first. THROW_HARD for a volume not staged or a header
-    !! the reader would reject (cart_refvols_header_compatible).
+    ! Write the staged volumes of every state, one file per half (fname_even, fname_odd),
+    ! replacing existing files. Stream binary: five default integers [format_version,
+    ! box_crop, nstates, kfrom, kto], one default real smpd_crop, then nstates volumes of
+    ! box_crop**3 default reals, state 1 first. THROW_HARD for a volume not staged or a header
+    ! the reader would reject (cart_refvols_header_compatible).
     subroutine write( self, fname_even, fname_odd, kfromto, smpd )
         class(cartft_calc), intent(in) :: self
         class(string),      intent(in) :: fname_even, fname_odd
@@ -323,12 +323,12 @@ contains
         end do
     end subroutine write
 
-    !> Build the calculator (new(nstates, box, nptcls)) and its references from the two
-    !! reference-volume files: both headers are read and checked against the run's box,
-    !! state count and sampling (cart_refvols_header_compatible), then every volume is padded
-    !! and transformed once (set_ref). kfromto returns the band limit of the header, which the
-    !! caller adopts. THROW_HARD for a missing file or an incompatible header, naming the file
-    !! and the field.
+    ! Build the calculator (new(nstates, box, nptcls)) and its references from the two
+    ! reference-volume files: both headers are read and checked against the run's box,
+    ! state count and sampling (cart_refvols_header_compatible), then every volume is padded
+    ! and transformed once (set_ref). kfromto returns the band limit of the header, which the
+    ! caller adopts. THROW_HARD for a missing file or an incompatible header, naming the file
+    ! and the field.
     subroutine read( self, fname_even, fname_odd, nstates, box, nptcls, smpd, kfromto )
         class(cartft_calc), intent(inout) :: self
         class(string),      intent(in)    :: fname_even, fname_odd
@@ -372,11 +372,11 @@ contains
         kfromto = header_even(4:5)
     end subroutine read
 
-    !> The reader's compatibility rule for the two headers of the reference-volume files:
-    !! format_version CART_REFVOLS_FORMAT_VERSION, box_crop and nstates those of this
-    !! calculator, smpd_crop equal to smpd within single-precision tolerance,
-    !! 1 <= kfrom <= kto <= fdim(box_crop) - 1, and identical even and odd headers. field names
-    !! the first field that fails ('' when compatible). The reader turns false into a stop.
+    ! The reader's compatibility rule for the two headers of the reference-volume files:
+    ! format_version CART_REFVOLS_FORMAT_VERSION, box_crop and nstates those of this
+    ! calculator, smpd_crop equal to smpd within single-precision tolerance,
+    ! 1 <= kfrom <= kto <= fdim(box_crop) - 1, and identical even and odd headers. field names
+    ! the first field that fails ('' when compatible). The reader turns false into a stop.
     logical function cart_refvols_header_compatible( self, header_even, smpd_even, header_odd, smpd_odd, smpd, field ) &
         &result( l_compatible )
         class(cartft_calc), intent(in)  :: self
@@ -402,7 +402,7 @@ contains
         endif
     end function cart_refvols_header_compatible
 
-    !> True when the calculator holds the references of every state and half (a pass has read them).
+    ! True when the calculator holds the references of every state and half (a pass has read them).
     pure logical function has_refs( self )
         class(cartft_calc), intent(in) :: self
         integer :: state
@@ -413,7 +413,7 @@ contains
         end do
     end function has_refs
 
-    !> Bytes held by the reference transforms of every state and half.
+    ! Bytes held by the reference transforms of every state and half.
     pure integer(int64) function get_ref_bytes( self )
         class(cartft_calc), intent(in) :: self
         integer :: ihalf, state
@@ -430,18 +430,18 @@ contains
 
     ! PARTICLES
 
-    !> Prepare particle slot iptcl for OBJFUN_CC from its full-disk observation X (prepared as
-    !! the polar particle up to the mask, times get_ptcl_taper): X and the shift-free transfer
-    !! abs(C) (1 without CTF) over the shells kfromto intersected with the Cartesian Nyquist
-    !! limit. No sigma2 is taken, read or held (C5). The objective applies the candidate shift
-    !! itself, so including a shift here would apply it twice. An empty range or an observation
-    !! without power over it leaves the slot invalid (ptcl_is_valid false): a per-particle
-    !! failure, not a stop. THROW_HARD for iptcl outside 1..nptcls or an unsupported CTF flag.
+    ! Prepare particle slot iptcl for OBJFUN_CC from its full-disk observation X (prepared as
+    ! the polar particle up to the mask, times get_ptcl_taper): X and the shift-free transfer
+    ! abs(C) (1 without CTF) over the shells kfromto intersected with the Cartesian Nyquist
+    ! limit. No sigma2 is taken, read or held (C5). The objective applies the candidate shift
+    ! itself, so including a shift here would apply it twice. An empty range or an observation
+    ! without power over it leaves the slot invalid (ptcl_is_valid false): a per-particle
+    ! failure, not a stop. THROW_HARD for iptcl outside 1..nptcls or an unsupported CTF flag.
     subroutine set_ptcl_cc( self, iptcl, observed, ctfparms, kfromto )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: iptcl
         complex,            intent(in)    :: observed(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
-        type(ctfparams),    intent(in)    :: ctfparms !< at the cropped sampling
+        type(ctfparams),    intent(in)    :: ctfparms ! at the cropped sampling
         integer,            intent(in)    :: kfromto(2)
         integer :: lower_shell, upper_shell
         if( .not. self%exists ) THROW_HARD('cartft_calc particle set before new')
@@ -451,8 +451,8 @@ contains
         call self%fill_ptcl(iptcl, OBJFUN_CC, observed, ctfparms, lower_shell, upper_shell)
     end subroutine set_ptcl_cc
 
-    !> The two global spectra of OBJFUN_EUCLID (shell kfrom.., half), held once for every slot
-    !! with their inverse square roots and the shells where they are usable (finite, positive)
+    ! The two global spectra of OBJFUN_EUCLID (shell kfrom.., half), held once for every slot
+    ! with their inverse square roots and the shells where they are usable (finite, positive)
     subroutine set_sigma2( self, kfrom, sigma2 )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: kfrom
@@ -485,17 +485,17 @@ contains
         end do
     end subroutine set_sigma2
 
-    !> Prepare particle slot iptcl for OBJFUN_EUCLID with the spectrum of its half (set_sigma2):
-    !! X/sqrt(sigma2) and abs(C)/sqrt(sigma2) of the pixel's shell over kfromto intersected with
-    !! the sigma2 shells and the Cartesian Nyquist limit, and the whitened particle power that
-    !! normalizes the loss. An empty range, a non-finite or non-positive sigma2 in it or an
-    !! observation without power leaves the slot invalid. THROW_HARD for iptcl outside
-    !! 1..nptcls, a half other than 1 or 2, no spectra or an unsupported CTF flag.
+    ! Prepare particle slot iptcl for OBJFUN_EUCLID with the spectrum of its half (set_sigma2):
+    ! X/sqrt(sigma2) and abs(C)/sqrt(sigma2) of the pixel's shell over kfromto intersected with
+    ! the sigma2 shells and the Cartesian Nyquist limit, and the whitened particle power that
+    ! normalizes the loss. An empty range, a non-finite or non-positive sigma2 in it or an
+    ! observation without power leaves the slot invalid. THROW_HARD for iptcl outside
+    ! 1..nptcls, a half other than 1 or 2, no spectra or an unsupported CTF flag.
     subroutine set_ptcl_euclid( self, iptcl, observed, ctfparms, half, kfromto )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: iptcl
         complex,            intent(in)    :: observed(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
-        type(ctfparams),    intent(in)    :: ctfparms !< at the cropped sampling
+        type(ctfparams),    intent(in)    :: ctfparms ! at the cropped sampling
         integer,            intent(in)    :: half
         integer,            intent(in)    :: kfromto(2)
         integer :: lower_shell, upper_shell
@@ -508,7 +508,7 @@ contains
         call self%fill_ptcl(iptcl, OBJFUN_EUCLID, observed, ctfparms, lower_shell, upper_shell, half)
     end subroutine set_ptcl_euclid
 
-    !> True when particle slot iptcl holds a valid preparation; stops on a slot new spectra unprepared
+    ! True when particle slot iptcl holds a valid preparation; stops on a slot new spectra unprepared
     logical function ptcl_is_valid( self, iptcl )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -519,8 +519,8 @@ contains
         ptcl_is_valid = self%ptcls(iptcl)%valid
     end function ptcl_is_valid
 
-    !> Shell range of particle slot iptcl: the requested range intersected with the
-    !! available sigma2 shells and the Cartesian Nyquist limit.
+    ! Shell range of particle slot iptcl: the requested range intersected with the
+    ! available sigma2 shells and the Cartesian Nyquist limit.
     pure function get_ptcl_kfromto( self, iptcl ) result( kfromto )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -531,7 +531,7 @@ contains
         kfromto = self%ptcls(iptcl)%kfromto
     end function get_ptcl_kfromto
 
-    !> Pixels of slot iptcl's shells in the full disk, the work unit of one evaluation (0 when unprepared).
+    ! Pixels of slot iptcl's shells in the full disk, the work unit of one evaluation (0 when unprepared).
     pure integer function get_ptcl_npix( self, iptcl )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -541,7 +541,7 @@ contains
         get_ptcl_npix = self%ptcls(iptcl)%npix
     end function get_ptcl_npix
 
-    !> Normalizing power of a valid particle slot, whitened for Euclidean loss.
+    ! Normalizing power of a valid particle slot, whitened for Euclidean loss.
     real(dp) function get_ptcl_power( self, iptcl )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -549,7 +549,7 @@ contains
         get_ptcl_power = self%ptcls(iptcl)%power
     end function get_ptcl_power
 
-    !> Objective the particle slot iptcl was prepared for (0 when never prepared).
+    ! Objective the particle slot iptcl was prepared for (0 when never prepared).
     pure integer function get_ptcl_objfun( self, iptcl )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -559,12 +559,12 @@ contains
         get_ptcl_objfun = self%ptcls(iptcl)%objfun
     end function get_ptcl_objfun
 
-    !> Separable real-space taper of the gather stencil along one axis of the box, centre at
-    !! box/2+1 (O5 (a)). The polar particle is sampled from its OSMPL_PAD_FAC-padded transform
-    !! by the normalized KB stencil (polarize_oversamp); at an on-grid sample that equals the
-    !! native transform of the masked image times taper(i)*taper(j), the stencil's response
-    !! at period padf*box cropped to the box. The reference carries the same taper through
-    !! the gather, so the observation is multiplied by it before its transform.
+    ! Separable real-space taper of the gather stencil along one axis of the box, centre at
+    ! box/2+1 (O5 (a)). The polar particle is sampled from its OSMPL_PAD_FAC-padded transform
+    ! by the normalized KB stencil (polarize_oversamp); at an on-grid sample that equals the
+    ! native transform of the masked image times taper(i)*taper(j), the stencil's response
+    ! at period padf*box cropped to the box. The reference carries the same taper through
+    ! the gather, so the observation is multiplied by it before its transform.
     function get_ptcl_taper( self ) result( taper )
         class(cartft_calc), intent(in) :: self
         real, allocatable :: taper(:), padded_env(:)
@@ -576,8 +576,8 @@ contains
         deallocate(padded_env)
     end function get_ptcl_taper
 
-    !> (Re)allocate nptcls empty particle slots, the slots of one particle batch, keeping the
-    !! references. THROW_HARD before new or for nptcls < 1.
+    ! (Re)allocate nptcls empty particle slots, the slots of one particle batch, keeping the
+    ! references. THROW_HARD before new or for nptcls < 1.
     subroutine new_ptcls( self, nptcls )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: nptcls
@@ -589,9 +589,9 @@ contains
         self%nptcls = nptcls
     end subroutine new_ptcls
 
-    !> Record which particle each slot of the current batch holds: slot i holds particle
-    !! pinds(i), as the polar calculator maps particle indices (its pinds). THROW_HARD for more
-    !! particles than slots, a non-positive or a repeated index.
+    ! Record which particle each slot of the current batch holds: slot i holds particle
+    ! pinds(i), as the polar calculator maps particle indices (its pinds). THROW_HARD for more
+    ! particles than slots, a non-positive or a repeated index.
     subroutine set_ptcl_inds( self, pinds )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: pinds(:)
@@ -607,7 +607,7 @@ contains
         end do
     end subroutine set_ptcl_inds
 
-    !> The slot of particle iptcl in the current batch, 0 when the batch does not hold it.
+    ! The slot of particle iptcl in the current batch, 0 when the batch does not hold it.
     pure integer function get_ptcl_slot( self, iptcl )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -617,13 +617,13 @@ contains
         get_ptcl_slot = self%slots(iptcl)
     end function get_ptcl_slot
 
-    !> The number of particle slots.
+    ! The number of particle slots.
     pure integer function get_nptcls( self )
         class(cartft_calc), intent(in) :: self
         get_nptcls = self%nptcls
     end function get_nptcls
 
-    !> The box of particles and references.
+    ! The box of particles and references.
     pure integer function get_box( self )
         class(cartft_calc), intent(in) :: self
         get_box = self%box
@@ -631,9 +631,9 @@ contains
 
     ! EVALUATION (calculator intent(in); safe to call concurrently on different particles)
 
-    !> The B-spline gather of one reference at one point q of the native (unpadded) Fourier lattice:
-    !! the value, in the native scale of a polar reference section, and its gradient per native lattice
-    !! unit. The point query of the continuous view refinement on polar sections (polarft_cont_calc).
+    ! The B-spline gather of one reference at one point q of the native (unpadded) Fourier lattice:
+    ! the value, in the native scale of a polar reference section, and its gradient per native lattice
+    ! unit. The point query of the continuous view refinement on polar sections (polarft_cont_calc).
     subroutine gather_ref( self, state, iseven, q, val, grad )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state
@@ -647,9 +647,9 @@ contains
         grad = real(self%padf, sp)*grad
     end subroutine gather_ref
 
-    !> One reference's padded lattice on the half window h in 0..lw, k and m in -lw..lw, as gather_ref's taps read
-    !! it (a Friedel mate is the conjugate at the negated point): what a device needs to cut sections out to
-    !! lw/padf - 1 units. Zeros for an absent reference.
+    ! One reference's padded lattice on the half window h in 0..lw, k and m in -lw..lw, as gather_ref's taps read
+    ! it (a Friedel mate is the conjugate at the negated point): what a device needs to cut sections out to
+    ! lw/padf - 1 units. Zeros for an absent reference.
     subroutine ref_window( self, state, iseven, lw, cube )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, lw
@@ -697,15 +697,15 @@ contains
         get_nstates = self%nstates
     end function get_nstates
 
-    !> the padded lattice's points a unit of a section's coordinate
+    ! the padded lattice's points a unit of a section's coordinate
     pure integer function get_padf( self )
         class(cartft_calc), intent(in) :: self
         get_padf = self%padf
     end function get_padf
 
-    !> Unweighted full-disk prediction S(shift) G(rotmat) V of one reference, the forward
-    !! model before CTF and whitening, over the pixels of the objectives' membership for shells
-    !! 0..box/2 (the Nyquist disk). rotmat is the particle rotation, shift in pixels of box.
+    ! Unweighted full-disk prediction S(shift) G(rotmat) V of one reference, the forward
+    ! model before CTF and whitening, over the pixels of the objectives' membership for shells
+    ! 0..box/2 (the Nyquist disk). rotmat is the particle rotation, shift in pixels of box.
     subroutine predict( self, state, iseven, rotmat, shift, prediction )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state
@@ -735,9 +735,9 @@ contains
         end associate
     end subroutine predict
 
-    !> Objective, two-vector shift gradient and 2x2 Gauss-Newton block at a fixed rotation,
-    !! for the optimizer's shift stage, over the half plane of the slot's band (every summand is
-    !! Hermitian between Friedel mates). NaN objective when a correlation is undefined.
+    ! Objective, two-vector shift gradient and 2x2 Gauss-Newton block at a fixed rotation,
+    ! for the optimizer's shift stage, over the half plane of the slot's band (every summand is
+    ! Hermitian between Friedel mates). NaN objective when a correlation is undefined.
     subroutine shift_normal_terms( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl
@@ -820,9 +820,9 @@ contains
         end associate
     end subroutine shift_normal_terms
 
-    !> Objective, five-vector gradient and 5x5 Gauss-Newton block (rotations 1:3, shifts 4:5), for
-    !! the optimizer's joint stage; with shell_residual the whitened |r|^2 per shell of a euclid slot (zero for cc),
-    !! for sigma_from_shell_residual. Both objectives run on single-precision terms at the block CART_POSE_BLOCK
+    ! Objective, five-vector gradient and 5x5 Gauss-Newton block (rotations 1:3, shifts 4:5), for
+    ! the optimizer's joint stage; with shell_residual the whitened |r|^2 per shell of a euclid slot (zero for cc),
+    ! for sigma_from_shell_residual. Both objectives run on single-precision terms at the block CART_POSE_BLOCK
     subroutine pose_normal_terms( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl
@@ -841,9 +841,9 @@ contains
         endif
     end subroutine pose_normal_terms
 
-    !> pose_normal_terms in double precision over the half plane of the slot's band (every summand is Hermitian
-    !! between Friedel mates): the reference of pose_normal_terms_sp and pose_normal_terms_cc_sp. NaN objective
-    !! when a correlation is undefined
+    ! pose_normal_terms in double precision over the half plane of the slot's band (every summand is Hermitian
+    ! between Friedel mates): the reference of pose_normal_terms_sp and pose_normal_terms_cc_sp. NaN objective
+    ! when a correlation is undefined
     subroutine pose_normal_terms_dp( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl
@@ -968,9 +968,9 @@ contains
         end associate
     end subroutine pose_normal_terms_dp
 
-    !> pose_normal_terms_dp of a euclid slot on single-precision terms: the slot's pixel table in passes of at most
-    !! CART_POSE_CHUNK pixels (the array gather, then one pass of the 23 sums as float32 simd partials), the
-    !! partials added in double per block of nblock pixels; the DC pixel, symmetry and the finaliser in double
+    ! pose_normal_terms_dp of a euclid slot on single-precision terms: the slot's pixel table in passes of at most
+    ! CART_POSE_CHUNK pixels (the array gather, then one pass of the 23 sums as float32 simd partials), the
+    ! partials added in double per block of nblock pixels; the DC pixel, symmetry and the finaliser in double
     subroutine pose_normal_terms_sp( self, state, iseven, iptcl, rotmat, shift, nblock, objective, gradient, hessian,&
         &shell_residual )
         class(cartft_calc), intent(in)  :: self
@@ -1076,9 +1076,9 @@ contains
         end associate
     end subroutine pose_normal_terms_sp
 
-    !> One arithmetic pass of pose_normal_terms_sp over n gathered pixels: the model M = wp V, the residual r = M - X,
-    !! the Jacobians J_a = wp (dV x loc); s += the float32 partials of |r|^2, Re(conj(J_a) r) and f Im(conj(X) M),
-    !! the 15 distinct Gauss-Newton entries, |f|^2 |M|^2 and |f|^2 Re(conj(X) M); r2 = |r|^2 per pixel
+    ! One arithmetic pass of pose_normal_terms_sp over n gathered pixels: the model M = wp V, the residual r = M - X,
+    ! the Jacobians J_a = wp (dV x loc); s += the float32 partials of |r|^2, Re(conj(J_a) r) and f Im(conj(X) M),
+    ! the 15 distinct Gauss-Newton entries, |f|^2 |M|^2 and |f|^2 Re(conj(X) M); r2 = |r|^2 per pixel
     subroutine euclid_pose_pass( n, val, dv1, dv2, dv3, wp, lx, ly, lz, observed, fh, fk, r2, s )
         integer, intent(in)    :: n
         complex, intent(in)    :: val(n), dv1(n), dv2(n), dv3(n), wp(n), observed(n)
@@ -1159,9 +1159,9 @@ contains
             &sh44, sh45, sh55, swp, swc]
     end subroutine euclid_pose_pass
 
-    !> pose_normal_terms_dp of a cc slot on single-precision terms in residual form, 1 - cc = |m - x|^2/2 for the
-    !! unit-norm model m = M/|M| and observation x = X/|X|: the band gathered once, |M|^2 first, then one pass of the 27
-    !! sums; float32 partials per block of nblock pixels added in double; the normalisation, DC pixel and finaliser double
+    ! pose_normal_terms_dp of a cc slot on single-precision terms in residual form, 1 - cc = |m - x|^2/2 for the
+    ! unit-norm model m = M/|M| and observation x = X/|X|: the band gathered once, |M|^2 first, then one pass of the 27
+    ! sums; float32 partials per block of nblock pixels added in double; the normalisation, DC pixel and finaliser double
     subroutine pose_normal_terms_cc_sp( self, state, iseven, iptcl, rotmat, shift, nblock, objective, gradient, hessian )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl, nblock
@@ -1289,7 +1289,7 @@ contains
         end associate
     end subroutine pose_normal_terms_cc_sp
 
-    !> The first pass of pose_normal_terms_cc_sp over n gathered pixels: |M|^2 of the model M = wp V in float32
+    ! The first pass of pose_normal_terms_cc_sp over n gathered pixels: |M|^2 of the model M = wp V in float32
     subroutine cc_model_power_pass( n, val, wp, power )
         integer, intent(in)  :: n
         complex, intent(in)  :: val(n), wp(n)
@@ -1309,9 +1309,9 @@ contains
         end do
     end subroutine cc_model_power_pass
 
-    !> One pass of pose_normal_terms_cc_sp over n gathered pixels: M = wp V, J_a = wp (dV x loc), m = M model_scale,
-    !! r = m - X observed_scale; s += float32 partials of |r|^2, Re(conj(r) J_a) (J_4,5 = i f M), Re(conj(m) J_a), the
-    !! 15 Gauss-Newton entries, |f|^2 |M|^2, |f|^2 Re(conj(X) M) and Re(conj(r) m)
+    ! One pass of pose_normal_terms_cc_sp over n gathered pixels: M = wp V, J_a = wp (dV x loc), m = M model_scale,
+    ! r = m - X observed_scale; s += float32 partials of |r|^2, Re(conj(r) J_a) (J_4,5 = i f M), Re(conj(m) J_a), the
+    ! 15 Gauss-Newton entries, |f|^2 |M|^2, |f|^2 Re(conj(X) M) and Re(conj(r) m)
     subroutine cc_pose_pass( n, val, dv1, dv2, dv3, wp, lx, ly, lz, observed, fh, fk, model_scale, observed_scale, s )
         integer, intent(in)    :: n
         complex, intent(in)    :: val(n), dv1(n), dv2(n), dv3(n), wp(n), observed(n)
@@ -1398,8 +1398,8 @@ contains
             &sh15, sh25, sh35, sh44, sh45, sh55, swp, swc, srm]
     end subroutine cc_pose_pass
 
-    !> shift_normal_terms as it was before the half-plane kernel:
-    !! the full disk, kept as the reference the tests compare the kernel with.
+    ! shift_normal_terms as it was before the half-plane kernel:
+    ! the full disk, kept as the reference the tests compare the kernel with.
     subroutine shift_normal_terms_full_disk( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl
@@ -1480,8 +1480,8 @@ contains
         end associate
     end subroutine shift_normal_terms_full_disk
 
-    !> pose_normal_terms as it was before the half-plane kernel:
-    !! the full disk, kept as the reference the tests compare the kernel with.
+    ! pose_normal_terms as it was before the half-plane kernel:
+    ! the full disk, kept as the reference the tests compare the kernel with.
     subroutine pose_normal_terms_full_disk( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl
@@ -1571,13 +1571,13 @@ contains
         end associate
     end subroutine pose_normal_terms_full_disk
 
-    !> Unwhitened per-shell accounting at one terminal pose of an OBJFUN_EUCLID particle slot:
-    !! residual power over two per sample (the sigma2 contribution) over the particle's shells.
-    !! The optional diagnostics, used as test instruments, add reference and particle power per
-    !! shell and v = the normalized loss L (-1 when undefined); production omits them and pays
-    !! for neither their storage nor their arithmetic. An invalid slot returns v = -1 and
-    !! unallocated arrays. THROW_HARD for an OBJFUN_CC slot: a correlation pass writes no
-    !! sigma2 (C5).
+    ! Unwhitened per-shell accounting at one terminal pose of an OBJFUN_EUCLID particle slot:
+    ! residual power over two per sample (the sigma2 contribution) over the particle's shells.
+    ! The optional diagnostics, used as test instruments, add reference and particle power per
+    ! shell and v = the normalized loss L (-1 when undefined); production omits them and pays
+    ! for neither their storage nor their arithmetic. An invalid slot returns v = -1 and
+    ! unallocated arrays. THROW_HARD for an OBJFUN_CC slot: a correlation pass writes no
+    ! sigma2 (C5).
     subroutine sigma_contribution( self, state, iseven, iptcl, rotmat, shift, sigma_contrib, ref_pow, ptcl_pow, v )
         class(cartft_calc),          intent(in)  :: self
         integer,                     intent(in)  :: state, iptcl
@@ -1665,9 +1665,9 @@ contains
         endif
     end subroutine sigma_contribution
 
-    !> The sigma2 contribution of euclid particle slot iptcl from the whitened |r|^2 per shell of an
-    !! evaluation (pose_normal_terms): residual power over two per sample, unwhitened by the half's
-    !! spectrum, as sigma_contribution sums it at that pose without a pass of its own.
+    ! The sigma2 contribution of euclid particle slot iptcl from the whitened |r|^2 per shell of an
+    ! evaluation (pose_normal_terms): residual power over two per sample, unwhitened by the half's
+    ! spectrum, as sigma_contribution sums it at that pose without a pass of its own.
     subroutine sigma_from_shell_residual( self, iptcl, shell_residual, sigma_contrib )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: iptcl
@@ -1688,9 +1688,9 @@ contains
         end do
     end subroutine sigma_from_shell_residual
 
-    !> The stored score of an objective value of particle slot iptcl, as the polar branch stores
-    !! it: cc = 1 - objective under OBJFUN_CC, exp(-L) under OBJFUN_EUCLID (C6). THROW_HARD for a
-    !! slot that was never prepared.
+    ! The stored score of an objective value of particle slot iptcl, as the polar branch stores
+    ! it: cc = 1 - objective under OBJFUN_CC, exp(-L) under OBJFUN_EUCLID (C6). THROW_HARD for a
+    ! slot that was never prepared.
     real(dp) function score( self, iptcl, objective )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: iptcl
@@ -1708,9 +1708,9 @@ contains
 
     ! PRIVATE
 
-    !> Fill particle slot iptcl for objfun over the shells lower_shell..upper_shell; half is
-    !! present exactly for OBJFUN_EUCLID (set_ptcl_euclid): its spectrum whitens observation and
-    !! transfer.
+    ! Fill particle slot iptcl for objfun over the shells lower_shell..upper_shell; half is
+    ! present exactly for OBJFUN_EUCLID (set_ptcl_euclid): its spectrum whitens observation and
+    ! transfer.
     subroutine fill_ptcl( self, iptcl, objfun, observed, ctfparms, lower_shell, upper_shell, half )
         class(cartft_calc), intent(inout) :: self
         integer,            intent(in)    :: iptcl, objfun, lower_shell, upper_shell
@@ -1785,8 +1785,8 @@ contains
         end associate
     end subroutine fill_ptcl
 
-    !> The pixel table of a slot (the single-precision kernels): its band's half-plane pixels without DC in
-    !! pose_normal_terms_dp's order, their shell, frequency factors 2 pi (h,k)/box, observation and transfer
+    ! The pixel table of a slot (the single-precision kernels): its band's half-plane pixels without DC in
+    ! pose_normal_terms_dp's order, their shell, frequency factors 2 pi (h,k)/box, observation and transfer
     subroutine build_pixel_table( self, p )
         class(cartft_calc), intent(in)    :: self
         type(cartft_ptcl),  intent(inout) :: p
@@ -1821,9 +1821,9 @@ contains
         p%tab_n = n
     end subroutine build_pixel_table
 
-    !> Continuous (B-spline) gather of one reference and its three spatial derivatives at one
-    !! oversampled lattice location, in native Fourier scale (folded into the reference). Pure: a
-    !! location outside the wrap table returns inside = .false. and zeros; the non-pure caller stops.
+    ! Continuous (B-spline) gather of one reference and its three spatial derivatives at one
+    ! oversampled lattice location, in native Fourier scale (folded into the reference). Pure: a
+    ! location outside the wrap table returns inside = .false. and zeros; the non-pure caller stops.
     pure subroutine gather( self, cmat, loc, val, dval, inside )
         class(cartft_calc), intent(in)  :: self
         complex,            intent(in)  :: cmat(:,:,:)
@@ -1839,8 +1839,8 @@ contains
         ref_index = merge(1, 2, iseven)
     end function ref_index
 
-    !> Caller contract of the objective methods: an existing reference and a valid particle
-    !! slot whose shells lie in the native Fourier disk.
+    ! Caller contract of the objective methods: an existing reference and a valid particle
+    ! slot whose shells lie in the native Fourier disk.
     subroutine check_eval_args( self, state, iseven, iptcl )
         class(cartft_calc), intent(in) :: self
         integer,            intent(in) :: state, iptcl
@@ -1853,8 +1853,8 @@ contains
         end associate
     end subroutine check_eval_args
 
-    !> The separable shift phase of one evaluation, exp(2 pi i (h s1 + k s2)/box) = eh(h) ek(k),
-    !! over h = 0..kto and k = -kto..kto
+    ! The separable shift phase of one evaluation, exp(2 pi i (h s1 + k s2)/box) = eh(h) ek(k),
+    ! over h = 0..kto and k = -kto..kto
     pure subroutine shift_phase_tables( self, shift, eh, ek )
         class(cartft_calc), intent(in)  :: self
         real(dp),           intent(in)  :: shift(2)
@@ -1871,8 +1871,8 @@ contains
         end do
     end subroutine shift_phase_tables
 
-    !> The DC pixel of a band from shell 0, its own Friedel mate: no Jacobian, its objective and
-    !! power terms once
+    ! The DC pixel of a band from shell 0, its own Friedel mate: no Jacobian, its objective and
+    ! power terms once
     subroutine add_dc_pixel( self, p, cmat, l_euclid, objective, prediction_power, cross_real, dc_residual )
         class(cartft_calc), intent(in)    :: self
         type(cartft_ptcl),  intent(in)    :: p
@@ -1897,9 +1897,9 @@ contains
         endif
     end subroutine add_dc_pixel
 
-    !> Convert the whitened residual power sum |r|^2 and its Gauss-Newton sums into the
-    !! normalized loss L = sum |r|^2/power, its gradient and Gauss-Newton block, the block scaled
-    !! by the |f|^2-weighted slope of data on model (curvature_scale). NaN when the particle power vanishes.
+    ! Convert the whitened residual power sum |r|^2 and its Gauss-Newton sums into the
+    ! normalized loss L = sum |r|^2/power, its gradient and Gauss-Newton block, the block scaled
+    ! by the |f|^2-weighted slope of data on model (curvature_scale). NaN when the particle power vanishes.
     subroutine finalize_euclid_normal_terms( power, weighted_power, weighted_cross, objective, gradient, hessian )
         real(dp), intent(in)    :: power, weighted_power, weighted_cross
         real(dp), intent(inout) :: objective, gradient(:), hessian(:,:)
@@ -1915,9 +1915,9 @@ contains
         if( weighted_power > NUMERIC_FLOOR ) hessian = curvature_scale(weighted_cross/weighted_power)*hessian
     end subroutine finalize_euclid_normal_terms
 
-    !> Convert correlation sufficient statistics into the 1-correlation gradient and the
-    !! Gauss-Newton block of the normalized model vector, scaled by the |f|^2-weighted slope of the
-    !! normalized data on the normalized model (curvature_scale).
+    ! Convert correlation sufficient statistics into the 1-correlation gradient and the
+    ! Gauss-Newton block of the normalized model vector, scaled by the |f|^2-weighted slope of the
+    ! normalized data on the normalized model (curvature_scale).
     subroutine finalize_cc_normal_terms( particle_power, prediction_power, cross_real, weighted_power, &
         &weighted_cross, model_gradient, objective, gradient, hessian )
         real(dp), intent(in)    :: particle_power, prediction_power, cross_real, weighted_power, weighted_cross
@@ -1945,9 +1945,9 @@ contains
             &curvature_scale(weighted_cross/weighted_power*sqrt(prediction_power/particle_power))*hessian
     end subroutine finalize_cc_normal_terms
 
-    !> Convert the residual sums of a cc slot into 1 - cc = |r|^2/2, its gradient Re<r, J>/|M| - (1 - cc) Re<m, J>/|M|
-    !! and the tangential Gauss-Newton block of the unit-norm model, scaled as in finalize_cc_normal_terms; on entry
-    !! gradient holds Re<r, J_a>, hessian Re<J_a, J_b> and model_gradient Re<m, J_a>
+    ! Convert the residual sums of a cc slot into 1 - cc = |r|^2/2, its gradient Re<r, J>/|M| - (1 - cc) Re<m, J>/|M|
+    ! and the tangential Gauss-Newton block of the unit-norm model, scaled as in finalize_cc_normal_terms; on entry
+    ! gradient holds Re<r, J_a>, hessian Re<J_a, J_b> and model_gradient Re<m, J_a>
     subroutine finalize_cc_residual_terms( particle_power, prediction_power, residual_power, weighted_power, &
         &weighted_cross, model_gradient, objective, gradient, hessian )
         real(dp), intent(in)    :: particle_power, prediction_power, residual_power, weighted_power, weighted_cross
@@ -1966,16 +1966,16 @@ contains
             &curvature_scale(weighted_cross/weighted_power*sqrt(prediction_power/particle_power))*hessian
     end subroutine finalize_cc_residual_terms
 
-    !> The expected curvature of a noisy objective is the Gauss-Newton matrix times the regression slope
-    !! of data on model, weighted by |f|^2 as the matrix is: a reference filtered at high frequency
-    !! needs more curvature than its overall amplitude suggests.
+    ! The expected curvature of a noisy objective is the Gauss-Newton matrix times the regression slope
+    ! of data on model, weighted by |f|^2 as the matrix is: a reference filtered at high frequency
+    ! needs more curvature than its overall amplitude suggests.
     pure real(dp) function curvature_scale( slope )
         real(dp), intent(in) :: slope
         curvature_scale = min(CURVATURE_SCALE_MAX, max(CURVATURE_SCALE_MIN, slope))
     end function curvature_scale
 
-    !> SIMPLE's CTF object at one signed full-disk Fourier coordinate. Unlike the memoized
-    !! hot-loop kernel it owns no process-global Fourier maps, so it is valid in standalone tests.
+    ! SIMPLE's CTF object at one signed full-disk Fourier coordinate. Unlike the memoized
+    ! hot-loop kernel it owns no process-global Fourier maps, so it is valid in standalone tests.
     real function ctf_value( tfun, h, k, box, phshift ) result( cval )
         type(ctf), intent(in) :: tfun
         integer,   intent(in) :: h, k, box

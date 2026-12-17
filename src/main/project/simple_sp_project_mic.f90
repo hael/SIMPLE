@@ -54,7 +54,7 @@ contains
         call os_ptr%set(1,'state',1.) ! default on import
     end subroutine add_single_movie
 
-    !> Add/append movies or micrographs without ctf parameters
+    ! Add/append movies or micrographs without ctf parameters
     module subroutine add_movies( self, movies_array, ctfvars, singleframe, verbose )
         class(sp_project), target,   intent(inout) :: self
         type(string),                intent(in)    :: movies_array(:)
@@ -170,7 +170,7 @@ contains
         endif
     end subroutine add_movies
 
-    !> Add/append micrographs with ctf parameters
+    ! Add/append micrographs with ctf parameters
     module subroutine add_intgs( self, intgs_array, os, ctfvars )
         class(sp_project), target, intent(inout) :: self
         class(string),             intent(in)    :: intgs_array(:)
@@ -497,8 +497,8 @@ contains
         enddo
     end subroutine get_mic2stk_inds
 
-    !> Validate the positional mic/stack mapping and any loaded particle rows.
-    !! Optional cleanup changes only os_mic, after all checks succeed.
+    ! Validate the positional mic/stack mapping and any loaded particle rows.
+    ! Optional cleanup changes only os_mic, after all checks succeed.
     module subroutine validate_mic2stk( self, nremoved, remove_unmapped )
         class(sp_project), intent(inout) :: self
         integer,           intent(out)   :: nremoved

@@ -95,9 +95,9 @@ contains
         call del_file(string('best_gainref_by_corr.mrc'))
     end subroutine test_gain_flip_analyzer_batch_updates
 
-    !> the gain reference is mean/pixel-mean: 8x8 pixels summed over four frames, per-pixel mean 2
-    !! except one pixel at 4 and one at 0, so the global mean is (62*2 + 4)/64 = 2 exactly, the gain 1
-    !! on the plain pixels, 0.5 on the bright one and 0 on the dead one
+    ! the gain reference is mean/pixel-mean: 8x8 pixels summed over four frames, per-pixel mean 2
+    ! except one pixel at 4 and one at 0, so the global mean is (62*2 + 4)/64 = 2 exactly, the gain 1
+    ! on the plain pixels, 0.5 on the bright one and 0 on the dead one
     subroutine test_normalized_inverse_average_intensity()
         integer, parameter   :: NFRAMES = 4
         real,    allocatable :: gain(:,:,:)
@@ -123,7 +123,7 @@ contains
         call gain_img%kill
     end subroutine test_normalized_inverse_average_intensity
 
-    !> two batches, of one 3-frame and one 2-frame movie, summed into one running sum
+    ! two batches, of one 3-frame and one 2-frame movie, summed into one running sum
     subroutine test_add_movies_to_gain_sum_accumulates()
         type(string) :: batch1(1), batch2(1)
         type(image)  :: gain_sum
@@ -151,7 +151,7 @@ contains
         call del_file(batch2(1))
     end subroutine test_add_movies_to_gain_sum_accumulates
 
-    !> a uniform sum gives a gain of 1 everywhere, read back from the written file
+    ! a uniform sum gives a gain of 1 everywhere, read back from the written file
     subroutine test_write_gain_from_sum()
         integer, parameter :: NFRAMES = 4
         type(image)  :: sum_img, gain_img
@@ -174,7 +174,7 @@ contains
         call del_file(fname)
     end subroutine test_write_gain_from_sum
 
-    !> best_idx 1..4 are the unflipped, x, y and xy variants; 0 is before any analysis
+    ! best_idx 1..4 are the unflipped, x, y and xy variants; 0 is before any analysis
     subroutine test_gain_flip_mode_mapping()
         type(gain_flip_analyzer) :: analyzer
         write(*,'(A)') 'test_gain_flip_mode_mapping'

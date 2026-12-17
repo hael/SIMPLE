@@ -35,9 +35,9 @@ private
 
 contains
 
-    !> A2 on a published final record: valid; its four columns equal independent shell sums (the halves, times the
-    !! mask, with their phases drawn by the record's keys beyond its onset, and the correction formula) and the
-    !! library's curves at another thread count, within 2e-6 on every shell
+    ! A2 on a published final record: valid; its four columns equal independent shell sums (the halves, times the
+    ! mask, with their phases drawn by the record's keys beyond its onset, and the correction formula) and the
+    ! library's curves at another thread count, within 2e-6 on every shell
     logical function published_final_fsc_matches(dir,state,box,smpd) result(ok)
         use simple_final_halfmaps, only: final_fsc_valid
         use simple_fsc,            only: phase_rand_fsc, fsc_correction_name
@@ -157,7 +157,7 @@ contains
         end function shell_sum_fsc
     end function published_final_fsc_matches
 
-    !> the value of one header field of a state's published final record, '' when absent
+    ! the value of one header field of a state's published final record, '' when absent
     function final_record_field(dir,state,key) result(value)
         use simple_defs_fname,   only: FINAL_STATE_FBODY
         use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
@@ -182,7 +182,7 @@ contains
         close(u)
     end function final_record_field
 
-    !> the six columns of a state's published final record, NA as missing
+    ! the six columns of a state's published final record, NA as missing
     subroutine final_record_columns(dir,state,box,cols,na)
         use simple_defs_fname,   only: FINAL_STATE_FBODY
         use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
@@ -220,9 +220,9 @@ contains
         close(u)
     end subroutine final_record_columns
 
-    !> the error of the defocus fit (fdx, fdy) against the truth of the other item whose truth lies farthest
-    !! from item i's (tdx, tdy), each truth one record of truths, the astigmatic axes unordered as in the
-    !! error itself: the negative control of the defocus checks
+    ! the error of the defocus fit (fdx, fdy) against the truth of the other item whose truth lies farthest
+    ! from item i's (tdx, tdy), each truth one record of truths, the astigmatic axes unordered as in the
+    ! error itself: the negative control of the defocus checks
     real function farthest_truth_error( i, truths, tdx, tdy, fdx, fdy ) result( err )
         integer,       intent(in) :: i
         class(string), intent(in) :: truths(:)
@@ -247,18 +247,18 @@ contains
         enddo
     end function farthest_truth_error
 
-    !> Dock map_fname and its x-mirror onto ref_fname (band hp..lp, mask
-    !! diameter mskdiam in A) and write the better of the two, in the
-    !! reference frame, to docked_fname; the intermediate maps are named after
-    !! tag
+    ! Dock map_fname and its x-mirror onto ref_fname (band hp..lp, mask
+    ! diameter mskdiam in A) and write the better of the two, in the
+    ! reference frame, to docked_fname; the intermediate maps are named after
+    ! tag
     subroutine dock_both_hands( ref_fname, map_fname, mskdiam, hp, lp, tag, docked_fname, cc_direct, cc_mirror, &
         &eul, shift, mirrored )
         class(string),     intent(in)  :: ref_fname, map_fname, docked_fname
         real,              intent(in)  :: mskdiam, hp, lp
         character(len=*),  intent(in)  :: tag
         real,              intent(out) :: cc_direct, cc_mirror
-        real,    optional, intent(out) :: eul(3), shift(3) !< the transformation of the better hand
-        logical, optional, intent(out) :: mirrored         !< the better hand is the x-mirror
+        real,    optional, intent(out) :: eul(3), shift(3) ! the transformation of the better hand
+        logical, optional, intent(out) :: mirrored         ! the better hand is the x-mirror
         type(dock_vols) :: docker
         type(image)     :: vol
         type(string)    :: mirror, docked_direct, docked_mirror
@@ -303,11 +303,11 @@ contains
         call docked_mirror%kill
     end subroutine dock_both_hands
 
-    !> Two maps in one frame: the whole-volume Pearson correlation by default,
-    !! or the common-mask correlation through corr_lp when supplied, and the
-    !! FSC=0.5 and FSC=0.143 resolutions (A) of the maps soft-masked to
-    !! mskdiam, no finer than Nyquist. A missing map or a non-finite FSC gives
-    !! corr 0 and resolutions -1.
+    ! Two maps in one frame: the whole-volume Pearson correlation by default,
+    ! or the common-mask correlation through corr_lp when supplied, and the
+    ! FSC=0.5 and FSC=0.143 resolutions (A) of the maps soft-masked to
+    ! mskdiam, no finer than Nyquist. A missing map or a non-finite FSC gives
+    ! corr 0 and resolutions -1.
     subroutine compare_to_truth( truth_fname, map_fname, mskdiam, corr, fsc05, fsc0143, corr_lp )
         class(string),  intent(in)  :: truth_fname, map_fname
         real,           intent(in)  :: mskdiam
@@ -344,13 +344,13 @@ contains
         endif
     end subroutine compare_to_truth
 
-    !> The final map of a workflow against its simulation truth: the expected
-    !! cubic box and sampling (within smpd_tol), docking in both hands (band
-    !! dock_hp..dock_lp), a whole-volume correlation of at least min_corr and a
-    !! masked FSC=0.143 resolution no worse than max_fsc0143. When corr_lp is
-    !! present, the normalized correlation uses maps identically
-    !! soft-masked to mask_diameter and low-pass filtered to corr_lp. Every
-    !! decision is also a row of gate, named after tag.
+    ! The final map of a workflow against its simulation truth: the expected
+    ! cubic box and sampling (within smpd_tol), docking in both hands (band
+    ! dock_hp..dock_lp), a whole-volume correlation of at least min_corr and a
+    ! masked FSC=0.143 resolution no worse than max_fsc0143. When corr_lp is
+    ! present, the normalized correlation uses maps identically
+    ! soft-masked to mask_diameter and low-pass filtered to corr_lp. Every
+    ! decision is also a row of gate, named after tag.
     subroutine validate_reconstructed_volume( truth_fname, reconstruction_fname, expected_smpd, expected_box, &
         &smpd_tol, mask_diameter, dock_hp, dock_lp, min_corr, max_fsc0143, gate, tag, corr, fsc0143, &
         &dock_corr_direct, dock_corr_mirrored, dock_corr_selected, passed, corr_lp, corr_gated, fsc_gated )
@@ -363,8 +363,8 @@ contains
         real,             intent(out)   :: dock_corr_direct, dock_corr_mirrored, dock_corr_selected
         logical,          intent(out)   :: passed
         real, optional,   intent(in)    :: corr_lp
-        !> the correlation and the FSC held to their bounds (the default), or reported only (a robustness
-        !! profile, where the profile admits no floor) and left out of passed
+        ! the correlation and the FSC held to their bounds (the default), or reported only (a robustness
+        ! profile, where the profile admits no floor) and left out of passed
         logical, optional, intent(in) :: corr_gated, fsc_gated
         character(len=*), parameter :: DOCKED = 'workflow_reconstruction_docked.mrc'
         real    :: fsc05
@@ -468,10 +468,10 @@ contains
 
     end subroutine validate_reconstructed_volume
 
-    !> Median over npairs seeded pairs (i from a, j from b, i /= j) of the
-    !! difference, in degrees, between the relative rotation angle of the
-    !! estimated poses and that of the true poses; frac5 is the fraction of
-    !! pairs within 5 degrees
+    ! Median over npairs seeded pairs (i from a, j from b, i /= j) of the
+    ! difference, in degrees, between the relative rotation angle of the
+    ! estimated poses and that of the true poses; frac5 is the fraction of
+    ! pairs within 5 degrees
     real function pair_pose_error( estimated, truth, a, b, npairs, seed, frac5 ) result( err )
         class(oris), intent(in)  :: estimated, truth
         integer,     intent(in)  :: a(:), b(:), npairs, seed
@@ -508,11 +508,11 @@ contains
         call tb%kill
     end function pair_pose_error
 
-    !> Median over all pairs of inds of the rotation angle between the estimated relative pose
-    !! E_i E_j^T and the true one up to the point group of pgrp and the hand (min over g of
-    !! angle(E_i E_j^T, T_i g T_j^T) and of its z-mirror conjugate): the frame of a de novo map
-    !! multiplies poses on the right (carry_pose), the mirrored hand conjugates them, so the error
-    !! needs no docking; frac5 is the fraction of pairs within 5 degrees
+    ! Median over all pairs of inds of the rotation angle between the estimated relative pose
+    ! E_i E_j^T and the true one up to the point group of pgrp and the hand (min over g of
+    ! angle(E_i E_j^T, T_i g T_j^T) and of its z-mirror conjugate): the frame of a de novo map
+    ! multiplies poses on the right (carry_pose), the mirrored hand conjugates them, so the error
+    ! needs no docking; frac5 is the fraction of pairs within 5 degrees
     real function sym_pair_pose_error( estimated, truth, inds, pgrp, frac5, ptcl_err ) result( err )
         class(oris),       intent(in)            :: estimated, truth
         integer,           intent(in)            :: inds(:)
@@ -567,9 +567,9 @@ contains
         endif
     end function sym_pair_pose_error
 
-    !> Add a Gaussian blob to the map in fname (in place): centre pos (A,
-    !! relative to the box centre), width sigma (A) and peak amp times the
-    !! map maximum
+    ! Add a Gaussian blob to the map in fname (in place): centre pos (A,
+    ! relative to the box centre), width sigma (A) and peak amp times the
+    ! map maximum
     subroutine add_gaussian_blob( fname, pos, sigma, amp )
         class(string), intent(in) :: fname
         real,          intent(in) :: pos(3), sigma, amp
@@ -600,10 +600,10 @@ contains
 
     ! ---- state labels ----------------------------------------------------------------------------
 
-    !> The one-to-one mapping of estimated states (1 to nest) onto true states (1 to ntrue) that
-    !! maximises the number of particles whose mapped label is their true one, over every
-    !! permutation (at most eight states); map(e) = 0 for an estimated state left unmatched. A label
-    !! outside its range (0: no state) matches nothing.
+    ! The one-to-one mapping of estimated states (1 to nest) onto true states (1 to ntrue) that
+    ! maximises the number of particles whose mapped label is their true one, over every
+    ! permutation (at most eight states); map(e) = 0 for an estimated state left unmatched. A label
+    ! outside its range (0: no state) matches nothing.
     function match_states( truth, est, ntrue, nest ) result( map )
         integer, intent(in) :: truth(:), est(:), ntrue, nest
         integer, allocatable :: map(:)
@@ -647,7 +647,7 @@ contains
 
     end function match_states
 
-    !> counts of (true state, estimated state) pairs; labels outside their range are left out
+    ! counts of (true state, estimated state) pairs; labels outside their range are left out
     function confusion( truth, est, ntrue, nest ) result( conf )
         integer, intent(in) :: truth(:), est(:), ntrue, nest
         integer :: conf(ntrue, nest), i
@@ -658,9 +658,9 @@ contains
         enddo
     end function confusion
 
-    !> The adjusted Rand index of two partitions (Hubert and Arabie): 1 for identical partitions up
-    !! to a renaming, 0 in expectation for independent ones whatever the populations. Labels below
-    !! 1 count as one more class.
+    ! The adjusted Rand index of two partitions (Hubert and Arabie): 1 for identical partitions up
+    ! to a renaming, 0 in expectation for independent ones whatever the populations. Labels below
+    ! 1 count as one more class.
     real function adjusted_rand_index( a, b ) result( ari )
         integer, intent(in) :: a(:), b(:)
         integer,  allocatable :: ia(:), ib(:)
@@ -689,7 +689,7 @@ contains
         endif
     end function adjusted_rand_index
 
-    !> the fraction of particles whose estimated state, under map, is their true one
+    ! the fraction of particles whose estimated state, under map, is their true one
     real function mapped_accuracy( truth, est, map ) result( acc )
         integer, intent(in) :: truth(:), est(:), map(:)
         integer :: i, ncorrect
@@ -701,9 +701,9 @@ contains
         acc = real(ncorrect) / real(max(1, size(truth)))
     end function mapped_accuracy
 
-    !> The null distribution of the matched accuracy: the true labels shuffled across particles
-    !! (population counts kept) nshuffle times, each scored after its own best matching; its median
-    !! and its 99.9th percentile
+    ! The null distribution of the matched accuracy: the true labels shuffled across particles
+    ! (population counts kept) nshuffle times, each scored after its own best matching; its median
+    ! and its 99.9th percentile
     subroutine accuracy_null( truth, est, ntrue, nest, nshuffle, seed, med, p999 )
         use simple_rnd, only: shuffle
         integer, intent(in)  :: truth(:), est(:), ntrue, nest, nshuffle, seed
@@ -724,7 +724,7 @@ contains
         p999 = accs(min(nshuffle, ceiling(0.999 * real(nshuffle))))
     end subroutine accuracy_null
 
-    !> the accuracy of a predictor that puts every particle in one state: the largest population
+    ! the accuracy of a predictor that puts every particle in one state: the largest population
     real function collapsed_accuracy( truth, ntrue ) result( acc )
         integer, intent(in) :: truth(:), ntrue
         integer :: k, nmax
@@ -735,9 +735,9 @@ contains
         acc = real(nmax) / real(max(1, size(truth)))
     end function collapsed_accuracy
 
-    !> per true state, the fraction of its particles found in the estimated state mapped onto it (0
-    !! when no estimated state maps onto it): a merge of two true states leaves one of them with a
-    !! recall near 0 however well the labels otherwise agree
+    ! per true state, the fraction of its particles found in the estimated state mapped onto it (0
+    ! when no estimated state maps onto it): a merge of two true states leaves one of them with a
+    ! recall near 0 however well the labels otherwise agree
     function state_recalls( truth, est, map, ntrue ) result( rec )
         integer, intent(in) :: truth(:), est(:), map(:), ntrue
         real    :: rec(ntrue)
@@ -752,8 +752,8 @@ contains
         enddo
     end function state_recalls
 
-    !> per true state, the absolute difference between its population fraction and that of the
-    !! estimated states mapped onto it
+    ! per true state, the absolute difference between its population fraction and that of the
+    ! estimated states mapped onto it
     function population_errors( truth, est, map, ntrue ) result( errs )
         integer, intent(in) :: truth(:), est(:), map(:), ntrue
         real    :: errs(ntrue)
@@ -769,10 +769,10 @@ contains
 
     ! ---- maps ------------------------------------------------------------------------------------
 
-    !> The one-to-one mapping of estimated maps onto true maps that maximises the summed
-    !! correlation cc(estimated, true), by the same search as match_states (at most eight)
+    ! The one-to-one mapping of estimated maps onto true maps that maximises the summed
+    ! correlation cc(estimated, true), by the same search as match_states (at most eight)
     function match_maps( cc ) result( map )
-        real, intent(in) :: cc(:,:) !< (estimated, true)
+        real, intent(in) :: cc(:,:) ! (estimated, true)
         integer, allocatable :: map(:)
         integer :: perm(max(size(cc,1), size(cc,2))), best(max(size(cc,1), size(cc,2))), k, ne, nt, i
         logical :: used(max(size(cc,1), size(cc,2)))
@@ -821,12 +821,12 @@ contains
 
     end function match_maps
 
-    !> The discrimination of estimated maps est (docked into the frame of the truths) between the
-    !! true maps truth, inside the difference mask: where some pair of truths differs by more than
-    !! frac of the larger maximum, dilated by dilate pixels. margins(k) is the correlation of est(k)
-    !! with truth(k) less its largest correlation with another truth; diffcorr(k,l) correlates
-    !! est(k)-est(l) with truth(k)-truth(l), and is not finite when the estimated maps are equal.
-    !! corr(k,l), when present, is the correlation of est(k) with truth(l) inside the mask.
+    ! The discrimination of estimated maps est (docked into the frame of the truths) between the
+    ! true maps truth, inside the difference mask: where some pair of truths differs by more than
+    ! frac of the larger maximum, dilated by dilate pixels. margins(k) is the correlation of est(k)
+    ! with truth(k) less its largest correlation with another truth; diffcorr(k,l) correlates
+    ! est(k)-est(l) with truth(k)-truth(l), and is not finite when the estimated maps are equal.
+    ! corr(k,l), when present, is the correlation of est(k) with truth(l) inside the mask.
     subroutine discrimination( est, truth, frac, dilate, margins, diffcorr, nmask, corr )
         class(image),   intent(inout) :: est(:), truth(:)
         real,           intent(in)    :: frac
@@ -887,7 +887,7 @@ contains
         enddo
     end subroutine discrimination
 
-    !> the smallest value, not finite when any value is not (a non-finite value fails its metric)
+    ! the smallest value, not finite when any value is not (a non-finite value fails its metric)
     real function finite_min( x )
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         real, intent(in) :: x(:)
@@ -900,7 +900,7 @@ contains
         endif
     end function finite_min
 
-    !> the off-diagonal elements of a square matrix, column by column
+    ! the off-diagonal elements of a square matrix, column by column
     function offdiag( a ) result( x )
         real, intent(in) :: a(:,:)
         real, allocatable :: x(:)
@@ -916,8 +916,8 @@ contains
         enddo
     end function offdiag
 
-    !> whether maps count as distinct states by the output of discrimination: every margin and
-    !! every difference correlation finite and positive (copies of one map, or of their mean, are not)
+    ! whether maps count as distinct states by the output of discrimination: every margin and
+    ! every difference correlation finite and positive (copies of one map, or of their mean, are not)
     logical function maps_distinct( margins, diffcorr )
         real, intent(in) :: margins(:), diffcorr(:,:)
         real :: m, d
@@ -927,7 +927,7 @@ contains
         if( maps_distinct ) maps_distinct = m > 0. .and. d > 0.
     end function maps_distinct
 
-    !> Pearson correlation inside mask; not finite when either side is constant there
+    ! Pearson correlation inside mask; not finite when either side is constant there
     real function masked_corr( a, b, msk ) result( cc )
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         real,    intent(in) :: a(:,:,:), b(:,:,:)
@@ -953,16 +953,16 @@ contains
 
     ! ---- poses -----------------------------------------------------------------------------------
 
-    !> the rotation angle (deg) between two rotation matrices
+    ! the rotation angle (deg) between two rotation matrices
     real function rot_angle( a, b )
         real, intent(in) :: a(3,3), b(3,3)
         rot_angle = rad2deg(acos(max(-1., min(1., (sum(a*b) - 1.)/2.))))
     end function rot_angle
 
-    !> A particle's pose r and shift sh (pixels) relative to an estimated map, carried into the frame
-    !! of the truth the map was docked onto: the docked map is rotvol of the map, or of its x-mirror
-    !! when mirrored, by the rotation a and the shift s3 (pixels). The x-mirror of a box of even size
-    !! box also moves the map by one pixel. The rules are pinned by the frame test of the tester.
+    ! A particle's pose r and shift sh (pixels) relative to an estimated map, carried into the frame
+    ! of the truth the map was docked onto: the docked map is rotvol of the map, or of its x-mirror
+    ! when mirrored, by the rotation a and the shift s3 (pixels). The x-mirror of a box of even size
+    ! box also moves the map by one pixel. The rules are pinned by the frame test of the tester.
     subroutine carry_pose( r, sh, mirrored, box, a, s3, r_out, sh_out )
         real,    intent(in)  :: r(3,3), sh(2), a(3,3), s3(3)
         logical, intent(in)  :: mirrored
@@ -985,11 +985,11 @@ contains
         sh_out = sh1 - t(1:2)
     end subroutine carry_pose
 
-    !> Per particle, the rotation error (deg) of the estimated pose against the true one up to the
-    !! operators ops of the truth's declared point group: min over g of angle(r_est, r_true g).
-    !! With projection_inversion, also up to the in-plane rotation by 180 degrees (Rz180 r_true g):
-    !! the image of a centre-inverted object, so a nearly centrosymmetric object (a crystal lattice)
-    !! is posed only up to it
+    ! Per particle, the rotation error (deg) of the estimated pose against the true one up to the
+    ! operators ops of the truth's declared point group: min over g of angle(r_est, r_true g).
+    ! With projection_inversion, also up to the in-plane rotation by 180 degrees (Rz180 r_true g):
+    ! the image of a centre-inverted object, so a nearly centrosymmetric object (a crystal lattice)
+    ! is posed only up to it
     function group_errors( r_est, r_true, ops, projection_inversion ) result( errs )
         real,              intent(in) :: r_est(:,:,:), r_true(:,:,:), ops(:,:,:)
         logical, optional, intent(in) :: projection_inversion
@@ -1010,7 +1010,7 @@ contains
         enddo
     end function group_errors
 
-    !> the rotation matrices of SIMPLE's point group pgrp, in its standard frame
+    ! the rotation matrices of SIMPLE's point group pgrp, in its standard frame
     function group_operators( pgrp ) result( ops )
         use simple_sym, only: sym
         character(len=*), intent(in) :: pgrp
@@ -1025,7 +1025,7 @@ contains
         call se%kill
     end function group_operators
 
-    !> the rotation by ang degrees about the unit axis u
+    ! the rotation by ang degrees about the unit axis u
     function axis_operator( u, ang ) result( r )
         real, intent(in) :: u(3), ang
         real    :: r(3,3), c, s, k(3,3)

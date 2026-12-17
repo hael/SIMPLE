@@ -27,7 +27,7 @@ private
 
 contains
 
-    !> Counts @p key over every entry of @p os into bins centred on @p bin_centres.
+    ! Counts `key` over every entry of os into bins centred on bin_centres.
     subroutine set_histogram_from_oris( meta, os, key, bin_centres )
         class(gui_metadata_histogram), intent(inout) :: meta
         class(oris),                   intent(in)    :: os
@@ -51,8 +51,8 @@ contains
         call hist%kill()
     end subroutine set_histogram_from_oris
 
-    !> Mean and standard deviation of @p key over consecutive windows of @p window entries of @p os,
-    !! or of more entries when the windows would not fit in a plot; labelled 1, 2, ...
+    ! Mean and standard deviation of `key` over consecutive windows of `window` entries of os,
+    ! or of more entries when the windows would not fit in a plot; labelled 1, 2, ...
     subroutine set_timeplot_from_oris( meta, os, key, window )
         class(gui_metadata_timeplot), intent(inout) :: meta
         class(oris),                  intent(inout) :: os
@@ -78,8 +78,8 @@ contains
         call meta%set(name=string(key), labels=labels, data=avgs, data2=sdevs)
     end subroutine set_timeplot_from_oris
 
-    !> One point per rate interval of a stream_watcher (movies per hour), for the newest
-    !! MAX_TIMEPLOT_POINTS intervals, each labelled with its interval's number.
+    ! One point per rate interval of a stream_watcher (movies per hour), for the newest
+    ! MAX_TIMEPLOT_POINTS intervals, each labelled with its interval's number.
     subroutine set_rate_timeplot( meta, rates )
         class(gui_metadata_timeplot), intent(inout) :: meta
         integer,                      intent(in)    :: rates(:)
@@ -96,9 +96,9 @@ contains
         call meta%set(name=string('rate'), labels=labels, data=data)
     end subroutine set_rate_timeplot
 
-    !> Beam-image shifts of the newest micrographs of each optics group of @p os_optics, at most
-    !! @p max_points per group, in one pass from the newest micrograph back: column i of
-    !! @p xshifts / @p yshifts holds group i, with @p npoints(i) entries filled.
+    ! Beam-image shifts of the newest micrographs of each optics group of os_optics, at most
+    ! max_points per group, in one pass from the newest micrograph back: column i of
+    ! xshifts / yshifts holds group i, with npoints(i) entries filled.
     subroutine recent_shifts_by_optics_group( os_mic, os_optics, max_points, xshifts, yshifts, npoints )
         class(oris),          intent(in)  :: os_mic, os_optics
         integer,              intent(in)  :: max_points

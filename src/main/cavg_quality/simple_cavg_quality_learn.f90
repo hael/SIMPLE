@@ -236,7 +236,7 @@ contains
     subroutine logistic_solution_to_model( solution, problem, dset, feature_policy, model )
         real(kind=8),                        intent(in)    :: solution(:)
         type(quality_logistic_problem),      intent(in)    :: problem
-        type(cavg_quality_training_dataset), intent(in)    :: dset !< the relational policy of the training files
+        type(cavg_quality_training_dataset), intent(in)    :: dset ! the relational policy of the training files
         character(len=*),                    intent(in)    :: feature_policy
         type(cavg_quality_model),            intent(inout) :: model
         type(cavg_quality_model_spec) :: spec
@@ -788,7 +788,7 @@ contains
         dataset_is_overfit_focus = real(nbad_overfit) / real(nfit) >= LEARN_OVERFIT_FP_FOCUS_MIN_TRAINABLE_FRAC
     end function dataset_is_overfit_focus
 
-    !> the fuzzy-ball signature is defined on the cryo-EM bank only
+    ! the fuzzy-ball signature is defined on the cryo-EM bank only
     logical function overfit_signature_applies( dset )
         type(cavg_quality_training_dataset), intent(in) :: dset
         overfit_signature_applies = trim(dset%quality_context) /= CAVG_QUALITY_CONTEXT_NANO

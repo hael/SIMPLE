@@ -472,7 +472,7 @@ contains
 
     contains
 
-        !> a contract check: a gate row, then the stop when it fails
+        ! a contract check: a gate row, then the stop when it fails
         subroutine require( name, ok, what )
             character(len=*), intent(in) :: name, what
             logical,          intent(in) :: ok
@@ -484,9 +484,9 @@ contains
             if( file_exists(PROJFILE) ) project_path = simple_abspath(string(PROJFILE))
         end subroutine update_project_path
 
-        !> solve3D on the solve2D project with the suite's settings, shared-memory (nparts=0) or
-        !! distributed, in its own execution directory; the final map is checked against the truth,
-        !! in the gate rows named after tag
+        ! solve3D on the solve2D project with the suite's settings, shared-memory (nparts=0) or
+        ! distributed, in its own execution directory; the final map is checked against the truth,
+        ! in the gate rows named after tag
         subroutine run_solve3D_step( nparts, dir_exec, tag, ok, corr, fsc0143, dcorr_direct, dcorr_mirrored, dcorr_selected )
             integer,          intent(in)  :: nparts
             character(len=*), intent(in)  :: dir_exec, tag
@@ -525,11 +525,11 @@ contains
             endif
         end subroutine run_solve3D_step
 
-        !> the recovered poses against the planted ones: every active particle of the solve3D project is
-        !! matched to the planted centre nearest its pick in its movie (the pick stores the base-0 corner,
-        !! the simulator the same convention), its truth pose is the reprojection planted there, and the
-        !! pair pose error up to the frame, hand and point group of a de novo map defines the profiled
-        !! recovery outcome
+        ! the recovered poses against the planted ones: every active particle of the solve3D project is
+        ! matched to the planted centre nearest its pick in its movie (the pick stores the base-0 corner,
+        ! the simulator the same convention), its truth pose is the reprojection planted there, and the
+        ! pair pose error up to the frame, hand and point group of a de novo map defines the profiled
+        ! recovery outcome
         subroutine pose_recovery( tag )
             character(len=*), intent(in) :: tag
             class(sp_project), allocatable :: proj

@@ -586,7 +586,7 @@ contains
         call leave_fixture(saved, fixture, nfail0)
     end subroutine test_find_next_int_dir_prefix
 
-    !> a run folder is <digits>_<name>, as int2str(n)//'_'//prg and NICE's <n>_<prog> make it
+    ! a run folder is <digits>_<name>, as int2str(n)//'_'//prg and NICE's <n>_<prog> make it
     subroutine test_is_run_dir_name()
         write(*,'(A)') 'test_is_run_dir_name'
         call assert_true(is_run_dir_name('7_solve2D'),          'is_run_dir_name: 7_solve2D is a run folder')

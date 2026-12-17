@@ -22,9 +22,9 @@ private
 
 contains
 
-    !> The dynamic centring (shift_sigma > 0): a particle that searches the disk, not yet centred in this workflow or
-    !! with a prior width beyond a third of the window, is prepared under the box's mask, since the molecular mask at
-    !! the pick would cut it; the others under the stage's mask
+    ! The dynamic centring (shift_sigma > 0): a particle that searches the disk, not yet centred in this workflow or
+    ! with a prior width beyond a third of the window, is prepared under the box's mask, since the molecular mask at
+    ! the pick would cut it; the others under the stage's mask
     logical function ptcl_on_disk( params, build, iptcl )
         class(parameters), intent(in) :: params
         class(builder),    intent(in) :: build
@@ -33,7 +33,7 @@ contains
         if( params%l_centring ) ptcl_on_disk = shift_needs_disk(build%spproj_field%get(iptcl, 'shsig'), params%trs)
     end function ptcl_on_disk
 
-    !>  \ brief  prepares one particle image for alignment
+    !  \ brief  prepares one particle image for alignment
     !          serial routine
     subroutine prepimg4align( params, build, iptcl, img, img_out, img_out_pd )
         class(parameters), intent(in)    :: params
@@ -81,11 +81,11 @@ contains
         call img_out%ifft_mask_pad_fft(mskrad, img_out_pd)
     end subroutine prepimg4align
 
-    !>  \ brief  prepares one cropped particle image (a pass's record) for alignment
+    !  \ brief  prepares one cropped particle image (a pass's record) for alignment
     !          serial routine
-    !>  img is already noise-normalized against the full-box lmsk and already Fourier-cropped,
-    !>  so only the iteration-dependent remainder is left to do. Every stage below is the
-    !>  same operation, in the same order, as its counterpart in prepimg4align.
+    !  img is already noise-normalized against the full-box lmsk and already Fourier-cropped,
+    !  so only the iteration-dependent remainder is left to do. Every stage below is the
+    !  same operation, in the same order, as its counterpart in prepimg4align.
     subroutine prepimg4align_cropped( params, build, iptcl, img, img_out, img_out_pd )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -120,15 +120,15 @@ contains
         call img_out%ifft_mask_pad_fft(mskrad, img_out_pd)
     end subroutine prepimg4align_cropped
 
-    !> The Cartesian sibling of prepimg4align: the full-disk observation of one
-    !! particle as prepimg4align prepares the polar particle
-    !! up to its mask: noise normalization, Fourier clip and the shift by minus the stored
-    !! shift (shift_crop, cropped pixels), the phase flip for CTFFLAG_YES at the cropped
-    !! sampling, the soft mask at mskrad; without the padding. The masked image is then
-    !! multiplied by the separable taper of the gather stencil (O5 (a); cartft_calc%get_ptcl_taper)
-    !! before its transform. ctfparms_out carries the cropped sampling. For CTFFLAG_YES the
-    !! caller memoizes the Fourier maps of the cropped box (memoize_ft_maps), as for
-    !! prepimg4align; THROW_HARD when they are absent.
+    ! The Cartesian sibling of prepimg4align: the full-disk observation of one
+    ! particle as prepimg4align prepares the polar particle
+    ! up to its mask: noise normalization, Fourier clip and the shift by minus the stored
+    ! shift (shift_crop, cropped pixels), the phase flip for CTFFLAG_YES at the cropped
+    ! sampling, the soft mask at mskrad; without the padding. The masked image is then
+    ! multiplied by the separable taper of the gather stencil (O5 (a); cartft_calc%get_ptcl_taper)
+    ! before its transform. ctfparms_out carries the cropped sampling. For CTFFLAG_YES the
+    ! caller memoizes the Fourier maps of the cropped box (memoize_ft_maps), as for
+    ! prepimg4align; THROW_HARD when they are absent.
     subroutine prepimg4align_cart(raw_img, noise_mask, work_img, mskrad, smpd_crop, &
         &shift_crop, taper, ctfparms_in, observed, ctfparms_out)
         class(image),         intent(inout) :: raw_img, work_img
@@ -177,8 +177,8 @@ contains
         observed = work_img%expand_ft()
     end subroutine prepimg4align_cart
 
-    !>  \brief  Calculates the centering offset of the input cavg
-    !>          cavg & particles centering is not performed
+    ! Calculates the centering offset of the input cavg
+    ! cavg & particles centering is not performed
     subroutine calc_2Dref_offset( params, build, img, icls, centype, xyz )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -209,7 +209,7 @@ contains
         if( arg(xyz) < CENTHRESH ) xyz = 0.0
     end subroutine calc_2Dref_offset
 
-    !>  \brief  Prepares one cluster centre image for alignment
+    ! Prepares one cluster centre image for alignment
     subroutine prep2Dref( params, build, img, icls, xyz, img_pd )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build

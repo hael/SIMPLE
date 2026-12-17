@@ -57,7 +57,7 @@ contains
         call gpu%kill()
     end subroutine
 
-    !> Budget a single half. The live allowance includes resident vectors, FFT scratch and transient graphs.
+    ! Budget a single half. The live allowance includes resident vectors, FFT scratch and transient graphs.
     subroutine plan_rec_fft(padded, device_bytes, buffer_bytes, route, cache)
         integer,             intent(in)    :: padded
         integer(int64),      intent(in)    :: device_bytes, buffer_bytes

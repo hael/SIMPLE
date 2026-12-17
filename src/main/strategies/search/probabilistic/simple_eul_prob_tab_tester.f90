@@ -40,13 +40,13 @@ integer,  parameter           :: NROTS      = 8
 real,     parameter           :: SEED(2)    = [1.5, -0.5]
 ! the synthetic dense tables of the assignment tests
 integer,  parameter           :: NPTCLS_TAB = 150
-integer,  parameter           :: SEED_TAB   = 20261016 !< the distances and the particles' angular distances
-integer,  parameter           :: SEED_DRAW  = 20261017 !< the assignment's draws
+integer,  parameter           :: SEED_TAB   = 20261016 ! the distances and the particles' angular distances
+integer,  parameter           :: SEED_DRAW  = 20261017 ! the assignment's draws
 ! the marginal's calculator: random references and particles
 integer,  parameter           :: MG_BOX = 48, MG_PFTSZ = 16, MG_NREFS = 6, MG_NPTCLS = 3, MG_KIN = 3, MG_KFROMTO(2) = [2, 10]
-real(sp), allocatable, target :: mg_sigma2(:,:)        !< the calculator keeps a reference to its sigma2: module lifetime
+real(sp), allocatable, target :: mg_sigma2(:,:)        ! the calculator keeps a reference to its sigma2: module lifetime
 
-!> a fill that only records what the table asked of it
+! a fill that only records what the table asked of it
 type, extends(eul_prob_fill_base) :: recording_fill
     integer :: calls = 0, range(2) = 0
   contains
@@ -116,18 +116,18 @@ contains
         call fix_test_seed()
     end subroutine run_all_eul_prob_tab_tests
 
-    !> The students' teacher's in-plane marginal (simple_eul_prob_marginal) on a calculator of random references and
-    !! particles: an entry drawn through its route is gen_posterior_val's (and the bank kernel's), bit for bit, so the
-    !! fill's entries do not change; its row's log partition sum and minimum are the in-plane insertion's quadrature's
-    !! (inpl_quadrature at the insertion's physical temperature) bit for bit, and the brute-force sum's over every
-    !! rotation to the single precision of the quadrature's terms; an entry rescored at another shift takes that
-    !! shift's row; a row's heaviest references are those of largest lnz - T dmin - pen with the insertion's in-plane
-    !! posteriors at their shifts; marginal_dist's tempered weights are the view weights; the audit finds no difference
-    !! against the insertion's route at the entry's shift and finds the one at another shift; the entries at a team of
-    !! four are those at one thread, bit for bit
+    ! The students' teacher's in-plane marginal (simple_eul_prob_marginal) on a calculator of random references and
+    ! particles: an entry drawn through its route is gen_posterior_val's (and the bank kernel's), bit for bit, so the
+    ! fill's entries do not change; its row's log partition sum and minimum are the in-plane insertion's quadrature's
+    ! (inpl_quadrature at the insertion's physical temperature) bit for bit, and the brute-force sum's over every
+    ! rotation to the single precision of the quadrature's terms; an entry rescored at another shift takes that
+    ! shift's row; a row's heaviest references are those of largest lnz - T dmin - pen with the insertion's in-plane
+    ! posteriors at their shifts; marginal_dist's tempered weights are the view weights; the audit finds no difference
+    ! against the insertion's route at the entry's shift and finds the one at another shift; the entries at a team of
+    ! four are those at one thread, bit for bit
     subroutine test_inpl_marginal()
         real,                parameter           :: TEMP   = 0.8, S1(2) = [0.7, -0.4], S2(2) = [1.5, 0.9]
-        real(dp),            parameter           :: TOL_SP = 1.d-6 !< the quadrature's terms are single precision
+        real(dp),            parameter           :: TOL_SP = 1.d-6 ! the quadrature's terms are single precision
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: calc
         complex(sp),         allocatable         :: bank(:,:)
@@ -279,7 +279,7 @@ contains
 
     contains
 
-        !> ln sum_r exp(-t (d_r - d_min)) over every rotation in double, no term dropped, the minimum, the posterior
+        ! ln sum_r exp(-t (d_r - d_min)) over every rotation in double, no term dropped, the minimum, the posterior
         subroutine brute_force( r_here, t_here, lnz_here, dmin_here, p_here )
             real,           intent(in)  :: r_here(:), t_here
             real(dp),       intent(out) :: lnz_here
@@ -300,7 +300,7 @@ contains
             endif
         end subroutine brute_force
 
-        !> every particle's entries through the marginal's route on the team in use, its size returned
+        ! every particle's entries through the marginal's route on the team in use, its size returned
         subroutine score_all( d_out, r_out, l_out, nteam_out )
             real,     intent(out) :: d_out(:,:)
             integer,  intent(out) :: r_out(:,:), nteam_out
@@ -336,8 +336,8 @@ contains
 
     end subroutine test_inpl_marginal
 
-    !> the calculator of the marginal's test: MG_NREFS random references (both halves) and MG_NPTCLS random particles,
-    !! no CTF, two unequal spectra as sigma2
+    ! the calculator of the marginal's test: MG_NREFS random references (both halves) and MG_NPTCLS random particles,
+    ! no CTF, two unequal spectra as sigma2
     subroutine make_marginal_fixture( p, calc )
         class(parameters),   intent(inout) :: p
         class(polarft_calc), intent(inout) :: calc
@@ -389,7 +389,7 @@ contains
         call cline%kill
     end subroutine make_marginal_fixture
 
-    !> The rows file (version 2): a record with its in-plane marginals and one without, written and read back exactly
+    ! The rows file (version 2): a record with its in-plane marginals and one without, written and read back exactly
     subroutine test_row_file_marginal()
         type(prob_row_file)     :: rf
         type(prob_row_record)   :: rec, back
@@ -488,12 +488,12 @@ contains
         call neff_ro%kill
     end subroutine test_neff_report
 
-    !> The n_eff readout: 200 rows of 50 distances k s_r (k = 0..49, s_r = 0.01 r) at temperature 2, so row r's
-    !! posterior at factor beta is geometric with ratio exp(-2 beta s_r). Reference values from a numpy emulation:
-    !! one row at a = 0.5 has exp(H) = 5.493135; the mean over the rows is 49.9721 at beta 0.001, 6.023447
-    !! at 0.5, 3.582882 at 1 and 2.243834 at 2, falling monotonically with the factor. Rows with fewer valid
-    !! distances than nmin, a non-positive temperature or outside the stride are not kept, invalid distances are
-    !! dropped
+    ! The n_eff readout: 200 rows of 50 distances k s_r (k = 0..49, s_r = 0.01 r) at temperature 2, so row r's
+    ! posterior at factor beta is geometric with ratio exp(-2 beta s_r). Reference values from a numpy emulation:
+    ! one row at a = 0.5 has exp(H) = 5.493135; the mean over the rows is 49.9721 at beta 0.001, 6.023447
+    ! at 0.5, 3.582882 at 1 and 2.243834 at 2, falling monotonically with the factor. Rows with fewer valid
+    ! distances than nmin, a non-positive temperature or outside the stride are not kept, invalid distances are
+    ! dropped
     subroutine test_neff_readout()
         integer, parameter :: NROWS_NC = 200, NCAND_NC = 50
         type(prob_neff_readout) :: neff_ro
@@ -563,7 +563,7 @@ contains
 
     contains
 
-        !> the mean n_eff over the kept rows, from the sum and the count a part's record carries
+        ! the mean n_eff over the kept rows, from the sum and the count a part's record carries
         real function mean_neff( beta )
             real, intent(in) :: beta
             mean_neff = real(neff_ro%sum_neff(beta) / real(neff_ro%nkept(),dp))
@@ -571,9 +571,9 @@ contains
 
     end subroutine test_neff_readout
 
-    !> The tempering ramp (prob_beta_at): beta0 at the first iteration, beta1 at the last, the geometric
-    !! midpoint halfway (0.1 to 1 over 25 iterations: sqrt(0.1) at the 13th), the same factor every step;
-    !! flat when the ends are equal; a one-iteration run at beta1; iterations outside the run clamped
+    ! The tempering ramp (prob_beta_at): beta0 at the first iteration, beta1 at the last, the geometric
+    ! midpoint halfway (0.1 to 1 over 25 iterations: sqrt(0.1) at the 13th), the same factor every step;
+    ! flat when the ends are equal; a one-iteration run at beta1; iterations outside the run clamped
     subroutine test_prob_beta_at()
         real    :: ratio, prev
         integer :: it
@@ -596,15 +596,15 @@ contains
         call assert_real(1.0, prob_beta_at(30, 25, 0.1, 1.), 1.e-6, 'an iteration past the run is clamped to the end')
     end subroutine test_prob_beta_at
 
-    !> the neighbourhood table's posterior assignment (the pipeline's batch; the same draw on every
-    !! neighbourhood mode): a synthetic candidate store of 150 particles over 3 states x 20 directions (1 to 12
-    !! candidates each, some without an in-plane index; every particle has a valid one, since a particle without one
-    !! is re-seeded through the calculator, which this test has not). The store is a stochastic (snhc) one, the
-    !! candidates per state unequal in number. At a huge temperature every particle takes its closest valid candidate
-    !! over all states, with its in-plane index and distance and the evaluated fraction. At T = 2 the draw over the
-    !! pooled candidates leaves the mode for some particles and the argmin's state for some; the same seed gives the
-    !! same assignment, another seed another. Particle 1's candidates all carry a non-finite distance: it is kept
-    !! (no assignment, counted in the readout's kept particles).
+    ! the neighbourhood table's posterior assignment (the pipeline's batch; the same draw on every
+    ! neighbourhood mode): a synthetic candidate store of 150 particles over 3 states x 20 directions (1 to 12
+    ! candidates each, some without an in-plane index; every particle has a valid one, since a particle without one
+    ! is re-seeded through the calculator, which this test has not). The store is a stochastic (snhc) one, the
+    ! candidates per state unequal in number. At a huge temperature every particle takes its closest valid candidate
+    ! over all states, with its in-plane index and distance and the evaluated fraction. At T = 2 the draw over the
+    ! pooled candidates leaves the mode for some particles and the argmin's state for some; the same seed gives the
+    ! same assignment, another seed another. Particle 1's candidates all carry a non-finite distance: it is kept
+    ! (no assignment, counted in the readout's kept particles).
     subroutine test_ref_assign_neigh_posterior()
         integer,              parameter           :: NSPACE = 20, NSTATES = 3, NP = 150
         class(parameters),    allocatable, target :: params
@@ -722,8 +722,8 @@ contains
 
     contains
 
-        !> the pipeline's table over the particles, every particle's candidates appended to the first thread
-        !! buffer in their order (as the fill appends them), the temperature set
+        ! the pipeline's table over the particles, every particle's candidates appended to the first thread
+        ! buffer in their order (as the fill appends them), the temperature set
         subroutine set_store( temp )
             real, intent(in) :: temp
             integer :: ip, kk, pos
@@ -738,7 +738,7 @@ contains
             tab%temps = temp
         end subroutine set_store
 
-        !> the one batch of every row assigned
+        ! the one batch of every row assigned
         subroutine assign_store
             call tab%open_assignment
             call tab%assign_batch(1, NP)
@@ -747,13 +747,13 @@ contains
 
     end subroutine test_ref_assign_neigh_posterior
 
-    !> The neighbourhood table's pooled draw and its extras (prob_neigh_mode state and geom, whose candidates are
-    !! shift-refined): a store of 40 particles over 2 states x 50 directions, each particle's candidates a random
-    !! subset of the references (about half), a tenth of them refined with their distances lowered by 50 so that the
-    !! committed draw lands on a refined one, a cone over the whole sphere, hot rows (temperature 1). Every extra is a
-    !! refined candidate of the committed state and not the committed reference; a particle's weights sum to 1; some
-    !! particles commit a state other than their argmin's and get extras; the state readout counts every draw. The
-    !! extras' parallel selection gives the one-thread result bit for bit on the machine's full team, twice
+    ! The neighbourhood table's pooled draw and its extras (prob_neigh_mode state and geom, whose candidates are
+    ! shift-refined): a store of 40 particles over 2 states x 50 directions, each particle's candidates a random
+    ! subset of the references (about half), a tenth of them refined with their distances lowered by 50 so that the
+    ! committed draw lands on a refined one, a cone over the whole sphere, hot rows (temperature 1). Every extra is a
+    ! refined candidate of the committed state and not the committed reference; a particle's weights sum to 1; some
+    ! particles commit a state other than their argmin's and get extras; the state readout counts every draw. The
+    ! extras' parallel selection gives the one-thread result bit for bit on the machine's full team, twice
     subroutine test_neigh_pooled_extras( mode )
         character(len=*), intent(in) :: mode
         integer,                parameter           :: NSPACE_NB = 50, NSTATES_NB = 2, NP_NB = 40
@@ -870,8 +870,8 @@ contains
 
     contains
 
-        !> a fresh table's assignment of the same store on a team of nthr_team threads: per particle the committed
-        !! state, direction and in-plane index, then its extras' reference, in-plane index, shift and weight
+        ! a fresh table's assignment of the same store on a team of nthr_team threads: per particle the committed
+        ! state, direction and in-plane index, then its extras' reference, in-plane index, shift and weight
         subroutine assign_team( nthr_team, ext )
             integer,           intent(in)    :: nthr_team
             real, allocatable, intent(inout) :: ext(:,:,:)
@@ -909,14 +909,14 @@ contains
             call t%kill
         end subroutine assign_team
 
-        !> the entry's distance, a refined one lowered by 50
+        ! the entry's distance, a refined one lowered by 50
         real function entry_dist( ri_loc, i_loc )
             integer, intent(in) :: ri_loc, i_loc
             entry_dist = rows(ri_loc,i_loc)%dist
             if( refined(ri_loc,i_loc) ) entry_dist = entry_dist - 50.
         end function entry_dist
 
-        !> the entry's shift posterior width, distinct per reference and particle
+        ! the entry's shift posterior width, distinct per reference and particle
         real function entry_sdev( ri_loc, i_loc )
             integer, intent(in) :: ri_loc, i_loc
             entry_sdev = 0.1 * real(ri_loc) + 0.001 * real(i_loc)
@@ -924,9 +924,9 @@ contains
 
     end subroutine test_neigh_pooled_extras
 
-    !> geom's cone: the subspaces cone_reachable_cells keeps hold every direction within the cone of a seed, with and
-    !! without the mirror view, for subspaces of any shape (every tenth direction a representative, members by
-    !! nearest representative); for a small cone the prefilter drops most subspaces
+    ! geom's cone: the subspaces cone_reachable_cells keeps hold every direction within the cone of a seed, with and
+    ! without the mirror view, for subspaces of any shape (every tenth direction a representative, members by
+    ! nearest representative); for a small cone the prefilter drops most subspaces
     subroutine test_geom_cone_prefilter( pgrp )
         character(len=*), intent(in) :: pgrp
         integer, parameter   :: NSP      = 1500, NSTRIDE = 10, NSEEDS = 25
@@ -986,7 +986,7 @@ contains
         deallocate(sub_inds, full2sub, radius, l_reach)
     end subroutine test_geom_cone_prefilter
 
-    !> Geometry shortlist against exhaustive symmetry-operation distances, including poles, mirrors and stable ties.
+    ! Geometry shortlist against exhaustive symmetry-operation distances, including poles, mirrors and stable ties.
     subroutine test_nearest_cone_views( pgrp )
         use simple_ori_utils, only: euler_dist, euler2m
         use simple_linalg,    only: rad2deg
@@ -1072,12 +1072,12 @@ contains
         call se%kill
     end subroutine test_nearest_cone_views
 
-    !> The draw from a row posterior (draw_posterior_row) with its variate given: against an independent
-    !! cumulative-posterior oracle on hand-built rows (the mode's mass, ties at the minimum, an invalid entry,
-    !! a row without a valid entry, the variate at the bin boundaries and at its ends), and over 20000 keyed
-    !! variates the frequencies of [0, 1, 2] at T = 1 are [1, e^-1, e^-2]/Z = [0.665, 0.245, 0.090] within
-    !! 0.02, temperature 0 draws uniformly over the valid distances, a huge temperature the argmin; the same
-    !! variate gives the same draw
+    ! The draw from a row posterior (draw_posterior_row) with its variate given: against an independent
+    ! cumulative-posterior oracle on hand-built rows (the mode's mass, ties at the minimum, an invalid entry,
+    ! a row without a valid entry, the variate at the bin boundaries and at its ends), and over 20000 keyed
+    ! variates the frequencies of [0, 1, 2] at T = 1 are [1, e^-1, e^-2]/Z = [0.665, 0.245, 0.090] within
+    ! 0.02, temperature 0 draws uniformly over the valid distances, a huge temperature the argmin; the same
+    ! variate gives the same draw
     subroutine test_draw_posterior_row()
         integer, parameter :: NDRAWS = 20000
         real          :: dists(6), w(6), dist
@@ -1162,9 +1162,9 @@ contains
             valid = d < 0.1 * huge(d)
         end function valid
 
-        !> the oracle: p_r = exp(-T (d_r - d_min)) over the valid entries, zero elsewhere, each weight a single
-        !! precision number as the selector's, summed in double; cdf(r) = the cumulative mass up to and including
-        !! r, over the total
+        ! the oracle: p_r = exp(-T (d_r - d_min)) over the valid entries, zero elsewhere, each weight a single
+        ! precision number as the selector's, summed in double; cdf(r) = the cumulative mass up to and including
+        ! r, over the total
         subroutine oracle_cdf( n, d, temp, c )
             integer,  intent(in)  :: n
             real,     intent(in)  :: d(n), temp
@@ -1194,7 +1194,7 @@ contains
 
     end subroutine test_draw_posterior_row
 
-    !> Exact four-state laws at representable score gaps: CDF decisions away from boundaries and stratified mass.
+    ! Exact four-state laws at representable score gaps: CDF decisions away from boundaries and stratified mass.
     subroutine test_posterior_decision_margins()
         integer,  parameter :: N = 4, NDRAW = 4096
         real,     parameter :: TEMPS(4)   = [1., 128., 16384., 1048576.]
@@ -1246,9 +1246,9 @@ contains
         write(*,'(A,I0,A,ES12.4)') '  resolved decisions ', checked, ', maximum mass error ', maxerr
     end subroutine test_posterior_decision_margins
 
-    !> The posterior draw's and the quadrature's weights (single precision, the array exponential) against the double
-    !! formula on the same rows, at temperatures over three decades and on DRAW_SEEDS: the largest weight difference
-    !! relative to the row's mass within DRAW_TOL; draws that differ from the double draw's at the same variate are reported
+    ! The posterior draw's and the quadrature's weights (single precision, the array exponential) against the double
+    ! formula on the same rows, at temperatures over three decades and on DRAW_SEEDS: the largest weight difference
+    ! relative to the row's mass within DRAW_TOL; draws that differ from the double draw's at the same variate are reported
     subroutine test_draw_single_precision()
         integer, parameter :: NROWS = 2000, NROT = 364, KQ = 8
         ! the calibration seed, then the two judged seeds; the tolerance is four times the calibration's largest error
@@ -1307,18 +1307,18 @@ contains
         call assert_true(errmax <= DRAW_TOL, 'the single-precision posterior weights are the double ones within the tolerance')
     end subroutine test_draw_single_precision
 
-    !> the pipeline's batch assignment on synthetic dense tables (one state of 200 directions, three states of 200, two states of one
-    !! direction; random distances with the tie cases: particle 1 flat, particle 2 tied at its minimum between a
-    !! reference of state 2 and one of state 3, particle 3 between state 1 and state 3, particle 4 with invalid
-    !! distances only, particles 5 and 6 identical): with a huge temperature every particle whose row minimum is
-    !! unique takes it and the flat particle 1 a reference of the row; the invalid particle 4 is not assigned (its row
-    !! says nothing about its pose), is counted as kept and stays out of the row-mode count and the draw comparisons
-    !! below; over 200
-    !! seeds the ties of particles 2 and 3 land on their two tied references only, each about half the time (the
-    !! deterministic tie rule is gone). At a temperature of 2 with distances in [0, 5] the draw leaves the mode for a
-    !! fraction of the particles and, with several states, the argmin's state for some; with one state it is the
-    !! previous rule's draw within the argmin's block, draw for draw (the same keyed variate), and with several it
-    !! is not. The draw is keyed, so two runs from the same seed agree and two seeds differ
+    ! the pipeline's batch assignment on synthetic dense tables (one state of 200 directions, three states of 200, two states of one
+    ! direction; random distances with the tie cases: particle 1 flat, particle 2 tied at its minimum between a
+    ! reference of state 2 and one of state 3, particle 3 between state 1 and state 3, particle 4 with invalid
+    ! distances only, particles 5 and 6 identical): with a huge temperature every particle whose row minimum is
+    ! unique takes it and the flat particle 1 a reference of the row; the invalid particle 4 is not assigned (its row
+    ! says nothing about its pose), is counted as kept and stays out of the row-mode count and the draw comparisons
+    ! below; over 200
+    ! seeds the ties of particles 2 and 3 land on their two tied references only, each about half the time (the
+    ! deterministic tie rule is gone). At a temperature of 2 with distances in [0, 5] the draw leaves the mode for a
+    ! fraction of the particles and, with several states, the argmin's state for some; with one state it is the
+    ! previous rule's draw within the argmin's block, draw for draw (the same keyed variate), and with several it
+    ! is not. The draw is keyed, so two runs from the same seed agree and two seeds differ
     subroutine test_ref_assign_posterior()
         call check_posterior_assignment(nspace=200, nstates=1)
         call check_posterior_assignment(nspace=200, nstates=3)
@@ -1496,7 +1496,7 @@ contains
 
     contains
 
-        !> every row as one batch of the pipeline's table (the in-plane index 0, no refined entry), assigned
+        ! every row as one batch of the pipeline's table (the in-plane index 0, no refined entry), assigned
         subroutine assign_rows_all
             allocate(tab%batch_rows(nrefs,NPTCLS_TAB), tab%batch_refined(1,NPTCLS_TAB), tab%batch_nrefined(NPTCLS_TAB))
             do i = 1,NPTCLS_TAB
@@ -1532,9 +1532,9 @@ contains
         self%range = 0
     end subroutine recording_kill
 
-    !> The table's fill: new_pipeline gives the CPU route's blocks, set_fill replaces it and takes it from the
-    !! caller, fill_tab_range is one call of the fill held with the range given and leaves it in the table, and
-    !! kill releases it
+    ! The table's fill: new_pipeline gives the CPU route's blocks, set_fill replaces it and takes it from the
+    ! caller, fill_tab_range is one call of the fill held with the range given and leaves it in the table, and
+    ! kill releases it
     subroutine test_fill_object()
         integer,                   parameter           :: NJ = 8
         class(parameters),         allocatable, target :: params
@@ -1591,15 +1591,15 @@ contains
         deallocate(params, build)
     end subroutine test_fill_object
 
-    !> The state marginal of the joint draw and its readout on a two-state batch of NJ identical rows (four
-    !! directions; state 1 holds the row minimum 0 and an entry at 1, state 2 three entries at 0.5; the rest far; the
-    !! first entry of each block refined), at temperature 1: every particle's keyed draw is its own, so the
-    !! frequency of state 1 estimates its marginal p1 = (1 + e^-1) / (1 + e^-1 + 3 e^-1/2) = 0.4291 (the argmin
-    !! rule would give state 1 always): within 0.04 (3.6 binomial standard deviations). The state readout over the
-    !! n_eff subsample: the state n_eff is exp(entropy) of (p1, 1 - p1) at the draw's factor and at 1 (prob_beta
-    !! 1), the mean largest posterior 1 - p1, the mode fraction the frequency of state 1, the unrefined shares
-    !! e^-1 / (1 + e^-1) and 2/3. The same rows over two parts (each its own table and share, the global rank
-    !! offset) give records whose sum is the whole's, and a record round-trips its file
+    ! The state marginal of the joint draw and its readout on a two-state batch of NJ identical rows (four
+    ! directions; state 1 holds the row minimum 0 and an entry at 1, state 2 three entries at 0.5; the rest far; the
+    ! first entry of each block refined), at temperature 1: every particle's keyed draw is its own, so the
+    ! frequency of state 1 estimates its marginal p1 = (1 + e^-1) / (1 + e^-1 + 3 e^-1/2) = 0.4291 (the argmin
+    ! rule would give state 1 always): within 0.04 (3.6 binomial standard deviations). The state readout over the
+    ! n_eff subsample: the state n_eff is exp(entropy) of (p1, 1 - p1) at the draw's factor and at 1 (prob_beta
+    ! 1), the mean largest posterior 1 - p1, the mode fraction the frequency of state 1, the unrefined shares
+    ! e^-1 / (1 + e^-1) and 2/3. The same rows over two parts (each its own table and share, the global rank
+    ! offset) give records whose sum is the whole's, and a record round-trips its file
     subroutine test_joint_state_draw()
         integer,           parameter           :: NJ = 2000, NSP = 4
         class(parameters), allocatable, target :: params
@@ -1685,8 +1685,8 @@ contains
 
     contains
 
-        !> particles i1..i2 of the identical rows as one batch of the table t (the table's particles 1..), the first
-        !! entry of each block refined; rank0 the global rank before the share
+        ! particles i1..i2 of the identical rows as one batch of the table t (the table's particles 1..), the first
+        ! entry of each block refined; rank0 the global rank before the share
         subroutine assign_part( t, i1, i2, rank0 )
             type(eul_prob_tab), intent(inout) :: t
             integer,            intent(in)    :: i1, i2, rank0
@@ -1709,15 +1709,15 @@ contains
 
     end subroutine test_joint_state_draw
 
-    !> the reference index (state block, direction) a particle was assigned
+    ! the reference index (state block, direction) a particle was assigned
     integer function assigned_ref( tab, i, nspace ) result( iref )
         type(eul_prob_tab), intent(in) :: tab
         integer,            intent(in) :: i, nspace
         iref = (tab%assgn_map(i)%istate - 1) * nspace + tab%assgn_map(i)%iproj
     end function assigned_ref
 
-    !> the entry of a particle the assignment left alone: its particle index and the default record with the
-    !! distance at huge (no state, direction, in-plane index or shift)
+    ! the entry of a particle the assignment left alone: its particle index and the default record with the
+    ! distance at huge (no state, direction, in-plane index or shift)
     logical function is_unassigned( entry, pind ) result( l_un )
         type(ptcl_ref), intent(in) :: entry
         integer,        intent(in) :: pind
@@ -1726,7 +1726,7 @@ contains
             &entry%y == 0. .and. entry%frac == 100. .and. entry%sdev == -1. .and. .not. entry%has_sh
     end function is_unassigned
 
-    !> two entries alike in every field
+    ! two entries alike in every field
     logical function same_entry( a, b ) result( l_same )
         type(ptcl_ref), intent(in) :: a, b
         l_same = a%pind == b%pind .and. a%istate == b%istate .and. a%iproj == b%iproj .and. a%inpl == b%inpl .and. &
@@ -1734,15 +1734,15 @@ contains
             &a%frac == b%frac .and. a%sdev == b%sdev .and. (a%has_sh .eqv. b%has_sh)
     end function same_entry
 
-    !> A row without a valid distance commits nothing, on a two-state batch of 20 particles (10 per state, above the
-    !! table's minimum state population of 5; 50 directions, a tenth
-    !! of the entries refined and lowered by 50 so that the draw lands on a refined entry; topk 3 and a cone over the
-    !! whole sphere, so that extras occur). First every row is valid; then the rows of particles 2 and 5 are at the
-    !! invalid marker, in the same table, so that their entries held an assignment. Those two get the default entry
-    !! (no state, direction, in-plane index or shift), no extra and the committed weight 1; the other particles'
-    !! entries and extras are those of the valid batch, since every draw is keyed on its particle. The readout counts
-    !! the two as kept and invalid and leaves them out of the row-mode count and of the state draws; two merged
-    !! records sum the counts
+    ! A row without a valid distance commits nothing, on a two-state batch of 20 particles (10 per state, above the
+    ! table's minimum state population of 5; 50 directions, a tenth
+    ! of the entries refined and lowered by 50 so that the draw lands on a refined entry; topk 3 and a cone over the
+    ! whole sphere, so that extras occur). First every row is valid; then the rows of particles 2 and 5 are at the
+    ! invalid marker, in the same table, so that their entries held an assignment. Those two get the default entry
+    ! (no state, direction, in-plane index or shift), no extra and the committed weight 1; the other particles'
+    ! entries and extras are those of the valid batch, since every draw is keyed on its particle. The readout counts
+    ! the two as kept and invalid and leaves them out of the row-mode count and of the state draws; two merged
+    ! records sum the counts
     subroutine test_invalid_row_commits_nothing()
         integer,                parameter           :: NSPACE_IR = 50, NSTATES_IR = 2, NPTCLS_IR = 20
         class(parameters),      allocatable, target :: params
@@ -1820,9 +1820,9 @@ contains
 
     contains
 
-        !> the batch of every row, the refined entries with their shifts and distances lowered by 50, the seeds; an
-        !! invalid particle's row at the marker with no refined entry; each row's mode recorded (its lowest index of
-        !! the minimum); assigned
+        ! the batch of every row, the refined entries with their shifts and distances lowered by 50, the seeds; an
+        ! invalid particle's row at the marker with no refined entry; each row's mode recorded (its lowest index of
+        ! the minimum); assigned
         subroutine assign_tab
             integer :: ii, ri, n, nrefs
             nrefs = NSPACE_IR * NSTATES_IR
@@ -1855,10 +1855,10 @@ contains
 
     end subroutine test_invalid_row_commits_nothing
 
-    !> The weighted insertion's table: a particle without extras keeps weight 1; add records the committed weight
-    !! and the extras in order, and counts the cone's occupancy (particle 2 had 5 eligible entries, above the cap
-    !! of 2; particle 4 had 1; the mean over the four particles added is 1.5 and a quarter of them were capped);
-    !! the readout line prints
+    ! The weighted insertion's table: a particle without extras keeps weight 1; add records the committed weight
+    ! and the extras in order, and counts the cone's occupancy (particle 2 had 5 eligible entries, above the cap
+    ! of 2; particle 4 had 1; the mean over the four particles added is 1.5 and a quarter of them were capped);
+    ! the readout line prints
     subroutine test_insert_table()
         type(prob_insert_table) :: tab
         type(prob_insert_poses) :: poses
@@ -1895,13 +1895,13 @@ contains
         call tab%kill
     end subroutine test_insert_table
 
-    !> The weighted insertion's extras on a two-state dense batch (50 directions, 2 states, 40 particles in reverse
-    !! order, a tenth of the entries refined, their distances lowered by 50 so that the committed draw lands on a
-    !! refined entry, the condition for extras): every extra lies in the committed state's block, is a refined entry
-    !! and is not the committed reference; a particle's weights sum to 1, its extras come in descending weight and
-    !! none is below PROB_INSERT_WMIN; extras do occur at a hot temperature, some particles draw a state other than
-    !! their row argmin's and their extras still come from the drawn state; a second assignment gives the same
-    !! extras (the selection is deterministic); topk = 1 records no extra and weight 1 everywhere
+    ! The weighted insertion's extras on a two-state dense batch (50 directions, 2 states, 40 particles in reverse
+    ! order, a tenth of the entries refined, their distances lowered by 50 so that the committed draw lands on a
+    ! refined entry, the condition for extras): every extra lies in the committed state's block, is a refined entry
+    ! and is not the committed reference; a particle's weights sum to 1, its extras come in descending weight and
+    ! none is below PROB_INSERT_WMIN; extras do occur at a hot temperature, some particles draw a state other than
+    ! their row argmin's and their extras still come from the drawn state; a second assignment gives the same
+    ! extras (the selection is deterministic); topk = 1 records no extra and weight 1 everywhere
     subroutine test_insert_extras_multistate()
         integer,                parameter           :: NSPACE_MS = 50, NSTATES_MS = 2, NPTCLS_MS = 40
         class(parameters),      allocatable, target :: params
@@ -2020,8 +2020,8 @@ contains
 
     contains
 
-        !> the batch of every row from the synthetic rows (in the table's particle order), the refined entries with
-        !! their shifts and their distances lowered by 50, the seeds; each row's argmin state recorded; assigned
+        ! the batch of every row from the synthetic rows (in the table's particle order), the refined entries with
+        ! their shifts and their distances lowered by 50, the seeds; each row's argmin state recorded; assigned
         subroutine assign_master
             integer :: ii, ri, n, nrefs
             nrefs = NSPACE_MS * NSTATES_MS
@@ -2051,19 +2051,19 @@ contains
         end subroutine assign_master
     end subroutine test_insert_extras_multistate
 
-    !> The insertion cone: a rotation by alpha and a shift ds between two poses move the rim of a particle of
-    !! diameter diam by at most diam alpha / 2 + ds, which the cone bounds by the resolution (10 A at 100 A: the
-    !! half-angle at equal shifts is 0.2 rad, 11.46 degrees; the shift bound at equal rotations 10 pixels at 1 A);
-    !! no resolution gives no cone; a resolution past the rim's half-circumference the whole sphere. On a
-    !! 1000-direction C1 spiral with a 36-step rotation grid, from an equatorial direction: a direction whose
-    !! rotation at the same in-plane angle and shift is within the half-angle is within, a far one is not, the same
-    !! direction a half-turn away in-plane is not (one step of 10 degrees, 8.7 A at the rim, is), a shift past the
-    !! bound is not, one within it is, and the rotation step plus a 2-pixel shift (10.7 A) is not while plus 1 pixel
-    !! (9.7 A) it is. The rotation is the geodesic angle, not the direction and psi angles apart: at the pole, the
-    !! directions [1,1,0] and [181,1,0] at the same in-plane index are 2 degrees apart by their normals and the same
-    !! in psi, yet half a turn apart as rotations, so not within; with the second's in-plane angle a half-turn away
-    !! they are 2 degrees apart as rotations, so within. Modulo C4, equatorial azimuths 1 and 89 degrees are 2
-    !! degrees apart and pass a 3-degree cone that C1 rejects
+    ! The insertion cone: a rotation by alpha and a shift ds between two poses move the rim of a particle of
+    ! diameter diam by at most diam alpha / 2 + ds, which the cone bounds by the resolution (10 A at 100 A: the
+    ! half-angle at equal shifts is 0.2 rad, 11.46 degrees; the shift bound at equal rotations 10 pixels at 1 A);
+    ! no resolution gives no cone; a resolution past the rim's half-circumference the whole sphere. On a
+    ! 1000-direction C1 spiral with a 36-step rotation grid, from an equatorial direction: a direction whose
+    ! rotation at the same in-plane angle and shift is within the half-angle is within, a far one is not, the same
+    ! direction a half-turn away in-plane is not (one step of 10 degrees, 8.7 A at the rim, is), a shift past the
+    ! bound is not, one within it is, and the rotation step plus a 2-pixel shift (10.7 A) is not while plus 1 pixel
+    ! (9.7 A) it is. The rotation is the geodesic angle, not the direction and psi angles apart: at the pole, the
+    ! directions [1,1,0] and [181,1,0] at the same in-plane index are 2 degrees apart by their normals and the same
+    ! in psi, yet half a turn apart as rotations, so not within; with the second's in-plane angle a half-turn away
+    ! they are 2 degrees apart as rotations, so within. Modulo C4, equatorial azimuths 1 and 89 degrees are 2
+    ! degrees apart and pass a 3-degree cone that C1 rejects
     subroutine test_insert_cone()
         type(prob_insert_cone) :: cone
         type(oris)             :: eul, eul2
@@ -2140,7 +2140,7 @@ contains
 
     contains
 
-        !> the angle between two poses as rotations, degrees
+        ! the angle between two poses as rotations, degrees
         real function geodesic_deg( ea, eb )
             real, intent(in) :: ea(3), eb(3)
             real :: m(3,3)
@@ -2150,15 +2150,15 @@ contains
 
     end subroutine test_insert_cone
 
-    !> The extra poses of the weighted insertion (top_posterior_extras): kmax = 1 keeps the committed entry alone at
-    !! weight 1; no random number is drawn at any kmax, so the stream is the single draw's; the extras are the
-    !! eligible entries of highest posterior at the given temperature, in descending order, never the committed
-    !! entry nor an invalid one, with the weights the posterior over the kept set summing to 1 (the committed
-    !! entry's its own share, zero when it has no mass); an extra below wmin is dropped with every lighter one; on a
-    !! tie the earlier entry stays; nelig counts the eligible valid entries other than the committed one
-    !> T2: the insertion weighs poses by the data term with the map's prior on the pose's increment, in
-    !! the dense and the neighbourhood tables alike (insert_pose_loss); two poses of equal data term 20 and 22 px from
-    !! the stored shift under sigma = 10 px share the kept set 0.603483 / 0.396517 at any temperature
+    ! The extra poses of the weighted insertion (top_posterior_extras): kmax = 1 keeps the committed entry alone at
+    ! weight 1; no random number is drawn at any kmax, so the stream is the single draw's; the extras are the
+    ! eligible entries of highest posterior at the given temperature, in descending order, never the committed
+    ! entry nor an invalid one, with the weights the posterior over the kept set summing to 1 (the committed
+    ! entry's its own share, zero when it has no mass); an extra below wmin is dropped with every lighter one; on a
+    ! tie the earlier entry stays; nelig counts the eligible valid entries other than the committed one
+    ! T2: the insertion weighs poses by the data term with the map's prior on the pose's increment, in
+    ! the dense and the neighbourhood tables alike (insert_pose_loss); two poses of equal data term 20 and 22 px from
+    ! the stored shift under sigma = 10 px share the kept set 0.603483 / 0.396517 at any temperature
     subroutine test_insert_pose_loss()
         real     :: d(2), w(2), temps(2)
         real(dp) :: prior_w
@@ -2178,8 +2178,8 @@ contains
             &'without a temperature the loss is the data term')
     end subroutine test_insert_pose_loss
 
-    !> A run's first iteration marks every particle not yet centred (the sentinel, no move); a search about the stored
-    !! poses keeps every particle's state: a width and its move, a sentinel, a record that never held a width
+    ! A run's first iteration marks every particle not yet centred (the sentinel, no move); a search about the stored
+    ! poses keeps every particle's state: a width and its move, a sentinel, a record that never held a width
     subroutine test_start_shift_state()
         type(oris) :: os
         call os%new(3, is_ptcl=.true.)
@@ -2271,11 +2271,11 @@ contains
         call assert_true(nkept == 1 .and. nelig == 0, 'a row without a valid distance keeps the committed entry alone')
     end subroutine test_top_posterior_extras
 
-    !> The pose posterior over a table row: T = pi wsqsum / (2 pftsz) (15.707963 for 1000 and 100); at T = 1000
-    !! the row [0, 0.001, 0.002, 0.5, invalid, 0.4] gives p = [e^0, e^-1, e^-2, ~0, 0, ~0]/Z = [0.665241,
-    !! 0.244728, 0.090031, 0, 0, 0] (numpy), so the mode is reference 1 with that mass, exp(H) = 2.298819
-    !! and three references hold 99% of the mass; at T = 0 the posterior is uniform over the five valid
-    !! distances (exp(H) = 5, k99 = 5); a row of invalid distances gives nvalid 0 and zeros
+    ! The pose posterior over a table row: T = pi wsqsum / (2 pftsz) (15.707963 for 1000 and 100); at T = 1000
+    ! the row [0, 0.001, 0.002, 0.5, invalid, 0.4] gives p = [e^0, e^-1, e^-2, ~0, 0, ~0]/Z = [0.665241,
+    ! 0.244728, 0.090031, 0, 0, 0] (numpy), so the mode is reference 1 with that mass, exp(H) = 2.298819
+    ! and three references hold 99% of the mass; at T = 0 the posterior is uniform over the five valid
+    ! distances (exp(H) = 5, k99 = 5); a row of invalid distances gives nvalid 0 and zeros
     subroutine test_posterior_row_stats()
         real, parameter :: ROW(6) = [0.0, 0.001, 0.002, 0.5, huge(1.), 0.4]
         real    :: w(6), pmax, neff, temp
@@ -2317,9 +2317,9 @@ contains
         call assert_int(0, k99,    'no valid distance: k99 0')
     end subroutine test_posterior_row_stats
 
-    !> The bounded and power samplers over an array of distances draw exactly as the ones over a distance function
-    !! they replaced (kept here as reference_bounded and reference_power), from the same seed: 200 random sets of 1 to
-    !! 300 distances with ties, a flat set, sentinel distances, every sample size and several angular bounds and powers
+    ! The bounded and power samplers over an array of distances draw exactly as the ones over a distance function
+    ! they replaced (kept here as reference_bounded and reference_power), from the same seed: 200 random sets of 1 to
+    ! 300 distances with ties, a flat set, sentinel distances, every sample size and several angular bounds and powers
     subroutine test_bounded_and_power_samplers()
         real,    allocatable :: dists(:), pvec(:), pvec2(:), cdf(:)
         integer, allocatable :: inds(:), inds2(:)
@@ -2363,7 +2363,7 @@ contains
             dist_at = dists(i)
         end function dist_at
 
-        !> the bounded sampler over a distance function, as it was
+        ! the bounded sampler over a distance function, as it was
         subroutine reference_bounded( n_loc, athres_ub_in, prob_athres, dist, which, pvec_sorted, sorted_inds )
             integer, intent(in)    :: n_loc
             real,    intent(in)    :: athres_ub_in, prob_athres
@@ -2394,7 +2394,7 @@ contains
             dist = dist_at(which)
         end subroutine reference_bounded
 
-        !> the power sampler over a distance function, as it was
+        ! the power sampler over a distance function, as it was
         subroutine reference_power( n_loc, pw, nsmpl, dist, corr, which, pvec_sorted, sorted_inds )
             integer, intent(in)    :: n_loc, nsmpl
             real,    intent(in)    :: pw
@@ -2438,7 +2438,7 @@ contains
             corr  = exp(-dist)
         end subroutine reference_power
 
-        !> the num_ub lowest distances of the function, as the samplers selected them (bounded max-heap, sort)
+        ! the num_ub lowest distances of the function, as the samplers selected them (bounded max-heap, sort)
         subroutine reference_select( n_loc, num_ub, pvec_sorted, sorted_inds )
             integer, intent(in)    :: n_loc, num_ub
             real,    intent(inout) :: pvec_sorted(:)
@@ -2491,9 +2491,9 @@ contains
 
     end subroutine test_bounded_and_power_samplers
 
-    !> synthetic dense rows of nptcls particles over nspace directions and nstates states: random rows, a refined
-    !! shift on about one entry in ten, a seed per particle; the point group and the direction space as the
-    !! assignment needs them (the weighted insertion measures its candidates' poses in the direction space)
+    ! synthetic dense rows of nptcls particles over nspace directions and nstates states: random rows, a refined
+    ! shift on about one entry in ten, a seed per particle; the point group and the direction space as the
+    ! assignment needs them (the weighted insertion measures its candidates' poses in the direction space)
     subroutine make_dense_rows( params, build, nspace, nstates, nptcls, rows, shifts, refined, seeds )
         class(parameters),      allocatable, target, intent(inout) :: params
         class(builder),         allocatable, target, intent(inout) :: build
@@ -2558,9 +2558,9 @@ contains
         assgn%inpl = inpl
     end function unrefined
 
-    !> The view weights (inpl_view_weights) of one-angle, flat and two-peak rows against exp(ln Z - T L_min) / sum; the
-    !! committed pose kept below WMIN, an extra under it dropped, the entries summing to 1, a lone pose at 1, and the
-    !! worked example (0.4, 0.4, 0.2 at equal minima; a third each when the one-angle minimum is lower by ln 2 / T)
+    ! The view weights (inpl_view_weights) of one-angle, flat and two-peak rows against exp(ln Z - T L_min) / sum; the
+    ! committed pose kept below WMIN, an extra under it dropped, the entries summing to 1, a lone pose at 1, and the
+    ! worked example (0.4, 0.4, 0.2 at equal minima; a third each when the one-angle minimum is lower by ln 2 / T)
     subroutine test_inpl_view_weights()
         integer, parameter :: NR = 128, KQ = INPL_POSTERIOR_BUDGET
         real,    parameter :: T = 2.
@@ -2625,8 +2625,8 @@ contains
         call assert_real(1./3., m(1), 1.e-6, 'equal likelihoods: a two-angle pose a third')
     end subroutine test_inpl_view_weights
 
-    !> The readout record's in-plane fields (2D's) survive the write and read of a part's record and are summed by the
-    !! master's merge (add_prob_readout)
+    ! The readout record's in-plane fields (2D's) survive the write and read of a part's record and are summed by the
+    ! master's merge (add_prob_readout)
     subroutine test_inpl_readout_round_trip()
         character(len=*), parameter :: READOUT_FILE = 'tmp_eul_prob_tab_tester_readout.txt'
         type(prob_readout) :: rec, back, acc
@@ -2655,8 +2655,8 @@ contains
         call fname%kill
     end subroutine test_inpl_readout_round_trip
 
-    !> The 3D insertion line: the table's poses per particle and the committed weight's share as POSES INSERTED, and
-    !! no in-plane line (3D inserts each pose at its own angle)
+    ! The 3D insertion line: the table's poses per particle and the committed weight's share as POSES INSERTED, and
+    ! no in-plane line (3D inserts each pose at its own angle)
     subroutine test_insert_report()
         type(prob_readout) :: rec
         character(len=512) :: line

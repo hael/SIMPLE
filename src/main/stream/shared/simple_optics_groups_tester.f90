@@ -29,7 +29,7 @@ contains
         call test_ids_kept_across_regroupings()
     end subroutine run_all_optics_groups_tests
 
-    !> equal shifts (no dir_meta: all 0) form one group, quickly and without a distance matrix
+    ! equal shifts (no dir_meta: all 0) form one group, quickly and without a distance matrix
     subroutine test_equal_shifts_one_group()
         integer, parameter   :: NMANY = 50000
         real,    allocatable :: xs(:)
@@ -43,8 +43,8 @@ contains
         call spproj%kill
     end subroutine test_equal_shifts_one_group
 
-    !> single linkage: shifts each within the threshold of the next form one group, a gap wider
-    !! than it another
+    ! single linkage: shifts each within the threshold of the next form one group, a gap wider
+    ! than it another
     subroutine test_chain_is_one_group()
         type(sp_project) :: spproj
         integer          :: i
@@ -58,9 +58,9 @@ contains
         call spproj%kill
     end subroutine test_chain_is_one_group
 
-    !> regrouped with last_ogid, a group keeps the id most of its micrographs had: adding a
-    !! micrograph keeps both ids; when two groups merge the larger keeps its id; a new group takes
-    !! the next id never given; os_optics rows follow the ids
+    ! regrouped with last_ogid, a group keeps the id most of its micrographs had: adding a
+    ! micrograph keeps both ids; when two groups merge the larger keeps its id; a new group takes
+    ! the next id never given; os_optics rows follow the ids
     subroutine test_ids_kept_across_regroupings()
         type(sp_project) :: spproj
         integer          :: last_ogid, id_a, id_b
@@ -95,7 +95,7 @@ contains
         call spproj%kill
     end subroutine test_ids_kept_across_regroupings
 
-    ! micrographs with shifts (@p xs, 0), all accepted, one tilt group
+    ! micrographs with shifts (`xs`, 0), all accepted, one tilt group
     subroutine make_line( spproj, xs )
         type(sp_project), intent(inout) :: spproj
         real,             intent(in)    :: xs(:)
@@ -106,7 +106,7 @@ contains
         enddo
     end subroutine make_line
 
-    ! one more micrograph at shift (@p x, 0), without a group
+    ! one more micrograph at shift (x, 0), without a group
     subroutine add_mic( spproj, x )
         type(sp_project), intent(inout) :: spproj
         real,             intent(in)    :: x
@@ -139,7 +139,7 @@ contains
         call spproj%kill
     end subroutine test_two_shift_clusters_with_beamtilt
 
-    !> without beam tilt all micrographs form one tilt group; the shifts still separate the clusters
+    ! without beam tilt all micrographs form one tilt group; the shifts still separate the clusters
     subroutine test_two_shift_clusters_without_beamtilt()
         type(sp_project) :: spproj
         write(*,'(A)') 'test_two_shift_clusters_without_beamtilt'
@@ -165,7 +165,7 @@ contains
         call spproj%kill
     end subroutine test_group_offset
 
-    !> the optics rows take smpd from the first accepted micrograph, or from the first when none is
+    ! the optics rows take smpd from the first accepted micrograph, or from the first when none is
     subroutine test_ctf_constants_from_first_accepted()
         type(sp_project) :: spproj
         integer          :: imic

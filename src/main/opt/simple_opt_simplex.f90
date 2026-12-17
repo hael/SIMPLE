@@ -11,11 +11,11 @@ private
 
 type, extends(optimizer) :: opt_simplex
     private
-    real, allocatable :: p(:,:)           !< vertices of the simplex
-    real, allocatable :: y(:)             !< cost function vals
-    real, allocatable :: pb(:)            !< best point
-    real              :: yb     = 0.      !< best cost function value
-    logical           :: exists = .false. !< to indicate existence
+    real, allocatable :: p(:,:)           ! vertices of the simplex
+    real, allocatable :: y(:)             ! cost function vals
+    real, allocatable :: pb(:)            ! best point
+    real              :: yb     = 0.      ! best cost function value
+    logical           :: exists = .false. ! to indicate existence
   contains
     procedure :: new      => new_opt_simplex
     procedure :: minimize => simplex_minimize
@@ -24,10 +24,10 @@ end type opt_simplex
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_opt_simplex( self, spec )
-        class(opt_simplex), intent(inout) :: self !< instance
-        class(opt_spec),    intent(inout) :: spec !< specification
+        class(opt_simplex), intent(inout) :: self ! instance
+        class(opt_spec),    intent(inout) :: spec ! specification
         real :: x
         call self%kill
         allocate(self%p(spec%ndim+1,spec%ndim), self%y(spec%ndim+1), self%pb(spec%ndim))
@@ -36,13 +36,13 @@ contains
         self%exists = .true. ! indicates existence
     end subroutine new_opt_simplex
 
-    !> \brief  restarted simplex minimization
+    ! restarted simplex minimization
     subroutine simplex_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_subs, only: amoeba
-        class(opt_simplex), intent(inout) :: self        !< instance
-        class(opt_spec),    intent(inout) :: spec        !< specification
-        class(*),           intent(inout) :: fun_self    !< self-pointer for cost function
-        real,               intent(out)   :: lowest_cost !< lowest cost
+        class(opt_simplex), intent(inout) :: self        ! instance
+        class(opt_spec),    intent(inout) :: spec        ! specification
+        class(*),           intent(inout) :: fun_self    ! self-pointer for cost function
+        real,               intent(out)   :: lowest_cost ! lowest cost
         real, allocatable :: lims_dyn(:,:)
         integer :: i, avgniter
         integer :: niters(spec%nrestarts)
@@ -93,7 +93,7 @@ contains
 
     contains
 
-        !> \brief  initializes the simplex using randomized bounds
+        ! initializes the simplex using randomized bounds
         subroutine init( limits )
             real, intent(in) :: limits(spec%ndim,2)
             real    :: vtx(spec%ndim)
@@ -116,7 +116,7 @@ contains
 
     end subroutine simplex_minimize
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_opt_simplex( self )
         class(opt_simplex), intent(inout) :: self
         if( allocated(self%p)  ) deallocate(self%p)

@@ -74,7 +74,7 @@ contains
         call test_parameter_bounds()
     end subroutine run_all_cartft_pose_opt_tests
 
-    !> Closed-form values and finite differences at a nonzero transaction seed.
+    ! Closed-form values and finite differences at a nonzero transaction seed.
     subroutine test_shift_prior_terms()
         real(dp), parameter :: weight = 0.25_dp, step = 1.e-5_dp
         real(dp) :: seed(2), shift(2), trial(2), penalty, gradient(2), hessian(2,2)
@@ -103,7 +103,7 @@ contains
         call assert_true(penalty == 0._dp .and. all(gradient == 0._dp), 'shift prior must be zero at its seed')
     end subroutine test_shift_prior_terms
 
-    !> The configured width is in native pixels and does not survive clear or reinitialization.
+    ! The configured width is in native pixels and does not survive clear or reinitialization.
     subroutine test_shift_prior_lifecycle()
         type(cartft_pose_opt) :: opt
         call opt%new(24, 12, 5., 15.)
@@ -121,7 +121,7 @@ contains
         call opt%kill
     end subroutine test_shift_prior_lifecycle
 
-    !> The stage reports the penalized objective, while the transaction reports data loss.
+    ! The stage reports the penalized objective, while the transaction reports data loss.
     subroutine test_prior_transactions()
         real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
@@ -159,7 +159,7 @@ contains
         call calc%kill
     end subroutine test_prior_transactions
 
-    !> A shift prior must not rescue a data system with an unobservable active shift.
+    ! A shift prior must not rescue a data system with an unobservable active shift.
     subroutine test_prior_identifiability()
         real(dp) :: gradient(5), hessian(5,5), sg(5), sh(5,5), direction(5)
         logical  :: identifiable, rescued
@@ -183,7 +183,7 @@ contains
         call assert_true(identifiable, 'a frozen singular shift must not invalidate the active system')
     end subroutine test_prior_identifiability
 
-    !> Configuring and clearing a prior must retain the same prior-off transaction bit for bit.
+    ! Configuring and clearing a prior must retain the same prior-off transaction bit for bit.
     subroutine test_prior_off_reuse()
         real, allocatable :: volume(:,:,:)
         type(cartft_calc)     :: calc
@@ -216,7 +216,7 @@ contains
         call calc%kill
     end subroutine test_prior_off_reuse
 
-    !> A tighter prior should limit shift pose update; an exact seed must remain unchanged.
+    ! A tighter prior should limit shift pose update; an exact seed must remain unchanged.
     subroutine test_prior_widths_and_rollback()
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         real, allocatable :: volume(:,:,:)
@@ -256,7 +256,7 @@ contains
         call calc%kill
     end subroutine test_prior_widths_and_rollback
 
-    !> Finite differences use the established right-increment update at a nonidentity seed.
+    ! Finite differences use the established right-increment update at a nonidentity seed.
     subroutine test_rotation_prior_terms()
         real(dp), parameter :: weight = 0.5_dp, step = 1.e-6_dp
         real(dp) :: seed(3,3), rotation(3,3), trial(3,3), offset(3)
@@ -283,7 +283,7 @@ contains
         call assert_true(penalty == 0._dp .and. all(gradient == 0._dp), 'rotation prior must vanish exactly at its seed')
     end subroutine test_rotation_prior_terms
 
-    !> One independent complex residual (3,4), variance 4 per component, has NLL 25/8.
+    ! One independent complex residual (3,4), variance 4 per component, has NLL 25/8.
     subroutine test_prior_likelihood_units()
         real(dp), parameter :: power = 52.25_dp
         real(dp)              :: loss, temperature, penalty, gradient(2), hessian(2,2)
@@ -304,7 +304,7 @@ contains
 
     ! FIXTURES
 
-    !> Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume).
+    ! Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume).
     subroutine build_test_volume( volume )
         real, allocatable, intent(out) :: volume(:,:,:)
         real, parameter :: centres(3,4)  = reshape([-5., -3., 2., 4., 5., -3., 0., -6., -5., 3., -2., 6.], [3,4])
@@ -328,7 +328,7 @@ contains
         end do
     end subroutine build_test_volume
 
-    !> A smooth SMALL_BOX volume (the adapter tester's volume).
+    ! A smooth SMALL_BOX volume (the adapter tester's volume).
     subroutine build_small_volume( volume )
         real, allocatable, intent(out) :: volume(:,:,:)
         integer :: i, j, k
@@ -342,10 +342,10 @@ contains
         end do
     end subroutine build_small_volume
 
-    !> A one-state calculator with the volume in both halves and particle slot 1 holding the
-    !! noise-free prediction at the truth pose (no CTF, shells kfromto) for objfun (unit sigma2
-    !! under OBJFUN_EUCLID); the seed is the perturbed pose the refiner and adapter testers
-    !! start from.
+    ! A one-state calculator with the volume in both halves and particle slot 1 holding the
+    ! noise-free prediction at the truth pose (no CTF, shells kfromto) for objfun (unit sigma2
+    ! under OBJFUN_EUCLID); the seed is the perturbed pose the refiner and adapter testers
+    ! start from.
     subroutine new_fixture( calc, volume, kfromto, gain, objfun, fix )
         type(cartft_calc),    intent(inout) :: calc
         real,                 intent(in)    :: volume(:,:,:)
@@ -377,9 +377,9 @@ contains
         endif
     end subroutine new_fixture
 
-    !> Particle slot 1 holding the noise-free truth prediction centred on the stored shift
-    !! seed_shift (cropped pixels), as the prepared observation is (O4): the model shift that
-    !! matches it is the increment truth_shift - seed_shift.
+    ! Particle slot 1 holding the noise-free truth prediction centred on the stored shift
+    ! seed_shift (cropped pixels), as the prepared observation is (O4): the model shift that
+    ! matches it is the increment truth_shift - seed_shift.
     subroutine set_centred_particle( calc, fix, seed_shift, kfromto, objfun )
         type(cartft_calc),    intent(inout) :: calc
         type(fixture_record), intent(in)    :: fix

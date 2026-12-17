@@ -17,7 +17,7 @@ end interface
 
 contains
 
-    !>   returns the Fourier index of resolution
+    !   returns the Fourier index of resolution
     integer pure function calc_fourier_index( res, box, smpd )
         real,    intent(in) :: res, smpd
         integer, intent(in) :: box
@@ -26,9 +26,9 @@ contains
         calc_fourier_index = min(box/2,nint((real(box)*smpd)/res_here))
     end function calc_fourier_index
 
-    !> \brief logical mask over the resolution shells of get_resarr(box, smpd): .false. at the three
-    !! shells nearest each band (a resolution in Angstrom, e.g. the graphene bands) and .true.
-    !! elsewhere. A band finer than Nyquist (2*smpd) is not in the spectrum and masks nothing.
+    ! logical mask over the resolution shells of get_resarr(box, smpd): .false. at the three
+    ! shells nearest each band (a resolution in Angstrom, e.g. the graphene bands) and .true.
+    ! elsewhere. A band finer than Nyquist (2*smpd) is not in the spectrum and masks nothing.
     function calc_graphene_mask( box, smpd, bands ) result( mask )
         integer, intent(in) :: box
         real,    intent(in) :: smpd, bands(:)
@@ -50,10 +50,10 @@ contains
         end do
     end function calc_graphene_mask
     
-    !>   returns the Fourier index of res
+    !   returns the Fourier index of res
     real pure function calc_lowpass_lim( find, box, smpd )
-        integer, intent(in) :: find, box !< box size
-        real,    intent(in) :: smpd      !< smpd pixel size \f$ (\si{\angstrom}) \f$
+        integer, intent(in) :: find, box ! box size
+        real,    intent(in) :: smpd      ! smpd pixel size (A)
         calc_lowpass_lim = real(box)*smpd/real(find)
     end function calc_lowpass_lim
 
@@ -69,9 +69,9 @@ contains
         csq_fast_dp = real(comp*conjg(comp),dp)
     end function csq_fast_dp
 
-    !>   is for complex squaring
+    !   is for complex squaring
     elemental function csq_sp( a ) result( sq )
-        complex(sp), intent(in) :: a !< complx component
+        complex(sp), intent(in) :: a ! complx component
         real(sp) :: sq, x, y, frac
         x = abs(real(a))
         y = abs(aimag(a))
@@ -88,9 +88,9 @@ contains
         endif
     end function csq_sp
 
-    !>  is for double complex squaring
+    !  is for double complex squaring
     elemental function csq_dp( a ) result( sq )
-        complex(dp), intent(in) :: a !< complx component
+        complex(dp), intent(in) :: a ! complx component
         real(dp) :: sq, x, y, frac
         x = abs(real(a))
         y = abs(aimag(a))
@@ -107,10 +107,10 @@ contains
         endif
     end function csq_dp
 
-    !>   one-dimensional cyclic index generation
-    !! \param lims limits
+    !   one-dimensional cyclic index generation
+    ! lims: limits
     pure function cyci_1d( lims, i ) result( ind )
-        integer, intent(in) :: lims(2), i !< input var
+        integer, intent(in) :: lims(2), i ! input var
         integer :: ind, del
         ind = i
         if( ind > lims(2) )then
@@ -122,17 +122,17 @@ contains
         endif
     end function cyci_1d
 
-    !>  as per cyci_1d, assumes lower limit equals 1
+    !  as per cyci_1d, assumes lower limit equals 1
     pure function cyci_1d_static( ulim, i ) result( ind )
-        integer, intent(in) :: ulim, i !< input vars upper limit and index
+        integer, intent(in) :: ulim, i ! input vars upper limit and index
         integer :: ind ! return index
         ind = merge(ulim+i, i , i<1)
         ind = merge(i-ulim,ind ,i>ulim)
     end function cyci_1d_static
 
-    !>   is for working out the fourier dimension
+    !   is for working out the fourier dimension
     pure function fdim( d ) result( fd )
-        integer, intent(in) :: d !< dimension
+        integer, intent(in) :: d ! dimension
         integer :: fd
         if(is_even(d))then
             fd = d/2+1
@@ -158,12 +158,12 @@ contains
         end if
     end function fplane_get_cmplx
 
-    !> The plane of a particle at another shift: the numerator re-shifted by dshift (the new shift minus the one
-    !! the plane was generated at, in the pixels of the plane's padded box, the cropped ones when cropped) with
-    !! the phase gen_fplane4rec applies, exp(i (h p1 + k p2)) at padded sample (h,k) with p = -dshift shconst,
-    !! the stored index (hn,kn) holding the padded sample (hn stride, kn stride); the CTF^2 plane is shift-free and
-    !! copied, the forward transfer (when stored) carries the same phase. The weighted insertion (topk > 1)
-    !! inserts a particle at its extra poses from this plane, without reading or transforming the particle again
+    ! The plane of a particle at another shift: the numerator re-shifted by dshift (the new shift minus the one
+    ! the plane was generated at, in the pixels of the plane's padded box, the cropped ones when cropped) with
+    ! the phase gen_fplane4rec applies, exp(i (h p1 + k p2)) at padded sample (h,k) with p = -dshift shconst,
+    ! the stored index (hn,kn) holding the padded sample (hn stride, kn stride); the CTF^2 plane is shift-free and
+    ! copied, the forward transfer (when stored) carries the same phase. The weighted insertion (topk > 1)
+    ! inserts a particle at its extra poses from this plane, without reading or transforming the particle again
     subroutine fplane_shift( fpl, dshift, stride, fpl_out )
         use, intrinsic :: iso_c_binding, only: c_float_complex, c_float
         use simple_type_defs,            only: fplane_type
@@ -270,7 +270,7 @@ contains
         endif
     end function get_find_at_crit
 
-    !>  \brief get array of resolution steps
+    ! get array of resolution steps
     function get_resarr( box, smpd ) result( res )
         integer, intent(in) :: box
         real,    intent(in) :: smpd
@@ -283,9 +283,9 @@ contains
         end do
     end function get_resarr
 
-    !>   is for calculating complex arg/abs/modulus, from numerical recipes
+    !   is for calculating complex arg/abs/modulus, from numerical recipes
     pure elemental function mycabs( a ) result( myabs )
-        complex, intent(in) :: a !< complx component
+        complex, intent(in) :: a ! complx component
         real :: myabs, x, y, frac
         x = abs(real(a))
         y = abs(aimag(a))
@@ -302,10 +302,10 @@ contains
         endif
     end function mycabs
 
-    !>   is for calculating the phase angle of a Fourier component
-    !! \return phase phase angle only meaningful when cabs(comp) is well above the noise level
+    !   is for calculating the phase angle of a Fourier component
+    ! phase: phase angle only meaningful when cabs(comp) is well above the noise level
     elemental function phase_angle( comp ) result( phase )
-        complex, intent(in) :: comp !< Fourier component
+        complex, intent(in) :: comp ! Fourier component
         real :: nom, denom, phase
         nom = aimag(comp)
         denom = real(comp)
@@ -322,19 +322,19 @@ contains
         phase = atan(nom/denom)
     end function phase_angle
 
-    !>   get the resolution in angstrom, given angle and diameter
-    !! \param ang,diam angular resolution (degrees) and diameter (\f$\si{\angstrom}\f$)
+    !   get the resolution in angstrom, given angle and diameter
+    ! ang,diam: angular resolution (degrees) and diameter (A)
     pure function resang( ang, diam ) result( res )
         real, intent(in) :: ang, diam
-        real :: res !< spatial resolution (\f$\si{\per\angstrom}\f$)
+        real :: res ! spatial resolution (1/A)
         res = (ang/360.)*(pi*diam)
     end function resang
 
-    !> Map a positive shell-wise noise spectrum onto another Fourier lattice.
-    !! input_shell_step gives the input-shell coordinate increment represented
-    !! by one output shell. Use 1 for a physical-extent-preserving Fourier crop;
-    !! use nyq/nyq_out when padding refines the Fourier-shell spacing. Values
-    !! below kstart and above nyq are extended from the nearest valid endpoint.
+    ! Map a positive shell-wise noise spectrum onto another Fourier lattice.
+    ! input_shell_step gives the input-shell coordinate increment represented
+    ! by one output shell. Use 1 for a physical-extent-preserving Fourier crop;
+    ! use nyq/nyq_out when padding refines the Fourier-shell spacing. Values
+    ! below kstart and above nyq are extended from the nearest valid endpoint.
     subroutine resample_sigma2( kstart, nyq, sigma2, nyq_out, input_shell_step, sigma2_out )
         integer, intent(in)  :: kstart, nyq, nyq_out
         real,    intent(in)  :: sigma2(kstart:nyq), input_shell_step

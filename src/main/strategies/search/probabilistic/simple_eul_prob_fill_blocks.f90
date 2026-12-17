@@ -10,12 +10,12 @@ implicit none
 public :: eul_prob_fill_blocks
 private
 
-!> the CPU route: the fill's stages over blocks of one half, a block processed whole by one thread
+! the CPU route: the fill's stages over blocks of one half, a block processed whole by one thread
 type, extends(eul_prob_fill) :: eul_prob_fill_blocks
     private
-    type(eul_prob_slot),       allocatable :: slots(:)      !< a thread's slot
-    type(eul_prob_candidates), allocatable :: candidates(:) !< and the record of its particle
-    integer,                   allocatable :: blocks(:,:)   !< the batch's blocks: first and last position in the fill's order
+    type(eul_prob_slot),       allocatable :: slots(:)      ! a thread's slot
+    type(eul_prob_candidates), allocatable :: candidates(:) ! and the record of its particle
+    integer,                   allocatable :: blocks(:,:)   ! the batch's blocks: first and last position in the fill's order
     integer                                :: nblocks = 0
   contains
     procedure          :: run
@@ -26,11 +26,11 @@ end type eul_prob_fill_blocks
 
 contains
 
-    !> Fills the rows of particles i_first:i_last. A block's cost depends on its particles' shift searches, so the
-    !! schedule is dynamic. A block is processed whole by one thread with its own slot and search objects, writing
-    !! only its particles' rows; every draw is keyed on the particle and the reference, so the thread and the block
-    !! it meets change nothing. Each particle's seed, the block's rows scored at once, then each particle's
-    !! remaining stages in the order of its path
+    ! Fills the rows of particles i_first:i_last. A block's cost depends on its particles' shift searches, so the
+    ! schedule is dynamic. A block is processed whole by one thread with its own slot and search objects, writing
+    ! only its particles' rows; every draw is keyed on the particle and the reference, so the thread and the block
+    ! it meets change nothing. Each particle's seed, the block's rows scored at once, then each particle's
+    ! remaining stages in the order of its path
     subroutine run( self, tab, i_first, i_last )
         class(eul_prob_fill_blocks), intent(inout) :: self
         class(eul_prob_tab),         intent(inout) :: tab
@@ -102,7 +102,7 @@ contains
         name = 'blocks (the CPU route)'
     end function route_name
 
-    !> each half in blocks of min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam))) so that the team gets two or more each
+    ! each half in blocks of min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam))) so that the team gets two or more each
     subroutine cut_blocks( self, i_first, i_last )
         class(eul_prob_fill_blocks), intent(inout) :: self
         integer,                     intent(in)    :: i_first, i_last
@@ -121,7 +121,7 @@ contains
         enddo
     end subroutine cut_blocks
 
-    !> the slots and the blocks, then the fill's own
+    ! the slots and the blocks, then the fill's own
     subroutine kill( self )
         class(eul_prob_fill_blocks), intent(inout) :: self
         integer :: ithr

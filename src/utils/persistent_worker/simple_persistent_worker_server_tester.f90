@@ -114,8 +114,8 @@ contains
         call assert_int(0, server%job_count, 'kill() should reset job_count to 0')
     end subroutine test_new_and_kill_lifecycle
 
-    !> a forked stream stage forgets the server its parent started: the singleton no longer points
-    !! at it, and the call is harmless when repeated (no server is started here, so no thread runs)
+    ! a forked stream stage forgets the server its parent started: the singleton no longer points
+    ! at it, and the call is harmless when repeated (no server is started here, so no thread runs)
     subroutine test_forget_inherited_persistent_worker()
         type(persistent_worker_server), pointer :: server
         write(*,'(A)') 'test_forget_inherited_persistent_worker'

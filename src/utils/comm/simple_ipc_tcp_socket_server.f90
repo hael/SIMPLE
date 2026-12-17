@@ -76,7 +76,7 @@ end type ipc_tcp_socket_server
 
 contains
 
-    !> Reinitialise server object and start a fresh listener thread.
+    ! Reinitialise server object and start a fresh listener thread.
     subroutine new( self, thread_funloc, thread_args_ptr )
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(c_funptr), value,        intent(in)    :: thread_funloc
@@ -86,7 +86,7 @@ contains
         call self%start_listener(thread_funloc, thread_args_ptr)
     end subroutine new
 
-    !> Stop listener thread and release socket/IP state.
+    ! Stop listener thread and release socket/IP state.
     subroutine kill(self)
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(tcp_sockaddr_in), target :: addr
@@ -113,9 +113,9 @@ contains
         call self%server_ips%kill()
     end subroutine kill
 
-    !> In a forked child: closes this process's copy of the listening socket and forgets the
-    !! listener, without signalling it. The listener thread runs in the parent only; kill would
-    !! connect to the shared port and stop the parent's listener.
+    ! In a forked child: closes this process's copy of the listening socket and forgets the
+    ! listener, without signalling it. The listener thread runs in the parent only; kill would
+    ! connect to the shared port and stop the parent's listener.
     subroutine forget_inherited(self)
         class(ipc_tcp_socket_server), intent(inout) :: self
         integer(kind=c_int) :: rc
@@ -128,7 +128,7 @@ contains
         call self%server_ips%kill()
     end subroutine forget_inherited
 
-    !> Bind an available port, call listen(), and launch the listener pthread.
+    ! Bind an available port, call listen(), and launch the listener pthread.
     subroutine start_listener( self, thread_funloc, thread_args_ptr )
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(c_funptr), value,        intent(in)    :: thread_funloc
@@ -196,7 +196,7 @@ contains
         end if
     end subroutine start_listener
 
-    !> Join listener thread (if started) and close server fd.
+    ! Join listener thread (if started) and close server fd.
     subroutine join_listener( self )
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(c_ptr)         :: retval
@@ -214,28 +214,28 @@ contains
         self%listening = .false.
     end subroutine join_listener
 
-    !> Return .true. only after the listener thread has signaled ready.
+    ! Return .true. only after the listener thread has signaled ready.
     logical function is_listening( self )
         class(ipc_tcp_socket_server), intent(in) :: self
         is_listening = self%listening
     end function is_listening
 
-    !> Return bound TCP listen port, or -1 when not active.
+    ! Return bound TCP listen port, or -1 when not active.
     integer function get_port( self )
         class(ipc_tcp_socket_server), intent(in) :: self
         get_port = self%port
     end function get_port
 
-    !> Return comma-separated server IP list discovered by find_server_ips().
+    ! Return comma-separated server IP list discovered by find_server_ips().
     function get_server_ips( self ) result( ips )
         class(ipc_tcp_socket_server), intent(in) :: self
         type(string) :: ips
         ips = self%server_ips
     end function get_server_ips
 
-    !> Run platform-specific IP discovery command (hostname -I on Linux),
-    !> collect all non-loopback tokens, and store them as a comma-separated list.
-    !> On macOS/FreeBSD, skipped since socket binds to INADDR_ANY on all interfaces.
+    ! Run platform-specific IP discovery command (hostname -I on Linux),
+    ! collect all non-loopback tokens, and store them as a comma-separated list.
+    ! On macOS/FreeBSD, skipped since socket binds to INADDR_ANY on all interfaces.
     subroutine find_server_ips( self )
         class(ipc_tcp_socket_server), intent(inout) :: self
         character(kind=c_char, len=16) :: cmd, mode
@@ -291,10 +291,10 @@ contains
         write(logfhandle,'(A,A)') '>>> IPC_TCP_SOCKET host IPs: ', self%server_ips%to_char()
     end subroutine find_server_ips
 
-    !> Accept one connection on fd, read into buf, close the connection.
-    !> ok=.false. if accept() failed — caller should exit the accept loop.
-    !> Accept a single connection and read up to len(buf) bytes.
-    !> Optionally closes the accepted fd before return (default: close).
+    ! Accept one connection on fd, read into buf, close the connection.
+    ! ok=.false. if accept() failed — caller should exit the accept loop.
+    ! Accept a single connection and read up to len(buf) bytes.
+    ! Optionally closes the accepted fd before return (default: close).
     subroutine recv_msg( fd, conn_fd, buf, nread, ok, close_after_read )
         integer(kind=c_int),           intent(in)            :: fd
         character(kind=c_char, len=*), intent(inout), target :: buf
@@ -318,8 +318,8 @@ contains
         ok    = .true.
     end subroutine recv_msg
 
-    !> Send len(buf) bytes to an accepted connection fd.
-    !> Optionally closes the fd after write (default: close).
+    ! Send len(buf) bytes to an accepted connection fd.
+    ! Optionally closes the fd after write (default: close).
     subroutine repl_msg( conn_fd, buf, nread, ok, close_after_write )
         integer(kind=c_int),           intent(in)            :: conn_fd
         character(kind=c_char, len=*), intent(inout), target :: buf

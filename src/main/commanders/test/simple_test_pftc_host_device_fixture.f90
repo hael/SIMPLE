@@ -18,25 +18,25 @@ public :: device_rows_agreement, compare_device_rows, device_joint_inpl_screen_a
 public :: device_empty_joint_inpl_screen
 private
 
-!> how a device's dense rows agree with score_block_posterior's on the same pairs (compare_device_rows)
+! how a device's dense rows agree with score_block_posterior's on the same pairs (compare_device_rows)
 type :: device_rows_agreement
-    integer  :: npairs        = 0     !< pairs compared
-    integer  :: nchanged      = 0     !< pairs whose drawn rotation differs
-    integer  :: nkind         = 0     !< pairs valid on one side and invalid on the other (drawn distance or row minimum)
-    integer  :: ncells        = 0     !< values outside abs(device - host) <= 1e-6 + 1e-6 abs(host)
-    real(dp) :: max_rel       = 0._dp !< the largest difference of a particle's row (minima, and distances drawn at the same rotation) over the row's largest distance
-    integer  :: nchanged_host = 0     !< the control: pairs whose drawn rotation differs between the host's per-pair kernel (gen_posterior_val) and its block kernel
+    integer  :: npairs        = 0     ! pairs compared
+    integer  :: nchanged      = 0     ! pairs whose drawn rotation differs
+    integer  :: nkind         = 0     ! pairs valid on one side and invalid on the other (drawn distance or row minimum)
+    integer  :: ncells        = 0     ! values outside abs(device - host) <= 1e-6 + 1e-6 abs(host)
+    real(dp) :: max_rel       = 0._dp ! the largest difference of a particle's row (minima, and distances drawn at the same rotation) over the row's largest distance
+    integer  :: nchanged_host = 0     ! the control: pairs whose drawn rotation differs between the host's per-pair kernel (gen_posterior_val) and its block kernel
   contains
     procedure :: draws_within_rate
 end type device_rows_agreement
 
-!> how a device's joint in-plane screen agrees with the host's rows (shiftrows_joint_inpl_screen) on the same candidate pairs (compare_device_joint_inpl_screen)
+! how a device's joint in-plane screen agrees with the host's rows (shiftrows_joint_inpl_screen) on the same candidate pairs (compare_device_joint_inpl_screen)
 type :: device_joint_inpl_screen_agreement
-    integer  :: npairs   = 0     !< pairs compared
-    integer  :: nmode    = 0     !< pairs whose mode (rotation or shift) differs
-    real(dp) :: max_loss = 0._dp !< the largest difference of a mode's loss, same mode, over max(1, the host's loss)
-    real(dp) :: max_sdev = 0._dp !< the largest difference of a width (pixels), same mode
-    real(dp) :: max_xy   = 0._dp !< the largest difference of a mode's shift in the reference's frame (pixels), same rotation
+    integer  :: npairs   = 0     ! pairs compared
+    integer  :: nmode    = 0     ! pairs whose mode (rotation or shift) differs
+    real(dp) :: max_loss = 0._dp ! the largest difference of a mode's loss, same mode, over max(1, the host's loss)
+    real(dp) :: max_sdev = 0._dp ! the largest difference of a width (pixels), same mode
+    real(dp) :: max_xy   = 0._dp ! the largest difference of a mode's shift in the reference's frame (pixels), same rotation
 end type device_joint_inpl_screen_agreement
 
 ! the particles a stand-in tile holds: the test's to set, before the device is asked
@@ -46,10 +46,10 @@ integer :: ntiles_opened      = 0
 
 type, extends(pftc_device) :: pftc_device_host
     private
-    class(polarft_calc), pointer :: calc     => null() !< the calculator whose kernels answer
-    integer                      :: nloads   = 0       !< load_refs calls answered
-    integer                      :: nrefs    = 0       !< the references of the last load
-    logical                      :: l_refuse = .false. !< refuse every load, as a device without room would
+    class(polarft_calc), pointer :: calc     => null() ! the calculator whose kernels answer
+    integer                      :: nloads   = 0       ! load_refs calls answered
+    integer                      :: nrefs    = 0       ! the references of the last load
+    logical                      :: l_refuse = .false. ! refuse every load, as a device without room would
   contains
     procedure :: new
     procedure :: load_refs
@@ -60,8 +60,8 @@ type, extends(pftc_device) :: pftc_device_host
     procedure :: kill
 end type pftc_device_host
 
-!> a tile on the host: the rows of its particles from score_block_posterior and the joint in-plane screen of its candidate pairs from
-!! the host's rows, kept from a submit to its collect
+! a tile on the host: the rows of its particles from score_block_posterior and the joint in-plane screen of its candidate pairs from
+! the host's rows, kept from a submit to its collect
 type, extends(pftc_tile) :: pftc_tile_host
     private
     class(polarft_calc), pointer     :: calc => null()
@@ -145,8 +145,8 @@ contains
         end select
     end function owns
 
-    !> the rows at once, in blocks of the kernel's size; the arrays of the port are not read: the kernel takes
-    !! the calculator's own for the labels
+    ! the rows at once, in blocks of the kernel's size; the arrays of the port are not read: the kernel takes
+    ! the calculator's own for the labels
     subroutine submit_rows( self, nptcls, iptcls, nrefs, irefs, pftsz, nk, ptcl_terms, norms, temps, variates )
         class(pftc_tile_host), intent(inout) :: self
         integer,               intent(in)    :: nptcls, nrefs, pftsz, nk
@@ -173,8 +173,8 @@ contains
         dmins = self%dmins
     end subroutine collect_rows
 
-    !> each particle's pairs screened by the host's rows on its labels, the copies made by the calculator's own
-    !! shifted memo; the shared rows, the transforms, the phases and the maps' geometry of the port are not read
+    ! each particle's pairs screened by the host's rows on its labels, the copies made by the calculator's own
+    ! shifted memo; the shared rows, the transforms, the phases and the maps' geometry of the port are not read
     subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, centres, npairs, pair_ptcl, irefs, nkb, pftsz, shared,&
         &ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         class(pftc_tile_host), intent(inout) :: self
@@ -246,10 +246,10 @@ contains
         self%l_refuse = .false.
     end subroutine kill
 
-    !> The dense rows of particles iptcls (one half, l_even) against references irefs from the calculator's device,
-    !! in tiles of tile_size particles, beside the block kernel's on the host.
-    !! scope is the calculator's draw scope. dd, di and dm return the device's drawn distances, rotations and
-    !! row minima
+    ! The dense rows of particles iptcls (one half, l_even) against references irefs from the calculator's device,
+    ! in tiles of tile_size particles, beside the block kernel's on the host.
+    ! scope is the calculator's draw scope. dd, di and dm return the device's drawn distances, rotations and
+    ! row minima
     subroutine compare_device_rows( calc, scope, l_even, n, iptcls, nr, irefs, tile_size, agree, dd, di, dm, l_control )
         use simple_pftc_device, only: pftc_tile
         class(polarft_calc),         intent(inout) :: calc
@@ -347,12 +347,12 @@ contains
 
     end subroutine compare_device_rows
 
-    !> The joint in-plane screen of particles iptcls (one half, l_even) on maps imaps at temps(:,b) (the mode's temperature, the map's
-    !! prior weight, the physical temperature), each against its npool candidate references candidate pools(:,b), through the
-    !! calculator's device in tiles of tile_size particles (each tile's rows first, as the fill orders them), beside
-    !! the host's rows on the same pairs. The maps' rows are set up. di, dxy, dl and ds return the device's modes
-    !! (rotation, shift, loss) and widths, secs the wall seconds of the device's tiles. centres(:,b) moves a
-    !! particle's copies to that shift
+    ! The joint in-plane screen of particles iptcls (one half, l_even) on maps imaps at temps(:,b) (the mode's temperature, the map's
+    ! prior weight, the physical temperature), each against its npool candidate references candidate pools(:,b), through the
+    ! calculator's device in tiles of tile_size particles (each tile's rows first, as the fill orders them), beside
+    ! the host's rows on the same pairs. The maps' rows are set up. di, dxy, dl and ds return the device's modes
+    ! (rotation, shift, loss) and widths, secs the wall seconds of the device's tiles. centres(:,b) moves a
+    ! particle's copies to that shift
     subroutine compare_device_joint_inpl_screen( calc, l_even, n, iptcls, imaps, temps, ncandidates, candidate_pools, tile_size, agree, di, dxy, dl, ds,&
         &secs, centres )
         class(polarft_calc),                      intent(inout) :: calc
@@ -397,8 +397,8 @@ contains
         deallocate(hi, hxy, hl, hs, c)
     end subroutine compare_device_joint_inpl_screen
 
-    !> The joint in-plane screen of particles iptcls (one half, l_even) through the calculator's device alone, as compare_device_joint_inpl_screen
-    !! takes it: in tiles of tile_size particles, each tile's rows first. secs the wall seconds of the tiles
+    ! The joint in-plane screen of particles iptcls (one half, l_even) through the calculator's device alone, as compare_device_joint_inpl_screen
+    ! takes it: in tiles of tile_size particles, each tile's rows first. secs the wall seconds of the tiles
     subroutine device_joint_inpl_screen( calc, l_even, n, iptcls, imaps, temps, centres, ncandidates, candidate_pools, tile_size, di, dxy, dl, ds, secs )
         use omp_lib,            only: omp_get_wtime
         use simple_pftc_device, only: pftc_tile
@@ -439,8 +439,8 @@ contains
         deallocate(irefs)
     end subroutine device_joint_inpl_screen
 
-    !> A tile of particle iptcl (of half l_even) whose joint in-plane screen has no candidate pair, as the fill submits it when none of the
-    !! tile's particles has a valid distance: the rows first, then the empty joint in-plane screen submitted and collected. It returns
+    ! A tile of particle iptcl (of half l_even) whose joint in-plane screen has no candidate pair, as the fill submits it when none of the
+    ! tile's particles has a valid distance: the rows first, then the empty joint in-plane screen submitted and collected. It returns
     subroutine device_empty_joint_inpl_screen( calc, l_even, iptcl )
         use simple_pftc_device, only: pftc_tile
         class(polarft_calc), intent(inout) :: calc
@@ -465,20 +465,20 @@ contains
         deallocate(tile, irefs, rows_d, rows_m, rows_i)
     end subroutine device_empty_joint_inpl_screen
 
-    !> the changed draws' rule: the device's changed draws against the block kernel at
-    !! most twice the control's plus two, and at most 10 in 10,000 pairs; the control must have been counted
+    ! the changed draws' rule: the device's changed draws against the block kernel at
+    ! most twice the control's plus two, and at most 10 in 10,000 pairs; the control must have been counted
     pure logical function draws_within_rate( self )
         class(device_rows_agreement), intent(in) :: self
         draws_within_rate = self%nchanged <= 2 * self%nchanged_host + 2 .and. 1000 * self%nchanged <= self%npairs
     end function draws_within_rate
 
-    !> a calculator of nrefs random references (both halves) and nptcls random particles of alternating halves, no
-    !! CTF, the Euclidean objective with two spectra; made, not yet memoised (the caller adopts a device first)
+    ! a calculator of nrefs random references (both halves) and nptcls random particles of alternating halves, no
+    ! CTF, the Euclidean objective with two spectra; made, not yet memoised (the caller adopts a device first)
     subroutine make_random_pftc( p, calc, nrefs, nptcls, nthr, nbins )
         class(parameters),   intent(inout) :: p
         class(polarft_calc), intent(inout) :: calc
         integer,             intent(in)    :: nrefs, nptcls, nthr
-        integer, optional,   intent(in)    :: nbins !< the angular bins of a half turn, where a test needs larger rows
+        integer, optional,   intent(in)    :: nbins ! the angular bins of a half turn, where a test needs larger rows
         integer,        parameter   :: BOX = 48, KFROMTO(2) = [2, 10]
         class(cmdline), allocatable :: cline
         complex(sp),    allocatable :: pft(:,:)

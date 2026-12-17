@@ -55,15 +55,15 @@ type :: refine2D_ctrl
     logical                       :: l_restore_cavgs
     logical                       :: l_require_full_assignment
     logical                       :: l_crop_sums
-    logical                       :: l_pipeline !< the probabilistic pipeline: the fill, the class draw and the in-plane insertion per batch
+    logical                       :: l_pipeline ! the probabilistic pipeline: the fill, the class draw and the in-plane insertion per batch
     logical                       :: do_bench
 end type refine2D_ctrl
 
 contains
 
-    !>  \brief  is the prime2D algorithm: samples, searches, accumulates the class sums and writes the orientations
-    !!  and sigma2 rows; a distributed worker writes its class-sum contribution, shared memory returns with the sums in
-    !!  the class averager for the strategy to restore. l_frac: whether this iteration blends carried class sums
+    ! is the prime2D algorithm: samples, searches, accumulates the class sums and writes the orientations
+    ! and sigma2 rows; a distributed worker writes its class-sum contribution, shared memory returns with the sums in
+    ! the class averager for the strategy to restore. l_frac: whether this iteration blends carried class sums
     subroutine refine2D_exec( params, build, cline, which_iter, l_frac )
         use simple_decay_funs, only: extremal_decay2D
         class(parameters), target, intent(inout) :: params
@@ -303,8 +303,8 @@ contains
             endif
         end subroutine init_ctrl
 
-        !> a part without a sampled particle publishes a zero readout record (the master merges every part's and takes
-        !! the class count from the parts that assigned)
+        ! a part without a sampled particle publishes a zero readout record (the master merges every part's and takes
+        ! the class count from the parts that assigned)
         subroutine write_empty_readout()
             type(prob_readout) :: rec
             rec%route = merge(PROB_READOUT_2D_SPARSE, PROB_READOUT_2D_DENSE, trim(p_ptr%refine) == 'prob_neigh')
@@ -354,8 +354,8 @@ contains
             endif
         end subroutine compute_neigh_frac
 
-        !> batches of the particles to update; a partition without any still runs the pass (no batch), which writes
-        !! its orientations, sigma2 range and empty class sums with the references' centering offsets
+        ! batches of the particles to update; a partition without any still runs the pass (no batch), which writes
+        ! its orientations, sigma2 range and empty class sums with the references' centering offsets
         subroutine prepare_batches()
             integer :: nthreads, preferred
             pipeline_bytes = 0_int64
@@ -386,7 +386,7 @@ contains
             allocate(incr_shifts(2,batchsz_max), source=0.0)
         end subroutine prepare_batches
 
-        !> a worker stops without halves; shared memory makes the project's partition
+        ! a worker stops without halves; shared memory makes the project's partition
         subroutine ensure_even_odd_partition()
             call ensure_field_halves(b_ptr%spproj, p_ptr%oritype, p_ptr%projfile)
         end subroutine ensure_even_odd_partition
@@ -409,8 +409,8 @@ contains
             endif
         end subroutine prepare_alignment_references
 
-        !> the alignment context of the probabilistic pipeline: the part's table, the iteration's model from the
-        !! complete incoming field, the assignment opened; the context's memory against the budget (bench file)
+        ! the alignment context of the probabilistic pipeline: the part's table, the iteration's model from the
+        ! complete incoming field, the assignment opened; the context's memory against the budget (bench file)
         subroutine begin_pipeline()
             call eulprob_obj_part%new_pipeline(p_ptr, b_ptr, pinds)
             call eulprob_obj_part%set_model_from_field
@@ -421,7 +421,7 @@ contains
             endif
         end subroutine begin_pipeline
 
-        !> the batch's fill and selection: its rows filled on the prepared batch, each particle's class drawn from its row
+        ! the batch's fill and selection: its rows filled on the prepared batch, each particle's class drawn from its row
         subroutine pipeline_batch()
             if( ctrl%do_bench ) t_fill_tab = tic()
             call eulprob_obj_part%fill_tab_range(batch_start, batch_end)
@@ -504,8 +504,8 @@ contains
             endif
         end subroutine allocate_strategy_for_particle
 
-        !> the in-plane insertion's side channel and the shifted-particle banks of its row, sized by the batch and the
-        !! team; mmax is the band's highest angular harmonic at the rim, printed beside the quadrature budget
+        ! the in-plane insertion's side channel and the shifted-particle banks of its row, sized by the batch and the
+        ! team; mmax is the band's highest angular harmonic at the rim, printed beside the quadrature budget
         subroutine setup_inpl_insertion()
             integer :: kfromto(2)
             real    :: lp_band

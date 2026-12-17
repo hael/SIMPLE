@@ -26,23 +26,23 @@ integer, parameter :: RESIDENT_EVENT_NONE = 0, RESIDENT_EVENT_DONE = 1, RESIDENT
 integer, parameter :: SLOT_NONE = 0, SLOT_STARTING = 1, SLOT_IDLE = 2, SLOT_BUSY = 3, SLOT_FAILED = 4, SLOT_GONE = 5
 integer, parameter :: REAP_SLICE_US = 10000 ! between two looks at lanes that are ending
 
-!> one lane: its process, the master's ends of its pipes and what it runs
+! one lane: its process, the master's ends of its pipes and what it runs
 type :: resident_slot
     integer                       :: pid        = -1
-    integer                       :: fd_to      = -1      !< the master writes JOB and STOP here
-    integer                       :: fd_from    = -1      !< the master reads READY and DONE here
+    integer                       :: fd_to      = -1      ! the master writes JOB and STOP here
+    integer                       :: fd_from    = -1      ! the master reads READY and DONE here
     integer                       :: state      = SLOT_NONE
-    integer                       :: part       = 0       !< the part it runs
-    integer(int64)                :: pass_id    = 0_int64 !< the pass of that part
-    integer                       :: exit_state = 0       !< once reaped: 1 exited with exit_code, 2 killed by signal exit_code
+    integer                       :: part       = 0       ! the part it runs
+    integer(int64)                :: pass_id    = 0_int64 ! the pass of that part
+    integer                       :: exit_state = 0       ! once reaped: 1 exited with exit_code, 2 killed by signal exit_code
     integer                       :: exit_code  = 0
     logical                       :: l_reaped   = .false.
     type(framed_pipe)             :: chan
-    character(len=:), allocatable :: log                  !< the log of the part it runs
-    character(len=:), allocatable :: kind                 !< 'gpu', 'cpu' (its parts take the CPU route) or blank
+    character(len=:), allocatable :: log                  ! the log of the part it runs
+    character(len=:), allocatable :: kind                 ! 'gpu', 'cpu' (its parts take the CPU route) or blank
 end type resident_slot
 
-!> a DONE accepted or a lane failed, waiting to be returned by wait_event
+! a DONE accepted or a lane failed, waiting to be returned by wait_event
 type :: resident_event
     integer                   :: kind = RESIDENT_EVENT_NONE
     integer                   :: lane = 0
@@ -88,16 +88,16 @@ type :: qsys_resident
 end type qsys_resident
 
 interface
-    !> unit tests on in-process pipes: frames, DONE validation, the bounds of a command, repeated stops
+    ! unit tests on in-process pipes: frames, DONE validation, the bounds of a command, repeated stops
     module subroutine run_all_qsys_resident_tests()
     end subroutine run_all_qsys_resident_tests
-    !> the process cases under a supervisor: dispatch on completion, lanes and masters that die, protocol edges
+    ! the process cases under a supervisor: dispatch on completion, lanes and masters that die, protocol edges
     module subroutine run_qsys_resident_process_cases()
     end subroutine run_qsys_resident_process_cases
-    !> whether this process was started as a test fixture lane ('--resident' on its command line)
+    ! whether this process was started as a test fixture lane ('--resident' on its command line)
     module logical function is_resident_fixture_lane()
     end function is_resident_fixture_lane
-    !> serves as the process cases' fixture lane (control directory ctl_dir) and returns its exit status
+    ! serves as the process cases' fixture lane (control directory ctl_dir) and returns its exit status
     module integer function serve_resident_fixture_lane( ctl_dir )
         character(len=*), intent(in) :: ctl_dir
     end function serve_resident_fixture_lane
@@ -105,9 +105,9 @@ end interface
 
 contains
 
-    !> starts nlanes lanes running argv with '--resident <lane> <this pid>' appended, unmasked, each of its lane_kinds
-    !! ('gpu', 'cpu' or blank), and waits for their READY; ok is .false. (every lane stopped, the reason in
-    !! get_failure) when one could not start or announce itself
+    ! starts nlanes lanes running argv with '--resident <lane> <this pid>' appended, unmasked, each of its lane_kinds
+    ! ('gpu', 'cpu' or blank), and waits for their READY; ok is .false. (every lane stopped, the reason in
+    ! get_failure) when one could not start or announce itself
     subroutine new( self, argv, nlanes, ok, lane_nthr, ready_timeout_ms, lane_kinds )
         class(qsys_resident),    intent(inout) :: self
         class(string),           intent(in)    :: argv(:)
@@ -160,14 +160,14 @@ contains
         get_lane_pid = self%slots(ilane)%pid
     end function get_lane_pid
 
-    !> the threads of lane ilane's parts, 0 where the job description decides
+    ! the threads of lane ilane's parts, 0 where the job description decides
     integer function get_lane_nthr( self, ilane )
         class(qsys_resident), intent(in) :: self
         integer,              intent(in) :: ilane
         get_lane_nthr = self%lane_nthr(ilane)
     end function get_lane_nthr
 
-    !> lane ilane's kind: 'gpu', 'cpu' or blank (its parts as described)
+    ! lane ilane's kind: 'gpu', 'cpu' or blank (its parts as described)
     function get_lane_kind( self, ilane ) result( kind )
         class(qsys_resident), intent(in) :: self
         integer,              intent(in) :: ilane
@@ -175,8 +175,8 @@ contains
         kind = self%slots(ilane)%kind
     end function get_lane_kind
 
-    !> the GPU route of lane ilane's parts: 'no' on a CPU lane, which never speaks to the GPU library; blank (as
-    !! described) otherwise
+    ! the GPU route of lane ilane's parts: 'no' on a CPU lane, which never speaks to the GPU library; blank (as
+    ! described) otherwise
     function get_lane_route( self, ilane ) result( route )
         class(qsys_resident), intent(in) :: self
         integer,              intent(in) :: ilane
@@ -191,23 +191,23 @@ contains
         is_idle = self%slots(ilane)%state == SLOT_IDLE
     end function is_idle
 
-    !> the lanes running a part
+    ! the lanes running a part
     integer function get_nbusy( self )
         class(qsys_resident), intent(in) :: self
         get_nbusy = 0
         if( allocated(self%slots) ) get_nbusy = count(self%slots(:)%state == SLOT_BUSY)
     end function get_nbusy
 
-    !> a fresh identity for one scheduling call
+    ! a fresh identity for one scheduling call
     integer(int64) function next_pass_id( self )
         class(qsys_resident), intent(inout) :: self
         self%npasses = self%npasses + 1_int64
         next_pass_id = self%npasses
     end function next_pass_id
 
-    !> sends idle lane ilane the part's JOB, with its allocation record as text when given; .false. (the reason in
-    !! get_failure) when the command does not fit the private parser, the frame does not fit a frame, or the lane
-    !! cannot be written to (it is then failed)
+    ! sends idle lane ilane the part's JOB, with its allocation record as text when given; .false. (the reason in
+    ! get_failure) when the command does not fit the private parser, the frame does not fit a frame, or the lane
+    ! cannot be written to (it is then failed)
     logical function dispatch( self, ilane, pass_id, part, log, command, seed_present, seed, alloc ) result( ok )
         class(qsys_resident),       intent(inout) :: self
         integer,                    intent(in)    :: ilane, part
@@ -261,8 +261,8 @@ contains
         ok = .true.
     end function dispatch
 
-    !> the next accepted DONE (kind RESIDENT_EVENT_DONE, its lane and frame) or failed lane (RESIDENT_EVENT_FAILED,
-    !! the reason in get_failure), waiting at most timeout_ms (-1: until one comes); RESIDENT_EVENT_NONE on time-out
+    ! the next accepted DONE (kind RESIDENT_EVENT_DONE, its lane and frame) or failed lane (RESIDENT_EVENT_FAILED,
+    ! the reason in get_failure), waiting at most timeout_ms (-1: until one comes); RESIDENT_EVENT_NONE on time-out
     subroutine wait_event( self, timeout_ms, kind, ilane, done )
         class(qsys_resident),      intent(inout) :: self
         integer,                   intent(in)    :: timeout_ms
@@ -300,7 +300,7 @@ contains
         self%events = self%events(2:)
     end subroutine wait_event
 
-    !> what made the last start, dispatch or lane fail
+    ! what made the last start, dispatch or lane fail
     function get_failure( self ) result( failure )
         class(qsys_resident), intent(in) :: self
         character(len=:), allocatable :: failure
@@ -308,13 +308,13 @@ contains
         if( allocated(self%failure) ) failure = self%failure
     end function get_failure
 
-    !> DONE frames that matched no outstanding part
+    ! DONE frames that matched no outstanding part
     integer function get_nrejected( self )
         class(qsys_resident), intent(in) :: self
         get_nrejected = self%nrejected
     end function get_nrejected
 
-    !> once lane ilane was reaped: state 1 (exited with code) or 2 (killed by signal code); state 0 before
+    ! once lane ilane was reaped: state 1 (exited with code) or 2 (killed by signal code); state 0 before
     subroutine get_lane_exit( self, ilane, state, code )
         class(qsys_resident), intent(in)  :: self
         integer,              intent(in)  :: ilane
@@ -323,7 +323,7 @@ contains
         code  = self%slots(ilane)%exit_code
     end subroutine get_lane_exit
 
-    !> stops every lane now: SIGTERM, SIGKILL to those alive after the grace, all reaped and their pipes closed
+    ! stops every lane now: SIGTERM, SIGKILL to those alive after the grace, all reaped and their pipes closed
     subroutine terminate( self )
         class(qsys_resident), intent(inout) :: self
         integer :: i, rc
@@ -337,8 +337,8 @@ contains
         enddo
     end subroutine terminate
 
-    !> the orderly end: STOP to every idle lane, every JOB pipe closed (an end of file for a lane that missed STOP),
-    !! the grace to exit, then terminate for any left; the lanes' exit states stay readable until kill
+    ! the orderly end: STOP to every idle lane, every JOB pipe closed (an end of file for a lane that missed STOP),
+    ! the grace to exit, then terminate for any left; the lanes' exit states stay readable until kill
     subroutine stop( self )
         class(qsys_resident), intent(inout) :: self
         type(qsys_resident_frame) :: stop_frame
@@ -355,7 +355,7 @@ contains
         call self%terminate()
     end subroutine stop
 
-    !> stop, then the pool's state released; harmless when repeated or after a failure
+    ! stop, then the pool's state released; harmless when repeated or after a failure
     subroutine kill_pool( self )
         class(qsys_resident), intent(inout) :: self
         call self%stop()

@@ -26,7 +26,7 @@ end type commander_scale
 
 contains
 
-    !> for binarization of stacks and volumes
+    ! for binarization of stacks and volumes
     subroutine exec_binarize( self, cline )
         use simple_segmentation
         class(commander_binarize), intent(inout) :: self
@@ -224,11 +224,11 @@ contains
         call simple_end('**** SIMPLE_FILTER NORMAL STOP ****')
     end subroutine exec_filter
 
-    !> normalize is a program for normalization of MRC or SPIDER stacks and volumes.
-    !! If you want to normalize your images inputted with stk, set norm=yes.
-    !! hfun (e.g. hfun=sigm) controls the normalization function. If you want to
-    !! perform noise normalization of the images set noise_norm=yes given a mask
-    !! radius msk (pixels).
+    ! normalize is a program for normalization of MRC or SPIDER stacks and volumes.
+    ! If you want to normalize your images inputted with stk, set norm=yes.
+    ! hfun (e.g. hfun=sigm) controls the normalization function. If you want to
+    ! perform noise normalization of the images set noise_norm=yes given a mask
+    ! radius msk (pixels).
     subroutine exec_normalize( self, cline )
         use simple_procimgstk, only: norm_imgfile, noise_norm_imgfile
         class(commander_normalize), intent(inout) :: self
@@ -272,7 +272,7 @@ contains
         call simple_end('**** SIMPLE_NORMALIZE NORMAL STOP ****')
     end subroutine exec_normalize
 
-    !> provides re-scaling and clipping routines for MRC or SPIDER stacks and volumes
+    ! provides re-scaling and clipping routines for MRC or SPIDER stacks and volumes
     subroutine exec_scale( self, cline )
         use simple_procimgstk,       only: scale_and_clip_imgfile, scale_imgfile, pad_imgfile, clip_imgfile
         use simple_gui_communicator, only: gui_communicator

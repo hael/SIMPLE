@@ -66,7 +66,7 @@ type ctfparams
     real                        :: dfy           = 0.
     real                        :: angast        = 0.
     real                        :: phshift       = 0.
-    logical                     :: l_fit_phshift = .false. !< fit phase shift during CTF estimation (runtime policy)
+    logical                     :: l_fit_phshift = .false. ! fit phase shift during CTF estimation (runtime policy)
 end type ctfparams
 
 ! type for CTF parameters
@@ -79,7 +79,7 @@ type ctfvars
     real :: dfx     = 0.
     real :: dfy     = 0.
     real :: angast  = 0.
-    real :: phshift = 0. !< canonical additive CTF phase shift in [0,2pi), radians
+    real :: phshift = 0. ! canonical additive CTF phase shift in [0,2pi), radians
 end type ctfvars
 
 type stats_struct
@@ -90,15 +90,15 @@ type stats_struct
     real :: minv = 0.
 end type stats_struct
 
-!> Planes are stored on the native lattice, k<=0 only: index (h,k) holds the padded sample
-!! (h*OSMPL_PAD_FAC, k*OSMPL_PAD_FAC); frlims are the padded limits the samples were taken from.
+! Planes are stored on the native lattice, k<=0 only: index (h,k) holds the padded sample
+! (h*OSMPL_PAD_FAC, k*OSMPL_PAD_FAC); frlims are the padded limits the samples were taken from.
 type fplane_type
-    complex, allocatable :: cmplx_plane(:,:)    !< Reconstruction numerator or whitened observation
-    real,    allocatable :: ctfsq_plane(:,:)    !< CTF normalization or squared forward transfer
-    complex, allocatable :: transfer_plane(:,:) !< Optional forward transfer applied to model projections
-    integer              :: frlims(3,2) = 0     !< Redundant (padded) Fourier limits
-    real                 :: shconst(3)  = 0.    !< memoized constants for origin shifting
-    integer              :: nyq         = 0     !< Nyqvist Fourier index
+    complex, allocatable :: cmplx_plane(:,:)    ! Reconstruction numerator or whitened observation
+    real,    allocatable :: ctfsq_plane(:,:)    ! CTF normalization or squared forward transfer
+    complex, allocatable :: transfer_plane(:,:) ! Optional forward transfer applied to model projections
+    integer              :: frlims(3,2) = 0     ! Redundant (padded) Fourier limits
+    real                 :: shconst(3)  = 0.    ! memoized constants for origin shifting
+    integer              :: nyq         = 0     ! Nyqvist Fourier index
 end type fplane_type
 
 type inpl_struct
@@ -130,7 +130,7 @@ end type clust_info
 type ptcl_ref
     integer :: pind   = 0, iproj = 0, inpl = 0, istate=0, icls=0, npeaks = 0
     real    :: dist   = 0., x = 0., y = 0., frac = 100.
-    real    :: sdev   = -1. !< the shift's posterior width at the assigned pose (px; below zero: none measured)
+    real    :: sdev   = -1. ! the shift's posterior width at the assigned pose (px; below zero: none measured)
     logical :: has_sh = .false.
 end type ptcl_ref
 
@@ -140,9 +140,9 @@ type lp_crop_inf
     logical :: l_autoscale = .false., l_lpset=.false.
 end type lp_crop_inf
 
-!> the particles of one class, in index order; ranked by a score (best first, scores in ccs) only for
-!! the selection tools; group > 0 is the class-average group of balance=cavg sampling, 0 makes the
-!! class its own group
+! the particles of one class, in index order; ranked by a score (best first, scores in ccs) only for
+! the selection tools; group > 0 is the class-average group of balance=cavg sampling, 0 makes the
+! class its own group
 type class_sample
     integer              :: clsind = 0, pop = 0, nsample = 0, group = 0
     integer, allocatable :: pinds(:)

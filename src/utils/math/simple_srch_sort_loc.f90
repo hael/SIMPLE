@@ -30,10 +30,10 @@ end interface
 
 contains
 
-    !>   for finding closest element in an ordered list
+    !   for finding closest element in an ordered list
     pure subroutine find_real( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n         !< size of list
-        real,    intent(in)  :: arr(n), x !< list and search value
+        integer, intent(in)  :: n         ! size of list
+        real,    intent(in)  :: arr(n), x ! list and search value
         real,    intent(out) :: dist1
         integer, intent(out) :: j
         real :: dist2
@@ -48,10 +48,10 @@ contains
         endif
     end subroutine find_real
 
-    !>   for finding closest element in an ordered list
+    !   for finding closest element in an ordered list
     pure subroutine find_int( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n         !< size of list
-        integer, intent(in)  :: arr(n), x !< list and search value
+        integer, intent(in)  :: n         ! size of list
+        integer, intent(in)  :: arr(n), x ! list and search value
         integer, intent(out) :: dist1
         integer, intent(out) :: j
         integer :: dist2
@@ -334,9 +334,9 @@ contains
         end do
     end subroutine hpsort_int_inds
 
-    !>   given an array arr(1:n), and given value x, locate returns a value j such that x is
-    !!         between arr(j) and arr(j+1). arr(1:n) must be monotonic, either increasing or decreasing.
-    !!         j=0 or j=n is returned to indicate that x is out of range, from numerical recepies
+    !   given an array arr(1:n), and given value x, locate returns a value j such that x is
+    !         between arr(j) and arr(j+1). arr(1:n) must be monotonic, either increasing or decreasing.
+    !         j=0 or j=n is returned to indicate that x is out of range, from numerical recepies
     pure function locate_real( arr, n, x ) result( j )
         integer, intent(in) :: n
         real,    intent(in) :: arr(n), x
@@ -360,12 +360,12 @@ contains
         endif
     end function locate_real
 
-    !>   given an array arr(1:n), and given value x, locate returns a value j such that x is
+    !   given an array arr(1:n), and given value x, locate returns a value j such that x is
     ! between arr(j) and arr(j+1). arr(1:n) must be monotonic, either increasing or decreasing.
     ! j=0 or j=n is returned to indicate that x is out of range, from numerical recepies
     pure function locate_int( arr, n, x ) result( j )
-        integer, intent(in) :: n         !< size of list
-        integer, intent(in) :: arr(n), x !< list and search value
+        integer, intent(in) :: n         ! size of list
+        integer, intent(in) :: arr(n), x ! list and search value
         integer :: jl, jm, ju, j
         jl = 0 ! initialize lower
         ju = n+1 ! and upper limits
@@ -425,7 +425,7 @@ contains
         enddo
     end function maxnloc
 
-    !> sort and return the 3 lowest
+    ! sort and return the 3 lowest
     function min3( rarr ) result(min_3)
         real, intent(in) :: rarr(:)
         real    :: min_3(3)
@@ -505,9 +505,9 @@ contains
         if( vals(n) > vals(n-1) ) peakpos(n) = .true.
     end function peakfinder
 
-    !>   reverses an integer vector
+    !   reverses an integer vector
     subroutine reverse_iarr( iarr )
-        integer, intent(inout) :: iarr(:) !< vector for modification
+        integer, intent(inout) :: iarr(:) ! vector for modification
         integer :: i, j, iswap, sz, en
         sz = size(iarr,1)
         if( sz < 2 )then
@@ -527,9 +527,9 @@ contains
         end do
     end subroutine reverse_iarr
 
-    !>   reverses a real vector
+    !   reverses a real vector
     subroutine reverse_rarr( rarr )
-        real, intent(inout) :: rarr(:) !< vector for modification
+        real, intent(inout) :: rarr(:) ! vector for modification
         integer :: i, j, sz, en
         real    :: rswap
         sz = size(rarr,1)
@@ -550,9 +550,9 @@ contains
         end do
     end subroutine reverse_rarr
 
-    !> reverses a double precision real vector
+    ! reverses a double precision real vector
     subroutine reverse_drarr( drarr )
-        real(kind=dp), intent(inout) :: drarr(:) !< vector for modification
+        real(kind=dp), intent(inout) :: drarr(:) ! vector for modification
         integer       :: i, j, sz, en
         real(kind=dp) :: rswap
         sz = size(drarr,1)
@@ -575,9 +575,9 @@ contains
         end do
     end subroutine reverse_drarr
 
-    !> reverses a real vector preserving the fourier center
+    ! reverses a real vector preserving the fourier center
     subroutine reverse_f( rarr )
-        real, intent(inout) :: rarr(:) !< vector for modification
+        real, intent(inout) :: rarr(:) ! vector for modification
         integer :: i, j, sz, st, en
         real    :: rswap
         sz = size(rarr,1)
@@ -600,7 +600,7 @@ contains
         end do
     end subroutine reverse_f
 
-    !>   for selecting the kth smallest (Numerical Recipes select), array is modified
+    !   for selecting the kth smallest (Numerical Recipes select), array is modified
     real function selec_sp(k,n,arr)
         integer, intent(in)    :: k,n
         real,    intent(inout) :: arr(:)
@@ -775,8 +775,8 @@ contains
         call hpsort(tmp, order)
     end function dists2order
 
-    !> Permutation that orders the double-precision @p scores decreasingly, stable: equal scores keep
-    !! their input order (bottom-up merge sort of the indices, O(n log n), the scores untouched).
+    ! Permutation that orders the double-precision `scores` decreasingly, stable: equal scores keep
+    ! their input order (bottom-up merge sort of the indices, O(n log n), the scores untouched).
     pure function scores2order_stable( scores ) result( order )
         real(dp), intent(in) :: scores(:)
         integer :: order(size(scores))

@@ -78,7 +78,7 @@ end type motion_model
 
 contains
 
-    !> Movie inputs describe the original grid and physical sampling, before EER upsampling.
+    ! Movie inputs describe the original grid and physical sampling, before EER upsampling.
     subroutine new( self, params, movie, ldim_movie, smpd_movie, scaled_frames,&
         &total_nframes, fixed_frame, voltage, dose_per_frame, eer_fraction, gain )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
@@ -473,7 +473,7 @@ contains
             end do
             call starfile_table__write_ofile(table)
         endif
-        !! Patches shifts,  Unused for now
+        ! Patches shifts,  Unused for now
         ! if( writepoly )then
         !     call starfile_table__clear(mc_starfile)
         !     call starfile_table__setIsList(mc_starfile, .false.)

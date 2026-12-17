@@ -30,7 +30,7 @@ contains
         call test_project_outputs(2, 64, 48, 0.5, 'prep4tracking_scale', .false.)
     end subroutine run_all_tseries_prep4tracking_tests
 
-    !> Independently planted signal, defects and frame offsets determine the raw mean and tracking table.
+    ! Independently planted signal, defects and frame offsets determine the raw mean and tracking table.
     subroutine test_project_outputs( nframes, nx, ny, smpd, tag, defects )
         integer,          intent(in) :: nframes, nx, ny
         real,             intent(in) :: smpd

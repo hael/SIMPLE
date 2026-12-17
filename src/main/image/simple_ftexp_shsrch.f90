@@ -11,22 +11,22 @@ public :: ftexp_shsrch
 private
 #include "simple_local_flags.inc"
 
-real,             parameter :: TOL          = 1e-4     !< tolerance parameter
-integer,          parameter :: MAXITS       = 30       !< maximum number of iterations
-character(len=*), parameter :: FTEXP_SOLVER = 'lbfgsb' !< the search's optimiser; testers pass 'lm' to new
+real,             parameter :: TOL          = 1e-4     ! tolerance parameter
+integer,          parameter :: MAXITS       = 30       ! maximum number of iterations
+character(len=*), parameter :: FTEXP_SOLVER = 'lbfgsb' ! the search's optimiser; testers pass 'lm' to new
 
 type :: ftexp_shsrch
     private
-    type(opt_spec),     public  :: ospec                        !< optimizer specification object
-    class(optimizer),   pointer :: opt_obj            => null() !< pointer to nonlinear optimizer
-    class(ft_expanded), pointer :: reference          => null() !< reference ft_exp
-    class(ft_expanded), pointer :: particle           => null() !< particle ft_exp
+    type(opt_spec),     public  :: ospec                        ! optimizer specification object
+    class(optimizer),   pointer :: opt_obj            => null() ! pointer to nonlinear optimizer
+    class(ft_expanded), pointer :: reference          => null() ! reference ft_exp
+    class(ft_expanded), pointer :: particle           => null() ! particle ft_exp
     real(dp)                    :: denominator        = 0.d0
-    real(dp)                    :: curv(2,2)          = 0.d0    !< the cost's Gauss-Newton matrix of the solve ('lm')
+    real(dp)                    :: curv(2,2)          = 0.d0    ! the cost's Gauss-Newton matrix of the solve ('lm')
     character(len=8)            :: solver             = FTEXP_SOLVER
-    real                        :: maxHWshift         = 0.      !< maximum half-width of shift
-    real                        :: motion_correctftol = 1e-4    !< function error tolerance
-    real                        :: motion_correctgtol = 1e-4    !< gradient error tolerance
+    real                        :: maxHWshift         = 0.      ! maximum half-width of shift
+    real                        :: motion_correctftol = 1e-4    ! function error tolerance
+    real                        :: motion_correctgtol = 1e-4    ! gradient error tolerance
     real                        :: shsrch_tol         = TOL
     logical                     :: existence          = .false.
   contains
@@ -39,14 +39,14 @@ end type ftexp_shsrch
 
 contains
 
-    !> Initialise  ftexp_shsrch
+    ! Initialise  ftexp_shsrch
     subroutine ftexp_shsrch_new( self, ref, ptcl, trs, motion_correct_ftol, motion_correct_gtol, solver )
         use simple_opt_factory, only: opt_factory
         class(ftexp_shsrch),          intent(inout) :: self
         class(ft_expanded), target,   intent(in)    :: ref, ptcl
         real,                         intent(in)    :: trs
         real,               optional, intent(in)    :: motion_correct_ftol, motion_correct_gtol
-        character(len=*),   optional, intent(in)    :: solver !< testers only: 'lbfgsb' or 'lm'
+        character(len=*),   optional, intent(in)    :: solver ! testers only: 'lbfgsb' or 'lm'
         type(opt_factory) :: ofac
         real              :: opt_lims(2,2)
         call self%kill()
@@ -84,7 +84,7 @@ contains
         self%existence = .true.
     end subroutine ftexp_shsrch_new
 
-    !> Main search routine
+    ! Main search routine
     function ftexp_shsrch_minimize( self, prev_corr ) result( cxy )
         class(ftexp_shsrch), intent(inout) :: self
         real, optional,      intent(in)    :: prev_corr
@@ -159,7 +159,7 @@ contains
         call self%particle%corr_normalize(self%reference, ftexp_shsrch_corr_shifted_8)
     end function ftexp_shsrch_corr_shifted_8
 
-    !> Cost function, double precision
+    ! Cost function, double precision
     function ftexp_shsrch_cost_8( self, vec, D ) result( cost )
         class(*),     intent(inout) :: self
         integer,      intent(in)    :: D
@@ -173,7 +173,7 @@ contains
         end select
     end function ftexp_shsrch_cost_8
 
-    !> Gradient function, double precision
+    ! Gradient function, double precision
     subroutine ftexp_shsrch_gcost_8( self, vec, grad, D )
         class(*), intent(inout) :: self
         integer,  intent(in)    :: D
@@ -188,7 +188,7 @@ contains
         end select
     end subroutine ftexp_shsrch_gcost_8
 
-    !> Gradient & cost function, double precision
+    ! Gradient & cost function, double precision
     subroutine ftexp_shsrch_fdfcost_8( self, vec, f, grad, D )
         class(*),     intent(inout) :: self
         integer,      intent(in)    :: D
@@ -205,7 +205,7 @@ contains
         end select
     end subroutine ftexp_shsrch_fdfcost_8
 
-    !> Gradient, cost and the solve's Gauss-Newton matrix, double precision ('lm')
+    ! Gradient, cost and the solve's Gauss-Newton matrix, double precision ('lm')
     subroutine ftexp_shsrch_fdfcurv_8( self, vec, f, grad, curv, D )
         class(*),     intent(inout) :: self
         integer,      intent(in)    :: D

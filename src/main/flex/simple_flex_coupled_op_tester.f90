@@ -57,7 +57,7 @@ contains
         call assert_true(passes(6), trim(tag)//' (F) the unregularised operator is PSD and the ridged operator is PD')
     end subroutine check_operator
 
-    !> the model gather S of the probe fit is the transpose of the operator's right-hand side (tolerance of (E))
+    ! the model gather S of the probe fit is the transpose of the operator's right-hand side (tolerance of (E))
     subroutine check_gather( box )
         integer, intent(in) :: box
         logical           :: passes(4)

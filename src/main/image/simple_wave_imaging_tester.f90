@@ -97,7 +97,7 @@ contains
         call wi%kill
     end subroutine test_adjoint_and_gradient
 
-    !> at s = 0: J ds = -2 sigma a CTF ds for a Hermitian ds
+    ! at s = 0: J ds = -2 sigma a CTF ds for a Hermitian ds
     subroutine test_weak_phase( model )
         integer, intent(in) :: model
         type(wave_imaging) :: wi
@@ -211,7 +211,7 @@ contains
         misfit2d = 0.5_dp * sum(real(abs(y - ihat),dp)**2)
     end function misfit2d
 
-    !> a random spectrum whose field carries about phase radians
+    ! a random spectrum whose field carries about phase radians
     function spectrum_scaled( phase ) result( s )
         real, intent(in) :: phase
         complex :: s(-R:R,-R:R)
@@ -246,7 +246,7 @@ contains
         end do
     end function random_disk
 
-    !> the Hermitian part, s(-h,-k) = conj(s(h,k)), as the section of a real potential
+    ! the Hermitian part, s(-h,-k) = conj(s(h,k)), as the section of a real potential
     function hermitian( a ) result( s )
         complex, intent(in) :: a(-R:R,-R:R)
         complex :: s(-R:R,-R:R)

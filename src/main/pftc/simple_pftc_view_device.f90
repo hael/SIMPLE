@@ -8,11 +8,11 @@ implicit none
 public :: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
 private
 
-!> an entry's geometry: the frame's rows (9), the two tilt directions (6), the cosine and sine of the in-plane
-!! turn (2) and the shift (2)
+! an entry's geometry: the frame's rows (9), the two tilt directions (6), the cosine and sine of the in-plane
+! turn (2) and the shift (2)
 integer, parameter :: VIEW_NGEOM = 19
-!> a shell's sums: the squared residual, the gradient's five terms and the Gauss-Newton matrix's upper triangle by
-!! columns (15)
+! a shell's sums: the squared residual, the gradient's five terms and the Gauss-Newton matrix's upper triangle by
+! columns (15)
 integer, parameter :: VIEW_NSUMS = 21
 
 type, abstract :: pftc_view_device
@@ -28,7 +28,7 @@ end type pftc_view_device
 
 abstract interface
 
-    !> Check a replacement reference bank before the caller allocates its host copy.
+    ! Check a replacement reference bank before the caller allocates its host copy.
     subroutine check_refs_port( self, lw, nrefs, padf, status, message )
         import :: pftc_view_device
         class(pftc_view_device),       intent(in)  :: self
@@ -37,9 +37,9 @@ abstract interface
         character(len=:), allocatable, intent(out) :: message
     end subroutine check_refs_port
 
-    !> The references' lattices replace what the device holds: cube(h,k,m,r) is reference r at the lattice point
-    !! (h,k,m) of the padded transform, h >= 0, its Friedel mates left out; padf is the lattice's points a unit of
-    !! a section's coordinate. status 0: loaded; otherwise the device holds no references and message says why
+    ! The references' lattices replace what the device holds: cube(h,k,m,r) is reference r at the lattice point
+    ! (h,k,m) of the padded transform, h >= 0, its Friedel mates left out; padf is the lattice's points a unit of
+    ! a section's coordinate. status 0: loaded; otherwise the device holds no references and message says why
     subroutine load_refs_port( self, lw, nrefs, cube, padf, status, message )
         import :: pftc_view_device
         class(pftc_view_device),       intent(inout) :: self
@@ -49,9 +49,9 @@ abstract interface
         character(len=:), allocatable, intent(out)   :: message
     end subroutine load_refs_port
 
-    !> The particles of a batch replace what the device holds: their polar transforms and transfer functions on
-    !! the half ring of pftsz samples and nk shells from kfrom, and the ring's unit positions ring(:,p). axy is
-    !! the shift phase's factor an axis (radians a pixel of shift and unit of coordinate), dang the ring's step
+    ! The particles of a batch replace what the device holds: their polar transforms and transfer functions on
+    ! the half ring of pftsz samples and nk shells from kfrom, and the ring's unit positions ring(:,p). axy is
+    ! the shift phase's factor an axis (radians a pixel of shift and unit of coordinate), dang the ring's step
     subroutine load_ptcls_port( self, pftsz, nk, n, kfrom, pfts, ctfs, ring, axy, dang, status, message )
         import :: pftc_view_device
         class(pftc_view_device),       intent(inout) :: self
@@ -62,19 +62,19 @@ abstract interface
         character(len=:), allocatable, intent(out)   :: message
     end subroutine load_ptcls_port
 
-    !> the entries one call of eval takes at the loaded sizes (at least 1)
+    ! the entries one call of eval takes at the loaded sizes (at least 1)
     integer function capacity_port( self )
         import :: pftc_view_device
         class(pftc_view_device), intent(in) :: self
     end function capacity_port
 
-    !> n entries: the particle slot and the reference of each, its geometry, and its sums a shell
+    ! n entries: the particle slot and the reference of each, its geometry, and its sums a shell
     subroutine eval_port( self, n, slots, refs, geom, sums, status, message )
         import :: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
         class(pftc_view_device),       intent(inout) :: self
         integer,                       intent(in)    :: n, slots(n), refs(n)
         real,                          intent(in)    :: geom(VIEW_NGEOM,n)
-        real,                          intent(out)   :: sums(:,:,:) !< (VIEW_NSUMS, nk, n)
+        real,                          intent(out)   :: sums(:,:,:) ! (VIEW_NSUMS, nk, n)
         integer,                       intent(out)   :: status
         character(len=:), allocatable, intent(out)   :: message
     end subroutine eval_port

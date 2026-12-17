@@ -465,7 +465,7 @@ contains
         enddo
     end subroutine ctf_dens_correct
 
-    !> Average edge norm subtraction followed by soft masking
+    ! Average edge norm subtraction followed by soft masking
     module subroutine softmask( self, is )
         class(stack), intent(inout) :: self
         integer,      intent(in)    :: is

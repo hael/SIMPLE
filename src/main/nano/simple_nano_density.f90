@@ -162,7 +162,7 @@ type :: nano_density
 end type nano_density
 
 interface
-    !> white-box tests (submodule simple_nano_density_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_nano_density_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_nano_density_tests()
     end subroutine run_all_nano_density_tests
     module subroutine run_all_nano_density_lib_tests()

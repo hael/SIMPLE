@@ -94,7 +94,7 @@ contains
         call cline%kill()
     end subroutine test_sigma2_annealing
 
-    !> the lower population-weighted quantile and the fraction past a limit
+    ! the lower population-weighted quantile and the fraction past a limit
     subroutine test_quantile_median()
         real :: res05_q, frac_past
         write(*,'(A)') 'test_quantile_median'
@@ -113,7 +113,7 @@ contains
         call assert_real(12.,  res05_q,   TOL, 'all: the worst populated class')
     end subroutine test_quantile_median
 
-    !> a few overfit (Nyquist) or empty classes do not move the median particle's resolution
+    ! a few overfit (Nyquist) or empty classes do not move the median particle's resolution
     subroutine test_quantile_junk_classes()
         real :: res05_q, frac_past
         write(*,'(A)') 'test_quantile_junk_classes'
@@ -123,7 +123,7 @@ contains
         call assert_real(3./1003., frac_past, TOL, 'only the singletons are past 9 A')
     end subroutine test_quantile_junk_classes
 
-    !> no populated class, no class, mismatched input: 0
+    ! no populated class, no class, mismatched input: 0
     subroutine test_quantile_empty()
         real    :: res05_q, frac_past
         integer :: none(0)
@@ -138,7 +138,7 @@ contains
         call assert_real(0., res05_q,   TOL, 'mismatched sizes: 0')
     end subroutine test_quantile_empty
 
-    !> the six-stage ladder 20, 14, 11, 9.5, 8, gold standard
+    ! the six-stage ladder 20, 14, 11, 9.5, 8, gold standard
     subroutine make_ladder( stage_parms )
         type(stage_params), allocatable, intent(out) :: stage_parms(:)
         allocate(stage_parms(6))
@@ -146,7 +146,7 @@ contains
         stage_parms(:)%l_lpset = [.true., .true., .true., .true., .true., .false.]
     end subroutine make_ladder
 
-    !> omitted when the resolution at the ends of the last two executed stages is finer than the planned limit
+    ! omitted when the resolution at the ends of the last two executed stages is finer than the planned limit
     subroutine test_omission_rule()
         type(stage_params), allocatable :: stage_parms(:)
         real :: hist(6)
@@ -171,8 +171,8 @@ contains
         call assert_false(solve2D_stage_behind_frc05(stage_parms, 3, 1, 6, hist, 2), 'at the limit: run')
     end subroutine test_omission_rule
 
-    !> never the entry stage, the first SKIP_MIN_STAGE stages, the last stage, a stage without a planned limit,
-    !! or on fewer than two recorded ends or a missing estimate
+    ! never the entry stage, the first SKIP_MIN_STAGE stages, the last stage, a stage without a planned limit,
+    ! or on fewer than two recorded ends or a missing estimate
     subroutine test_omission_never()
         type(stage_params), allocatable :: stage_parms(:)
         real :: hist(6)

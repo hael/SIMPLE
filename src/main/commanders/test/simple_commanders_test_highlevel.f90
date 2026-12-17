@@ -49,7 +49,7 @@ type, extends(commander_base) :: commander_test_rec3D_frac_update
     procedure :: execute      => exec_test_rec3D_frac_update
 end type commander_test_rec3D_frac_update
 
-!> automsk=density on one even/odd pair, its mask measured (measure only)
+! automsk=density on one even/odd pair, its mask measured (measure only)
 type, extends(commander_base) :: commander_test_automask_modes
   contains
     procedure :: execute      => exec_test_automask_modes
@@ -95,8 +95,8 @@ type, extends(commander_base) :: commander_test_polar_matching_bench
     procedure :: execute      => exec_test_polar_matching_bench
 end type commander_test_polar_matching_bench
 
-!> the gridding reconstructor's plane insertion timed per team on synthetic planes (measure only)
-!> the PCG reconstructor's batch accumulation timed per team on synthetic planes (measure only)
+! the gridding reconstructor's plane insertion timed per team on synthetic planes (measure only)
+! the PCG reconstructor's batch accumulation timed per team on synthetic planes (measure only)
 type, extends(commander_base) :: commander_test_rec3D_accum_bench
   contains
     procedure :: execute      => exec_test_rec3D_accum_bench
@@ -107,8 +107,8 @@ type, extends(commander_base) :: commander_test_flex_pca_blobs
     procedure :: execute      => exec_test_flex_pca_blobs
 end type commander_test_flex_pca_blobs
 
-!> test tools: publish a state weight set from the project's hard labels (0/1, equal to the labels;
-!! or mixed, 0.7 on the labelled state and 0.3 spread over the others), for weighted reconstruct3D runs
+! test tools: publish a state weight set from the project's hard labels (0/1, equal to the labels;
+! or mixed, 0.7 on the labelled state and 0.3 spread over the others), for weighted reconstruct3D runs
 type, extends(commander_base) :: commander_test_write_state_weights_labels
   contains
     procedure :: execute      => exec_test_write_state_weights_labels
@@ -119,31 +119,31 @@ type, extends(commander_base) :: commander_test_write_state_weights_mixed
     procedure :: execute      => exec_test_write_state_weights_mixed
 end type commander_test_write_state_weights_mixed
 
-!> the whole suite: every correctness entry of the registry once, packed by CPU reservation
+! the whole suite: every correctness entry of the registry once, packed by CPU reservation
 type, extends(commander_base) :: commander_test_nightly
   contains
     procedure :: execute      => exec_test_nightly
 end type commander_test_nightly
 
-!> a robustness profile: entries over seed offsets and thread counts
+! a robustness profile: entries over seed offsets and thread counts
 type, extends(commander_base) :: commander_test_profile
   contains
     procedure :: execute      => exec_test_profile
 end type commander_test_profile
 
-!> the multi-state fixture: its modes, its cache and the declared point groups of its truths
+! the multi-state fixture: its modes, its cache and the declared point groups of its truths
 type, extends(commander_base) :: commander_test_state_fixture
   contains
     procedure :: execute      => exec_test_state_fixture
 end type commander_test_state_fixture
 
-!> solve3D and refine3D_states with several states against the known states of beta-galactosidase
+! solve3D and refine3D_states with several states against the known states of beta-galactosidase
 type, extends(commander_base) :: commander_test_multistate_workflows
   contains
     procedure :: execute      => exec_test_multistate_workflows
 end type commander_test_multistate_workflows
 
-!> byte identity of two run directories of one entry
+! byte identity of two run directories of one entry
 type, extends(commander_base) :: commander_test_identity
   contains
     procedure :: execute      => exec_test_identity

@@ -42,7 +42,7 @@ real,             parameter :: FRC05_SKIP_PTCL_FRAC   = 0.5 ! the fraction of th
 type stage_params
     real    :: lp                = 0., smpd_crop=0., trslim=0.
     real    :: update_frac = 1.
-    real    :: mskdiam     = 0. !< the stage's mask diameter (A; 0: the command line's), set under the polar shift map
+    real    :: mskdiam     = 0. ! the stage's mask diameter (A; 0: the command line's), set under the polar shift map
     integer :: box_crop          = 0, nptcls=0
     logical :: l_lpset           = .false., l_update_frac=.false.
     logical :: l_sticky_sampling = .false., l_frac_restore=.false.
@@ -53,12 +53,12 @@ type refine2D_stage_cfg
     integer      :: iphase               = 0, iter=0, imaxits=0, minits=0, extr_iter=0
     integer      :: gold_std_stage       = 0
     real         :: trs                  = 0., gaufreq=0., mskdiam=0., shift_sigma=0.
-    logical      :: l_prob_beta_end_user = .false. !< the user set prob_beta_end: the stages keep it
-    logical      :: l_anneal_tail        = .false. !< the last probabilistic stage anneals its draws to the physical posterior
+    logical      :: l_prob_beta_end_user = .false. ! the user set prob_beta_end: the stages keep it
+    logical      :: l_anneal_tail        = .false. ! the last probabilistic stage anneals its draws to the physical posterior
 end type refine2D_stage_cfg
 
 interface
-    !> white-box tests (submodule simple_solve2D_controller_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_solve2D_controller_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_solve2D_stage_rule_tests()
     end subroutine run_all_solve2D_stage_rule_tests
 end interface
@@ -103,8 +103,8 @@ contains
         endif
     end subroutine set_cline_refine2D_stage
 
-    !> The scoring-noise log-blend weights: early stages ramp from the white ceiling (-1) to the anchor (0),
-    !! then hold it; the penultimate stage ramps 0 to 0.5, the last 0.5 to 1.
+    ! The scoring-noise log-blend weights: early stages ramp from the white ceiling (-1) to the anchor (0),
+    ! then hold it; the penultimate stage ramps 0 to 0.5, the last 0.5 to 1.
     subroutine solve2D_sigma2_stage_weights( nstages, istage, first, last )
         integer, intent(in)  :: nstages, istage
         real,    intent(out) :: first, last
@@ -152,10 +152,10 @@ contains
         endif
     end subroutine set_solve2D_sampling_policy
 
-    !> Iteration index of the seed pass of a cls_init=prev run: the iteration at
-    !! which the last pre-probabilistic stage would have ended, so that the first
-    !! probabilistic stage (PROBREFINE_STAGE) runs exactly the iterations it runs
-    !! on an unseeded run.
+    ! Iteration index of the seed pass of a cls_init=prev run: the iteration at
+    ! which the last pre-probabilistic stage would have ended, so that the first
+    ! probabilistic stage (PROBREFINE_STAGE) runs exactly the iterations it runs
+    ! on an unseeded run.
     integer function solve2D_seed_pass_iter( maxits, update_frac ) result( it_pass )
         integer, intent(in) :: maxits
         real,    intent(in) :: update_frac
@@ -163,10 +163,10 @@ contains
         it_pass = max(2, it_pass) ! never a fresh start: the seed partition must survive
     end function solve2D_seed_pass_iter
 
-    !> Command line of the seed pass: one dense probabilistic iteration of every
-    !! active particle against the seed references, at the low-pass limit of
-    !! PROBREFINE_STAGE, without extremal neighbourhood or sampling.
-    !! Mirrors the terminal all-particle pass of the commander.
+    ! Command line of the seed pass: one dense probabilistic iteration of every
+    ! active particle against the seed references, at the low-pass limit of
+    ! PROBREFINE_STAGE, without extremal neighbourhood or sampling.
+    ! Mirrors the terminal all-particle pass of the commander.
     subroutine set_cline_refine2D_seed_pass( cline_pass, params, stage_parms, it_pass, refs )
         use simple_cmdline, only: cmdline
         class(cmdline),     intent(inout) :: cline_pass
@@ -400,9 +400,9 @@ contains
         endif
     end subroutine set_refine2D_stage_search_policy
 
-    !> the stage's mask and the polar shift map's key: the stage's mask (the user's, the box's for the mask estimate
-    !! of an automatic run's first shift stage, or that estimate, set by the commander); the key goes to every stage
-    !! from the first with shifts on (stage 1 is the SNHC window stage, which has no table)
+    ! the stage's mask and the polar shift map's key: the stage's mask (the user's, the box's for the mask estimate
+    ! of an automatic run's first shift stage, or that estimate, set by the commander); the key goes to every stage
+    ! from the first with shifts on (stage 1 is the SNHC window stage, which has no table)
     subroutine set_refine2D_stage_mask_policy( cfg, params, stage_parms, istage )
         type(refine2D_stage_cfg), intent(inout) :: cfg
         class(parameters),        intent(in)    :: params
@@ -487,21 +487,21 @@ contains
         call cline_refine2D%delete('endit')
     end subroutine emit_refine2D_stage_cfg
 
-    !> the first stage with shifts under the polar shift map's key (shift_sigma > 0): the dense table, where every
-    !! particle not yet centred takes the disk; an automatic run estimates its mask from this stage's class averages
+    ! the first stage with shifts under the polar shift map's key (shift_sigma > 0): the dense table, where every
+    ! particle not yet centred takes the disk; an automatic run estimates its mask from this stage's class averages
     logical function solve2D_first_shift_stage( params, istage )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: istage
         solve2D_first_shift_stage = params%l_shift_map .and. istage == FIRST_SHIFT_STAGE
     end function solve2D_first_shift_stage
 
-    !> The FRC=0.5 resolution (A) the classes of a fraction frac of the particles reach: the classes best first by
-    !! their FRC=0.5 crossing, the populations cumulated to frac of their total (the lower weighted quantile; 0.5 is
-    !! the median particle's class resolution, which a few overfit or empty classes cannot move). frac_past is the
-    !! population fraction in classes past lp. A class with pop < 1 is left out; 0 without a populated class.
+    ! The FRC=0.5 resolution (A) the classes of a fraction frac of the particles reach: the classes best first by
+    ! their FRC=0.5 crossing, the populations cumulated to frac of their total (the lower weighted quantile; 0.5 is
+    ! the median particle's class resolution, which a few overfit or empty classes cannot move). frac_past is the
+    ! population fraction in classes past lp. A class with pop < 1 is left out; 0 without a populated class.
     subroutine frc05_ptcl_quantile( res05s, pops, frac, res05_q, lp, frac_past )
-        real,           intent(in)  :: res05s(:) !< FRC=0.5 resolution per class (A)
-        integer,        intent(in)  :: pops(:)   !< population per class
+        real,           intent(in)  :: res05s(:) ! FRC=0.5 resolution per class (A)
+        integer,        intent(in)  :: pops(:)   ! population per class
         real,           intent(in)  :: frac
         real,           intent(out) :: res05_q
         real, optional, intent(in)  :: lp
@@ -531,8 +531,8 @@ contains
         deallocate(keys, order)
     end subroutine frc05_ptcl_quantile
 
-    !> frc05_ptcl_quantile over the project's selected populated classes (cls2D state > 0, pop > 0) and their
-    !! FRCs (the out segment's frc2D, read from the file); 0 without them
+    ! frc05_ptcl_quantile over the project's selected populated classes (cls2D state > 0, pop > 0) and their
+    ! FRCs (the out segment's frc2D, read from the file); 0 without them
     subroutine solve2D_class_frc05_quantile( spproj, frac, res05_q, lp, frac_past )
         use simple_sp_project, only: sp_project
         use simple_class_frcs, only: class_frcs
@@ -577,18 +577,18 @@ contains
         deallocate(res05s, pops)
     end subroutine solve2D_class_frc05_quantile
 
-    !> Whether stage istage is omitted: its planned limit is behind the FRC=0.5 resolution the classes of
-    !! FRC05_SKIP_PTCL_FRAC of the particles reached at the ends of the last two executed stages (the estimate
-    !! held across a stage). Never the entry stage, the first SKIP_MIN_STAGE stages, the last stage of the
-    !! invocation or a stage without a planned limit (the gold-standard stage). Phase-1 stages end at fixed
-    !! iterations (the extremal schedule's): an omitted phase-1 stage's iterations go to the next phase-1 stage;
-    !! the last phase-1 stage's and a phase-2 stage's are dropped.
+    ! Whether stage istage is omitted: its planned limit is behind the FRC=0.5 resolution the classes of
+    ! FRC05_SKIP_PTCL_FRAC of the particles reached at the ends of the last two executed stages (the estimate
+    ! held across a stage). Never the entry stage, the first SKIP_MIN_STAGE stages, the last stage of the
+    ! invocation or a stage without a planned limit (the gold-standard stage). Phase-1 stages end at fixed
+    ! iterations (the extremal schedule's): an omitted phase-1 stage's iterations go to the next phase-1 stage;
+    ! the last phase-1 stage's and a phase-2 stage's are dropped.
     logical function solve2D_stage_behind_frc05( stage_parms, istage, start_stage, stop_stage, res05_hist, nhist, &
         &sigma2_anneal ) result( l_behind )
         type(stage_params), intent(in) :: stage_parms(:)
         integer,            intent(in) :: istage, start_stage, stop_stage
-        real,               intent(in) :: res05_hist(:) !< the quantile at the ends of the executed stages, in order
-        integer,            intent(in) :: nhist         !< # stages executed so far
+        real,               intent(in) :: res05_hist(:) ! the quantile at the ends of the executed stages, in order
+        integer,            intent(in) :: nhist         ! # stages executed so far
         logical, optional,  intent(in) :: sigma2_anneal
         l_behind = .false.
         if( present(sigma2_anneal) )then
@@ -604,9 +604,9 @@ contains
         l_behind = all(res05_hist(nhist-1:nhist) < stage_parms(istage)%lp)
     end function solve2D_stage_behind_frc05
 
-    !> the mask diameter (A) the stages after the centring stage take from its class averages: automask2D's
-    !! diameters of the populated classes, their population-weighted 90th percentile, as the diameter itself (a
-    !! user's mskdiam is the molecule's diameter; the picking box's padding and factor overshot by 40 %)
+    ! the mask diameter (A) the stages after the centring stage take from its class averages: automask2D's
+    ! diameters of the populated classes, their population-weighted 90th percentile, as the diameter itself (a
+    ! user's mskdiam is the molecule's diameter; the picking box's padding and factor overshot by 40 %)
     subroutine solve2D_mskdiam_estimate( cavgs, cls_field, box, smpd, mskdiam )
         use simple_image,          only: image
         use simple_image_msk,      only: automask2D_settings, automask2D

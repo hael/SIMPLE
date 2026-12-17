@@ -43,7 +43,7 @@ end type stream_master_gui_commands
 
 contains
 
-    !> Reads one heartbeat response; .false. (and nothing asked) when it is not valid JSON.
+    ! Reads one heartbeat response; .false. (and nothing asked) when it is not valid JSON.
     function parse( self, text ) result( l_ok )
         class(stream_master_gui_commands), intent(inout) :: self
         character(len=*),                  intent(in)    :: text
@@ -167,8 +167,8 @@ contains
 
     end function parse
 
-    !> Nothing asked. The update gets its default fields back (its kill and new reset only the
-    !! flags), so no earlier response's field is sent again.
+    ! Nothing asked. The update gets its default fields back (its kill and new reset only the
+    ! flags), so no earlier response's field is sent again.
     subroutine kill( self )
         class(stream_master_gui_commands), intent(inout) :: self
         type(gui_metadata_stream_update) :: fresh

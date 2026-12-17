@@ -63,9 +63,9 @@ contains
     ! continuous instrument function
     !=============================================================
 
-    !> 1-D real-space envelope of the discrete, per-axis normalized KB stencil
-    !! at the Fourier origin (fractional offset 0) for a lattice of period n,
-    !! normalized to unity at the centre (n/2+1).
+    ! 1-D real-space envelope of the discrete, per-axis normalized KB stencil
+    ! at the Fourier origin (fractional offset 0) for a lattice of period n,
+    ! normalized to unity at the centre (n/2+1).
     subroutine kb_stencil_envelope_1d( kbwin, n, env1d )
         type(kbinterpol),  intent(in)  :: kbwin
         integer,           intent(in)  :: n
@@ -96,8 +96,8 @@ contains
         deallocate(w)
     end subroutine kb_stencil_envelope_1d
 
-    !> Guarded reciprocal of the padded-period KB envelope at the centered
-    !! native-volume indices. The returned factors have native_box elements.
+    ! Guarded reciprocal of the padded-period KB envelope at the centered
+    ! native-volume indices. The returned factors have native_box elements.
     subroutine kb_stencil_centered_crop_inv_envelope_1d( kbwin, padded_box, native_box, inv1d )
         type(kbinterpol),  intent(in)  :: kbwin
         integer,           intent(in)  :: padded_box, native_box

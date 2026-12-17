@@ -40,8 +40,8 @@ private
 
 contains
 
-    !> Sets state 0 on every micrograph of @p os_mic with state > 0 that exceeds a supplied threshold;
-    !! @p nrejected is the number newly rejected.
+    ! Sets state 0 on every micrograph of os_mic with state > 0 that exceeds a supplied threshold;
+    ! nrejected is the number newly rejected.
     subroutine reject_mics_by_thresholds( os_mic, nrejected, ctfres, icefrac, astig )
         class(oris),    intent(inout) :: os_mic
         integer,        intent(out)   :: nrejected
@@ -69,9 +69,9 @@ contains
 
     end subroutine reject_mics_by_thresholds
 
-    !> After picking and extraction: sets state 0 on every micrograph of @p os_mic with state > 0
-    !! that has no particles or no readable box file; rows are kept so micrograph/stack indices hold.
-    !! @p nrejected is the number newly rejected.
+    ! After picking and extraction: sets state 0 on every micrograph of os_mic with state > 0
+    ! that has no particles or no readable box file; rows are kept so micrograph/stack indices hold.
+    ! nrejected is the number newly rejected.
     subroutine reject_mics_without_particles( os_mic, nrejected )
         class(oris), intent(inout) :: os_mic
         integer,     intent(out)   :: nrejected

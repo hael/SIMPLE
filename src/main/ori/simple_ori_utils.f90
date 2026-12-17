@@ -14,12 +14,12 @@ public :: canonical_mirror_frame_angle
 private
 
 real, parameter :: zvec(3)       = [0.,0.,1.]
-real, parameter :: POLE_COS      = 0.9999999 !< |cos e2| from which m2euler holds the whole in-plane angle in e1
-real, parameter :: EULER_DIR_TOL = 1.e-3     !< degrees: a pose within this of a cell's e1 and e2 has the cell's direction
+real, parameter :: POLE_COS      = 0.9999999 ! |cos e2| from which m2euler holds the whole in-plane angle in e1
+real, parameter :: EULER_DIR_TOL = 1.e-3     ! degrees: a pose within this of a cell's e1 and e2 has the cell's direction
 
 contains
 
-    !> Normalize a finite frame angle, snapping only roundoff near zero and half turns.
+    ! Normalize a finite frame angle, snapping only roundoff near zero and half turns.
     pure elemental function canonical_mirror_frame_angle(angle) result(psi)
         real, intent(in) :: angle
         real, parameter :: MIRROR_FRAME_TOL = 1.e-4
@@ -32,7 +32,7 @@ contains
         endif
     end function canonical_mirror_frame_angle
 
-    !>  \brief  makes a rotation matrix from a Spider format Euler triplet
+    ! makes a rotation matrix from a Spider format Euler triplet
     pure function euler2m( euls ) result( r )
         real, intent(in) :: euls(3)
         real, dimension(3,3) :: r1, r2, r3, r, tmp
@@ -92,7 +92,7 @@ contains
         end do
     end function dm2euler
 
-    !>  in-plane parameters to 3x3 transformation matrix
+    !  in-plane parameters to 3x3 transformation matrix
     function make_transfmat( psi, tx, ty ) result( R )
         real, intent(in) :: psi,tx,ty
         real :: R(3,3),radpsi,cospsi,sinpsi
@@ -109,8 +109,8 @@ contains
         R(3,3) = 1.
     end function make_transfmat
 
-    !>  \brief  returns the rotation matrix for _ang_ degrees of rotation
-    !! around x,y or z for _choice_ = _1_,_2_ or _3_
+    ! returns the rotation matrix for _ang_ degrees of rotation
+    ! around x,y or z for _choice_ = _1_,_2_ or _3_
     pure function rotmat( ang, choice ) result( r )
         real,    intent(in) :: ang
         integer, intent(in) :: choice
@@ -153,9 +153,9 @@ contains
         endif
     end function rotmat
 
-    !> GENFIRE/RESIRE projection angles (phi, theta, psi in degrees; rotMAT = Rz(psi) Ry(theta) Rz(phi),
-    !! active rotations of column vectors) to SIMPLE Euler angles. With image x the first array dimension
-    !! of a projection, image x is rotMAT(:,3) and image y rotMAT(:,1); the volume frames coincide
+    ! GENFIRE/RESIRE projection angles (phi, theta, psi in degrees; rotMAT = Rz(psi) Ry(theta) Rz(phi),
+    ! active rotations of column vectors) to SIMPLE Euler angles. With image x the first array dimension
+    ! of a projection, image x is rotMAT(:,3) and image y rotMAT(:,1); the volume frames coincide
     pure function genfire2euler( ang ) result( e )
         real, intent(in) :: ang(3)
         real     :: e(3)
@@ -167,8 +167,8 @@ contains
         e      = real(dm2euler(r))
     end function genfire2euler
 
-    !> SIMPLE Euler angles to GENFIRE/RESIRE (phi, theta, psi in degrees), the inverse of genfire2euler;
-    !! phi and psi in (-180,180], theta in [0,180], psi = 0 where theta is 0 or 180
+    ! SIMPLE Euler angles to GENFIRE/RESIRE (phi, theta, psi in degrees), the inverse of genfire2euler;
+    ! phi and psi in (-180,180], theta in [0,180], psi = 0 where theta is 0 or 180
     pure function euler2genfire( e ) result( ang )
         real, intent(in) :: e(3)
         real     :: ang(3)
@@ -188,7 +188,7 @@ contains
         endif
     end function euler2genfire
 
-    !> rotMAT of GENFIRE/RESIRE: Rz(psi) Ry(theta) Rz(phi), standard active rotations
+    ! rotMAT of GENFIRE/RESIRE: Rz(psi) Ry(theta) Rz(phi), standard active rotations
     pure function genfire_rotmat( ang ) result( m )
         real, intent(in) :: ang(3)
         real(dp) :: m(3,3), a(3), c(3), s(3), rz1(3,3), ry(3,3), rz2(3,3)
@@ -204,7 +204,7 @@ contains
         m = matmul(rz2, matmul(ry, rz1))
     end function genfire_rotmat
 
-    !>  \brief  for generating a random rotation matrix
+    ! for generating a random rotation matrix
     subroutine rnd_romat( rmat )
         ! Fast Random Rotation Matrices, Arvo, Graphics Gems III, 1992
         real, intent(out) :: rmat(3,3)
@@ -236,7 +236,7 @@ contains
         rmat(3,3) = 1. - z
     end subroutine rnd_romat
 
-    !>  \brief  calculates the distance (in radians) btw two Euler triplets
+    ! calculates the distance (in radians) btw two Euler triplets
     pure real function euler_dist( euls1, euls2 )
         real, intent(in) :: euls1(3), euls2(3)
         real :: normal1(3), normal2(3)
@@ -245,7 +245,7 @@ contains
         euler_dist = myacos(dot_product(normal1, normal2))
     end function euler_dist
 
-    !>  \brief  calculates the normal vector of a Euler triplet
+    ! calculates the normal vector of a Euler triplet
     pure function euler_normal( euls ) result( normal )
         real, intent(in) :: euls(3)
         real :: normal(3), rmat(3,3)
@@ -253,9 +253,9 @@ contains
         normal = matmul(zvec, rmat)
     end function euler_normal
 
-    !> The in-plane distance (radians) of two Euler triplets: the angle between their psi (e3), or, both at the same
-    !! pole, between their whole in-plane angles e1 + e3 (e2 = 0) or e1 - e3 (e2 = 180), since there a normalised
-    !! triplet holds that angle in e1 (m2euler)
+    ! The in-plane distance (radians) of two Euler triplets: the angle between their psi (e3), or, both at the same
+    ! pole, between their whole in-plane angles e1 + e3 (e2 = 0) or e1 - e3 (e2 = 180), since there a normalised
+    ! triplet holds that angle in e1 (m2euler)
     pure real function euler_inplrotdist( euls1, euls2 )
         real, intent(in) :: euls1(3), euls2(3)
         real, parameter :: u(2) = [0.0, 1.0]
@@ -276,8 +276,8 @@ contains
         euler_inplrotdist = myacos(dot_product(x1,x2))
     end function euler_inplrotdist
 
-    !> 1 at the north pole (e2 = 0), -1 at the south pole (e2 = 180), 0 elsewhere: m2euler's test on the matrix
-    !! element cos e2
+    ! 1 at the north pole (e2 = 0), -1 at the south pole (e2 = 180), 0 elsewhere: m2euler's test on the matrix
+    ! element cos e2
     pure integer function euler_pole( euls ) result( pole )
         real, intent(in) :: euls(3)
         real :: c
@@ -290,9 +290,9 @@ contains
         endif
     end function euler_pole
 
-    !> The triplet euls with its in-plane angle about the reference direction euls_ref (a stored pose read about a grid
-    !! direction): euls off the poles; when either sits at a pole, where e1 and e3 turn about one axis and a normalised
-    !! triplet holds the whole angle in e1, e1 becomes the reference's and e3 gains e1 - e1_ref (e2 = 0) or loses it (180)
+    ! The triplet euls with its in-plane angle about the reference direction euls_ref (a stored pose read about a grid
+    ! direction): euls off the poles; when either sits at a pole, where e1 and e3 turn about one axis and a normalised
+    ! triplet holds the whole angle in e1, e1 becomes the reference's and e3 gains e1 - e1_ref (e2 = 0) or loses it (180)
     pure function euler_about_ref( euls, euls_ref ) result( e )
         real, intent(in) :: euls(3), euls_ref(3)
         real    :: e(3)
@@ -305,10 +305,10 @@ contains
         e(3) = modulo(euls(3) + real(pole) * (euls(1) - euls_ref(1)), 360.)
     end function euler_about_ref
 
-    !> The stored pose euls read about the cell euls_dir (a grid direction, e3 zero): on the cell, its pole included,
-    !! euler_about_ref (e3 as stored, so an in-plane angle off the rotation grid stays exact); off it (cont_view, the
-    !! Cartesian follow-up) the cell's direction with the in-plane angle that brings it closest to the pose
-    !! (euler_inpl_closest), exact near the poles too, where a small tilt swings e1 and e3 by a large azimuth
+    ! The stored pose euls read about the cell euls_dir (a grid direction, e3 zero): on the cell, its pole included,
+    ! euler_about_ref (e3 as stored, so an in-plane angle off the rotation grid stays exact); off it (cont_view, the
+    ! Cartesian follow-up) the cell's direction with the in-plane angle that brings it closest to the pose
+    ! (euler_inpl_closest), exact near the poles too, where a small tilt swings e1 and e3 by a large azimuth
     pure function euler_about_cell( euls, euls_dir ) result( e )
         real, intent(in) :: euls(3), euls_dir(3)
         real :: e(3)
@@ -319,8 +319,8 @@ contains
         endif
     end function euler_about_cell
 
-    !> whether the pose euls has the direction euls_dir: the same e2 and, off the poles, the same e1 (at a pole every
-    !! e1 is the one direction, the in-plane angle)
+    ! whether the pose euls has the direction euls_dir: the same e2 and, off the poles, the same e1 (at a pole every
+    ! e1 is the one direction, the in-plane angle)
     pure logical function euler_on_direction( euls, euls_dir )
         real, intent(in) :: euls(3), euls_dir(3)
         real :: d1
@@ -334,12 +334,12 @@ contains
         euler_on_direction = d1 <= EULER_DIR_TOL .or. d1 >= 360. - EULER_DIR_TOL
     end function euler_on_direction
 
-    !> The in-plane angle e3 (degrees, [0,360)) that brings the direction (e1, e2) of euls_dir closest to the rotation
-    !! of euls: the e3 maximising trace(R(e1_dir, e2_dir, e3) R(euls)^T), i.e. minimising their geodesic distance. The
-    !! trace is a cos(e3) + b sin(e3) + c (e3 turns about z on the left, euler2m), so three evaluations give a and b.
-    !! Exact for every pair of directions, the poles included (where the in-plane angle of a normalised triplet sits in
-    !! e1); for the same direction it returns the angle of euls itself. A direction pair without a preferred angle (the
-    !! antipode) keeps euls' own e3
+    ! The in-plane angle e3 (degrees, [0,360)) that brings the direction (e1, e2) of euls_dir closest to the rotation
+    ! of euls: the e3 maximising trace(R(e1_dir, e2_dir, e3) R(euls)^T), i.e. minimising their geodesic distance. The
+    ! trace is a cos(e3) + b sin(e3) + c (e3 turns about z on the left, euler2m), so three evaluations give a and b.
+    ! Exact for every pair of directions, the poles included (where the in-plane angle of a normalised triplet sits in
+    ! e1); for the same direction it returns the angle of euls itself. A direction pair without a preferred angle (the
+    ! antipode) keeps euls' own e3
     pure real function euler_inpl_closest( euls, euls_dir ) result( e3 )
         real, intent(in) :: euls(3), euls_dir(3)
         real(dp) :: rt(3,3), f0, f90, f180, a, b
@@ -370,7 +370,7 @@ contains
 
     end function euler_inpl_closest
 
-    !>  \brief  is for composing Euler triplets
+    ! is for composing Euler triplets
     pure subroutine euler_compose( euls1, euls2, euls_out )
         real, intent(in)    :: euls1(3), euls2(3)
         real, intent(inout) :: euls_out(3)
@@ -383,7 +383,7 @@ contains
         euls_out = m2euler(rmat)
     end subroutine euler_compose
 
-    !>  \brief  Generates mirror euler angles
+    ! Generates mirror euler angles
     pure subroutine euler_mirror( euls, euls_out )
         real, intent(in)    :: euls(3)
         real, intent(inout) :: euls_out(3)
@@ -397,10 +397,10 @@ contains
         euls_out = m2euler(rmat)
     end subroutine euler_mirror
 
-    !>  \brief  this metric is measuring the frobenius deviation from the identity matrix .in.[0,2*sqrt(2)]
-    !!          Larochelle, P.M., Murray, A.P., Angeles, J., A distance metric for finite
-    !!          sets of rigid-body displacement in the polar decomposition. ASME J. Mech. Des.
-    !!          129, 883--886 (2007)
+    ! this metric is measuring the frobenius deviation from the identity matrix .in.[0,2*sqrt(2)]
+    ! Larochelle, P.M., Murray, A.P., Angeles, J., A distance metric for finite
+    ! sets of rigid-body displacement in the polar decomposition. ASME J. Mech. Des.
+    ! 129, 883--886 (2007)
     pure real function geodesic_frobdev( euls1, euls2 )
         real, intent(in) :: euls1(3), euls2(3)
         real :: Imat(3,3), sumsq, diffmat(3,3)

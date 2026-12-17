@@ -27,7 +27,7 @@ contains
         call del_file(F_ROT)
     end subroutine run_all_solve3D_addon_dock_tests
 
-    !> the map and its copy rotated by 90 degrees about z
+    ! the map and its copy rotated by 90 degrees about z
     subroutine write_fixtures()
         real, parameter   :: CENTRES(3,4) = reshape([-10.,4.,2., 9.,-6.,0., 2.,11.,-8., -3.,-9.,7.], [3,4])
         real, allocatable :: rmat(:,:,:), rot(:,:,:), noise(:,:,:)

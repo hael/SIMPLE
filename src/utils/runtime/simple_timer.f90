@@ -2,20 +2,20 @@
 !------------------------------------------------------------------------------!
 ! SIMPLE v3.0         Elmlund Lab               https://github.com/hael/SIMPLE !
 !------------------------------------------------------------------------------!
-!> Simple timer module: High resolution (nanoseconds) timer in Fortran
-!!
-!!     use simple_timer
-!!     integer(8)  :: tn;
-!!     tn = tic()
-!!     ...
-!!     write(logfhandle,'(A,F20.10)') ">>> Elapsed time (sec) ", toc()
-!!
-!! \author Michael Eager 2017
-!! REVISIONS:
-!! Version 0.1:  64 bit INT implementation of system_clock
-!!  present in gfortran and pgfortran
-!! Version 0.2: Special loop and profiling timers added May 2017
-!!
+! Simple timer module: High resolution (nanoseconds) timer in Fortran
+!
+!     use simple_timer
+!     integer(8)  :: tn;
+!     tn = tic()
+!     ...
+!     write(logfhandle,'(A,F20.10)') ">>> Elapsed time (sec) ", toc()
+!
+! Author: Michael Eager, 2017
+! REVISIONS:
+! Version 0.1:  64 bit INT implementation of system_clock
+!  present in gfortran and pgfortran
+! Version 0.2: Special loop and profiling timers added May 2017
+!
 ! The SIMPLE code is distributed with the hope that it will be
 ! useful, but WITHOUT ANY WARRANTY. Redistribution and modification is regulated
 ! by the GNU General Public License.
@@ -37,16 +37,16 @@ integer, parameter :: timer_int_kind = dp
 #else
 integer, parameter :: timer_int_kind = sp
 #endif
-integer(timer_int_kind), public :: clock_ticks_per_second = INT(0, timer_int_kind) !< Number of counts per second
-integer(timer_int_kind), public :: last_time_point        = INT(0, timer_int_kind) !< Current timesamp
+integer(timer_int_kind), public :: clock_ticks_per_second = INT(0, timer_int_kind) ! Number of counts per second
+integer(timer_int_kind), public :: last_time_point        = INT(0, timer_int_kind) ! Current timesamp
 integer :: idx_elapsed            = 0, num_elapsed = 3
 integer :: num_profile_loops, num_profile_vars
 logical :: in_loop = .false.
-integer,                           parameter, public             :: MAX_TOKENS         = 10 !< number of entries in token dictionary
-integer,                           parameter, public             :: MAX_TOKEN_CHARSIZE = 30 !< max char length of tokens
-real(timer_int_kind),              allocatable, public           :: elapsed_times(:)        !< timer loop storage of elapsed times
-real(timer_int_kind),              allocatable, public           :: profile_matrix(:, :)    !< profiler storage of elapsed times for each token
-integer(timer_int_kind),           dimension(MAX_TOKENS), public :: profile_last_timerstamp !< storage of time stamps for profiler
+integer,                           parameter, public             :: MAX_TOKENS         = 10 ! number of entries in token dictionary
+integer,                           parameter, public             :: MAX_TOKEN_CHARSIZE = 30 ! max char length of tokens
+real(timer_int_kind),              allocatable, public           :: elapsed_times(:)        ! timer loop storage of elapsed times
+real(timer_int_kind),              allocatable, public           :: profile_matrix(:, :)    ! profiler storage of elapsed times for each token
+integer(timer_int_kind),           dimension(MAX_TOKENS), public :: profile_last_timerstamp ! storage of time stamps for profiler
 character(len=MAX_TOKEN_CHARSIZE), dimension(MAX_TOKENS), public :: profile_labels = ""
 
 public :: simple_gettime,cast_time_char, timer_int_kind
@@ -56,7 +56,7 @@ public :: toc, tdiff, tocprint
 public :: now, reset_timer
 public :: timer_loop_start, in_timer_loop, timer_loop_end
 public :: timer_profile_setup, timer_profile_start, timer_profile_break, timer_profile_report
-public :: tic_i4, toc_i4, tdiff_i4, tickrate_i4 !! Only for testing 32-bit system_clock (1 ms resolution)
+public :: tic_i4, toc_i4, tdiff_i4, tickrate_i4 ! Only for testing 32-bit system_clock (1 ms resolution)
 
 contains
 
@@ -70,25 +70,25 @@ contains
         cast_time_char = ctime(arg)
     end function cast_time_char
 
-    !< Force timestamps and clock rate to zero
+    ! Force timestamps and clock rate to zero
     subroutine reset_timer
         last_time_point = INT(0, timer_int_kind)
         if (allocated(elapsed_times)) deallocate (elapsed_times)
     end subroutine reset_timer
 
-    !< Get system_clock timestamp
+    ! Get system_clock timestamp
     integer(timer_int_kind) function tic()
         call system_clock(count=tic)
         last_time_point = tic
     end function tic
 
-    !< The clock now, leaving the module's timer state (last_time_point, the cached rate) untouched:
+    ! The clock now, leaving the module's timer state (last_time_point, the cached rate) untouched:
     !  safe from concurrent threads, unlike tic/toc
     integer(timer_int_kind) function clock_count()
         call system_clock(count=clock_count)
     end function clock_count
 
-    !< Seconds since tstart (a clock_count), leaving the module's timer state untouched
+    ! Seconds since tstart (a clock_count), leaving the module's timer state untouched
     real(dp) function clock_seconds_since(tstart)
         integer(timer_int_kind), intent(in) :: tstart
         integer(timer_int_kind) :: tend, rate
@@ -96,14 +96,14 @@ contains
         clock_seconds_since = real(tend - tstart, dp)/real(rate, dp)
     end function clock_seconds_since
 
-    !< Get the clock tick count per second
+    ! Get the clock tick count per second
     integer(timer_int_kind) function tickrate()
         tickrate = INT(0, timer_int_kind)
         if (clock_ticks_per_second .eq. 0) call system_clock(count_rate=tickrate)
         clock_ticks_per_second = tickrate
     end function tickrate
 
-    !< Calculate the time from two timestamps
+    ! Calculate the time from two timestamps
     real(timer_int_kind) function tdiff(tfinal, tstart)
         integer(timer_int_kind), intent(in) :: tfinal
         integer(timer_int_kind), intent(in) :: tstart
@@ -119,7 +119,7 @@ contains
         !      last_time_point = tfinal
     end function tdiff
 
-    !< Complete the timing regime using a reference timestamp or the one
+    ! Complete the timing regime using a reference timestamp or the one
     !  in last_time_point
     real(timer_int_kind) function toc(tstart)
         integer(timer_int_kind), intent(in), optional :: tstart
@@ -130,7 +130,7 @@ contains
         last_time_point = end_point
     end function toc
 
-    !< Complete the timing regime using a reference timestamp or the one
+    ! Complete the timing regime using a reference timestamp or the one
     !  in last_time_point
     subroutine tocprint(tstart, comment)
         character(len=*),        intent(inout), optional :: comment
@@ -146,7 +146,7 @@ contains
         write (*, '(A,A,1ES20.10)') trim(comment), " Elapsed time ", elapsed
     end subroutine tocprint
 
-    !> print current time and date
+    ! print current time and date
     subroutine now
         character(len=8)  :: date
         character(len=10) :: time
@@ -156,9 +156,9 @@ contains
         write (*, '(A,A,A,A,A,A,A)') 'Time: ', time(1:2), ':', time(3:4), ':', time(5:10), '\n'
     end subroutine now
 
-    !< in_timer_loop checks the time within a timer loop
+    ! in_timer_loop checks the time within a timer loop
     ! It does not start the timer or set the in_loop variable
-    ! \return  Returns false on the final loop- so that timer_loop_end can finish
+    ! Returns false on the final loop- so that timer_loop_end can finish
     logical function in_timer_loop()
         in_timer_loop = .false.
         if (.not. in_loop) then
@@ -171,7 +171,7 @@ contains
             end if
         end if
     end function in_timer_loop
-    !<Begin timer loop
+    ! Begin timer loop
     subroutine timer_loop_start(num)
         integer, intent(in), optional :: num
         integer(timer_int_kind) :: dummytimestamp
@@ -185,7 +185,7 @@ contains
             in_loop = .true.
         end if
     end subroutine timer_loop_start
-    !< end timer loop
+    ! end timer loop
     subroutine timer_loop_end(COMMENT)
         character(len=*), intent(in), optional :: COMMENT
         character(len=128) :: strcomment
@@ -224,7 +224,7 @@ contains
         end if
     end subroutine timer_loop_end
 
-    !< Setup profiling
+    ! Setup profiling
     subroutine timer_profile_setup(nLoops, nVars, vin)
         use simple_string_utils
         integer,          intent(in)    :: nLoops
@@ -354,7 +354,7 @@ contains
         profile_last_timerstamp = INT(0, timer_int_kind)
     end subroutine timer_profile_setup
 
-    !< Within profile loop - start timer with token
+    ! Within profile loop - start timer with token
     subroutine timer_profile_start(token)
         character(len=*), intent(in) :: token
         integer :: ival
@@ -371,7 +371,7 @@ contains
         end if
     end subroutine timer_profile_start
 
-    !< Within profile loop - get elapsed time for token 'token' and reset
+    ! Within profile loop - get elapsed time for token 'token' and reset
     subroutine timer_profile_break(token)
         character(len=*), intent(in) :: token
         integer(timer_int_kind) :: tmp_tstamp = INT(0, timer_int_kind)
@@ -404,7 +404,7 @@ contains
         end if
     end subroutine timer_profile_break
 
-    !< Profile report
+    ! Profile report
     subroutine timer_profile_report(COMMENT, totaltime)
         character(len=*),     intent(in) :: COMMENT
         real(timer_int_kind), intent(in) :: totaltime
@@ -448,22 +448,22 @@ contains
         profile_last_timerstamp = INT(0, timer_int_kind)
     end subroutine timer_profile_report
 
-    !!! Testing I4 system_clock
+    ! Testing I4 system_clock
 
-    !< Get system_clock timestamp
+    ! Get system_clock timestamp
     integer(kind=4) function tic_i4()
         call system_clock(count=tic_i4)
         last_time_point = INT(tic_i4, timer_int_kind)
     end function tic_i4
 
-    !< Get the clock tick count per second
+    ! Get the clock tick count per second
     integer(kind=4) function tickrate_i4()
         tickrate_i4 = INT(0, kind=4)
         call system_clock(count_rate=tickrate_i4)
         clock_ticks_per_second = INT(tickrate_i4, timer_int_kind)
     end function tickrate_i4
 
-    !< Calculate the time from two timestamps
+    ! Calculate the time from two timestamps
     real function tdiff_i4(tfinal, tstart)
         integer(kind=4), intent(in) :: tfinal
         integer(kind=4), intent(in) :: tstart
@@ -473,7 +473,7 @@ contains
         tdiff_i4 = REAL(tfinal - tstart, kind=4)/REAL(ticks_per_second, kind=4)
     end function tdiff_i4
 
-    !< Complete the timing regime using a reference timestamp or the one
+    ! Complete the timing regime using a reference timestamp or the one
     !  in last_time_point
     real function toc_i4(tstart)
         integer(kind=4), intent(inout), optional :: tstart

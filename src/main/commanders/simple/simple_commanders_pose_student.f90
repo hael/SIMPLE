@@ -32,10 +32,10 @@ end type commander_validate_pose_student
 
 contains
 
-    !> The teacher's rows of the project's selected particles at the student grid (nspace) and band (lp) against the
-    !! references vol1, with their resolvability and their features, and the student trained on them, written as the
-    !! model fname with its weights beside it (simple_private_exec). The dense table's mode and objective are set
-    !! here: the student has no key of its own
+    ! The teacher's rows of the project's selected particles at the student grid (nspace) and band (lp) against the
+    ! references vol1, with their resolvability and their features, and the student trained on them, written as the
+    ! model fname with its weights beside it (simple_private_exec). The dense table's mode and objective are set
+    ! here: the student has no key of its own
     subroutine exec_learn_pose_student( self, cline )
         class(commander_learn_pose_student), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
@@ -52,10 +52,10 @@ contains
         call run_learn_pose_student(cline)
     end subroutine exec_learn_pose_student
 
-    !> The student's prediction for the project's selected particles under the model infile: per particle the mode
-    !! direction, the cone holding 99% of the posterior and the confidence, and, given the map vol1, the alignment over
-    !! the reference pass's disk, to the text tables beside fname (simple_private_exec). With nparts it is the master of
-    !! that many parts; a part is given its range as the master hands it (part, nparts, fromp, top, outfile)
+    ! The student's prediction for the project's selected particles under the model infile: per particle the mode
+    ! direction, the cone holding 99% of the posterior and the confidence, and, given the map vol1, the alignment over
+    ! the reference pass's disk, to the text tables beside fname (simple_private_exec). With nparts it is the master of
+    ! that many parts; a part is given its range as the master hands it (part, nparts, fromp, top, outfile)
     subroutine exec_predict_poses( self, cline )
         class(commander_predict_poses), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
@@ -80,8 +80,8 @@ contains
         call run_predict_poses(cline)
     end subroutine exec_predict_poses
 
-    !> The physical posterior's best pose of the project's selected particles against vol1 (the validation's reference),
-    !! the dense table at the student's grid and the band lp, from the stored shifts over the reference pass's disk
+    ! The physical posterior's best pose of the project's selected particles against vol1 (the validation's reference),
+    ! the dense table at the student's grid and the band lp, from the stored shifts over the reference pass's disk
     subroutine pose_posterior_mode( cline )
         class(cmdline), intent(inout) :: cline
         call cline%set('mkdir',       'no')
@@ -97,8 +97,8 @@ contains
         call run_pose_posterior_mode(cline)
     end subroutine pose_posterior_mode
 
-    !> Train on a particle sample with a solve3D, reconstructed or frozen teacher. Align the unseen particles
-    !! from their 2D shifts and compare with supplied poses or the dense physical posterior.
+    ! Train on a particle sample with a solve3D, reconstructed or frozen teacher. Align the unseen particles
+    ! from their 2D shifts and compare with supplied poses or the dense physical posterior.
     subroutine exec_validate_pose_student( self, cline )
         use simple_core_module_api
         use simple_parameters,              only: parameters
@@ -112,8 +112,8 @@ contains
         use simple_ori,                     only: ori
         class(commander_validate_pose_student), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        integer,            parameter   :: NPHASES = 8 !< the validation's timed phases
-        integer,            parameter   :: NRECS   = 2 !< the unseen particles' maps
+        integer,            parameter   :: NPHASES = 8 ! the validation's timed phases
+        integer,            parameter   :: NRECS   = 2 ! the unseen particles' maps
         character(len=*),   parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'training sample', 'training map', &
             &'student training (learn_pose_student)', 'unseen reference poses', &
@@ -414,7 +414,7 @@ contains
 
     contains
 
-        !> Verify physical stack images irrespective of project name or the numbering of stack records.
+        ! Verify physical stack images irrespective of project name or the numbering of stack records.
         subroutine check_particle_layout( other )
             type(sp_project), intent(inout) :: other
             type(string) :: img_stack, ref_stack
@@ -448,7 +448,7 @@ contains
             call posed%kill
         end subroutine read_project_poses
 
-        !> a step's command line given the entry's parts (the teacher's solve3D inherits them with the entry's line)
+        ! a step's command line given the entry's parts (the teacher's solve3D inherits them with the entry's line)
         subroutine set_parts( cl_here )
             type(cmdline), intent(inout) :: cl_here
             if( cline_entry%defined('nparts') ) call cl_here%set('nparts', params%nparts)
@@ -461,7 +461,7 @@ contains
             call simple_chdir(string(dir))
         end subroutine enter_subdir
 
-        !> the unseen particles alone selected in proj at the 2D solution's shifts, their shifts not yet refined
+        ! the unseen particles alone selected in proj at the 2D solution's shifts, their shifts not yet refined
         subroutine select_unseen( proj )
             type(sp_project), intent(inout) :: proj
             integer :: j
@@ -480,9 +480,9 @@ contains
             enddo
         end subroutine select_unseen
 
-        !> the poses of a pass of the dense table over the unseen particles (the physical posterior's best, from the 2D
-        !! solution's shifts): the frozen teacher's file fname when it holds one, else the pass in <tag>/, its poses
-        !! copied to fname in the execution directory
+        ! the poses of a pass of the dense table over the unseen particles (the physical posterior's best, from the 2D
+        ! solution's shifts): the frozen teacher's file fname when it holds one, else the pass in <tag>/, its poses
+        ! copied to fname in the execution directory
         subroutine dense_pass( tag, fname_poses, has, euls, shs, cost )
             character(len=*), intent(in)    :: tag, fname_poses
             logical,          intent(inout) :: has(nptcls)
@@ -529,7 +529,7 @@ contains
                 &nunseen, ' unseen particles'
         end subroutine dense_pass
 
-        !> the validation's provenance: the teacher, the sample, the model's calibration
+        ! the validation's provenance: the teacher, the sample, the model's calibration
         subroutine write_header( u )
             integer, intent(in) :: u
             integer :: iu, units(2)
@@ -551,8 +551,8 @@ contains
             enddo
         end subroutine write_header
 
-        !> reconstruct3D of the masked rows at the given poses and shifts in rec_<name>/, and its map's FSC against the
-        !! teacher's map and between its halves
+        ! reconstruct3D of the masked rows at the given poses and shifts in rec_<name>/, and its map's FSC against the
+        ! teacher's map and between its halves
         subroutine rec_from_poses( ir, mask, euls, shifts )
             integer, intent(in) :: ir
             logical, intent(in) :: mask(nptcls)
@@ -631,7 +631,7 @@ contains
             enddo
         end subroutine write_recs
 
-        !> the phases' wall times, their shares, the per-particle costs and the share accounted for, to unit u and the log
+        ! the phases' wall times, their shares, the per-particle costs and the share accounted for, to unit u and the log
         subroutine write_timings( u )
             integer, intent(in) :: u
             character(len=200) :: line
@@ -654,8 +654,8 @@ contains
 
     end subroutine exec_validate_pose_student
 
-    !> the poses of a dense pass (iptcl e1 e2 e3 x y ...; its costs per particle after 'fill:' in the header); a row of
-    !! a particle that is not unseen stops the validation
+    ! the poses of a dense pass (iptcl e1 e2 e3 x y ...; its costs per particle after 'fill:' in the header); a row of
+    ! a particle that is not unseen stops the validation
     subroutine read_pose_file( fname, nptcls, unseen, has, euls, shs, cost )
         use simple_defs,   only: dp
         use simple_string, only: string
@@ -692,7 +692,7 @@ contains
         call fclose(u)
     end subroutine read_pose_file
 
-    !> the prediction's and the alignment's wall times (s) of predict_poses' times table
+    ! the prediction's and the alignment's wall times (s) of predict_poses' times table
     subroutine read_times( fname, times )
         use simple_string, only: string
         use simple_fileio, only: fopen, fclose, fileiochk, file_exists
@@ -722,9 +722,9 @@ contains
         endif
     end subroutine read_times
 
-    !> The reads on the unseen particles against the reference, per arm (RO the readout at the stored shift sh_in, SK
-    !! the alignment over the cone), with a READS line each, the details, the costs per particle; SK's committed poses
-    !! for the map
+    ! The reads on the unseen particles against the reference, per arm (RO the readout at the stored shift sh_in, SK
+    ! the alignment over the cone), with a READS line each, the details, the costs per particle; SK's committed poses
+    ! for the map
     subroutine report_reads( u, dunit, model, table, pgrp, smpd, nptcls, unseen, has_ref, euls_ref, sh_ref, sh_in, &
         &ref_cost, times, euls_sk, sh_sk )
         use simple_defs,          only: logfhandle, dp
@@ -871,7 +871,7 @@ contains
 
     contains
 
-        !> the median and the 90th percentile of x (q50, q90, q99 when three are asked); -1 when x is empty
+        ! the median and the 90th percentile of x (q50, q90, q99 when three are asked); -1 when x is empty
         subroutine quant( x, qq )
             real, intent(in)  :: x(:)
             real, intent(out) :: qq(:)
@@ -889,7 +889,7 @@ contains
 
     end subroutine report_reads
 
-    !> the FSC of two maps on disk, both soft-masked at mskrad (pixels): the resolutions at 0.5 and 0.143 (A)
+    ! the FSC of two maps on disk, both soft-masked at mskrad (pixels): the resolutions at 0.5 and 0.143 (A)
     subroutine map_fsc( f1, f2, box, smpd, mskrad, r05, r0143 )
         use simple_image,         only: image
         use simple_string,        only: string

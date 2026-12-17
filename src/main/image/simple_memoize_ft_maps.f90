@@ -64,7 +64,7 @@ contains
         endif
     end subroutine forget_ft_maps
 
-    !> the maps are memoised for an image of these logical dimensions (a reader checks before it loops)
+    ! the maps are memoised for an image of these logical dimensions (a reader checks before it loops)
     pure logical function ft_maps_match( ldim, smpd )
         integer, intent(in) :: ldim(3)
         real,    intent(in) :: smpd

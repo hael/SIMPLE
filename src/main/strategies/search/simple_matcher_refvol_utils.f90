@@ -72,8 +72,8 @@ contains
         l_available = reprojection_model_header_compatible(params, header)
     end function reprojection_model_available
 
-    !> Remove the derived references of an iteration: the polar reprojection model and the
-    !! prepared Cartesian reference volumes (nothing else deletes them).
+    ! Remove the derived references of an iteration: the polar reprojection model and the
+    ! prepared Cartesian reference volumes (nothing else deletes them).
     subroutine remove_ref_section_files
         type(string) :: refs_even, refs_odd
         refs_even = refine3D_reproj_model_fname('even')
@@ -92,10 +92,10 @@ contains
         call refs_odd%kill
     end subroutine remove_ref_section_files
 
-    !> The pose-posterior diagnostic's model of the real halves is there and matches the matcher's
-    !! model (both files, the same header: a stale pair of another stage is refused, not loaded)
+    ! The pose-posterior diagnostic's model of the real halves is there and matches the matcher's
+    ! model (both files, the same header: a stale pair of another stage is refused, not loaded)
     logical function reprojection_model_diag_available( header ) result( l_available )
-        integer, intent(in) :: header(4) !< the matcher's model header
+        integer, intent(in) :: header(4) ! the matcher's model header
         integer      :: even_header(4), odd_header(4)
         type(string) :: refs_even, refs_odd
         l_available = .false.
@@ -125,13 +125,13 @@ contains
         if( associated(build%spproj_field) ) call build%spproj_field%set_all2single('lp', params%lp)
     end subroutine adopt_reprojection_model_range
 
-    !> The matcher's reader of the references of its pass: the prepared Cartesian reference
-    !! volumes for a Cartesian pass (l_cart_refine; read_cart_refvols), the polar reprojection
-    !! model otherwise. With diag_halves (the matcher under prob_post_diag=yes) and
-    !! the diagnostic's model of the real halves on disk, the polar object holds twice the
-    !! references: the matcher's in 1..nrefs, the real even/odd sections of the same directions
-    !! in nrefs+1..2*nrefs, so that the diagnostic can re-score a pose against the half the particle
-    !! did not enter.
+    ! The matcher's reader of the references of its pass: the prepared Cartesian reference
+    ! volumes for a Cartesian pass (l_cart_refine; read_cart_refvols), the polar reprojection
+    ! model otherwise. With diag_halves (the matcher under prob_post_diag=yes) and
+    ! the diagnostic's model of the real halves on disk, the polar object holds twice the
+    ! references: the matcher's in 1..nrefs, the real even/odd sections of the same directions
+    ! in nrefs+1..2*nrefs, so that the diagnostic can re-score a pose against the half the particle
+    ! did not enter.
     subroutine read_reprojection_model( params, build, batchsz, diag_halves )
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
@@ -181,11 +181,11 @@ contains
         call refs_odd%kill
     end subroutine read_reprojection_model
 
-    !> Build build%cftc from the prepared Cartesian reference volumes (cartft_calc%read checks
-    !! both headers against the run's box_crop, nstates and smpd_crop) and adopt the band limit
-    !! of their header, as adopt_reprojection_model_range does for the polar model: no other
-    !! source of kfromto exists in a Cartesian pass. One particle slot per thread of the
-    !! particle loop.
+    ! Build build%cftc from the prepared Cartesian reference volumes (cartft_calc%read checks
+    ! both headers against the run's box_crop, nstates and smpd_crop) and adopt the band limit
+    ! of their header, as adopt_reprojection_model_range does for the polar model: no other
+    ! source of kfromto exists in a Cartesian pass. One particle slot per thread of the
+    ! particle loop.
     subroutine read_cart_refvols( params, build )
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
@@ -202,9 +202,9 @@ contains
         call refs_odd%kill
     end subroutine read_cart_refvols
 
-    !> The B-spline references of a polar pass with the continuous view refinement (cont_view), read into the pass's own
-    !! calculator cftc_view, not build%cftc, whose references make a batch prepare Cartesian particle slots
-    !! (build_batch_particles3D); their band must be the polar model's (adopted at entry). build%pcont on pftc and them.
+    ! The B-spline references of a polar pass with the continuous view refinement (cont_view), read into the pass's own
+    ! calculator cftc_view, not build%cftc, whose references make a batch prepare Cartesian particle slots
+    ! (build_batch_particles3D); their band must be the polar model's (adopted at entry). build%pcont on pftc and them.
     subroutine read_cart_refvols_view( params, build, cftc_view )
         use simple_cartft_calc, only: cartft_calc
         class(parameters),          intent(inout) :: params
@@ -227,19 +227,19 @@ contains
         call refs_odd%kill
     end subroutine read_cart_refvols_view
 
-    !> A Cartesian pass of the iteration, or the continuous view refinement of a polar one, reads the prepared reference
-    !! volumes.
+    ! A Cartesian pass of the iteration, or the continuous view refinement of a polar one, reads the prepared reference
+    ! volumes.
     logical function cart_refs_needed( params )
         class(parameters), intent(in) :: params
         cart_refs_needed = params%l_cart_refine .or. trim(params%pose_cont) == 'yes' .or. params%l_cont_view
     end function cart_refs_needed
 
-    !> Prepare the references of an iteration once, for every matcher of it, and replace the
-    !! derived files after the preparation has succeeded: the polar reprojection model unless
-    !! the pass is Cartesian (l_cart_refine), and the prepared Cartesian reference volumes of
-    !! every state and half when a Cartesian pass reads them (l_cart_refine or the in-matcher
-    !! follow-up pose_cont=yes), with the band limit of the iteration in their header (6.6).
-    !! A device, when handed one, interpolates the polar model's sections.
+    ! Prepare the references of an iteration once, for every matcher of it, and replace the
+    ! derived files after the preparation has succeeded: the polar reprojection model unless
+    ! the pass is Cartesian (l_cart_refine), and the prepared Cartesian reference volumes of
+    ! every state and half when a Cartesian pass reads them (l_cart_refine or the in-matcher
+    ! follow-up pose_cont=yes), with the band limit of the iteration in their header (6.6).
+    ! A device, when handed one, interpolates the polar model's sections.
     subroutine materialize_reprojection_model_from_volumes( params, build, cline, cleanup_pftc, device )
         use simple_memory_monitor, only: mem_report
         class(parameters),                 intent(inout) :: params
@@ -329,7 +329,7 @@ contains
         l_compatible = l_compatible .and. header(4) == expected_nrefs
     end function reprojection_model_header_compatible
 
-    !> The reference volume's centring shift, mapped back to the particles; the caller applies it to the volume.
+    ! The reference volume's centring shift, mapped back to the particles; the caller applies it to the volume.
     subroutine calcrefvolshift_and_mapshifts2ptcls( params, build, s, volfname, do_center, xyz, map_shift )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -369,9 +369,9 @@ contains
         endif
     end subroutine calcrefvolshift_and_mapshifts2ptcls
 
-    !> The matching references of state s in build%vol (even) and build%vol_odd (odd), read, regularized and
-    !! filtered, never masked: their support is the reconstruction's. With diag_halves the independent even/odd
-    !! maps are used for the pose-posterior diagnostic, bypassing merged LP-set and NU references.
+    ! The matching references of state s in build%vol (even) and build%vol_odd (odd), read, regularized and
+    ! filtered, never masked: their support is the reconstruction's. With diag_halves the independent even/odd
+    ! maps are used for the pose-posterior diagnostic, bypassing merged LP-set and NU references.
     subroutine read_filter_refvols( params, build, s, diag_halves )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         use simple_refine3D_fnames,     only: refine3D_fsc_fname
@@ -578,13 +578,13 @@ contains
         call mskvol%kill
     end subroutine estimate_lp_from_refs
 
-    !> Prepare the references of every state from the volume sources: the polar reprojection
-    !! model in build%pftc unless the pass is Cartesian (l_cart_refine), and the prepared
-    !! real-space volumes staged in build%cftc when a Cartesian pass reads them.
-    !! With diag_halves (after the matcher's model of the iteration has been prepared) the polar
-    !! object is made again from the independent even/odd maps (read_filter_refvols) for the
-    !! pose-posterior diagnostic: no band-limit estimation, no shift mapping, no Cartesian volumes.
-    !! A device, when handed one, interpolates the polar sections in place of the host's loop.
+    ! Prepare the references of every state from the volume sources: the polar reprojection
+    ! model in build%pftc unless the pass is Cartesian (l_cart_refine), and the prepared
+    ! real-space volumes staged in build%cftc when a Cartesian pass reads them.
+    ! With diag_halves (after the matcher's model of the iteration has been prepared) the polar
+    ! object is made again from the independent even/odd maps (read_filter_refvols) for the
+    ! pose-posterior diagnostic: no band-limit estimation, no shift mapping, no Cartesian volumes.
+    ! A device, when handed one, interpolates the polar sections in place of the host's loop.
     subroutine read_filter_reproject_refvols( params, build, cline, map_shift, diag_halves, device )
         use simple_polarft_calc, only: vol_pad2ref_pfts_opt
         class(parameters),                 intent(inout) :: params

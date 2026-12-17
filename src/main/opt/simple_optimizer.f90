@@ -14,9 +14,9 @@ end type optimizer
 
 abstract interface
 
-    !>  \brief  is a constructor
-    !! must define specifications for a new optimizer
-    !! \param spec specifications object
+    ! is a constructor
+    ! must define specifications for a new optimizer
+    ! spec: specifications object
     subroutine generic_new( self, spec )
         use simple_opt_spec, only: opt_spec
         import :: optimizer
@@ -24,10 +24,10 @@ abstract interface
         class(opt_spec),  intent(inout) :: spec
     end subroutine generic_new
 
-    !> \brief  minimization of the cost-function
-    !! minimization requires specifications and a return param
-    !! \param spec specifications of opt
-    !! \param lowest_cost return param for best result at end of optimisation
+    ! minimization of the cost-function
+    ! minimization requires specifications and a return param
+    ! spec: specifications of opt
+    ! lowest_cost: return param for best result at end of optimisation
     subroutine generic_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_spec, only: opt_spec
         import :: optimizer
@@ -37,7 +37,7 @@ abstract interface
         real,             intent(out)   :: lowest_cost
     end subroutine generic_minimize
 
-    !>  \brief  is a destructor
+    ! is a destructor
     subroutine generic_kill( self )
         import :: optimizer
         class(optimizer), intent(inout) :: self

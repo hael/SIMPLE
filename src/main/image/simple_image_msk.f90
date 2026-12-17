@@ -14,11 +14,11 @@ private
 
 logical, parameter :: L_WRITE = .false.
 
-!> What 2D automasking reads: the low-pass limit (A) before binarisation, the layers grown, the
-!> median filter window (px), the soft edge (px), tight (positive) Otsu, the mask radius (px; 0:
-!> half the box less the soft edge), the cropped box with its mask radius (px) for images of that
-!> box, and whether this process writes masks when asked (the first part). automask2D_settings_from
-!> fills it from a parameters object.
+! What 2D automasking reads: the low-pass limit (A) before binarisation, the layers grown, the
+! median filter window (px), the soft edge (px), tight (positive) Otsu, the mask radius (px; 0:
+! half the box less the soft edge), the cropped box with its mask radius (px) for images of that
+! box, and whether this process writes masks when asked (the first part). automask2D_settings_from
+! fills it from a parameters object.
 type :: automask2D_settings
     real    :: amsklp   = 0.
     integer :: ngrow    = 0
@@ -31,8 +31,8 @@ type :: automask2D_settings
     logical :: l_writer = .true.
 end type automask2D_settings
 
-!> 2D automasking with explicit settings, or from a parameters object with explicit ngrow, winsz
-!> and edge
+! 2D automasking with explicit settings, or from a parameters object with explicit ngrow, winsz
+! and edge
 interface automask2D
     module procedure automask2D_set
     module procedure automask2D_params
@@ -40,10 +40,10 @@ end interface automask2D
 
 type, extends(image_bin) :: image_msk
     private
-    real    :: amsklp    = 0. !< low-pass limit
-    real    :: pix_thres = 0. !< binarisation threshold
-    integer :: edge      = 6  !< edge width
-    integer :: binwidth  = 1  !< additional layers to grow
+    real    :: amsklp    = 0. ! low-pass limit
+    real    :: pix_thres = 0. ! binarisation threshold
+    integer :: edge      = 6  ! edge width
+    integer :: binwidth  = 1  ! additional layers to grow
   contains
     procedure          :: automask3D
     procedure          :: envmask3D_from_lmask
@@ -54,9 +54,9 @@ end type image_msk
 
 contains
 
-    !> Conservative density envelope: low-pass at amsklp (or lp_override),
-    !! Otsu (or explicit) binarization, largest connected component, spherical
-    !! dilation by binwidth layers, outward cosine skirt of edge voxels.
+    ! Conservative density envelope: low-pass at amsklp (or lp_override),
+    ! Otsu (or explicit) binarization, largest connected component, spherical
+    ! dilation by binwidth layers, outward cosine skirt of edge voxels.
     subroutine automask3D( self, params, vol, l_tight, pix_thres, vol_masked, lp_override, l_report, &
         &binwidth_override, edge_override, core, dilated )
         class(image_msk),       intent(inout) :: self
@@ -112,8 +112,8 @@ contains
         call vol%mul(self)
     end subroutine apply_3Dmask
 
-    !> diameter in A of the particle: the largest connected component of the volume low-pass filtered at amsklp
-    !! and binarised by Otsu; the caller turns it into a mask radius
+    ! diameter in A of the particle: the largest connected component of the volume low-pass filtered at amsklp
+    ! and binarised by Otsu; the caller turns it into a mask radius
     subroutine estimate_spher_mask_diam( self, params, vol, amsklp, diam )
         class(image_msk),  intent(inout) :: self
         class(parameters), intent(in)    :: params
@@ -136,7 +136,7 @@ contains
         call vol_filt%kill
     end subroutine estimate_spher_mask_diam
 
-    !> Keep the substantial connected components of the segmentation, fill their holes and soften the boundary.
+    ! Keep the substantial connected components of the segmentation, fill their holes and soften the boundary.
     subroutine envmask3D_from_lmask( self, lmask, smpd, binwidth, edge, minvol_frac, l_fill_holes, n_ccs, n_ccs_kept )
         class(image_msk), intent(inout) :: self
         logical,          intent(in)    :: lmask(:,:,:)
@@ -261,7 +261,7 @@ contains
         if( allocated(ccsizes) ) deallocate(ccsizes)
     end subroutine density_inoutside_mask
 
-    !> The 2D automasking settings of @p params, with @p ngrow, @p winsz and @p edge.
+    ! The 2D automasking settings of `params`, with ngrow, winsz and `edge`.
     function automask2D_settings_from( params, ngrow, winsz, edge ) result( settings )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: ngrow, winsz, edge
@@ -352,11 +352,11 @@ contains
         deallocate(cc_img)
     end subroutine automask2D_set
 
-    !> The mask diameter for a particle measured on the automasks of its class averages or
-    !! references (make_pickrefs and the stream's initial analysis): the largest automask diameter
-    !! @p diam_max (A), widened by two soft edges and capped at the images' box @p box (pixels of
-    !! @p smpd A), is the particle box @p box_for_pick, of size @p moldiam (A); the mask diameter
-    !! @p mskdiam is MSK_EXP_FAC times that (A).
+    ! The mask diameter for a particle measured on the automasks of its class averages or
+    ! references (make_pickrefs and the stream's initial analysis): the largest automask diameter
+    ! diam_max (A), widened by two soft edges and capped at the images' box `box` (pixels of
+    ! smpd A), is the particle box box_for_pick, of size moldiam (A); the mask diameter
+    ! mskdiam is MSK_EXP_FAC times that (A).
     pure subroutine automask2D_mskdiam( diam_max, smpd, box, box_for_pick, moldiam, mskdiam )
         real,    intent(in)  :: diam_max, smpd
         integer, intent(in)  :: box

@@ -63,8 +63,8 @@ end type qsys_async_job
 
 contains
 
-    !> Submits @p cline through @p qenv to run in @p dir; @p label names the script, the log and
-    !! the exit-status file. A stale exit-status file from an earlier run is removed first.
+    ! Submits cline through qenv to run in `dir`; `label` names the script, the log and
+    ! the exit-status file. A stale exit-status file from an earlier run is removed first.
     subroutine start( self, qenv, cline, dir, label, exec_bin )
         class(qsys_async_job),   intent(inout) :: self
         class(qsys_env),         intent(inout) :: qenv
@@ -91,8 +91,8 @@ contains
         self%l_started = .true.
     end subroutine start
 
-    !> As start, with the programs @p clines run one after the other in one script, which stops at
-    !! the first that fails; the exit status is that one's, or the last one's.
+    ! As start, with the programs `clines` run one after the other in one script, which stops at
+    ! the first that fails; the exit status is that one's, or the last one's.
     subroutine start_seq( self, qenv, clines, dir, label )
         class(qsys_async_job),      intent(inout) :: self
         class(qsys_env),            intent(inout) :: qenv
@@ -118,9 +118,9 @@ contains
         self%l_started = .true.
     end subroutine start_seq
 
-    !> ASYNC_JOB_IDLE, _RUNNING, _DONE or _FAILED. An exit-status file that cannot be read yet
-    !! (being written) counts as running. A running job is checked for liveness (check_job_lost);
-    !! one gone without a status gets JOB_LOST_EXIT_CODE written as its status, and is FAILED.
+    ! ASYNC_JOB_IDLE, _RUNNING, _DONE or _FAILED. An exit-status file that cannot be read yet
+    ! (being written) counts as running. A running job is checked for liveness (check_job_lost);
+    ! one gone without a status gets JOB_LOST_EXIT_CODE written as its status, and is FAILED.
     integer function status( self )
         class(qsys_async_job), intent(inout) :: self
         integer :: exit_code
@@ -140,22 +140,22 @@ contains
         endif
     end function status
 
-    !> The absolute directory the job runs in.
+    ! The absolute directory the job runs in.
     function get_dir( self ) result( dir )
         class(qsys_async_job), intent(in) :: self
         type(string) :: dir
         dir = self%dir
     end function get_dir
 
-    !> The absolute path of the job's log.
+    ! The absolute path of the job's log.
     function get_log( self ) result( fname )
         class(qsys_async_job), intent(in) :: self
         type(string) :: fname
         fname = self%dir//'/simple_log_'//self%label
     end function get_log
 
-    !> Cancels the job when it is running (cancel_queued_job); one not started or already ended is
-    !! left alone.
+    ! Cancels the job when it is running (cancel_queued_job); one not started or already ended is
+    ! left alone.
     subroutine cancel( self )
         class(qsys_async_job), intent(inout) :: self
         if( self%status() /= ASYNC_JOB_RUNNING ) return

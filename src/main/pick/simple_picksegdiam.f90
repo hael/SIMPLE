@@ -20,7 +20,7 @@ type picksegdiam
     private
     real              :: moldiam_max
     real              :: moldiam_min
-    real              :: smpd_raw = 0. !< sampling of the micrograph the positions refer to (A)
+    real              :: smpd_raw = 0. ! sampling of the micrograph the positions refer to (A)
     type(linked_list) :: diameters, xpos, ypos
   contains
     generic            :: pick => pick_1, pick_2, pick_3
@@ -37,11 +37,11 @@ contains
     subroutine pick_1( self, micname, smpd, moldiam_max, pcontrast, denfname, topofname, binfname, empty, thumbfname )
         use simple_gui_utils, only: mic2thumb
         class(picksegdiam),      intent(inout) :: self
-        class(string),           intent(in)    :: micname    !< micrograph file name
+        class(string),           intent(in)    :: micname    ! micrograph file name
         real,                    intent(in)    :: smpd, moldiam_max
         character(len=*),        intent(in)    :: pcontrast
         class(string), optional, intent(in)    :: denfname, topofname, binfname
-        class(string), optional, intent(in)    :: thumbfname !< thumbnail of the denoised micrograph (particles black)
+        class(string), optional, intent(in)    :: thumbfname ! thumbnail of the denoised micrograph (particles black)
         logical,       optional, intent(out)   :: empty
         integer, allocatable :: cc_imat(:,:,:), cc_imat_copy(:,:,:)
         logical, allocatable :: picking_mask(:,:)
@@ -132,7 +132,7 @@ contains
         class(picksegdiam), intent(inout) :: self
         integer,            intent(in)    :: ldim_raw(3)
         real,               intent(in)    :: smpd_raw
-        class(string),      intent(in)    :: binmicname !< binarized micrograph file name, smpd is SMPD_SHRINK1
+        class(string),      intent(in)    :: binmicname ! binarized micrograph file name, smpd is SMPD_SHRINK1
         real,               intent(in)    :: diam_fromto(2)
         integer, allocatable :: cc_imat(:,:,:), cc_imat_copy(:,:,:)
         type(image_bin) :: mic_bin, img_cc
@@ -180,7 +180,7 @@ contains
 
     subroutine pick_3( self, micname, smpd, moldiams, pcontrast, denfname, topofname, binfname, empty )
         class(picksegdiam),      intent(inout) :: self
-        class(string),           intent(in)    :: micname !< micrograph file name
+        class(string),           intent(in)    :: micname ! micrograph file name
         real,                    intent(in)    :: smpd
         real,                    intent(in)    :: moldiams(:)
         character(len=*),        intent(in)    :: pcontrast

@@ -1,10 +1,10 @@
 !@descr: flex_pca application: the phase order of a run and the worker's stage dispatch
-!!
-!! One object per process. The master/shared-memory run is prepare -> obtain_embedding ->
-!! infer_states -> publish over one flex_run_session, which owns every
-!! value that outlives a phase (selection, mean and basis, embedding and its moments, the state
-!! table) and frees them once. The worker runs exactly one stage body. Distribution goes through
-!! the rounds object the strategy hands in; supported configuration comes from `parameters`.
+!
+! One object per process. The master/shared-memory run is prepare -> obtain_embedding ->
+! infer_states -> publish over one flex_run_session, which owns every
+! value that outlives a phase (selection, mean and basis, embedding and its moments, the state
+! table) and frees them once. The worker runs exactly one stage body. Distribution goes through
+! the rounds object the strategy hands in; supported configuration comes from `parameters`.
 module simple_flex_pca_application
 use simple_core_module_api,          only: del_file, dp, dtiny, fdim, int2str_pad, kbwinsz, logfhandle, mrc_ext, &
     &simple_exception, string, tic, timer_int_kind, tiny, toc
@@ -53,14 +53,14 @@ type :: flex_pca_application
 end type flex_pca_application
 
 interface
-    !> white-box tests (submodule simple_flex_pca_application_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_flex_pca_application_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_flex_pca_application_tests()
     end subroutine run_all_flex_pca_application_tests
 end interface
 
 contains
 
-    !> The master / shared-memory run: the four phases in order, then the session is released
+    ! The master / shared-memory run: the four phases in order, then the session is released
     subroutine app_run( self, params, build, cline, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
@@ -95,7 +95,7 @@ contains
         endif
     end subroutine app_kill
 
-    !> Selection, sigma, planes and the derived state settings
+    ! Selection, sigma, planes and the derived state settings
     subroutine prepare( self, params, build, cline, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
@@ -150,9 +150,9 @@ contains
         end associate
     end subroutine prepare
 
-    !> The basis and the raw embedding: from the cache (resume) or from the paired fit with its
-    !! merge and the full-set fit; then one all-N embedding, cached and read
-    !! out; then the component reliability and the latent deconvolution.
+    ! The basis and the raw embedding: from the cache (resume) or from the paired fit with its
+    ! merge and the full-set fit; then one all-N embedding, cached and read
+    ! out; then the component reliability and the latent deconvolution.
     subroutine obtain_embedding( self, params, build, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
@@ -207,7 +207,7 @@ contains
         end associate
     end subroutine obtain_embedding
 
-    !> Resume: the raw embedding, its basis and statistics from the cache a previous run wrote.
+    ! Resume: the raw embedding, its basis and statistics from the cache a previous run wrote.
     subroutine resume_from_cache( self, params )
         class(flex_pca_application), intent(inout) :: self
         type(parameters),            intent(inout) :: params
@@ -225,10 +225,10 @@ contains
         end associate
     end subroutine resume_from_cache
 
-    !> One all-N embedding against the session's basis: the prior precision, the MAP solve with
-    !! per-particle contrast (a qsys round when distributed and the basis is on disk under the plain
-    !! namespace; in-process after the paired merge, whose full-set basis the embed workers do not
-    !! load), the cache and the raw readouts.
+    ! One all-N embedding against the session's basis: the prior precision, the MAP solve with
+    ! per-particle contrast (a qsys round when distributed and the basis is on disk under the plain
+    ! namespace; in-process after the paired merge, whose full-set basis the embed workers do not
+    ! load), the cache and the raw readouts.
     subroutine embed_all( self, params, build, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
@@ -285,7 +285,7 @@ contains
         end associate
     end subroutine embed_all
 
-    !> State placement on the (deconvolved) embedding, the occupancy floor and the reconstruction band
+    ! State placement on the (deconvolved) embedding, the occupancy floor and the reconstruction band
     subroutine infer_states( self, params, build, cline )
         class(flex_pca_application), intent(inout) :: self
         type(parameters),            intent(inout) :: params
@@ -325,8 +325,8 @@ contains
         end associate
     end subroutine infer_states
 
-    !> Tables, the state weight set and hard labels into the project, the delivered state maps from
-    !! the published set, and the manifest
+    ! Tables, the state weight set and hard labels into the project, the delivered state maps from
+    ! the published set, and the manifest
     subroutine publish( self, params, build, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
@@ -348,10 +348,10 @@ contains
         end associate
     end subroutine publish
 
-    !> The distributed worker's one entry: the shared preparation (its particle list, poses, the
-    !! pinned sigma decision), then exactly one stage body. Round state (stage, which_iter,
-    !! maxits, nfits, pcafit) arrives in params from the master's job_descr. The caller (the
-    !! worker strategy) signals completion with qsys_declare_part_finished.
+    ! The distributed worker's one entry: the shared preparation (its particle list, poses, the
+    ! pinned sigma decision), then exactly one stage body. Round state (stage, which_iter,
+    ! maxits, nfits, pcafit) arrives in params from the master's job_descr. The caller (the
+    ! worker strategy) signals completion with qsys_declare_part_finished.
     subroutine execute_worker_stage( self, params, build, cline, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds

@@ -47,16 +47,16 @@ public :: map_prior_weight, insert_pose_loss, update_joint_inpl_screen_best, pri
 private
 #include "simple_local_flags.inc"
 
-!> The floor of the shift prior's width: one pixel, or SHIFT_PRIOR_LP_FRAC of the matching wavelength when that
-!! is wider, both in the pixels the shifts are measured in: the original sampling (smpd), whatever the crop, as
-!! the polar searches and the stored shifts and increments are. Below a pixel the increments are the
-!! refinement's sub-pixel moves, which a prior that tight would only fight; and increments measured under the
-!! prior can never exceed it, so without a band-aware floor a coarse band's prior could pin the width wherever it
-!! started
+! The floor of the shift prior's width: one pixel, or SHIFT_PRIOR_LP_FRAC of the matching wavelength when that
+! is wider, both in the pixels the shifts are measured in: the original sampling (smpd), whatever the crop, as
+! the polar searches and the stored shifts and increments are. Below a pixel the increments are the
+! refinement's sub-pixel moves, which a prior that tight would only fight; and increments measured under the
+! prior can never exceed it, so without a band-aware floor a coarse band's prior could pin the width wherever it
+! started
 real, parameter :: SHIFT_PRIOR_SIGMA_MIN = 1.0
 real, parameter :: SHIFT_PRIOR_LP_FRAC   = 0.25
 
-!> the candidate pool (shift_sigma > 0): the quantile of a particle's origin posterior the coarse-mapped references hold
+! the candidate pool (shift_sigma > 0): the quantile of a particle's origin posterior the coarse-mapped references hold
 real, parameter :: JOINT_INPL_SCREEN_QUANTILE = 0.99
 
 type :: prob_candidate
@@ -66,23 +66,23 @@ type :: prob_candidate
     real    :: x      = 0.
     real    :: y      = 0.
     logical :: has_sh = .false.
-    real    :: sdev   = -1. !< the shift's posterior width from the coarse map (px; below zero: none)
+    real    :: sdev   = -1. ! the shift's posterior width from the coarse map (px; below zero: none)
 end type prob_candidate
 
-!> The n_eff readout of the tables' posterior draws: the mean effective number of candidates exp(entropy) over a
-!! subsample of rows, at the draw's tempering factor (logged on the assignment line) and at beta 1 (the physical
-!! posterior, kept in the readout record). The rows are chosen from the global sample by rank, the same rows whatever
-!! the partitioning: the particle's rank in the sample, with the stride the global sample size over
-!! PROB_NEFF_ROWS, every stride-th rank among the first PROB_NEFF_ROWS strides is wanted; a wanted row is kept when
-!! it holds at least PROB_NEFF_NMIN valid distances and a positive temperature, packed as distances above the row
-!! minimum with the particle's temperature (a row of two candidates lands on one of its best two at any factor and
-!! would pull the level of the rows where the choice is open). A part offers its rows with their global rank (its
-!! rank offset in the sample); the master merges the parts' sums in part order. A readout, not a control: a factor
-!! solved to pin n_eff cancels the data's own annealing at the band entries (the schedule is prob_beta flat with
-!! the tail)
-integer, parameter :: PROB_NEFF_ROWS     = 1000 !< rows of the subsample
-integer, parameter :: PROB_NEFF_NMIN     = 6    !< valid candidates a row needs to be kept
-integer, parameter :: PROB_NEFF_MIN_ROWS = 50   !< below which nothing is reported
+! The n_eff readout of the tables' posterior draws: the mean effective number of candidates exp(entropy) over a
+! subsample of rows, at the draw's tempering factor (logged on the assignment line) and at beta 1 (the physical
+! posterior, kept in the readout record). The rows are chosen from the global sample by rank, the same rows whatever
+! the partitioning: the particle's rank in the sample, with the stride the global sample size over
+! PROB_NEFF_ROWS, every stride-th rank among the first PROB_NEFF_ROWS strides is wanted; a wanted row is kept when
+! it holds at least PROB_NEFF_NMIN valid distances and a positive temperature, packed as distances above the row
+! minimum with the particle's temperature (a row of two candidates lands on one of its best two at any factor and
+! would pull the level of the rows where the choice is open). A part offers its rows with their global rank (its
+! rank offset in the sample); the master merges the parts' sums in part order. A readout, not a control: a factor
+! solved to pin n_eff cancels the data's own annealing at the band entries (the schedule is prob_beta flat with
+! the tail)
+integer, parameter :: PROB_NEFF_ROWS     = 1000 ! rows of the subsample
+integer, parameter :: PROB_NEFF_NMIN     = 6    ! valid candidates a row needs to be kept
+integer, parameter :: PROB_NEFF_MIN_ROWS = 50   ! below which nothing is reported
 
 type :: prob_neff_readout
     private
@@ -99,22 +99,22 @@ type :: prob_neff_readout
     procedure :: kill      => neff_readout_kill
 end type prob_neff_readout
 
-!> The state readout of the dense table's draw over states and directions together (more than one active state):
-!! over the n_eff readout's rows, the effective number of states exp(entropy) of the row's state marginal at the
-!! draw's factor and at 1, the largest state posterior at the draw's factor and, per state, the share of the
-!! block's tempered mass on entries the fill did not refine; over every row, the draws in the row mode's state.
-!! Sums and counts, so the parts' records add in part order
+! The state readout of the dense table's draw over states and directions together (more than one active state):
+! over the n_eff readout's rows, the effective number of states exp(entropy) of the row's state marginal at the
+! draw's factor and at 1, the largest state posterior at the draw's factor and, per state, the share of the
+! block's tempered mass on entries the fill did not refine; over every row, the draws in the row mode's state.
+! Sums and counts, so the parts' records add in part order
 type :: prob_state_readout
-    integer               :: nstates = 0          !< the requested states (indexed as the particles' labels); 0: no readout
-    integer               :: nrows   = 0          !< rows of the n_eff subsample offered
-    integer               :: grid_checked  = 0, grid_flips = 0 !< bank vs continuously refined best state
-    integer               :: ndraws        = 0    !< draws counted
-    integer               :: nmode         = 0    !< draws in the state of the row mode
-    real(dp)              :: sum_neff_draw = 0.d0 !< sum over the rows of the state n_eff at the draw's factor
-    real(dp)              :: sum_neff_phys = 0.d0 !< the same at factor 1
-    real(dp)              :: sum_maxp      = 0.d0 !< sum over the rows of the largest state posterior at the draw's factor
-    real(dp), allocatable :: unref_sum(:)         !< (nstates) the blocks' unrefined-mass shares summed over the rows
-    integer,  allocatable :: unref_n(:)           !< (nstates) the rows each sum holds
+    integer               :: nstates = 0          ! the requested states (indexed as the particles' labels); 0: no readout
+    integer               :: nrows   = 0          ! rows of the n_eff subsample offered
+    integer               :: grid_checked  = 0, grid_flips = 0 ! bank vs continuously refined best state
+    integer               :: ndraws        = 0    ! draws counted
+    integer               :: nmode         = 0    ! draws in the state of the row mode
+    real(dp)              :: sum_neff_draw = 0.d0 ! sum over the rows of the state n_eff at the draw's factor
+    real(dp)              :: sum_neff_phys = 0.d0 ! the same at factor 1
+    real(dp)              :: sum_maxp      = 0.d0 ! sum over the rows of the largest state posterior at the draw's factor
+    real(dp), allocatable :: unref_sum(:)         ! (nstates) the blocks' unrefined-mass shares summed over the rows
+    integer,  allocatable :: unref_n(:)           ! (nstates) the rows each sum holds
   contains
     procedure :: new         => state_readout_new
     procedure :: offer       => state_readout_offer
@@ -128,53 +128,53 @@ type :: prob_state_readout
     procedure :: kill        => state_readout_kill
 end type prob_state_readout
 
-!> the per-part publication of the readouts an assignment prints: the counts, the insert report's
-!! sums, the n_eff readout's kept rows and sums and the state readout, written by a distributed part as
-!! prob_readout_part<NN>.txt, read and summed by the master in part order, then reported as the owner reports its own
+! the per-part publication of the readouts an assignment prints: the counts, the insert report's
+! sums, the n_eff readout's kept rows and sums and the state readout, written by a distributed part as
+! prob_readout_part<NN>.txt, read and summed by the master in part order, then reported as the owner reports its own
 integer, parameter :: PROB_READOUT_3D_DENSE = 1, PROB_READOUT_3D_NEIGH = 2, PROB_READOUT_2D_DENSE = 3, PROB_READOUT_2D_SPARSE = 4
 type :: prob_readout
-    integer                  :: route         = 0       !< PROB_READOUT_*
-    integer                  :: nptcls        = 0       !< particles assigned (3D: the part's sampled particles; 2D: assigned)
-    integer                  :: nrefs         = 0       !< references or classes (the same on every part)
-    integer                  :: nmode         = 0       !< draws that landed on the row mode
-    integer                  :: ntemp_missing = 0       !< particles without a temperature
-    integer                  :: nbad          = 0       !< rows without a valid distance (3D dense)
-    integer                  :: nflat         = 0       !< rows with a flat distance (3D dense)
-    integer                  :: nkept         = 0       !< particles with nothing committed (no valid candidate or distance), orientation or class kept
-    integer                  :: kmax          = 1       !< topk
-    logical                  :: l_extras      = .false. !< the insertion table was filled (a cone was open)
+    integer                  :: route         = 0       ! PROB_READOUT_*
+    integer                  :: nptcls        = 0       ! particles assigned (3D: the part's sampled particles; 2D: assigned)
+    integer                  :: nrefs         = 0       ! references or classes (the same on every part)
+    integer                  :: nmode         = 0       ! draws that landed on the row mode
+    integer                  :: ntemp_missing = 0       ! particles without a temperature
+    integer                  :: nbad          = 0       ! rows without a valid distance (3D dense)
+    integer                  :: nflat         = 0       ! rows with a flat distance (3D dense)
+    integer                  :: nkept         = 0       ! particles with nothing committed (no valid candidate or distance), orientation or class kept
+    integer                  :: kmax          = 1       ! topk
+    logical                  :: l_extras      = .false. ! the insertion table was filled (a cone was open)
     integer                  :: ins_nptcls    = 0, ins_npose = 0, ins_ncapped = 0
     integer(int64)           :: ins_nelig     = 0_int64
-    real(dp)                 :: ins_wc_sum    = 0.d0    !< the committed weights' sum
+    real(dp)                 :: ins_wc_sum    = 0.d0    ! the committed weights' sum
     integer                  :: neff_nrows    = 0
-    real(dp)                 :: neff_sum_draw = 0.d0    !< sum over the kept rows of exp(entropy) at the draw's factor
-    real(dp)                 :: neff_sum_phys = 0.d0    !< the same at factor 1
-    type(prob_state_readout) :: states                  !< the dense 3D table's state readout (nstates 0: none)
-    integer                  :: inpl_kmax     = 1       !< in-plane posterior quadrature budget (2D)
-    integer                  :: inpl_mmax     = 0       !< the band's highest angular harmonic at the rim, pi mskdiam / lp
-    integer(int64)           :: inpl_nptcls   = 0_int64 !< particles whose row was evaluated
-    integer(int64)           :: inpl_npose    = 0_int64 !< entries inserted (a collapsed particle counts one)
-    integer(int64)           :: inpl_nsingle  = 0_int64 !< particles whose quadrature collapsed to one angle
-    real(dp)                 :: inpl_neff_sum = 0.d0    !< sum over those particles of exp(entropy) of the row
-    logical                  :: l_disk        = .false. !< the dynamic centring's disk was in force (3D)
-    integer(int64)           :: disk_ntable   = 0_int64 !< table cell refinements the disk rejected
-    integer(int64)           :: disk_njoint   = 0_int64 !< continuous solves the disk demoted to their seed
+    real(dp)                 :: neff_sum_draw = 0.d0    ! sum over the kept rows of exp(entropy) at the draw's factor
+    real(dp)                 :: neff_sum_phys = 0.d0    ! the same at factor 1
+    type(prob_state_readout) :: states                  ! the dense 3D table's state readout (nstates 0: none)
+    integer                  :: inpl_kmax     = 1       ! in-plane posterior quadrature budget (2D)
+    integer                  :: inpl_mmax     = 0       ! the band's highest angular harmonic at the rim, pi mskdiam / lp
+    integer(int64)           :: inpl_nptcls   = 0_int64 ! particles whose row was evaluated
+    integer(int64)           :: inpl_npose    = 0_int64 ! entries inserted (a collapsed particle counts one)
+    integer(int64)           :: inpl_nsingle  = 0_int64 ! particles whose quadrature collapsed to one angle
+    real(dp)                 :: inpl_neff_sum = 0.d0    ! sum over those particles of exp(entropy) of the row
+    logical                  :: l_disk        = .false. ! the dynamic centring's disk was in force (3D)
+    integer(int64)           :: disk_ntable   = 0_int64 ! table cell refinements the disk rejected
+    integer(int64)           :: disk_njoint   = 0_int64 ! continuous solves the disk demoted to their seed
 end type prob_readout
 
-!> One extra pose of a particle for the weighted insertion (topk > 1): the reference (the full index over the states), its in-plane index, its
-!! refined shift in the stored frame and its weight. The committed pose is the project's, with the weight the
-!! table keeps per particle
+! One extra pose of a particle for the weighted insertion (topk > 1): the reference (the full index over the states), its in-plane index, its
+! refined shift in the stored frame and its weight. The committed pose is the project's, with the weight the
+! table keeps per particle
 type :: prob_insert_pose
     integer :: iref = 0, inpl = 0
     real    :: x    = 0., y = 0., w = 0.
-    real    :: sdev = -1. !< the shift's posterior width at the entry (px; below zero: none), for the dynamic centring
+    real    :: sdev = -1. ! the shift's posterior width at the entry (px; below zero: none), for the dynamic centring
 end type prob_insert_pose
 
-!> The weighted insertion's table of one iteration: per particle (the table's order) the committed pose's weight
-!! and its extra poses, selected by the assignment (top_posterior_extras); the search inserts each particle at its
-!! committed pose with its weight and at its extras with theirs, every particle's weights summing to 1. The table
-!! also counts the cone's occupancy (the eligible entries per particle and the particles with more of them than
-!! the cap kmax - 1 admits) for the POSES INSERTED line, published by a distributed part through its counts
+! The weighted insertion's table of one iteration: per particle (the table's order) the committed pose's weight
+! and its extra poses, selected by the assignment (top_posterior_extras); the search inserts each particle at its
+! committed pose with its weight and at its extras with theirs, every particle's weights summing to 1. The table
+! also counts the cone's occupancy (the eligible entries per particle and the particles with more of them than
+! the cap kmax - 1 admits) for the POSES INSERTED line, published by a distributed part through its counts
 type :: prob_insert_table
     private
     integer                             :: nptcls    = 0, kmax = 1, npose = 0, ncapped = 0
@@ -193,43 +193,43 @@ type :: prob_insert_table
     procedure :: kill         => insert_table_kill
 end type prob_insert_table
 
-!> The weighted insertion's poses of one part's particles, resolved: per particle (by global index through loc)
-!! the committed pose's weight and its extra poses as Euler triplets, absolute stored shifts and weights. setup
-!! lays the structure out from the part's table (counts, weights, slots); the search fills a particle's slots
-!! when it commits the particle's pose (strategy3D_prob, through candidate_pose, the rule the committed pose is
-!! converted by); the reconstruction worker inserts. The weights of a particle sum to 1, so the reconstruction's mass is the
-!! particle count as without the extras
+! The weighted insertion's poses of one part's particles, resolved: per particle (by global index through loc)
+! the committed pose's weight and its extra poses as Euler triplets, absolute stored shifts and weights. setup
+! lays the structure out from the part's table (counts, weights, slots); the search fills a particle's slots
+! when it commits the particle's pose (strategy3D_prob, through candidate_pose, the rule the committed pose is
+! converted by); the reconstruction worker inserts. The weights of a particle sum to 1, so the reconstruction's mass is the
+! particle count as without the extras
 type :: prob_insert_poses
     integer              :: nptcls = 0, npose = 0
-    integer, allocatable :: loc(:)     !< global particle index -> local index (0: no entry)
-    real,    allocatable :: wc(:)      !< (nptcls) the committed pose's weight
-    integer, allocatable :: nextra(:)  !< (nptcls)
-    integer, allocatable :: first(:)   !< (nptcls) first extra in euler/shift/w
-    real,    allocatable :: euler(:,:) !< (3,npose)
-    real,    allocatable :: shift(:,:) !< (2,npose) absolute stored shifts
-    real,    allocatable :: w(:)       !< (npose), 0 until the search fills the slot
+    integer, allocatable :: loc(:)     ! global particle index -> local index (0: no entry)
+    real,    allocatable :: wc(:)      ! (nptcls) the committed pose's weight
+    integer, allocatable :: nextra(:)  ! (nptcls)
+    integer, allocatable :: first(:)   ! (nptcls) first extra in euler/shift/w
+    real,    allocatable :: euler(:,:) ! (3,npose)
+    real,    allocatable :: shift(:,:) ! (2,npose) absolute stored shifts
+    real,    allocatable :: w(:)       ! (npose), 0 until the search fills the slot
   contains
     procedure :: setup_range => insert_poses_setup_range
     procedure :: has         => insert_poses_has
     procedure :: kill        => insert_poses_kill
 end type prob_insert_poses
 
-!> The posterior-weighted in-plane insertion of one 2D batch: per particle the angles its class sums take it at
-!! and their weights, filled by the particle's search (distinct slots, so concurrently) and read by the class sums
-!! after the batch. A slot without entries (nent 0) enters the sums at the committed pose at weight 1: a
-!! particle whose quadrature collapsed onto the committed rotation, or without a valid row. A quadrature collapsed
-!! onto another rotation keeps that rotation as its one entry. The counters accumulate over the
-!! batches of a pass for the readout
+! The posterior-weighted in-plane insertion of one 2D batch: per particle the angles its class sums take it at
+! and their weights, filled by the particle's search (distinct slots, so concurrently) and read by the class sums
+! after the batch. A slot without entries (nent 0) enters the sums at the committed pose at weight 1: a
+! particle whose quadrature collapsed onto the committed rotation, or without a valid row. A quadrature collapsed
+! onto another rotation keeps that rotation as its one entry. The counters accumulate over the
+! batches of a pass for the readout
 type :: prob_insert_inpl
     private
     integer              :: kmax     = 1, nslots = 0
     integer(int64)       :: n_rows   = 0_int64, n_pose = 0_int64, n_single = 0_int64
     real(dp)             :: neff_sum = 0.d0
-    integer, allocatable :: nent(:)   !< (nslots) entries of the slot's particle, 0: the committed pose alone
-    integer, allocatable :: status(:) !< (nslots) 0 no row, 1 spread over entries, 2 collapsed to one angle
-    real,    allocatable :: e3(:,:)   !< (kmax,nslots) the entries' in-plane angles, degrees
-    real,    allocatable :: w(:,:)    !< (kmax,nslots) their weights, summing to 1 per particle
-    real,    allocatable :: neff(:)   !< (nslots) exp(entropy) of the particle's row
+    integer, allocatable :: nent(:)   ! (nslots) entries of the slot's particle, 0: the committed pose alone
+    integer, allocatable :: status(:) ! (nslots) 0 no row, 1 spread over entries, 2 collapsed to one angle
+    real,    allocatable :: e3(:,:)   ! (kmax,nslots) the entries' in-plane angles, degrees
+    real,    allocatable :: w(:,:)    ! (kmax,nslots) their weights, summing to 1 per particle
+    real,    allocatable :: neff(:)   ! (nslots) exp(entropy) of the particle's row
   contains
     procedure :: new          => inpl_insert_new
     procedure :: begin_batch  => inpl_insert_begin_batch
@@ -241,24 +241,24 @@ type :: prob_insert_inpl
     procedure :: kill         => inpl_insert_kill
 end type prob_insert_inpl
 
-!> The weighted insertion's cone: per state the resolution (the state map's FSC=0.5, Angstrom) that bounds how far
-!! a pose may move the particle's rim from the committed pose, with the geometry the test needs (set_space, once
-!! per assignment: the rotation matrices of the directions, of the rotation grid and of the point group). A pose is
-!! within the cone of the committed one when the rotation between the two, the smallest over the point group's
-!! equivalents of the candidate, taken as a displacement over the mask's radius, plus the distance between the two
-!! stored shifts, is at most the resolution: a particle averaged over such poses is moved by no more than the map
-!! resolves at its rim (a heuristic scale: at the cone's edge the displacement is one period of the resolution's
-!! frequency; within it the weights at the particle's own temperature decide). Beyond the cone a pose is another
-!! hypothesis, which the search's draw decides. A state without a resolution has no cone and its particles enter
-!! at the committed pose alone
+! The weighted insertion's cone: per state the resolution (the state map's FSC=0.5, Angstrom) that bounds how far
+! a pose may move the particle's rim from the committed pose, with the geometry the test needs (set_space, once
+! per assignment: the rotation matrices of the directions, of the rotation grid and of the point group). A pose is
+! within the cone of the committed one when the rotation between the two, the smallest over the point group's
+! equivalents of the candidate, taken as a displacement over the mask's radius, plus the distance between the two
+! stored shifts, is at most the resolution: a particle averaged over such poses is moved by no more than the map
+! resolves at its rim (a heuristic scale: at the cone's edge the displacement is one period of the resolution's
+! frequency; within it the weights at the particle's own temperature decide). Beyond the cone a pose is another
+! hypothesis, which the search's draw decides. A state without a resolution has no cone and its particles enter
+! at the committed pose alone
 type :: prob_insert_cone
     private
-    real, allocatable :: res(:)      !< (nstates) the resolution, Angstrom; not positive: no cone
-    real, allocatable :: dmat(:,:,:) !< (3,3,nspace) the directions' rotation matrices, in-plane angle zero
-    real, allocatable :: rz(:,:,:)   !< (3,3,nrots) the rotation grid's in-plane matrices
-    real, allocatable :: rsym(:,:,:) !< (3,3,nsym) the point group's matrices
-    real              :: diam = 0.   !< the mask diameter, Angstrom
-    real              :: smpd = 0.   !< the sampling distance the stored shifts are measured in, Angstrom per pixel
+    real, allocatable :: res(:)      ! (nstates) the resolution, Angstrom; not positive: no cone
+    real, allocatable :: dmat(:,:,:) ! (3,3,nspace) the directions' rotation matrices, in-plane angle zero
+    real, allocatable :: rz(:,:,:)   ! (3,3,nrots) the rotation grid's in-plane matrices
+    real, allocatable :: rsym(:,:,:) ! (3,3,nsym) the point group's matrices
+    real              :: diam = 0.   ! the mask diameter, Angstrom
+    real              :: smpd = 0.   ! the sampling distance the stored shifts are measured in, Angstrom per pixel
     integer           :: nspace = 0, nrots = 0, nsym = 0
   contains
     procedure :: new          => insert_cone_new
@@ -278,22 +278,22 @@ type :: prob_dense_entry
     integer :: inpl
 end type prob_dense_entry
 
-!> A particle's posterior row as the pose student's teacher reads it (eul_prob_tab%get_posterior_row): the nkept
-!! entries of largest mass in descending order with their compact references inds and masses w, the tail's mass
-!! wtail (what the kept entries leave of the row), the row's statistics over every valid entry, the temperature the
-!! masses are taken at, and the mode's drawn in-plane rotation with the shift the fill refined it at when it did
+! A particle's posterior row as the pose student's teacher reads it (eul_prob_tab%get_posterior_row): the nkept
+! entries of largest mass in descending order with their compact references inds and masses w, the tail's mass
+! wtail (what the kept entries leave of the row), the row's statistics over every valid entry, the temperature the
+! masses are taken at, and the mode's drawn in-plane rotation with the shift the fill refined it at when it did
 type :: prob_row_record
     integer              :: iptcl     = 0
     integer              :: nvalid    = 0
-    integer              :: imin      = 0  !< the mode's compact reference
-    integer              :: k99       = 0  !< the references holding 99% of the mass
+    integer              :: imin      = 0  ! the mode's compact reference
+    integer              :: k99       = 0  ! the references holding 99% of the mass
     integer              :: nkept     = 0
     integer              :: inpl_mode = 0
-    real                 :: temp      = 0. !< the posterior's temperature (the tempering factor times the particle's own)
+    real                 :: temp      = 0. ! the posterior's temperature (the tempering factor times the particle's own)
     real                 :: pmax      = 0.
     real                 :: neff      = 0.
     real                 :: wtail     = 0.
-    real                 :: lmin      = 0. !< the mode's loss
+    real                 :: lmin      = 0. ! the mode's loss
     real                 :: x_mode    = 0., y_mode = 0.
     logical              :: has_sh = .false.
     integer, allocatable :: inds(:)
@@ -302,27 +302,27 @@ type :: prob_row_record
     procedure :: kill => row_record_kill
 end type prob_row_record
 
-!> A row's in-plane marginals (the students' teacher, the tables' get_row_marginal), the in-plane posterior insertion's
-!! own (inpl_quadrature at the physical temperature temp, at the shift the insertion would take the entry at): per
-!! reference ln of the sum of exp(-temp (d_r - dmin)) over the rotations, that row's minimum and the caller's
-!! shift-prior term pen (0 in 2D, whose insertion has no view weights), so that the view weight is
-!! exp(lnz - temp dmin - pen) (inpl_view_weights; the marginal's loss is marginal_dist(lnz - pen, dmin, temp)), and the
-!! in-plane posteriors over the table's rotation grid of the nin references of largest marginal mass, in descending mass
+! A row's in-plane marginals (the students' teacher, the tables' get_row_marginal), the in-plane posterior insertion's
+! own (inpl_quadrature at the physical temperature temp, at the shift the insertion would take the entry at): per
+! reference ln of the sum of exp(-temp (d_r - dmin)) over the rotations, that row's minimum and the caller's
+! shift-prior term pen (0 in 2D, whose insertion has no view weights), so that the view weight is
+! exp(lnz - temp dmin - pen) (inpl_view_weights; the marginal's loss is marginal_dist(lnz - pen, dmin, temp)), and the
+! in-plane posteriors over the table's rotation grid of the nin references of largest marginal mass, in descending mass
 type :: prob_row_marginal
     integer               :: nrefs = 0, nrots = 0, nin = 0
-    real                  :: temp = 0. !< the physical temperature (posterior_temperature; 0 for the argmin)
+    real                  :: temp = 0. ! the physical temperature (posterior_temperature; 0 for the argmin)
     real(dp), allocatable :: lnz(:)
     real(dp), allocatable :: pen(:)
     real,     allocatable :: dmin(:)
-    integer,  allocatable :: refs(:)   !< (nin) compact references
-    real,     allocatable :: rows(:,:) !< (nrots, nin)
+    integer,  allocatable :: refs(:)   ! (nin) compact references
+    real,     allocatable :: rows(:,:) ! (nrots, nin)
   contains
     procedure :: kill => row_marginal_kill
 end type prob_row_marginal
 
-!> The teacher's rows file: a stream of row records, each followed by the whole row's losses (nrefs reals) and a flag
-!! whether its in-plane marginals follow (prob_row_marginal: lnz, dmin, the in-plane rows), after a header of the magic,
-!! the version, the record count and nrefs; written record by record as the fill produces them, read back in order
+! The teacher's rows file: a stream of row records, each followed by the whole row's losses (nrefs reals) and a flag
+! whether its in-plane marginals follow (prob_row_marginal: lnz, dmin, the in-plane rows), after a header of the magic,
+! the version, the record count and nrefs; written record by record as the fill produces them, read back in order
 integer(int64), parameter :: PROB_ROW_FILE_MAGIC   = 7245692431_int64
 integer(int64), parameter :: PROB_ROW_FILE_VERSION = 2_int64
 type :: prob_row_file
@@ -353,13 +353,13 @@ type :: prob_refined_entry
     real    :: x
     real    :: y
     real    :: loss
-    real    :: sdev !< the shift's posterior width from the coarse map (px; below zero: none)
+    real    :: sdev ! the shift's posterior width from the coarse map (px; below zero: none)
 end type prob_refined_entry
 
-!> Per-particle statistics of the pose posterior over a dense table row (prob_post_diag=yes): the mode
-!! (state, direction, loss), the temperature, the mode's posterior mass, the effective number of
-!! references exp(entropy), the number holding 99% of the mass and their posterior-weighted mean angular
-!! distance from the mode in degrees (the mode's state only, symmetry-aware)
+! Per-particle statistics of the pose posterior over a dense table row (prob_post_diag=yes): the mode
+! (state, direction, loss), the temperature, the mode's posterior mass, the effective number of
+! references exp(entropy), the number holding 99% of the mass and their posterior-weighted mean angular
+! distance from the mode in degrees (the mode's state only, symmetry-aware)
 type :: prob_posterior_stat
     ! the production row (posterior-drawn in-plane, the best projs_ns shift-refined): mode, loss,
     ! temperature, mass, breadth and spread
@@ -402,48 +402,48 @@ end type prob_posterior_stat
 ! Cost record of a partition's table fill for the bench file: wall time outside the parallel region,
 ! thread-seconds summed over threads.
 type :: prob_fill_profile
-    integer(int64) :: view_improved       = 0_int64 !< view candidates whose solver improved the initial pose
-    real(dp)       :: view_wall           = 0.d0    !< elapsed seconds of continuous candidate refinement
-    real(dp)       :: view_thread_seconds = 0.d0    !< elapsed work summed over particles in the view pass
-    real(dp)       :: view_eval_wall      = 0.d0    !< elapsed seconds of the lanes' evaluation calls (the device's route)
-    integer(int64) :: view_rounds         = 0_int64 !< evaluation calls of the lanes' rounds
-    real(dp)       :: wall_region         = 0.d0    !< wall time of the parallel region, summed over batches
-    real(dp)       :: ts_seed             = 0.d0    !< thread-seconds in the shift-seed estimation
-    real(dp)       :: ts_score            = 0.d0    !< thread-seconds in the all-reference score loop
-    real(dp)       :: ts_refine           = 0.d0    !< thread-seconds in the refinement of the best references
-    integer        :: nthr                = 1       !< threads of the parallel region
-    integer        :: nrefs               = 0       !< references scored per particle
-    integer        :: projs_ns            = 0       !< references refined per particle (largest over batches)
-    integer(int64) :: nptcls              = 0_int64 !< particles filled
-    integer(int64) :: nrefined            = 0_int64 !< references handed to the shift search
-    integer(int64) :: objective_evals     = 0_int64 !< objective evaluations of the search objects (rotations count nrots)
-    integer(int64) :: gradient_evals      = 0_int64 !< L-BFGS-B gradient evaluations, E
-    integer(int64) :: alternations        = 0_int64 !< L-BFGS-B / in-plane alternations
-    integer(int64) :: grid_points         = 0_int64 !< coarse-grid points scored
-    integer(int64) :: minimize_calls      = 0_int64 !< shift searches started
-    integer        :: nrots               = 0       !< in-plane rotations of one scan
-    integer(int64) :: scans(2)            = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
-    real(dp)       :: scan_times(3)       = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
-    integer(int64) :: bank_builds         = 0_int64 !< shifted particle memos built
-    integer(int64) :: nscored             = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
-    integer(int64) :: joint_inpl_screens  = 0_int64 !< coarse maps over either search domain
-    integer(int64) :: disk_ptcls          = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
-    real(dp)       :: map_times(6)        = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
+    integer(int64) :: view_improved       = 0_int64 ! view candidates whose solver improved the initial pose
+    real(dp)       :: view_wall           = 0.d0    ! elapsed seconds of continuous candidate refinement
+    real(dp)       :: view_thread_seconds = 0.d0    ! elapsed work summed over particles in the view pass
+    real(dp)       :: view_eval_wall      = 0.d0    ! elapsed seconds of the lanes' evaluation calls (the device's route)
+    integer(int64) :: view_rounds         = 0_int64 ! evaluation calls of the lanes' rounds
+    real(dp)       :: wall_region         = 0.d0    ! wall time of the parallel region, summed over batches
+    real(dp)       :: ts_seed             = 0.d0    ! thread-seconds in the shift-seed estimation
+    real(dp)       :: ts_score            = 0.d0    ! thread-seconds in the all-reference score loop
+    real(dp)       :: ts_refine           = 0.d0    ! thread-seconds in the refinement of the best references
+    integer        :: nthr                = 1       ! threads of the parallel region
+    integer        :: nrefs               = 0       ! references scored per particle
+    integer        :: projs_ns            = 0       ! references refined per particle (largest over batches)
+    integer(int64) :: nptcls              = 0_int64 ! particles filled
+    integer(int64) :: nrefined            = 0_int64 ! references handed to the shift search
+    integer(int64) :: objective_evals     = 0_int64 ! objective evaluations of the search objects (rotations count nrots)
+    integer(int64) :: gradient_evals      = 0_int64 ! L-BFGS-B gradient evaluations, E
+    integer(int64) :: alternations        = 0_int64 ! L-BFGS-B / in-plane alternations
+    integer(int64) :: grid_points         = 0_int64 ! coarse-grid points scored
+    integer(int64) :: minimize_calls      = 0_int64 ! shift searches started
+    integer        :: nrots               = 0       ! in-plane rotations of one scan
+    integer(int64) :: scans(2)            = 0_int64 ! all-rotation scans of the searches: all, those the optimiser's callback asked for
+    real(dp)       :: scan_times(3)       = 0.d0    ! thread-seconds: the scans, the callback's of them, the optimiser with its callback
+    integer(int64) :: bank_builds         = 0_int64 ! shifted particle memos built
+    integer(int64) :: nscored             = 0_int64 ! references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
+    integer(int64) :: joint_inpl_screens  = 0_int64 ! coarse maps over either search domain
+    integer(int64) :: disk_ptcls          = 0_int64 ! particles that searched the disk (shift_sigma > 0, the centring stage)
+    real(dp)       :: map_times(6)        = 0.d0    ! construction, two reserved slots, selection, posterior reduction, setup wall time
     integer(int64) :: map_counts(8)       = 0_int64
-    integer        :: map_geometry(3,4)   = 0       !< radius/direction/order counts of full/disk/window/centring maps
-    real(dp)       :: rows_times(4)       = 0.d0    !< the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
-    integer(int64) :: rows_counts(3)      = 0_int64 !< and its copies made, rows reduced, pairs screened
-    integer(int64) :: rows_map_pairs(4)   = 0_int64 !< the pairs screened on the full/disk/window/centring map's lattice
-    integer(int64) :: rows_work_bytes     = 0_int64 !< allocated per-thread shift-row arrays over every live map
-    integer(int64) :: fit_counts(0:5)     = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
-    integer(int64) :: tiles               = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
-    real(dp)       :: lane_beside         = 0.d0    !< the seconds of the tiles' device lanes that ran beside the team's searches
-    real(dp)       :: tile_times(4)       = 0.d0    !< the submitting thread's seconds: the tiles' rows submits and collects, their joint in-plane screens' submits and collects
-    !> Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
-    !! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
-    !! of the refined count projs_ns (rank 1 is in decile 1); (11) an unrefined entry below every refined one. Mass
-    !! in the top deciles says the truth lands near the cap and more refinements would help; mass at rank 1 says
-    !! the cap is slack
+    integer        :: map_geometry(3,4)   = 0       ! radius/direction/order counts of full/disk/window/centring maps
+    real(dp)       :: rows_times(4)       = 0.d0    ! the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
+    integer(int64) :: rows_counts(3)      = 0_int64 ! and its copies made, rows reduced, pairs screened
+    integer(int64) :: rows_map_pairs(4)   = 0_int64 ! the pairs screened on the full/disk/window/centring map's lattice
+    integer(int64) :: rows_work_bytes     = 0_int64 ! allocated per-thread shift-row arrays over every live map
+    integer(int64) :: fit_counts(0:5)     = 0_int64 ! quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
+    integer(int64) :: tiles               = 0_int64 ! tiles scored on the calculator's device (the tile fill; 0: the block fill)
+    real(dp)       :: lane_beside         = 0.d0    ! the seconds of the tiles' device lanes that ran beside the team's searches
+    real(dp)       :: tile_times(4)       = 0.d0    ! the submitting thread's seconds: the tiles' rows submits and collects, their joint in-plane screens' submits and collects
+    ! Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
+    ! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
+    ! of the refined count projs_ns (rank 1 is in decile 1); (11) an unrefined entry below every refined one. Mass
+    ! in the top deciles says the truth lands near the cap and more refinements would help; mass at rank 1 says
+    ! the cap is slack
     integer(int64) :: rank_counts(0:11)   = 0_int64
 end type prob_fill_profile
 
@@ -479,7 +479,7 @@ end interface
 
 contains
 
-    !> The best losses bound width readout only; final candidate ordering is unchanged.
+    ! The best losses bound width readout only; final candidate ordering is unchanged.
     pure subroutine update_joint_inpl_screen_best( loss, best_losses )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         real, intent(in)    :: loss
@@ -602,8 +602,8 @@ contains
         if( allocated(self%seed_has_sh)  ) deallocate(self%seed_has_sh)
     end subroutine kill_candidate_store
 
-    !> The shift recorded for an assigned candidate that was not refined: the particle-frame seed every candidate of
-    !! the particle was scored with, as it is (every probability table seeds in the particle frame).
+    ! The shift recorded for an assigned candidate that was not refined: the particle-frame seed every candidate of
+    ! the particle was scored with, as it is (every probability table seeds in the particle frame).
     subroutine record_seed_shift( assgn, seed_shift, seed_has_sh, l_doshift )
         type(ptcl_ref), intent(inout) :: assgn
         real,           intent(in)    :: seed_shift(2)
@@ -626,7 +626,7 @@ contains
         num_smpl = min(num_all,max(1,int(athres * real(num_all) / 180.)))
     end subroutine calc_num2sample
 
-    !> Shared per-axis mean square of 2D shift magnitudes, accumulated in double precision.
+    ! Shared per-axis mean square of 2D shift magnitudes, accumulated in double precision.
     pure real(dp) function shift_increment_variance( vals ) result( variance )
         real, intent(in) :: vals(:)
         variance = 0._dp
@@ -634,7 +634,7 @@ contains
         if( size(vals) > 0 ) variance = 0.5d0 * sum(real(vals,dp)**2) / real(size(vals),dp)
     end function shift_increment_variance
 
-    !> Cartesian width from all active stored increments in native pixels.
+    ! Cartesian width from all active stored increments in native pixels.
     real(dp) function cart_shift_prior_sigma2( os, lp_pix ) result( sigma2 )
         class(oris), intent(in) :: os
         real(dp),    intent(in) :: lp_pix
@@ -662,15 +662,15 @@ contains
         write(logfhandle,'(A)') log_item('CARTESIAN SHIFT PRIOR', int2str(n)//' active particles')
     end function cart_shift_prior_sigma2
 
-    !> The width of the shift prior (shift_prior=yes): the variance per axis of the shift increments the sampled
-    !! particles made in their last search (shincarg, the increment's length, zero when the search kept the shift
-    !! and zero for a particle never searched, which a particle record cannot tell apart: for a 2D Gaussian the
-    !! mean square length is twice the variance per axis), floored at the square of max(SHIFT_PRIOR_SIGMA_MIN,
-    !! SHIFT_PRIOR_LP_FRAC x lp_pix), lp_pix the matching wavelength in the shifts' pixels: lp / smpd, the
-    !! original sampling, not lp / smpd_crop (the crop is tied to lp, so in its pixels the band term is a fixed
-    !! fraction of a pixel and the floor collapses to the one-pixel guard). A fresh field (no increments yet, or
-    !! only the zero increments of iterations that searched no shifts) sits at the floor, so the prior holds a
-    !! search within a quarter wavelength or a pixel of its seed
+    ! The width of the shift prior (shift_prior=yes): the variance per axis of the shift increments the sampled
+    ! particles made in their last search (shincarg, the increment's length, zero when the search kept the shift
+    ! and zero for a particle never searched, which a particle record cannot tell apart: for a 2D Gaussian the
+    ! mean square length is twice the variance per axis), floored at the square of max(SHIFT_PRIOR_SIGMA_MIN,
+    ! SHIFT_PRIOR_LP_FRAC x lp_pix), lp_pix the matching wavelength in the shifts' pixels: lp / smpd, the
+    ! original sampling, not lp / smpd_crop (the crop is tied to lp, so in its pixels the band term is a fixed
+    ! fraction of a pixel and the floor collapses to the one-pixel guard). A fresh field (no increments yet, or
+    ! only the zero increments of iterations that searched no shifts) sits at the floor, so the prior holds a
+    ! search within a quarter wavelength or a pixel of its seed
     real function shift_prior_sigma2( os, lp_pix ) result( sigma2 )
         class(oris), intent(in) :: os
         real,        intent(in) :: lp_pix
@@ -695,24 +695,24 @@ contains
         if( dist_thres > TINY ) athres = min(athres, dist_thres)
     end function calc_athres
 
-    !> The temperature of the pose posterior over a particle's table row. The row holds the normalized
-    !! Euclidean loss L_r = sum_k (k/sigma2_k) sum_p |X_kp - CTF R_kp|^2 / wsqsum(X), summed over the pftsz
-    !! polar samples of each ring (gen_euclid_dists). The Gaussian negative log-likelihood runs over the
-    !! Cartesian half-plane components, pi*k of them in ring k, so each polar sample stands for pi*k/pftsz
-    !! of them, and sigma2 is the variance per real or imaginary part (gen_sigma_contrib):
-    !!   NLL_r = sum_k (pi k/pftsz) sum_p |r_kp|^2 / (2 sigma2_k) = pi wsqsum(X) L_r / (2 pftsz).
-    !! The posterior is p_r proportional to exp(-T (L_r - L_min)) with T = pi wsqsum(X) / (2 pftsz).
-    !! wsqsum is the calculator's memoized weighted power of the particle (wsqsum_ptcl_now).
+    ! The temperature of the pose posterior over a particle's table row. The row holds the normalized
+    ! Euclidean loss L_r = sum_k (k/sigma2_k) sum_p |X_kp - CTF R_kp|^2 / wsqsum(X), summed over the pftsz
+    ! polar samples of each ring (gen_euclid_dists). The Gaussian negative log-likelihood runs over the
+    ! Cartesian half-plane components, pi*k of them in ring k, so each polar sample stands for pi*k/pftsz
+    ! of them, and sigma2 is the variance per real or imaginary part (gen_sigma_contrib):
+    !   NLL_r = sum_k (pi k/pftsz) sum_p |r_kp|^2 / (2 sigma2_k) = pi wsqsum(X) L_r / (2 pftsz).
+    ! The posterior is p_r proportional to exp(-T (L_r - L_min)) with T = pi wsqsum(X) / (2 pftsz).
+    ! wsqsum is the calculator's memoized weighted power of the particle (wsqsum_ptcl_now).
     pure real function posterior_temperature( wsqsum, pftsz ) result( temp )
         real(dp), intent(in) :: wsqsum
         integer,  intent(in) :: pftsz
         temp = real(DPI * wsqsum / (2.d0 * real(pftsz,dp)))
     end function posterior_temperature
 
-    !> The tempering factor of iteration iter of a run of niters (the tables' posterior draws): a geometric ramp from
-    !! beta0 at the first iteration to beta1 at the last, so every iteration cools by the same factor (0.1 to 1
-    !! over 25 iterations is x1.1 per iteration). beta0 = beta1 is a flat
-    !! run; a run of one iteration is at beta1, the factor the map is weighted at
+    ! The tempering factor of iteration iter of a run of niters (the tables' posterior draws): a geometric ramp from
+    ! beta0 at the first iteration to beta1 at the last, so every iteration cools by the same factor (0.1 to 1
+    ! over 25 iterations is x1.1 per iteration). beta0 = beta1 is a flat
+    ! run; a run of one iteration is at beta1, the factor the map is weighted at
     pure real function prob_beta_at( iter, niters, beta0, beta1 ) result( beta )
         integer, intent(in) :: iter, niters
         real,    intent(in) :: beta0, beta1
@@ -760,7 +760,7 @@ contains
         self%temp  = 0.
     end subroutine row_marginal_kill
 
-    !> a rows file opened for writing nrecs records of nrefs references; the header first
+    ! a rows file opened for writing nrecs records of nrefs references; the header first
     subroutine row_file_open_write( self, fname, nrecs, nrefs )
         class(prob_row_file), intent(inout) :: self
         class(string),        intent(in)    :: fname
@@ -778,7 +778,7 @@ contains
         self%l_write = .true.
     end subroutine row_file_open_write
 
-    !> a rows file opened for reading; its record count and nrefs from the header (get_nrecs, get_nrefs)
+    ! a rows file opened for reading; its record count and nrefs from the header (get_nrecs, get_nrefs)
     subroutine row_file_open_read( self, fname )
         class(prob_row_file), intent(inout) :: self
         class(string),        intent(in)    :: fname
@@ -798,7 +798,7 @@ contains
         self%l_write = .false.
     end subroutine row_file_open_read
 
-    !> one record and its whole row of losses appended, with the row's in-plane marginals when given
+    ! one record and its whole row of losses appended, with the row's in-plane marginals when given
     subroutine row_file_put( self, rec, dists, marg )
         class(prob_row_file),              intent(inout) :: self
         type(prob_row_record),             intent(in)    :: rec
@@ -827,8 +827,8 @@ contains
         self%ndone = self%ndone + 1
     end subroutine row_file_put
 
-    !> the next record and its row (dists of size at least nrefs), and its in-plane marginals when it carries them
-    !! (marg%nrefs zero otherwise)
+    ! the next record and its row (dists of size at least nrefs), and its in-plane marginals when it carries them
+    ! (marg%nrefs zero otherwise)
     subroutine row_file_get( self, rec, dists, marg )
         class(prob_row_file),    intent(inout) :: self
         type(prob_row_record),   intent(inout) :: rec
@@ -870,7 +870,7 @@ contains
         row_file_get_nrefs = self%nrefs
     end function row_file_get_nrefs
 
-    !> closed; a file written short of its count stops
+    ! closed; a file written short of its count stops
     subroutine row_file_close( self )
         class(prob_row_file), intent(inout) :: self
         if( .not. self%l_open ) return
@@ -886,9 +886,9 @@ contains
 
     ! ---- the n_eff readout -----------------------------------------------------------------------------------
 
-    !> nptcls rows will be offered; keep up to nmax of them, each with at least nmin valid distances
-    !> nptcls is the global sample's size (the stride's), rank0 the rank in it of the row before this table's first
-    !! (a part's offset; 0 for the owner's whole sample)
+    ! nptcls rows will be offered; keep up to nmax of them, each with at least nmin valid distances
+    ! nptcls is the global sample's size (the stride's), rank0 the rank in it of the row before this table's first
+    ! (a part's offset; 0 for the owner's whole sample)
     subroutine neff_readout_new( self, nptcls, nmax, nmin, rank0 )
         class(prob_neff_readout), intent(inout) :: self
         integer,                  intent(in)    :: nptcls, nmax, nmin
@@ -905,8 +905,8 @@ contains
         self%offs(1) = 1
     end subroutine neff_readout_new
 
-    !> is the row of the table's i-th particle wanted (its global rank's turn in the stride, within the first nmax
-    !! strides)? the caller skips building the rest
+    ! is the row of the table's i-th particle wanted (its global rank's turn in the stride, within the first nmax
+    ! strides)? the caller skips building the rest
     pure logical function neff_readout_wanted( self, i ) result( l_wanted )
         class(prob_neff_readout), intent(in) :: self
         integer,                  intent(in) :: i
@@ -915,8 +915,8 @@ contains
         l_wanted = mod(rank - 1, self%stride) == 0 .and. (rank - 1) / self%stride < self%nmax
     end function neff_readout_wanted
 
-    !> offer a row: its valid distances (finite, below the invalid marker) are packed above their minimum when
-    !! there are at least nmin of them and the temperature is positive
+    ! offer a row: its valid distances (finite, below the invalid marker) are packed above their minimum when
+    ! there are at least nmin of them and the temperature is positive
     subroutine neff_readout_offer( self, n, dists, temp )
         class(prob_neff_readout), intent(inout) :: self
         integer,                  intent(in)    :: n
@@ -956,9 +956,9 @@ contains
         nrows = self%nrows
     end function neff_readout_nkept
 
-    !> the sum over the kept rows of exp(entropy) of the row posterior at tempering factor beta:
-    !! p_r proportional to exp(-beta T d_r), d_r the distance above the row minimum; in one pass per row,
-    !! H = log z + beta T <d>_p with z the partition sum
+    ! the sum over the kept rows of exp(entropy) of the row posterior at tempering factor beta:
+    ! p_r proportional to exp(-beta T d_r), d_r the distance above the row minimum; in one pass per row,
+    ! H = log z + beta T <d>_p with z the partition sum
     real(dp) function neff_readout_sum_neff( self, beta ) result( acc )
         class(prob_neff_readout), intent(in) :: self
         real,                     intent(in) :: beta
@@ -982,8 +982,8 @@ contains
         !$omp end parallel do
     end function neff_readout_sum_neff
 
-    !> the assignment line's clause of one table: the mean n_eff at the draw's factor beta_draw over the kept rows,
-    !! as the effective number of references (noun) per particle; empty below PROB_NEFF_MIN_ROWS rows
+    ! the assignment line's clause of one table: the mean n_eff at the draw's factor beta_draw over the kept rows,
+    ! as the effective number of references (noun) per particle; empty below PROB_NEFF_MIN_ROWS rows
     function neff_readout_clause( self, beta_draw, noun ) result( str )
         class(prob_neff_readout), intent(in) :: self
         real,                     intent(in) :: beta_draw
@@ -992,7 +992,7 @@ contains
         str = neff_clause(self%nrows, self%sum_neff(beta_draw), noun)
     end function neff_readout_clause
 
-    !> the clause from the kept rows and their sum at the draw's factor (one table's, or the parts' summed in part order)
+    ! the clause from the kept rows and their sum at the draw's factor (one table's, or the parts' summed in part order)
     function neff_clause( nrows, sum_draw, noun ) result( str )
         integer,          intent(in) :: nrows
         real(dp),         intent(in) :: sum_draw
@@ -1014,7 +1014,7 @@ contains
 
     ! ---- the state readout ---------------------------------------------------------------------------------
 
-    !> an empty readout over nstates requested states
+    ! an empty readout over nstates requested states
     subroutine state_readout_new( self, nstates )
         class(prob_state_readout), intent(inout) :: self
         integer,                   intent(in)    :: nstates
@@ -1024,10 +1024,10 @@ contains
         allocate(self%unref_n(nstates),   source=0)
     end subroutine state_readout_new
 
-    !> one row of the n_eff subsample: n entries, each with its state (the particles' label, 1..nstates; 0: none), its
-    !! distance and whether the fill refined it, the particle's temperature and the draw's factor beta; kept as the
-    !! n_eff readout keeps it (PROB_NEFF_NMIN valid distances). The state marginal sums each state's weights
-    !! exp(-beta temp (d - dmin)) above the row's minimum; a state's unrefined share is taken above its own minimum
+    ! one row of the n_eff subsample: n entries, each with its state (the particles' label, 1..nstates; 0: none), its
+    ! distance and whether the fill refined it, the particle's temperature and the draw's factor beta; kept as the
+    ! n_eff readout keeps it (PROB_NEFF_NMIN valid distances). The state marginal sums each state's weights
+    ! exp(-beta temp (d - dmin)) above the row's minimum; a state's unrefined share is taken above its own minimum
     subroutine state_readout_offer( self, n, states_c, dists, l_refined, temp, beta )
         class(prob_state_readout), intent(inout) :: self
         integer,                   intent(in)    :: n, states_c(n)
@@ -1074,7 +1074,7 @@ contains
 
     contains
 
-        !> a finite distance below the invalid marker, of a state in range
+        ! a finite distance below the invalid marker, of a state in range
         logical function valid( r_loc )
             integer, intent(in) :: r_loc
             valid = .false.
@@ -1082,14 +1082,14 @@ contains
             valid = ieee_is_finite(dists(r_loc)) .and. dists(r_loc) < PFTC_DIST_VALID_BELOW
         end function valid
 
-        !> exp(-a), 0 below exp(-80) as in draw_posterior_row
+        ! exp(-a), 0 below exp(-80) as in draw_posterior_row
         real(dp) function weight( a )
             real(dp), intent(in) :: a
             weight = 0.d0
             if( a < real(EXP_NEG_XCUT,dp) ) weight = exp(-a)
         end function weight
 
-        !> the entropy of the normalised masses (the row mode's state holds at least weight 1)
+        ! the entropy of the normalised masses (the row mode's state holds at least weight 1)
         real(dp) function entropy( m )
             real(dp), intent(in) :: m(:)
             real(dp) :: h, p
@@ -1105,7 +1105,7 @@ contains
 
     end subroutine state_readout_offer
 
-    !> one draw: whether its state is the row mode's
+    ! one draw: whether its state is the row mode's
     subroutine state_readout_count_draw( self, l_mode )
         class(prob_state_readout), intent(inout) :: self
         logical,                   intent(in)    :: l_mode
@@ -1114,7 +1114,7 @@ contains
         if( l_mode ) self%nmode = self%nmode + 1
     end subroutine state_readout_count_draw
 
-    !> another part's readout added (a part without one adds nothing)
+    ! another part's readout added (a part without one adds nothing)
     subroutine state_readout_add( self, other )
         class(prob_state_readout), intent(inout) :: self
         class(prob_state_readout), intent(in)    :: other
@@ -1133,28 +1133,28 @@ contains
         self%unref_n       = self%unref_n       + other%unref_n
     end subroutine state_readout_add
 
-    !> the mean state n_eff at the draw's factor over the rows (0 without rows)
+    ! the mean state n_eff at the draw's factor over the rows (0 without rows)
     real function state_readout_neff_draw( self ) result( v )
         class(prob_state_readout), intent(in) :: self
         v = 0.
         if( self%nrows > 0 ) v = real(self%sum_neff_draw / real(self%nrows,dp))
     end function state_readout_neff_draw
 
-    !> the mean state n_eff at factor 1 over the rows (0 without rows)
+    ! the mean state n_eff at factor 1 over the rows (0 without rows)
     real function state_readout_neff_phys( self ) result( v )
         class(prob_state_readout), intent(in) :: self
         v = 0.
         if( self%nrows > 0 ) v = real(self%sum_neff_phys / real(self%nrows,dp))
     end function state_readout_neff_phys
 
-    !> the fraction of the draws in the row mode's state (0 without draws)
+    ! the fraction of the draws in the row mode's state (0 without draws)
     real function state_readout_mode_frac( self ) result( v )
         class(prob_state_readout), intent(in) :: self
         v = 0.
         if( self%ndraws > 0 ) v = real(self%nmode) / real(self%ndraws)
     end function state_readout_mode_frac
 
-    !> state s's mean share of its block's tempered mass on unrefined entries (-1 without rows)
+    ! state s's mean share of its block's tempered mass on unrefined entries (-1 without rows)
     real function state_readout_unref_share( self, s ) result( v )
         class(prob_state_readout), intent(in) :: self
         integer,                   intent(in) :: s
@@ -1163,8 +1163,8 @@ contains
         if( self%unref_n(s) > 0 ) v = real(self%unref_sum(s) / real(self%unref_n(s),dp))
     end function state_readout_unref_share
 
-    !> the readout lines (STATE N_EFF, STATE MODE, STATE MASS ON UNREFINED per state with rows); the n_eff and the largest
-    !! posterior from PROB_NEFF_MIN_ROWS rows on, as the n_eff readout
+    ! the readout lines (STATE N_EFF, STATE MODE, STATE MASS ON UNREFINED per state with rows); the n_eff and the largest
+    ! posterior from PROB_NEFF_MIN_ROWS rows on, as the n_eff readout
     subroutine state_readout_report( self, beta_draw )
         class(prob_state_readout), intent(in) :: self
         real,                      intent(in) :: beta_draw
@@ -1213,7 +1213,7 @@ contains
 
     ! ---- the weighted insertion's table ------------------------------------------------------------------------
 
-    !> nptcls particles (the global table's), every one at its committed pose with weight 1 until add says otherwise
+    ! nptcls particles (the global table's), every one at its committed pose with weight 1 until add says otherwise
     subroutine insert_table_new( self, nptcls, pinds, kmax )
         class(prob_insert_table), intent(inout) :: self
         integer,                  intent(in)    :: nptcls, pinds(nptcls), kmax
@@ -1227,9 +1227,9 @@ contains
         allocate(self%poses(max(1, nptcls * (self%kmax - 1))))
     end subroutine insert_table_new
 
-    !> particle i's weights: the committed pose's wc and its nextra extra poses, the candidates cands with weights w
-    !! (reference, in-plane index and refined shift from the candidate), nelig the eligible entries its extras were
-    !! selected among (the cone's occupancy); a particle's extras are added once
+    ! particle i's weights: the committed pose's wc and its nextra extra poses, the candidates cands with weights w
+    ! (reference, in-plane index and refined shift from the candidate), nelig the eligible entries its extras were
+    ! selected among (the cone's occupancy); a particle's extras are added once
     subroutine insert_table_add( self, i, wc, nextra, cands, w, nelig )
         class(prob_insert_table), intent(inout) :: self
         integer,                  intent(in)    :: i, nextra, nelig
@@ -1262,9 +1262,9 @@ contains
         enddo
     end subroutine insert_table_add
 
-    !> the log line: insertions per particle, the committed pose's mean weight, and the fraction of particles with
-    !! more eligible entries than the cap admits (near zero the insertion is the full average within the cone,
-    !! above it topk is binding)
+    ! the log line: insertions per particle, the committed pose's mean weight, and the fraction of particles with
+    ! more eligible entries than the cap admits (near zero the insertion is the full average within the cone,
+    ! above it topk is binding)
     subroutine insert_table_report( self )
         class(prob_insert_table), intent(in) :: self
         integer        :: nptcls, npose, ncapped, kmax
@@ -1274,8 +1274,8 @@ contains
         call insert_report_counts(nptcls, npose, wc_sum, ncapped, kmax)
     end subroutine insert_table_report
 
-    !> the counts the report is made of (a part publishes them, the master sums them in part order); the committed
-    !! weights' sum is the single-precision sum the report always took
+    ! the counts the report is made of (a part publishes them, the master sums them in part order); the committed
+    ! weights' sum is the single-precision sum the report always took
     subroutine insert_table_counts( self, nptcls, npose, wc_sum, nelig, ncapped, kmax )
         class(prob_insert_table), intent(in)  :: self
         integer,                  intent(out) :: nptcls, npose, ncapped, kmax
@@ -1290,9 +1290,9 @@ contains
         if( self%nptcls > 0 ) wc_sum = real(sum(self%wc(1:self%nptcls)),dp)
     end subroutine insert_table_counts
 
-    !> the fill's cost record in a matcher's bench report: the counts of the fill (references scored and refined,
-    !! the shift searches, the maps, the optimiser's evaluations, the memos) and the thread-seconds of its regions;
-    !! the table workers' bench families carried them, the matcher's part record carries them now
+    ! the fill's cost record in a matcher's bench report: the counts of the fill (references scored and refined,
+    ! the shift searches, the maps, the optimiser's evaluations, the memos) and the thread-seconds of its regions;
+    ! the table workers' bench families carried them, the matcher's part record carries them now
     subroutine write_fill_profile_bench( fnr, label, fill, nstates )
         integer,                 intent(in) :: fnr
         character(len=*),        intent(in) :: label
@@ -1415,7 +1415,7 @@ contains
 
     contains
 
-        !> the line's key: the report's label, the counter's name, padded to the report's column
+        ! the line's key: the report's label, the counter's name, padded to the report's column
         function key( name ) result( k )
             character(len=*), intent(in) :: name
             character(len=44) :: k
@@ -1425,7 +1425,7 @@ contains
 
     end subroutine write_fill_profile_bench
 
-    !> the insertion report from counts
+    ! the insertion report from counts
     subroutine insert_report_counts( nptcls, npose, wc_sum, ncapped, kmax )
         integer,  intent(in) :: nptcls, npose, ncapped, kmax
         real(dp), intent(in) :: wc_sum
@@ -1442,14 +1442,14 @@ contains
         call flush(logfhandle)
     end subroutine insert_report_counts
 
-    !> the readout record of part ipart: prob_readout_part<NN>.txt
+    ! the readout record of part ipart: prob_readout_part<NN>.txt
     function prob_readout_fname( ipart, numlen ) result( fname )
         integer, intent(in) :: ipart, numlen
         type(string) :: fname
         fname = string('prob_readout_part')//int2str_pad(ipart, numlen)//'.txt'
     end function prob_readout_fname
 
-    !> a part's record, one key and value per line (reals to the last digit)
+    ! a part's record, one key and value per line (reals to the last digit)
     subroutine write_prob_readout( rec, fname )
         type(prob_readout), intent(in) :: rec
         class(string),      intent(in) :: fname
@@ -1565,7 +1565,7 @@ contains
 
     contains
 
-        !> one line: its key checked against the one expected (a stale or foreign file is refused)
+        ! one line: its key checked against the one expected (a stale or foreign file is refused)
         subroutine read_key( expected )
             character(len=*), intent(in) :: expected
             character(len=32) :: key
@@ -1604,8 +1604,8 @@ contains
 
     end subroutine read_prob_readout
 
-    !> the parts' records summed in part order; the route, the reference count and topk are the same on every part,
-    !! the extras flag is any part's (a part without a sampled particle has none)
+    ! the parts' records summed in part order; the route, the reference count and topk are the same on every part,
+    ! the extras flag is any part's (a part without a sampled particle has none)
     subroutine add_prob_readout( acc, rec )
         type(prob_readout), intent(inout) :: acc
         type(prob_readout), intent(in)    :: rec
@@ -1639,9 +1639,9 @@ contains
         call acc%states%add(rec%states)
     end subroutine add_prob_readout
 
-    !> the distributed master's merge of its parts' records in part order, reported as the owner reports its own
-    !! (sums and counts, never means of means) and returned in merged; the records are deleted after
-    !! the merge
+    ! the distributed master's merge of its parts' records in part order, reported as the owner reports its own
+    ! (sums and counts, never means of means) and returned in merged; the records are deleted after
+    ! the merge
     subroutine merge_prob_readouts( nparts, numlen, prob_beta, merged )
         integer,                      intent(in)  :: nparts, numlen
         real,                         intent(in)  :: prob_beta
@@ -1659,9 +1659,9 @@ contains
         if( present(merged) ) merged = acc
     end subroutine merge_prob_readouts
 
-    !> the lines an assignment prints, from a record (the owner's own, or the parts' sum): the n_eff readout, the
-    !! insert report or the "no FSC yet" line (3D), the row-mode share, the warnings; the dense 3D stops when every
-    !! row is invalid or flat
+    ! the lines an assignment prints, from a record (the owner's own, or the parts' sum): the n_eff readout, the
+    ! insert report or the "no FSC yet" line (3D), the row-mode share, the warnings; the dense 3D stops when every
+    ! row is invalid or flat
     subroutine report_prob_readout( rec, prob_beta )
         type(prob_readout), intent(in) :: rec
         real,               intent(in) :: prob_beta
@@ -1740,7 +1740,7 @@ contains
         insert_table_get_pind = self%pinds(i)
     end function insert_table_get_pind
 
-    !> particle i's k-th extra pose
+    ! particle i's k-th extra pose
     pure function insert_table_get_extra( self, i, k ) result( pose )
         class(prob_insert_table), intent(in) :: self
         integer,                  intent(in) :: i, k
@@ -1764,10 +1764,10 @@ contains
 
     ! ---- the resolved poses of a part -----------------------------------------------------------------------------
 
-    !> the pipeline's layout, a batch at a time in particle order: the first call (i_first = 1) lays the structure out
-    !! for the part with room for every particle's kmax - 1 extras, each later call takes the counts and weights of
-    !! the batch's particles from the table as their extras are selected, so the slots are those setup gives when the
-    !! whole table is known
+    ! the pipeline's layout, a batch at a time in particle order: the first call (i_first = 1) lays the structure out
+    ! for the part with room for every particle's kmax - 1 extras, each later call takes the counts and weights of
+    ! the batch's particles from the table as their extras are selected, so the slots are those setup gives when the
+    ! whole table is known
     subroutine insert_poses_setup_range( self, tab, pinds, i_first, i_last )
         class(prob_insert_poses), intent(inout) :: self
         class(prob_insert_table), intent(in)    :: tab
@@ -1801,7 +1801,7 @@ contains
         if( self%npose > size(self%w) ) THROW_HARD('more extras than the layout holds; insert_poses_setup_range')
     end subroutine insert_poses_setup_range
 
-    !> whether particle iptcl has an entry
+    ! whether particle iptcl has an entry
     pure logical function insert_poses_has( self, iptcl )
         class(prob_insert_poses), intent(in) :: self
         integer,                  intent(in) :: iptcl
@@ -1824,14 +1824,14 @@ contains
         self%npose  = 0
     end subroutine insert_poses_kill
 
-    !> One draw from the posterior over a table row at temperature temp (the tables' assignment): p_r proportional to
-    !! exp(-temp (dist_r - dist_min)) over the valid distances (finite, below the invalid marker), zero
-    !! elsewhere. which is the drawn index and dist its distance; which = 0 when no distance is valid.
-    !! temp = 0 draws uniformly over the valid distances; a huge temp returns the argmin when the minimum
-    !! is unique and one of the equal minima with equal probability otherwise (a flat row is a uniform draw
-    !! at any temperature: the posterior, not the balanced rule's lowest-index convention). w is a work
-    !! array of size >= n; u is the draw's unit variate in [0,1), the caller's keyed draw (rnd_keyed), so
-    !! the selection depends on the row and the key alone.
+    ! One draw from the posterior over a table row at temperature temp (the tables' assignment): p_r proportional to
+    ! exp(-temp (dist_r - dist_min)) over the valid distances (finite, below the invalid marker), zero
+    ! elsewhere. which is the drawn index and dist its distance; which = 0 when no distance is valid.
+    ! temp = 0 draws uniformly over the valid distances; a huge temp returns the argmin when the minimum
+    ! is unique and one of the equal minima with equal probability otherwise (a flat row is a uniform draw
+    ! at any temperature: the posterior, not the balanced rule's lowest-index convention). w is a work
+    ! array of size >= n; u is the draw's unit variate in [0,1), the caller's keyed draw (rnd_keyed), so
+    ! the selection depends on the row and the key alone.
     pure subroutine draw_posterior_row( n, dists, temp, w, u, which, dist )
         integer,  intent(in)    :: n
         real,     intent(in)    :: dists(n), temp
@@ -1871,9 +1871,9 @@ contains
         dist = dists(which)
     end subroutine draw_posterior_row
 
-    !> The posterior weights exp(-temp (d_r - dmin)) of a row's valid distances (finite, below invalid) in single
-    !! precision (exp_neg_array): an argument from 80 on and an invalid distance weigh exactly 0. Clamping the
-    !! difference at 80/temp before the product keeps it from overflowing (no exception at any temperature)
+    ! The posterior weights exp(-temp (d_r - dmin)) of a row's valid distances (finite, below invalid) in single
+    ! precision (exp_neg_array): an argument from 80 on and an invalid distance weigh exactly 0. Clamping the
+    ! difference at 80/temp before the product keeps it from overflowing (no exception at any temperature)
     pure subroutine posterior_weights( n, dists, temp, dmin, invalid, w )
         integer, intent(in)  :: n
         real,    intent(in)  :: dists(n), temp, dmin, invalid
@@ -1894,16 +1894,16 @@ contains
         call exp_neg_array(n, arg, w)
     end subroutine posterior_weights
 
-    !> The k-point quadrature of one in-plane row's posterior p_r proportional to exp(-temp (dist_r - dist_min)) over
-    !! the valid distances (those draw_posterior_row takes): the rotations holding the points u_j = (j - 1 + v) / k
-    !! of the cumulative mass, j = 1..k, v the quadrature's phase in [0,1), each point at weight 1/k, the points in
-    !! one rotation merged into one entry (nent entries in ascending rotation, weights summing to 1). A flat row gives
-    !! k rotations at equally spaced ranks and the phase v, snapped to the rotation grid: equally spaced angles
-    !! exactly only when k divides the number of rotations (for a phase that is not a tie), otherwise with a
-    !! residual on the harmonics of up to about m 2 pi / n. A row with its mass in one rotation gives one entry. No
-    !! random number is drawn: the caller's keyed variate is v. neff is exp(entropy) of the row; nent = 0 when no
-    !! distance is valid; lnz (ln of the partition sum) and dmin (the minimum) give the row's in-plane marginal, post
-    !! the row's posterior p_r over the rotations (zero where no mass)
+    ! The k-point quadrature of one in-plane row's posterior p_r proportional to exp(-temp (dist_r - dist_min)) over
+    ! the valid distances (those draw_posterior_row takes): the rotations holding the points u_j = (j - 1 + v) / k
+    ! of the cumulative mass, j = 1..k, v the quadrature's phase in [0,1), each point at weight 1/k, the points in
+    ! one rotation merged into one entry (nent entries in ascending rotation, weights summing to 1). A flat row gives
+    ! k rotations at equally spaced ranks and the phase v, snapped to the rotation grid: equally spaced angles
+    ! exactly only when k divides the number of rotations (for a phase that is not a tie), otherwise with a
+    ! residual on the harmonics of up to about m 2 pi / n. A row with its mass in one rotation gives one entry. No
+    ! random number is drawn: the caller's keyed variate is v. neff is exp(entropy) of the row; nent = 0 when no
+    ! distance is valid; lnz (ln of the partition sum) and dmin (the minimum) give the row's in-plane marginal, post
+    ! the row's posterior p_r over the rotations (zero where no mass)
     subroutine inpl_quadrature( n, dists, temp, k, v, nent, inds, w, neff, lnz, dmin, post )
         integer,            intent(in)  :: n, k
         real,               intent(in)  :: dists(n), temp
@@ -1980,9 +1980,9 @@ contains
         endif
     end subroutine inpl_quadrature
 
-    !> The view weights m of one particle's npose poses (the committed pose first), their in-plane marginals:
-    !! log m_k = lnz_k - temp dmin_k - pen_k, normalised; an extra under wmin is dropped and the rest renormalised, the
-    !! committed pose is always kept (all extras under wmin with the committed pose underflowed: none is dropped)
+    ! The view weights m of one particle's npose poses (the committed pose first), their in-plane marginals:
+    ! log m_k = lnz_k - temp dmin_k - pen_k, normalised; an extra under wmin is dropped and the rest renormalised, the
+    ! committed pose is always kept (all extras under wmin with the committed pose underflowed: none is dropped)
     pure subroutine inpl_view_weights( npose, lnz, dmin, temp, pen, wmin, m )
         integer,  intent(in)  :: npose
         real(dp), intent(in)  :: lnz(npose), pen(npose)
@@ -2001,8 +2001,8 @@ contains
         m = real(mk / sum(mk))
     end subroutine inpl_view_weights
 
-    !> the loss whose tempered weight is a row entry's in-plane marginal: exp(-temp d) = exp(lnz - temp dmin); the
-    !! minimum itself without a temperature (the argmin's rule)
+    ! the loss whose tempered weight is a row entry's in-plane marginal: exp(-temp d) = exp(lnz - temp dmin); the
+    ! minimum itself without a temperature (the argmin's rule)
     elemental real function marginal_dist( lnz, dmin, temp ) result( d )
         real(dp), intent(in) :: lnz
         real,     intent(in) :: dmin, temp
@@ -2010,7 +2010,7 @@ contains
         if( temp > 0. ) d = real(real(dmin,dp) - lnz / real(temp,dp))
     end function marginal_dist
 
-    !> one more quadrature point in rotation r, merged into the last entry when that holds r
+    ! one more quadrature point in rotation r, merged into the last entry when that holds r
     pure subroutine quad_add_point( k, r, nent, inds, cnt )
         integer, intent(in)    :: k, r
         integer, intent(inout) :: nent, inds(k), cnt(k)
@@ -2039,7 +2039,7 @@ contains
         allocate(self%neff(nslots), source=0.)
     end subroutine inpl_insert_new
 
-    !> every slot back to the committed pose alone; the counters keep their sums
+    ! every slot back to the committed pose alone; the counters keep their sums
     subroutine inpl_insert_begin_batch( self )
         class(prob_insert_inpl), intent(inout) :: self
         self%nent   = 0
@@ -2047,8 +2047,8 @@ contains
         self%neff   = 0.
     end subroutine inpl_insert_begin_batch
 
-    !> slot's particle enters the sums at n >= 1 angles e3 (degrees) with weights w; its row's exp(entropy) is neff.
-    !! One entry is a quadrature collapsed onto a rotation other than the committed one: it is counted as collapsed
+    ! slot's particle enters the sums at n >= 1 angles e3 (degrees) with weights w; its row's exp(entropy) is neff.
+    ! One entry is a quadrature collapsed onto a rotation other than the committed one: it is counted as collapsed
     subroutine inpl_insert_set_spread( self, slot, n, e3, w, neff )
         class(prob_insert_inpl), intent(inout) :: self
         integer,                 intent(in)    :: slot, n
@@ -2062,8 +2062,8 @@ contains
         if( n == 1 ) self%status(slot) = 2
     end subroutine inpl_insert_set_spread
 
-    !> slot's particle has a row whose quadrature collapsed onto the committed rotation: it enters at the committed
-    !! pose, weight 1
+    ! slot's particle has a row whose quadrature collapsed onto the committed rotation: it enters at the committed
+    ! pose, weight 1
     subroutine inpl_insert_set_single( self, slot, neff )
         class(prob_insert_inpl), intent(inout) :: self
         integer,                 intent(in)    :: slot
@@ -2074,7 +2074,7 @@ contains
         self%status(slot) = 2
     end subroutine inpl_insert_set_single
 
-    !> adds the first nused slots of the batch to the counters
+    ! adds the first nused slots of the batch to the counters
     subroutine inpl_insert_end_batch( self, nused )
         class(prob_insert_inpl), intent(inout) :: self
         integer,                 intent(in)    :: nused
@@ -2094,8 +2094,8 @@ contains
         enddo
     end subroutine inpl_insert_end_batch
 
-    !> the batch's entries for the class sums: per slot the number of entries (0: the committed pose alone) and the
-    !! entries' angles and weights; the pointers stay valid until the next new or kill
+    ! the batch's entries for the class sums: per slot the number of entries (0: the committed pose alone) and the
+    ! entries' angles and weights; the pointers stay valid until the next new or kill
     subroutine inpl_insert_get_view( self, nent, e3, w )
         class(prob_insert_inpl), target,  intent(inout) :: self
         integer,                 pointer, intent(out)   :: nent(:)
@@ -2130,7 +2130,7 @@ contains
         self%neff_sum = 0.d0
     end subroutine inpl_insert_kill
 
-    !> the in-plane insertion report from counts
+    ! the in-plane insertion report from counts
     subroutine inpl_report_counts( nrows, npose, nsingle, kmax, mmax )
         integer(int64), intent(in) :: nrows, npose, nsingle
         integer,        intent(in) :: kmax, mmax
@@ -2140,8 +2140,8 @@ contains
         call flush(logfhandle)
     end subroutine inpl_report_counts
 
-    !> the in-plane line's text: angles per particle, the share of particles with one angle, and whether the
-    !! budget of kmax points exceeds the highest angular harmonic mmax the band resolves at the rim
+    ! the in-plane line's text: angles per particle, the share of particles with one angle, and whether the
+    ! budget of kmax points exceeds the highest angular harmonic mmax the band resolves at the rim
     function inpl_text( nangles, pct_one, kmax, mmax ) result( str )
         real,    intent(in) :: nangles, pct_one
         integer, intent(in) :: kmax, mmax
@@ -2157,9 +2157,9 @@ contains
 
     ! ---- the weighted insertion's cone ------------------------------------------------------------------------
 
-    !> per state the resolution res(s) (FSC 0.5, Angstrom) the rim displacement is bounded by, for a particle of
-    !! mask diameter diam whose stored shifts are in pixels of smpd; a state with res <= 0 has no cone, and without
-    !! a diameter or a sampling distance no state has
+    ! per state the resolution res(s) (FSC 0.5, Angstrom) the rim displacement is bounded by, for a particle of
+    ! mask diameter diam whose stored shifts are in pixels of smpd; a state with res <= 0 has no cone, and without
+    ! a diameter or a sampling distance no state has
     subroutine insert_cone_new( self, res, diam, smpd )
         class(prob_insert_cone), intent(inout) :: self
         real,                    intent(in)    :: res(:), diam, smpd
@@ -2173,9 +2173,9 @@ contains
         endif
     end subroutine insert_cone_new
 
-    !> the geometry of the test, as rotation matrices: the directions' (eulspace, in-plane angle zero), the rotation
-    !! grid's (the in-plane index i is the Euler angle 360 - (i - 1) 360 / nrots, as the committed pose is converted)
-    !! and the point group's
+    ! the geometry of the test, as rotation matrices: the directions' (eulspace, in-plane angle zero), the rotation
+    ! grid's (the in-plane index i is the Euler angle 360 - (i - 1) 360 / nrots, as the committed pose is converted)
+    ! and the point group's
     subroutine insert_cone_set_space( self, eulspace, se, nrots )
         class(prob_insert_cone), intent(inout) :: self
         class(oris),             intent(in)    :: eulspace
@@ -2203,7 +2203,7 @@ contains
         enddo
     end subroutine insert_cone_set_space
 
-    !> whether any state has a cone
+    ! whether any state has a cone
     pure logical function insert_cone_is_open( self )
         class(prob_insert_cone), intent(in) :: self
         insert_cone_is_open = .false.
@@ -2215,8 +2215,8 @@ contains
         insert_cone_has_space = self%nspace > 0 .and. self%nrots > 0 .and. self%nsym > 0
     end function insert_cone_has_space
 
-    !> the half-angle of state istate's cone at equal shifts, degrees (the rotation whose displacement over the
-    !! mask's radius is the resolution, capped at the half-turn; below zero: no cone)
+    ! the half-angle of state istate's cone at equal shifts, degrees (the rotation whose displacement over the
+    ! mask's radius is the resolution, capped at the half-turn; below zero: no cone)
     pure real function insert_cone_get_angle( self, istate )
         class(prob_insert_cone), intent(in) :: self
         integer,                 intent(in) :: istate
@@ -2227,11 +2227,11 @@ contains
         insert_cone_get_angle = rad2deg(min(2. * self%res(istate) / self%diam, PI))
     end function insert_cone_get_angle
 
-    !> whether the pose (direction proj_r, in-plane index inpl_r, stored-frame shift sh_r) lies within state istate's
-    !! cone of the committed pose (proj_c, inpl_c, sh_c): the angle of the rotation between the two poses, the
-    !! smallest over the point group's equivalents of the candidate (R_r R_g, as the group is applied to a pose),
-    !! times the mask's radius, plus the distance between the shifts, at most the resolution. A rotation by alpha
-    !! moves a point at the rim by at most 2 r sin(alpha/2) <= r alpha, a shift moves every point by its length
+    ! whether the pose (direction proj_r, in-plane index inpl_r, stored-frame shift sh_r) lies within state istate's
+    ! cone of the committed pose (proj_c, inpl_c, sh_c): the angle of the rotation between the two poses, the
+    ! smallest over the point group's equivalents of the candidate (R_r R_g, as the group is applied to a pose),
+    ! times the mask's radius, plus the distance between the shifts, at most the resolution. A rotation by alpha
+    ! moves a point at the rim by at most 2 r sin(alpha/2) <= r alpha, a shift moves every point by its length
     logical function insert_cone_within( self, istate, proj_c, inpl_c, sh_c, proj_r, inpl_r, sh_r ) result( l_in )
         class(prob_insert_cone), intent(in) :: self
         integer,                 intent(in) :: istate, proj_c, inpl_c, proj_r, inpl_r
@@ -2248,8 +2248,8 @@ contains
         l_in = self%within_poses(istate, rc, sh_c, rr, sh_r)
     end function insert_cone_within
 
-    !> insert_cone_within for two poses as rotation matrices (the view solves' poses, off the grid) and stored shifts:
-    !! whether pose r lies within state istate's cone of pose c
+    ! insert_cone_within for two poses as rotation matrices (the view solves' poses, off the grid) and stored shifts:
+    ! whether pose r lies within state istate's cone of pose c
     pure logical function insert_cone_within_poses( self, istate, rc, sh_c, rr, sh_r ) result( l_in )
         class(prob_insert_cone), intent(in) :: self
         integer,                 intent(in) :: istate
@@ -2286,18 +2286,18 @@ contains
         self%nsym   = 0
     end subroutine insert_cone_kill
 
-    !> The extra poses of the weighted insertion (topk > 1): the kmax - 1 eligible entries of a row (mask: the refined
-    !! ones within the cone) of highest posterior p_r proportional to exp(-temp (dist_r - dist_min)), other than the
-    !! committed entry ifirst, with the weights that posterior renormalised over the committed entry and the extras
-    !! (the committed entry's weight is its own share, whatever its rank). temp is the particle's own temperature,
-    !! untempered: the committed pose is the search's draw from the tempered row, hot so that the search explores;
-    !! the map is weighted by what the data say of each pose, so the reconstruction carries the data's pose
-    !! uncertainty and not the search's. An extra whose weight falls below wmin is dropped (the rest renormalised
-    !! again), so no pose enters the reconstruction with less than that share of its particle; the committed entry
-    !! is always kept, so kmax = 1 keeps it alone at weight 1. The selection is deterministic (the top entries, no
-    !! draw), so topk touches no random stream. On return nkept entries, the committed first and the extras in
-    !! descending weight, with their row indices inds and weights w summing to 1, and nelig the eligible entries
-    !! with a valid distance other than the committed one: the cone's occupancy, which above kmax - 1 the cap cuts
+    ! The extra poses of the weighted insertion (topk > 1): the kmax - 1 eligible entries of a row (mask: the refined
+    ! ones within the cone) of highest posterior p_r proportional to exp(-temp (dist_r - dist_min)), other than the
+    ! committed entry ifirst, with the weights that posterior renormalised over the committed entry and the extras
+    ! (the committed entry's weight is its own share, whatever its rank). temp is the particle's own temperature,
+    ! untempered: the committed pose is the search's draw from the tempered row, hot so that the search explores;
+    ! the map is weighted by what the data say of each pose, so the reconstruction carries the data's pose
+    ! uncertainty and not the search's. An extra whose weight falls below wmin is dropped (the rest renormalised
+    ! again), so no pose enters the reconstruction with less than that share of its particle; the committed entry
+    ! is always kept, so kmax = 1 keeps it alone at weight 1. The selection is deterministic (the top entries, no
+    ! draw), so topk touches no random stream. On return nkept entries, the committed first and the extras in
+    ! descending weight, with their row indices inds and weights w summing to 1, and nelig the eligible entries
+    ! with a valid distance other than the committed one: the cone's occupancy, which above kmax - 1 the cap cuts
     pure subroutine top_posterior_extras( n, dists, temp, mask, ifirst, kmax, wmin, nkept, inds, w, nelig )
         integer, intent(in)  :: n, ifirst, kmax
         real,    intent(in)  :: dists(n), temp, wmin
@@ -2379,19 +2379,19 @@ contains
         w(1:nkept) = real(real(w(1:nkept),dp) / tot)
     end subroutine top_posterior_extras
 
-    !> the temperature a row is weighted at: the particle's own, or, without one from the fill, a huge one so that
-    !! only the row's minimum carries weight (the argmin: the particle has no scale)
+    ! the temperature a row is weighted at: the particle's own, or, without one from the fill, a huge one so that
+    ! only the row's minimum carries weight (the argmin: the particle has no scale)
     pure real function temperature_or_argmin( temp ) result( t )
         real, intent(in) :: temp
         t = merge(temp, huge(temp), temp > 0.)
     end function temperature_or_argmin
 
-    !> The posterior over one table row at temperature temp: p_r proportional to exp(-temp (dist_r - dist_min))
-    !! over the valid distances (finite and below the invalid marker, as ref_assign counts them), zero
-    !! elsewhere. On return w holds the posterior sorted ascending with the references in inds (both of
-    !! size >= n; the mass sits at the top), imin the mode, pmax its mass, neff the effective number of
-    !! references exp(entropy), k99 the number of references holding 99% of the mass, nvalid the number of
-    !! valid distances. No valid distance: every output zero. temp = 0 gives the uniform posterior.
+    ! The posterior over one table row at temperature temp: p_r proportional to exp(-temp (dist_r - dist_min))
+    ! over the valid distances (finite and below the invalid marker, as ref_assign counts them), zero
+    ! elsewhere. On return w holds the posterior sorted ascending with the references in inds (both of
+    ! size >= n; the mass sits at the top), imin the mode, pmax its mass, neff the effective number of
+    ! references exp(entropy), k99 the number of references holding 99% of the mass, nvalid the number of
+    ! valid distances. No valid distance: every output zero. temp = 0 gives the uniform posterior.
     subroutine posterior_row_stats( n, dists, temp, w, inds, imin, pmax, neff, k99, nvalid )
         integer, intent(in)    :: n
         real,    intent(in)    :: dists(n), temp
@@ -2482,7 +2482,7 @@ contains
     end function eulprob_corr_switch
 
     function angle_sampling_1( pvec, athres_ub_in, prob_athres ) result( which )
-        real, intent(in) :: pvec(:) !< probabilities
+        real, intent(in) :: pvec(:) ! probabilities
         real, intent(in) :: athres_ub_in
         real, intent(in) :: prob_athres
         real,    allocatable :: pvec_sorted(:)
@@ -2494,8 +2494,8 @@ contains
     end function angle_sampling_1
 
     function angle_sampling_2( pvec, pvec_sorted, sorted_inds, athres_ub_in, prob_athres ) result( which )
-        real,    intent(in)    :: pvec(:)        !< probabilities/distances, lower is better
-        real,    intent(inout) :: pvec_sorted(:) !< work buffer, size >= size(pvec)
+        real,    intent(in)    :: pvec(:)        ! probabilities/distances, lower is better
+        real,    intent(inout) :: pvec_sorted(:) ! work buffer, size >= size(pvec)
         integer, intent(inout) :: sorted_inds(:)
         real,    intent(in)    :: athres_ub_in
         real,    intent(in)    :: prob_athres
@@ -2535,8 +2535,8 @@ contains
 
     end function angle_sampling_2
 
-    !> the bounded draw over distances already evaluated, dists(1:n): among the num_ub best (athres_ub of 180 degrees)
-    !! the best or, with the probability of the num_lb best's share, the worst of them
+    ! the bounded draw over distances already evaluated, dists(1:n): among the num_ub best (athres_ub of 180 degrees)
+    ! the best or, with the probability of the num_lb best's share, the worst of them
     subroutine sample_bounded_dists( n, dists, athres_ub_in, prob_athres, dist, which, pvec_sorted, sorted_inds )
         integer, intent(in)    :: n
         real,    intent(in)    :: dists(:)
@@ -2568,8 +2568,8 @@ contains
         dist = dists(which)
     end subroutine sample_bounded_dists
 
-    !> the power draw over distances already evaluated, dists(1:n), with the caller's work buffer cdf (size >= nsample):
-    !! a rank among the nsample best, the uniform draw raised to power biasing it toward the best
+    ! the power draw over distances already evaluated, dists(1:n), with the caller's work buffer cdf (size >= nsample):
+    ! a rank among the nsample best, the uniform draw raised to power biasing it toward the best
     subroutine sample_power_dists( n, dists, power, nsample, dist, corr, which, pvec_sorted, sorted_inds, cdf )
         integer, intent(in)    :: n, nsample
         real,    intent(in)    :: dists(:)
@@ -2615,8 +2615,8 @@ contains
         corr  = exp(-dist)
     end subroutine sample_power_dists
 
-    !> the num_ub lowest of dists(1:n), sorted ascending into pvec_sorted with their indices: a bounded max-heap,
-    !! then a sort
+    ! the num_ub lowest of dists(1:n), sorted ascending into pvec_sorted with their indices: a bounded max-heap,
+    ! then a sort
     subroutine select_lowest_dists( n, dists, num_ub, pvec_sorted, sorted_inds )
         integer, intent(in)    :: n, num_ub
         real,    intent(in)    :: dists(:)
@@ -2666,9 +2666,9 @@ contains
         enddo
     end subroutine maxheap_sift_down
 
-    !> the size of a particle's own candidate pool (shift_sigma > 0): the smallest leading set of the ascending origin
-    !! distances holding JOINT_INPL_SCREEN_QUANTILE of the posterior at temperature temp (weights exp(-temp (d - d_min))); the
-    !! breadth the particle's own ambiguity at the origin asks for
+    ! the size of a particle's own candidate pool (shift_sigma > 0): the smallest leading set of the ascending origin
+    ! distances holding JOINT_INPL_SCREEN_QUANTILE of the posterior at temperature temp (weights exp(-temp (d - d_min))); the
+    ! breadth the particle's own ambiguity at the origin asks for
     pure integer function candidate_pool_size( dists_sorted, n, temp )
         real,     intent(in) :: dists_sorted(:)
         integer,  intent(in) :: n
@@ -2692,31 +2692,31 @@ contains
         enddo
     end function candidate_pool_size
 
-    !> The dynamic centring's rule (shift_sigma > 0): a particle searches the disk when it has no history in this
-    !! workflow (the sentinel) or when three of its prior widths exceed the stage's window
+    ! The dynamic centring's rule (shift_sigma > 0): a particle searches the disk when it has no history in this
+    ! workflow (the sentinel) or when three of its prior widths exceed the stage's window
     pure logical function shift_needs_disk( shsig, trs )
         real, intent(in) :: shsig, trs
         shift_needs_disk = shsig < 0. .or. 3. * shsig > trs
     end function shift_needs_disk
 
-    !> the disk's radius: three sigma of the map's prior in the calculator's pixels, bounded by the box
+    ! the disk's radius: three sigma of the map's prior in the calculator's pixels, bounded by the box
     pure real function disk_radius_px( shift_sigma, smpd, box )
         real,    intent(in) :: shift_sigma, smpd
         integer, intent(in) :: box
         disk_radius_px = min(3. * shift_sigma / smpd, 0.5 * real(box) - 1.)
     end function disk_radius_px
 
-    !> the map's prior's weight 1 / (2 sigma^2) on the squared shift from the stored one, sigma in the calculator's
-    !! pixels
+    ! the map's prior's weight 1 / (2 sigma^2) on the squared shift from the stored one, sigma in the calculator's
+    ! pixels
     pure real(dp) function map_prior_weight( shift_sigma, smpd )
         real, intent(in) :: shift_sigma, smpd
         map_prior_weight = 1.d0 / (2.d0 * (real(shift_sigma, dp) / real(smpd, dp))**2)
     end function map_prior_weight
 
-    !> A pose's loss for the weighted insertion under the polar shift map, the dense and the neighbourhood tables
-    !! alike: the data term dist with the prior (weight prior_w) on the pose's increment du from the stored shift
-    !! (the prior moves with the particle) at the particle's physical temperature temp, so exp(-temp loss) is the
-    !! pose's posterior up to a constant
+    ! A pose's loss for the weighted insertion under the polar shift map, the dense and the neighbourhood tables
+    ! alike: the data term dist with the prior (weight prior_w) on the pose's increment du from the stored shift
+    ! (the prior moves with the particle) at the particle's physical temperature temp, so exp(-temp loss) is the
+    ! pose's posterior up to a constant
     pure real function insert_pose_loss( dist, du, prior_w, temp )
         real,     intent(in) :: dist, temp
         real(dp), intent(in) :: du(2), prior_w
@@ -2724,7 +2724,7 @@ contains
         if( temp > 0. ) insert_pose_loss = dist + real(prior_w * sum(du**2) / real(temp, dp))
     end function insert_pose_loss
 
-    !> the radius of the box a particle's search covers: the disk when it needs one, else the window
+    ! the radius of the box a particle's search covers: the disk when it needs one, else the window
     pure real function shift_box_radius( shsig, shift_sigma, smpd, box, trs )
         real,    intent(in) :: shsig, shift_sigma, smpd, trs
         integer, intent(in) :: box
@@ -2732,10 +2732,10 @@ contains
         if( shift_needs_disk(shsig, trs) ) shift_box_radius = disk_radius_px(shift_sigma, smpd, box)
     end function shift_box_radius
 
-    !> The particle's prior width for its next search: the posterior width sdev of this one (the previous width
-    !! when the assigned pose carries none), at least the radius r searched when the move d reached that radius's
-    !! bound (within a tenth of it, or half a map step where the map is finer): a posterior truncated at the bound
-    !! says nothing of the mass beyond it
+    ! The particle's prior width for its next search: the posterior width sdev of this one (the previous width
+    ! when the assigned pose carries none), at least the radius r searched when the move d reached that radius's
+    ! bound (within a tenth of it, or half a map step where the map is finer): a posterior truncated at the bound
+    ! says nothing of the mass beyond it
     pure real function next_shift_width( sdev, sig_prev, d, r, step ) result( sig )
         real, intent(in) :: sdev, sig_prev, d, r, step
         sig = sig_prev
@@ -2743,8 +2743,8 @@ contains
         if( d >= max(0.9 * r, r - 0.5 * step) ) sig = max(sig, r)
     end function next_shift_width
 
-    !> The dynamic centring's state after a search, written by the consumer: shincr the move d and shsig the prior
-    !! width of the next search (next_shift_width); the radius searched follows from the state before the search
+    ! The dynamic centring's state after a search, written by the consumer: shincr the move d and shsig the prior
+    ! width of the next search (next_shift_width); the radius searched follows from the state before the search
     subroutine record_shift_state( os, iptcl, d, sdev, shift_sigma, smpd, box, trs, kfromto )
         class(oris), intent(inout) :: os
         integer,     intent(in)    :: iptcl, box, kfromto(2)
@@ -2758,10 +2758,10 @@ contains
         call os%set(iptcl, 'shsig',  next_shift_width(sdev, sig_prev, d, r, step))
     end subroutine record_shift_state
 
-    !> The dynamic centring's state at a refine3D run's first iteration: every particle not yet centred (shsig the
-    !! sentinel, no move), except in a search about the stored poses (l_keep: prob_neigh_mode=geom), which keeps the
-    !! state the workflow before left: its sentinels take the disk, its widths the window or the disk by the rule, and
-    !! a record that never held a width (zero) the window about its stored shift
+    ! The dynamic centring's state at a refine3D run's first iteration: every particle not yet centred (shsig the
+    ! sentinel, no move), except in a search about the stored poses (l_keep: prob_neigh_mode=geom), which keeps the
+    ! state the workflow before left: its sentinels take the disk, its widths the window or the disk by the rule, and
+    ! a record that never held a width (zero) the window about its stored shift
     subroutine start_shift_state( os, l_keep )
         class(oris), intent(inout) :: os
         logical,     intent(in)    :: l_keep
@@ -2770,9 +2770,9 @@ contains
         call os%set_all2single('shincr',  0.)
     end subroutine start_shift_state
 
-    !> The scope of the probabilistic alignment's keyed draws of one iteration: the run's seed (SIMPLE_SEED), the
-    !! program (refine3D or refine2D), the discrete alignment pass and the iteration. The tables take it at every
-    !! fill and assignment and set it on the calculator, so that a draw depends on the key alone.
+    ! The scope of the probabilistic alignment's keyed draws of one iteration: the run's seed (SIMPLE_SEED), the
+    ! program (refine3D or refine2D), the discrete alignment pass and the iteration. The tables take it at every
+    ! fill and assignment and set it on the calculator, so that a draw depends on the key alone.
     function prob_rnd_scope( which_iter, l_2D ) result( scope )
         integer, intent(in) :: which_iter
         logical, intent(in) :: l_2D
@@ -2780,9 +2780,9 @@ contains
         scope = rnd_scope_key(rnd_run_seed(), merge(RND_PROG_REFINE2D, RND_PROG_REFINE3D, l_2D), RND_PASS_ALIGN, which_iter)
     end function prob_rnd_scope
 
-    !> The sparse fills' candidate order of a particle: its previous reference (or class) last, the others in a
-    !! keyed partial Fisher-Yates permutation (family CAND, one keyed uniform per swap), so the order depends on
-    !! the particle and the scope alone, never on the thread
+    ! The sparse fills' candidate order of a particle: its previous reference (or class) last, the others in a
+    ! keyed partial Fisher-Yates permutation (family CAND, one keyed uniform per swap), so the order depends on
+    ! the particle and the scope alone, never on the thread
     subroutine keyed_candidate_order( scope, iptcl, n, iprev, order )
         type(rnd_key), intent(in)    :: scope
         integer,       intent(in)    :: iptcl, n, iprev
@@ -2800,10 +2800,10 @@ contains
         endif
     end subroutine keyed_candidate_order
 
-    !> The weighted insertion's cone from the current FSCs: per state the rim limit is the FSC=0.5 resolution,
-    !! bounded by the matching low-pass limit when one is set (lp > 0); a state without an FSC file gets no cone.
-    !! The rim limits are reported unless l_report is false (a distributed part, whose log the next schedule wipes;
-    !! its master reports the same cone from the same files)
+    ! The weighted insertion's cone from the current FSCs: per state the rim limit is the FSC=0.5 resolution,
+    ! bounded by the matching low-pass limit when one is set (lp > 0); a state without an FSC file gets no cone.
+    ! The rim limits are reported unless l_report is false (a distributed part, whose log the next schedule wipes;
+    ! its master reports the same cone from the same files)
     function insert_cone_from_fsc( params, lp, l_report ) result( cone )
         use simple_parameters,          only: parameters
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
@@ -2853,9 +2853,9 @@ contains
         call fname%kill
     end function insert_cone_from_fsc
 
-    !> the dynamic centring's disk set of the iteration (shift_sigma > 0): the sampled particles not yet centred in
-    !! this workflow and those whose prior width exceeds a third of the window, and the widths' median and 90th
-    !! percentile over the centred ones; printed by the project owner after the sample draw
+    ! the dynamic centring's disk set of the iteration (shift_sigma > 0): the sampled particles not yet centred in
+    ! this workflow and those whose prior width exceeds a third of the window, and the widths' median and 90th
+    ! percentile over the centred ones; printed by the project owner after the sample draw
     subroutine print_disk_set( os, l_centring, trs, pinds, nptcls )
         class(oris), intent(inout) :: os
         logical,     intent(in)    :: l_centring
@@ -2891,8 +2891,8 @@ contains
         deallocate(shsig)
     end subroutine print_disk_set
 
-    !> the view distance (degrees, minimised over the point group) of direction euls from the seed, or with l_mirror
-    !! the smaller of that and its distance from the seed's mirror view euls_mirr
+    ! the view distance (degrees, minimised over the point group) of direction euls from the seed, or with l_mirror
+    ! the smaller of that and its distance from the seed's mirror view euls_mirr
     real function cone_view_dist( pgrpsyms, euls_seed, euls_mirr, l_mirror, euls ) result( dist )
         class(sym), intent(in) :: pgrpsyms
         real,       intent(in) :: euls_seed(3), euls_mirr(3), euls(3)
@@ -2905,8 +2905,8 @@ contains
         endif
     end function cone_view_dist
 
-    !> At most k nearest cone directions, stable by bank index at equal distance; no image scoring.
-    !! Each seed carries the incoming pose's closest symmetry/mirror representative about its selected cell.
+    ! At most k nearest cone directions, stable by bank index at equal distance; no image scoring.
+    ! Each seed carries the incoming pose's closest symmetry/mirror representative about its selected cell.
     subroutine nearest_cone_views( eulspace, pgrpsyms, seed, cone, l_mirror, k, refs, eulers, nkept, nearest_if_empty )
         use simple_srch_sort_loc, only: scores2order_stable
         use simple_ori_utils,     only: euler_mirror, euler_about_cell
@@ -2952,8 +2952,8 @@ contains
         enddo
     end subroutine nearest_cone_views
 
-    !> per subspace, the largest view distance (degrees) from its representative (eulspace index sub_inds(isub)) to a
-    !! member (full2sub, over the directions of eulspace)
+    ! per subspace, the largest view distance (degrees) from its representative (eulspace index sub_inds(isub)) to a
+    ! member (full2sub, over the directions of eulspace)
     subroutine cone_cell_radii( eulspace, pgrpsyms, sub_inds, full2sub, radius )
         class(oris),       intent(in)    :: eulspace
         class(sym),        intent(in)    :: pgrpsyms
@@ -2971,9 +2971,9 @@ contains
         end do
     end subroutine cone_cell_radii
 
-    !> the subspaces a direction within cone degrees of the seed (or of its mirror view) can lie in: those whose
-    !! representative lies within cone plus the subspace's radius. The point group's view distance obeys the triangle
-    !! inequality, so no such direction is missed
+    ! the subspaces a direction within cone degrees of the seed (or of its mirror view) can lie in: those whose
+    ! representative lies within cone plus the subspace's radius. The point group's view distance obeys the triangle
+    ! inequality, so no such direction is missed
     subroutine cone_reachable_cells( eulspace, pgrpsyms, sub_inds, radius, euls_seed, euls_mirr, l_mirror, cone, l_reach )
         class(oris), intent(in)  :: eulspace
         class(sym),  intent(in)  :: pgrpsyms

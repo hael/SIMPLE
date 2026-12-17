@@ -13,7 +13,7 @@ public :: opt_factory
 private
 #include "simple_local_flags.inc"
 
-!> abstract optimisation factory type
+! abstract optimisation factory type
 type :: opt_factory
     private
     class(optimizer), pointer :: optimizer_type
@@ -23,11 +23,11 @@ end type opt_factory
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new( self, spec, ptr )
-        class(opt_factory), target, intent(inout) :: self !< instance
-        class(opt_spec),            intent(inout) :: spec !< specification
-        class(optimizer), pointer :: ptr !< pointer to constructed object
+        class(opt_factory), target, intent(inout) :: self ! instance
+        class(opt_spec),            intent(inout) :: spec ! specification
+        class(optimizer), pointer :: ptr ! pointer to constructed object
         select case(spec%str_opt)
             case('simplex')
                 allocate(opt_simplex        :: self%optimizer_type)

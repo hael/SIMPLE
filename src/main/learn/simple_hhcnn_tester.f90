@@ -182,7 +182,7 @@ contains
         enddo
     end subroutine test_volume_training_team
 
-    !> a random packed input and a positive weight profile from the tester's own generator
+    ! a random packed input and a positive weight profile from the tester's own generator
     subroutine random_input( x, g, side )
         real(sp), intent(out) :: x(T_PFTSZ, T_NK, 2), g(T_NK), side
         integer :: p, k, part
@@ -199,7 +199,7 @@ contains
         side = 0.3
     end subroutine random_input
 
-    !> the templates of a tiny network from random class tensors (the geometric initialisation on random "reprojections")
+    ! the templates of a tiny network from random class tensors (the geometric initialisation on random "reprojections")
     subroutine random_templates( net )
         type(hhcnn), intent(inout) :: net
         real(sp) :: xr(T_PFTSZ, T_NK, 2, T_NCLS), g(T_NK), side
@@ -212,8 +212,8 @@ contains
         call net%init_templates(xr, g)
     end subroutine random_templates
 
-    !> the half ring rotated by one grid step with the conjugate wrap: entry p from entry p-1, entry 1 from the
-    !! conjugate of the last
+    ! the half ring rotated by one grid step with the conjugate wrap: entry p from entry p-1, entry 1 from the
+    ! conjugate of the last
     subroutine rotate_one( n1, nang, nring, a, arot )
         integer,  intent(in)  :: n1, nang, nring
         real(sp), intent(in)  :: a(n1, nang, nring, 2)
@@ -241,7 +241,7 @@ contains
         bits_equal1 = all(transfer(a, [0_int32], size(a)) == transfer(b, [0_int32], size(b)))
     end function bits_equal1
 
-    !> the reference convolution of a column matrix with plain loops in a fixed order
+    ! the reference convolution of a column matrix with plain loops in a fixed order
     subroutine conv_ref( cout, nrow, ncol, w, col, out )
         integer,  intent(in)  :: cout, nrow, ncol
         real(sp), intent(in)  :: w(cout, nrow), col(nrow, ncol)
@@ -259,10 +259,10 @@ contains
         enddo
     end subroutine conv_ref
 
-    !> every layer commutes with conjugation (and the readout's maxima with it, the maximising rotation moving by
-    !! half a turn); a rotation by one grid step rotates every feature map by one step (with the wrap) bit for bit,
-    !! leaves every class's maximised score unchanged and moves its maximising rotation by one step;
-    !! the half ring with the conjugate wrap equals the explicit full ring bit for bit
+    ! every layer commutes with conjugation (and the readout's maxima with it, the maximising rotation moving by
+    ! half a turn); a rotation by one grid step rotates every feature map by one step (with the wrap) bit for bit,
+    ! leaves every class's maximised score unchanged and moves its maximising rotation by one step;
+    ! the half ring with the conjugate wrap equals the explicit full ring bit for bit
     subroutine test_hermitian_contract()
         real(sp), allocatable :: pre0(:,:,:,:,:), gated0(:,:,:,:,:), pooled0(:,:,:,:,:), rot(:,:,:,:)
         real(sp), allocatable :: col_h(:,:), col_f(:,:), out_h(:,:), out_f(:,:), raw0(:,:,:,:)
@@ -395,9 +395,9 @@ contains
         call net%kill
     end subroutine test_hermitian_contract
 
-    !> The mirror invariance: a sample mirrored by the calculator's mirror_ref_bank, at a frame of 0, 180 and a general
-    !! angle on the rotation grid (the search absorbs the rotation), scores against every class as the sample does; the
-    !! kernels are symmetric along the angle from the start and through training
+    ! The mirror invariance: a sample mirrored by the calculator's mirror_ref_bank, at a frame of 0, 180 and a general
+    ! angle on the rotation grid (the search absorbs the rotation), scores against every class as the sample does; the
+    ! kernels are symmetric along the angle from the start and through training
     subroutine test_mirror_invariance()
         integer,             parameter           :: NB     = 16
         real,                parameter           :: ANG(3) = [0., 180., 75.] ! 75: a general frame on the rotation grid (5 steps of 15)
@@ -477,11 +477,11 @@ contains
         call net%kill
     end subroutine test_mirror_invariance
 
-    !> The log-sum-exp readout: each class's logit is ln sum over its rotations (and the reflection's) of exp(scale s),
-    !! the in-plane marginal, against a brute-force sum in double, with each class's rotation posterior summing to one;
-    !! the class posterior is unchanged by a rotation of the input by one grid step and by conjugation, and with the
-    !! reflection by the calculator's mirror at frames of 0, 180 and 75 degrees (to single-precision rounding: the sums
-    !! run over the same terms in another order)
+    ! The log-sum-exp readout: each class's logit is ln sum over its rotations (and the reflection's) of exp(scale s),
+    ! the in-plane marginal, against a brute-force sum in double, with each class's rotation posterior summing to one;
+    ! the class posterior is unchanged by a rotation of the input by one grid step and by conjugation, and with the
+    ! reflection by the calculator's mirror at frames of 0, 180 and 75 degrees (to single-precision rounding: the sums
+    ! run over the same terms in another order)
     subroutine test_lse_readout( reflect )
         logical, intent(in) :: reflect
         real,                parameter           :: ANG(3) = [0., 180., 75.]
@@ -577,8 +577,8 @@ contains
         enddo
     end function kernels_symmetric
 
-    !> the loss of one sample at the current weights, with the rotation targets tq of classes tqc the cross-entropy of
-    !! each class's rotation posterior against them added (-ln pi_c(j) = logit_c - scale s_c(j))
+    ! the loss of one sample at the current weights, with the rotation targets tq of classes tqc the cross-entropy of
+    ! each class's rotation posterior against them added (-ln pi_c(j) = logit_c - scale s_c(j))
     subroutine sample_loss_now( net, x, g, side, t, loss, tq, tqc )
         type(hhcnn),        intent(inout) :: net
         real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
@@ -601,12 +601,12 @@ contains
         enddo
     end subroutine sample_loss_now
 
-    !> One weight's central difference against its analytic gradient, in single precision. The step is 1e-2: the
-    !! rounding of a loss of order one divided by 2h is then about 1e-5, well below the absolute floor, and the
-    !! truncation error of order h^2 as well; a kink of the gate or the rectifier inside the step is caught by the
-    !! half step, which must agree instead. A weight of a large curvature (a modulus near zero within the step) keeps
-    !! an h^2 error above the tolerance at every step single precision resolves; the Richardson extrapolation of two
-    !! successive steps, (4 D(h/2) - D(h)) / 3, cancels it and is accepted as well
+    ! One weight's central difference against its analytic gradient, in single precision. The step is 1e-2: the
+    ! rounding of a loss of order one divided by 2h is then about 1e-5, well below the absolute floor, and the
+    ! truncation error of order h^2 as well; a kink of the gate or the rectifier inside the step is caught by the
+    ! half step, which must agree instead. A weight of a large curvature (a modulus near zero within the step) keeps
+    ! an h^2 error above the tolerance at every step single precision resolves; the Richardson extrapolation of two
+    ! successive steps, (4 D(h/2) - D(h)) / 3, cancels it and is accepted as well
     subroutine check_entry( net, x, g, side, t, w, grad, nbad, nchk, label, tq, tqc )
         type(hhcnn),        intent(inout) :: net
         real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
@@ -668,10 +668,10 @@ contains
         num = (lp - lm) / (2.d0 * real(h,dp))
     end function central_difference
 
-    !> The first block's CTF normalisation: the normalised response to a filter's own CTF-modulated template (the
-    !! observation CTF u for the unit-norm filter u, so the packed input CTF^2 u) is one at every defocus where the
-    !! taps' rings carry signal, and the raw response is the packed Euclidean product with the filter's footprint
-    !! (the objective's cross term, by the polar features' contract)
+    ! The first block's CTF normalisation: the normalised response to a filter's own CTF-modulated template (the
+    ! observation CTF u for the unit-norm filter u, so the packed input CTF^2 u) is one at every defocus where the
+    ! taps' rings carry signal, and the raw response is the packed Euclidean product with the filter's footprint
+    ! (the objective's cross term, by the polar features' contract)
     subroutine test_ctf_normalisation()
         integer,  parameter :: NDEFOCUS          = 4, P0 = T_PFTSZ / 2
         real(sp), parameter :: DEFOCUS(NDEFOCUS) = [0.6, 1.0, 1.5, 2.2]
@@ -737,10 +737,10 @@ contains
         call net%kill
     end subroutine test_ctf_normalisation
 
-    !> the gradient check of every layer and of the readout (the pointwise map, the templates, the scale) in single
-    !! precision; with the log-sum-exp readout (lse) and its rotation targets (rot: two classes' targets, one of them
-    !! on both sides where the network reflects), on inputs of a fixed seed: the central differences fail across a
-    !! modulus near zero on some inputs, for either readout alike
+    ! the gradient check of every layer and of the readout (the pointwise map, the templates, the scale) in single
+    ! precision; with the log-sum-exp readout (lse) and its rotation targets (rot: two classes' targets, one of them
+    ! on both sides where the network reflects), on inputs of a fixed seed: the central differences fail across a
+    ! modulus near zero on some inputs, for either readout alike
     subroutine test_gradient_check( reflect, lse, rot )
         logical, intent(in) :: reflect, lse, rot
         real(sp), allocatable :: tq(:,:)
@@ -830,10 +830,10 @@ contains
         call net%kill
     end subroutine test_gradient_check
 
-    !> The reflection switch: two networks of the same weights, one scoring the reflected map too and one not. Without
-    !! it no class is scored by the reflected map, each class scores at most what it scores with the reflection, the
-    !! same where the reflection did not win it (to single-precision rounding: the score product's width changes the
-    !! BLAS's blocking of its last columns), and the posterior still sums to one
+    ! The reflection switch: two networks of the same weights, one scoring the reflected map too and one not. Without
+    ! it no class is scored by the reflected map, each class scores at most what it scores with the reflection, the
+    ! same where the reflection did not win it (to single-precision rounding: the score product's width changes the
+    ! BLAS's blocking of its last columns), and the posterior still sums to one
     subroutine test_no_reflection()
         integer, parameter :: NTRY      = 20
         real,    parameter :: SCORE_TOL = 1.e-5
@@ -879,8 +879,8 @@ contains
         call net_n%kill
     end subroutine test_no_reflection
 
-    !> blocks 2 and 3 run in tiles of CNN_TILE columns (several, one across the real/imaginary boundary, the last a
-    !! part tile); the responses, the weights' gradient and the input's equal the whole im2col matrix's products
+    ! blocks 2 and 3 run in tiles of CNN_TILE columns (several, one across the real/imaginary boundary, the last a
+    ! part tile); the responses, the weights' gradient and the input's equal the whole im2col matrix's products
     subroutine test_tiled_blocks()
         ! block 2: 384 columns, three tiles with the boundary at 192 inside the second; block 3: 192, a tile and a half
         integer, parameter :: PFTSZ = 48
@@ -947,7 +947,7 @@ contains
         call net%kill
     end subroutine test_tiled_blocks
 
-    !> the templates and the scale from the classes on a team of three are those of one thread, bit for bit
+    ! the templates and the scale from the classes on a team of three are those of one thread, bit for bit
     subroutine test_init_templates_team()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         type(hhcnn) :: net1, netn
@@ -971,7 +971,7 @@ contains
         call netn%kill
     end subroutine test_init_templates_team
 
-    !> the weights written and read back are the same bit for bit, and give the same probabilities
+    ! the weights written and read back are the same bit for bit, and give the same probabilities
     subroutine test_weights_roundtrip()
         type(hhcnn)  :: net, back
         type(string) :: cwd_saved, fixture_root, fname
@@ -999,9 +999,9 @@ contains
         call back%kill
     end subroutine test_weights_roundtrip
 
-    !> The toy problem: projections of a three-blob volume over 20 directions, each image a rotated, shifted
-    !! and noisy copy at SNR 1 (add_gauran's rule: noise variance = the projection's); the network must classify
-    !! held-out images at 0.95 or better
+    ! The toy problem: projections of a three-blob volume over 20 directions, each image a rotated, shifted
+    ! and noisy copy at SNR 1 (add_gauran's rule: noise variance = the projection's); the network must classify
+    ! held-out images at 0.95 or better
     subroutine test_toy_problem()
         real :: acc
         write(*,'(A)') 'test_toy_problem'
@@ -1009,9 +1009,9 @@ contains
         call assert_true(acc >= 0.95, 'the toy problem''s held-out accuracy is at least 0.95')
     end subroutine test_toy_problem
 
-    !> one toy run: the network of width channels, nepoch epochs at rate lr in batches of nbatch, ntrain training
-    !! images per direction, each shifted uniformly within shift_max pixels and noised at the image SNR snr; acc
-    !! the held-out accuracy
+    ! one toy run: the network of width channels, nepoch epochs at rate lr in batches of nbatch, ntrain training
+    ! images per direction, each shifted uniformly within shift_max pixels and noised at the image SNR snr; acc
+    ! the held-out accuracy
     subroutine run_toy( width, nepoch, lr, shift_max, snr, ntrain, nbatch, acc )
         integer, intent(in)  :: width, nepoch, ntrain, nbatch
         real,    intent(in)  :: lr, shift_max, snr
@@ -1193,7 +1193,7 @@ contains
 
     contains
 
-        !> a random permutation of 1..n from the tester's generator
+        ! a random permutation of 1..n from the tester's generator
         subroutine shuffle( n, perm )
             integer, intent(in)  :: n
             integer, intent(out) :: perm(n)

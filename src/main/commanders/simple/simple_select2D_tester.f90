@@ -42,9 +42,9 @@ contains
         call test_save(run_layout=.false.)
     end subroutine run_all_select2D_tests
 
-    !> one session, the input in the run folder 7_solve2D/ (run_layout) or in the plain folder ws/: no folder
-    !! before the first save, the first save makes <n>_selection/ in the workspace root, the input stays
-    !! byte-identical, the saved project equals prg=selection append=no's, a second save rewrites it
+    ! one session, the input in the run folder 7_solve2D/ (run_layout) or in the plain folder ws/: no folder
+    ! before the first save, the first save makes <n>_selection/ in the workspace root, the input stays
+    ! byte-identical, the saved project equals prg=selection append=no's, a second save rewrites it
     subroutine test_save( run_layout )
         use simple_ui,                      only: make_ui
         use simple_cmdline,                 only: cmdline
@@ -169,8 +169,8 @@ contains
 
     ! ---- fixture ------------------------------------------------------------
 
-    !> six class averages in dir (class HIDDEN with pop 0) and 40 particles: particle NPTCLS without a class,
-    !! particle ZERO_PTCL at state 0; every class and every other particle at state 1
+    ! six class averages in dir (class HIDDEN with pop 0) and 40 particles: particle NPTCLS without a class,
+    ! particle ZERO_PTCL at state 0; every class and every other particle at state 1
     subroutine make_fixture( dir, input )
         class(string), intent(in) :: dir, input
         class(sp_project), allocatable :: proj
@@ -229,7 +229,7 @@ contains
 
     ! ---- expectations, from the fixture's definition --------------------------
 
-    !> 1 for a shown class the session left selected, 0 for the deselected ones and the hidden one
+    ! 1 for a shown class the session left selected, 0 for the deselected ones and the hidden one
     function expected_cls_states( deselected ) result( states )
         integer, intent(in) :: deselected(:)
         integer :: states(NCLS), icls
@@ -239,8 +239,8 @@ contains
         enddo
     end function expected_cls_states
 
-    !> cls2D and cls3D carry the class states; a particle takes its class's state whatever its state in the
-    !! input (select2D has no append), none without a class
+    ! cls2D and cls3D carry the class states; a particle takes its class's state whatever its state in the
+    ! input (select2D has no append), none without a class
     subroutine assert_states( proj, cls_states, label )
         class(sp_project), intent(inout) :: proj
         integer,           intent(in)    :: cls_states(NCLS)

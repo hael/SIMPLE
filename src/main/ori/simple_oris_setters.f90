@@ -867,7 +867,7 @@ contains
         deallocate(rstates)
     end subroutine gen_balanced_partitions
 
-    !> removes the keys of every particle row that no named slot holds (a project write would drop them)
+    ! removes the keys of every particle row that no named slot holds (a project write would drop them)
     module subroutine strip_nonslot_keys( self )
         class(oris), intent(inout) :: self
         integer :: i

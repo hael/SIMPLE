@@ -14,7 +14,7 @@ real,    parameter :: METADATA_SMPD = 2.
 
 contains
 
-    !> Exercise metadata from the actual selected state-1 particles and saved decoded-fraction models.
+    ! Exercise metadata from the actual selected state-1 particles and saved decoded-fraction models.
     module subroutine run_all_fractionate_model_tests()
         class(parameters),           allocatable :: params
         class(sp_project),           allocatable :: project
@@ -282,7 +282,7 @@ contains
         deallocate(frames)
     end subroutine write_partition_movie
 
-    !> Project sampling survives the disk-grid check when the MRC cell length rounds.
+    ! Project sampling survives the disk-grid check when the MRC cell length rounds.
     subroutine test_fraction_map_roundtrip()
         use simple_imghead, only: find_img_smpd
         integer,      parameter   :: BOX  = 30
@@ -300,8 +300,8 @@ contains
         call validate_fraction_map_geometry(fname, BOX, SMPD)
     end subroutine test_fraction_map_roundtrip
 
-    !> every interval's stack folder goes, the overlapping last one included; the reconstructions and an
-    !! unrelated frames_* folder stay
+    ! every interval's stack folder goes, the overlapping last one included; the reconstructions and an
+    ! unrelated frames_* folder stay
     subroutine test_remove_fraction_stacks()
         type(string) :: dirs(3)
         integer      :: ind
@@ -327,7 +327,7 @@ contains
         call assert_true(dir_exists(string('frames_9-10')), 'stack removal: a folder of no interval stays')
     end subroutine test_remove_fraction_stacks
 
-    !> Verify serialized particle counts and the independently computed fingerprint of this fixture.
+    ! Verify serialized particle counts and the independently computed fingerprint of this fixture.
     subroutine check_manifest_partition(manifest, root)
         class(dose_series_manifest), intent(inout) :: manifest
         type(string),                intent(in)    :: root
@@ -370,7 +370,7 @@ contains
         call volume%kill
     end subroutine check_manifest_partition
 
-    !> Verify retained interval reconstructions and their exported raw FSCs and dose manifest.
+    ! Verify retained interval reconstructions and their exported raw FSCs and dose manifest.
     module subroutine run_all_fractionate_model_lib_tests()
         use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture
         type(string) :: cwd, root, truth_a, truth_b, truth_mean, truth_diff, oritab, stack

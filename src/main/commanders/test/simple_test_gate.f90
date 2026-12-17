@@ -18,7 +18,7 @@ public :: test_gate, NO_FLOOR
 private
 #include "simple_local_flags.inc"
 
-real, parameter :: NO_FLOOR = -1. !< the floor recorded for a metric that is reported only
+real, parameter :: NO_FLOOR = -1. ! the floor recorded for a metric that is reported only
 
 type :: test_gate
     private
@@ -38,7 +38,7 @@ end type test_gate
 
 contains
 
-    !> a gate writing its table to fname, which is replaced
+    ! a gate writing its table to fname, which is replaced
     subroutine new( self, fname )
         class(test_gate), intent(inout) :: self
         class(string),    intent(in)    :: fname
@@ -50,7 +50,7 @@ contains
         write(self%funit,'(A)') 'name'//achar(9)//'value'//achar(9)//'floor'//achar(9)//'pass'//achar(9)//'sense'
     end subroutine new
 
-    !> a pass/fail check, tabulated as value 1 or 0 against floor 1
+    ! a pass/fail check, tabulated as value 1 or 0 against floor 1
     subroutine check( self, name, ok )
         class(test_gate), intent(inout) :: self
         character(len=*), intent(in)    :: name
@@ -66,8 +66,8 @@ contains
         if( .not. ok ) self%nfailed = self%nfailed + 1
     end subroutine check
 
-    !> a metric and the floor it is held to; ok is the caller's verdict. upper: the floor is a
-    !! ceiling (smaller is better)
+    ! a metric and the floor it is held to; ok is the caller's verdict. upper: the floor is a
+    ! ceiling (smaller is better)
     subroutine metric( self, name, val, floor, ok, upper )
         class(test_gate),  intent(inout) :: self
         character(len=*),  intent(in)    :: name
@@ -84,7 +84,7 @@ contains
         call self%write_row(name, val, floor, l_ok, sense)
     end subroutine metric
 
-    !> a metric reported without a bound (fails only when not finite)
+    ! a metric reported without a bound (fails only when not finite)
     subroutine report( self, name, val )
         class(test_gate), intent(inout) :: self
         character(len=*), intent(in)    :: name
@@ -92,8 +92,8 @@ contains
         call self%write_row(name, val, NO_FLOOR, ieee_is_finite(val), 'report')
     end subroutine report
 
-    !> an outcome a single run may miss (1 or 0), never failing the run; test=profile holds the
-    !! fraction of its runs that succeed to floor
+    ! an outcome a single run may miss (1 or 0), never failing the run; test=profile holds the
+    ! fraction of its runs that succeed to floor
     subroutine success( self, name, ok, floor )
         class(test_gate), intent(inout) :: self
         character(len=*), intent(in)    :: name

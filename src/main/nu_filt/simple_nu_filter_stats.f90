@@ -87,8 +87,8 @@ contains
         end do
     end subroutine calc_filtmap_lowpass_histogram
 
-    !> Finest label (ranked by low-pass limit, so the auxiliary orders correctly) whose cumulative population
-    !! reaches min_assigned_pct (default NU_ALIGN_LP_MIN_ASSIGNED_PCT) of the assigned voxels.
+    ! Finest label (ranked by low-pass limit, so the auxiliary orders correctly) whose cumulative population
+    ! reaches min_assigned_pct (default NU_ALIGN_LP_MIN_ASSIGNED_PCT) of the assigned voxels.
     module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct )
         logical, optional, intent(in) :: mask(:,:,:)
         real,    optional, intent(in) :: min_assigned_pct

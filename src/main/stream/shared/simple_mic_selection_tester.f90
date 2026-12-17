@@ -25,8 +25,8 @@ contains
         call test_reject_mics_without_particles()
     end subroutine run_all_mic_selection_tests
 
-    !> 1 has particles and a box file; 2 has no particles; 3 no particle count; 4 a missing box
-    !! file; 5 no box file entry; 6 is already rejected
+    ! 1 has particles and a box file; 2 has no particles; 3 no particle count; 4 a missing box
+    ! file; 5 no box file entry; 6 is already rejected
     subroutine test_reject_mics_without_particles()
         type(oris)   :: os
         type(string) :: boxfile

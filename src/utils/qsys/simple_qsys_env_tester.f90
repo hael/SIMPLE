@@ -25,8 +25,8 @@ contains
         call test_lane_launch_settings()
     end subroutine run_all_qsys_env_tests
 
-    !> what the lanes start with, from a lane table: the lanes' threads and kinds (blank included) and the line that
-    !! tells two launches apart
+    ! what the lanes start with, from a lane table: the lanes' threads and kinds (blank included) and the line that
+    ! tells two launches apart
     subroutine test_lane_launch_settings()
         type(qsys_env)   :: qenv
         type(qsys_lanes) :: lanes
@@ -44,7 +44,7 @@ contains
         call lanes%kill
     end subroutine test_lane_launch_settings
 
-    !> a forked stream stage forgets its parent's warm-up registrants
+    ! a forked stream stage forgets its parent's warm-up registrants
     subroutine test_forget_warmup_envs()
         type(qsys_env), target :: env_a, env_b
         write(*,'(A)') 'test_forget_warmup_envs'
@@ -58,9 +58,9 @@ contains
         call assert_int(0, n_warmup_envs(), 'killing a forgotten environment is harmless')
     end subroutine test_forget_warmup_envs
 
-    !> The persistent-worker warm-up callback has one live owner: the oldest registrant. A
-    !! shorter-lived reuser never takes it; killing the owner hands it to the surviving reuser;
-    !! repeated kills and kills of unregistered environments are harmless.
+    ! The persistent-worker warm-up callback has one live owner: the oldest registrant. A
+    ! shorter-lived reuser never takes it; killing the owner hands it to the surviving reuser;
+    ! repeated kills and kills of unregistered environments are harmless.
     subroutine test_warmup_owner_lifetime()
         type(qsys_env), target :: env_a, env_b
         write(*,'(A)') 'test_warmup_owner_lifetime'
@@ -189,9 +189,9 @@ contains
         call del_file(projfile)
     end subroutine test_missing_project_scheduler
 
-    !> The rows of the queue selection: the local queue, saved, named or the internal override, marks the run
-    !! resident; script generation is never resident; a cluster queue is not; the project's queue metadata stays;
-    !! no lane starts with the environment
+    ! The rows of the queue selection: the local queue, saved, named or the internal override, marks the run
+    ! resident; script generation is never resident; a cluster queue is not; the project's queue metadata stays;
+    ! no lane starts with the environment
     subroutine test_resident_selection()
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project

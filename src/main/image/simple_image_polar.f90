@@ -6,24 +6,24 @@ implicit none
 integer, parameter :: POLMEM_NORMAL = 1, POLMEM_OVERSAMP = 2
 
 ! polarization memoization (polarize checks the caller's pdim against mem_poldim)
-integer :: mem_poldim(3) = 0 !< Polar-FT matrix dimensions
-real,    allocatable :: mem_polweights_mat(:,:,:) !< polar weights matrix for the image to polar transformer
-integer, allocatable :: mem_polph_mat(:,:,:)      !< physical h addresses for the image to polar transformer
-integer, allocatable :: mem_polk_mat(:,:,:)       !< physical k addresses for the image to polar transformer
-logical, allocatable :: mem_polconjg_mat(:,:,:)   !< conjugation flags for the image to polar transformer
-integer :: mem_polwdim    = 0 !< dimension of K-B window
-integer :: mem_polwlen    = 0 !< dimension squared of K-B window
-integer :: mem_polldim(3) = 0 !< image dimensions used for memoized polarization
-integer :: mem_polmode    = 0 !< polarization memoization mode
+integer :: mem_poldim(3) = 0 ! Polar-FT matrix dimensions
+real,    allocatable :: mem_polweights_mat(:,:,:) ! polar weights matrix for the image to polar transformer
+integer, allocatable :: mem_polph_mat(:,:,:)      ! physical h addresses for the image to polar transformer
+integer, allocatable :: mem_polk_mat(:,:,:)       ! physical k addresses for the image to polar transformer
+logical, allocatable :: mem_polconjg_mat(:,:,:)   ! conjugation flags for the image to polar transformer
+integer :: mem_polwdim    = 0 ! dimension of K-B window
+integer :: mem_polwlen    = 0 ! dimension squared of K-B window
+integer :: mem_polldim(3) = 0 ! image dimensions used for memoized polarization
+integer :: mem_polmode    = 0 ! polarization memoization mode
 
 contains
 
-    !> \brief  initialises the image polarizer
+    ! initialises the image polarizer
     module subroutine memoize4polarize( self, pdim )
-        class(image), intent(in) :: self    !< instance
-        integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
+        class(image), intent(in) :: self    ! instance
+        integer,      intent(in) :: pdim(3) ! pftsz,kfrom,kto
         real, allocatable :: wx(:), wy(:), sinang(:), negcosang(:)
-        type(kbinterpol) :: kbwin !< KB kernel object
+        type(kbinterpol) :: kbwin ! KB kernel object
         real             :: x, y, dang
         integer          :: win_lo(2), lims(2,3), i, k, l, m, ind, wdim, iwinsz
         if( polar_memo_valid(self, pdim, POLMEM_NORMAL) ) return
@@ -144,9 +144,9 @@ contains
 
     ! keep serial
     module subroutine polarize( self, pdim, pft )
-        class(image), intent(in)    :: self                         !< image instance to polarize
+        class(image), intent(in)    :: self                         ! image instance to polarize
         integer,      intent(in)    :: pdim(3)
-        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
+        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) ! polarft to be filled
         complex(kind=c_float_complex) :: acc, fcomp
         integer                       :: i, k, ind
         ! the memo's box, polar dimensions and mode, or the samples are another geometry's

@@ -21,12 +21,12 @@ private
 
 type, extends(pftc_device) :: pftc_device_mlx
     private
-    type(pftc_refs_mlx),              pointer :: refs              => null() !< the references on the device (tiles point at them)
-    type(pftc_rows_mlx),              pointer :: rows              => null() !< the dense rows' engine, made with the references' sizes
-    type(pftc_joint_inpl_screen_mlx), pointer :: joint_inpl_screen => null() !< the joint in-plane screen's engine, made with them too
-    type(gpu_budget),                 pointer :: budget            => null() !< the pass's: this part's share of the device
-    type(gpu_traffic),                pointer :: traffic           => null() !< the pass's: what crosses is counted there
-    integer                                   :: previous_device   = -1      !< MLX's default device before this one took the GPU
+    type(pftc_refs_mlx),              pointer :: refs              => null() ! the references on the device (tiles point at them)
+    type(pftc_rows_mlx),              pointer :: rows              => null() ! the dense rows' engine, made with the references' sizes
+    type(pftc_joint_inpl_screen_mlx), pointer :: joint_inpl_screen => null() ! the joint in-plane screen's engine, made with them too
+    type(gpu_budget),                 pointer :: budget            => null() ! the pass's: this part's share of the device
+    type(gpu_traffic),                pointer :: traffic           => null() ! the pass's: what crosses is counted there
+    integer                                   :: previous_device   = -1      ! MLX's default device before this one took the GPU
     logical                                   :: exists            = .false.
   contains
     procedure :: new
@@ -43,7 +43,7 @@ end type pftc_device_mlx
 
 contains
 
-    !> takes the GPU as MLX's default device for this process; status 0, or the library's message
+    ! takes the GPU as MLX's default device for this process; status 0, or the library's message
     subroutine new( self, budget, traffic, status, message )
         class(pftc_device_mlx),         intent(inout) :: self
         type(gpu_budget),  target,      intent(inout) :: budget
@@ -73,8 +73,8 @@ contains
         call traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
     end subroutine new
 
-    !> nbytes more are resident (negative: released): the budget counts them, and MLX's cache is capped at what
-    !! the budget leaves it
+    ! nbytes more are resident (negative: released): the budget counts them, and MLX's cache is capped at what
+    ! the budget leaves it
     subroutine hold( self, nbytes )
         class(pftc_device_mlx), intent(inout) :: self
         integer(int64),         intent(in)    :: nbytes
@@ -83,7 +83,7 @@ contains
         call self%traffic%called(1)
     end subroutine hold
 
-    !> MLX's active memory now, into the pass's traffic: when the device is made, after a load and after its release
+    ! MLX's active memory now, into the pass's traffic: when the device is made, after a load and after its release
     subroutine note_active( self )
         class(pftc_device_mlx), intent(inout) :: self
         integer :: st
@@ -164,7 +164,7 @@ contains
         call self%note_active
     end subroutine load_refs
 
-    !> the references and the engine released: the device holds nothing
+    ! the references and the engine released: the device holds nothing
     subroutine drop_refs( self )
         class(pftc_device_mlx), intent(inout) :: self
         call self%hold(-self%refs%nbytes())
@@ -173,9 +173,9 @@ contains
         call self%joint_inpl_screen%kill
     end subroutine drop_refs
 
-    !> the particles of one half a tile holds: what the budget's tile leaves beside one engine tile in evaluation,
-    !! over a particle's bytes on the device, in whole engine tiles. One engine tile fits: load_refs refused the
-    !! references otherwise
+    ! the particles of one half a tile holds: what the budget's tile leaves beside one engine tile in evaluation,
+    ! over a particle's bytes on the device, in whole engine tiles. One engine tile fits: load_refs refused the
+    ! references otherwise
     integer function tile_capacity( self )
         class(pftc_device_mlx), intent(in) :: self
         integer, parameter :: MAX_ENGINE_TILES = 64
@@ -187,8 +187,8 @@ contains
             &(ptcl_bytes(self%refs%get_pftsz(), self%refs%get_nk(), self%refs%get_ntiles()) * int(ROWS_TILE, int64)))))
     end function tile_capacity
 
-    !> a particle's bytes on the device while its tile is scored against ntiles reference tiles: its packed terms,
-    !! and its variates and three results a reference
+    ! a particle's bytes on the device while its tile is scored against ntiles reference tiles: its packed terms,
+    ! and its variates and three results a reference
     pure integer(int64) function ptcl_bytes( pftsz, nk, ntiles )
         integer, intent(in) :: pftsz, nk, ntiles
         ptcl_bytes = 16_int64 * int(nk, int64) * int(pftsz + 1, int64) + 16_int64 * int(ntiles, int64) * int(REFS_TILE, int64) + 8_int64

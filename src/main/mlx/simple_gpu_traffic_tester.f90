@@ -18,9 +18,9 @@ contains
         call test_budget()
     end subroutine run_all_gpu_traffic_tests
 
-    !> The budget's arithmetic on devices of 80, 16 and unknown bytes: the share is the device over the parts less
-    !! the runtime's 4 GiB, a tile is half of it between 1/16 and 1 GiB, and the cache's cap is what the tile and
-    !! the resident bytes leave, never under 1/4 GiB
+    ! The budget's arithmetic on devices of 80, 16 and unknown bytes: the share is the device over the parts less
+    ! the runtime's 4 GiB, a tile is half of it between 1/16 and 1 GiB, and the cache's cap is what the tile and
+    ! the resident bytes leave, never under 1/4 GiB
     subroutine test_budget()
         type(gpu_budget) :: b
         write(*,'(A)') 'test_budget'
@@ -54,9 +54,9 @@ contains
         call b%kill
     end subroutine test_budget
 
-    !> calls, bytes by kind and start-up seconds add up per object; the look's calls are counted beside the
-    !! device's; of the memory figures a device notes the largest peak and the last active one are kept; a new object
-    !! starts at zero with no memory noted, and a record without calls is one line
+    ! calls, bytes by kind and start-up seconds add up per object; the look's calls are counted beside the
+    ! device's; of the memory figures a device notes the largest peak and the last active one are kept; a new object
+    ! starts at zero with no memory noted, and a record without calls is one line
     subroutine test_counters()
         type(gpu_traffic)  :: a, b
         integer            :: funit, ios, nlines

@@ -20,14 +20,14 @@ public :: fit_estep_former_polar, polar_ring_gram, polar_ring_selfpower
 public :: xfsc_paired_record
 public :: run_all_flex_probe_fit_tests
 
-!> Mean principal-angle cosine vs the previous basis at which a rank-1 fit stops early. Higher ranks
-!! run the full n_probe_iters budget (the paired merge needs the last two iterations' frames).
+! Mean principal-angle cosine vs the previous basis at which a rank-1 fit stops early. Higher ranks
+! run the full n_probe_iters budget (the paired merge needs the last two iterations' frames).
 real(dp), parameter :: COV_PROBE_CONV     = 0.999999d0
-!> mixture width of the MCFA E-step: the deconvolution picks the macro-clusters downstream, so this
-!> is only the E-step's flexibility budget
+! mixture width of the MCFA E-step: the deconvolution picks the macro-clusters downstream, so this
+! is only the E-step's flexibility budget
 integer,  parameter :: COV_EM_MIX         = 16
-!> consensus resolution shells deflated out of every basis volume each M-step (the background and
-!> dilation templates are added on top)
+! consensus resolution shells deflated out of every basis volume each M-step (the background and
+! dilation templates are added on top)
 integer,  parameter :: COV_EM_DEFLATE     = 4
 integer,  parameter :: PROBE_PART_VERSION = 13
 integer,  parameter :: MIX_ZSUB_MAX       = 2000
@@ -35,12 +35,12 @@ integer,  parameter :: MIX_ZSUB_MAX       = 2000
 type, extends(flex_fit) :: flex_probe_fit
   contains
     ! ---- the E-step contract: selection at stage begin, one batch value per batch ----
-    procedure, pass(fit) :: estep_begin_stage  => fit_estep_begin_stage !< formulation and policy, once per stage
-    procedure, pass(fit) :: estep_bank_prepare => fit_estep_bank_prepare !< per-iteration bank (polar), built at the first batch
-    procedure, pass(fit) :: estep_batch_begin  => fit_estep_batch_begin !< reset the batch rows
-    procedure, pass(fit) :: estep_particle     => fit_estep_particle !< the same for one particle (interleaved owners)
+    procedure, pass(fit) :: estep_begin_stage  => fit_estep_begin_stage ! formulation and policy, once per stage
+    procedure, pass(fit) :: estep_bank_prepare => fit_estep_bank_prepare ! per-iteration bank (polar), built at the first batch
+    procedure, pass(fit) :: estep_batch_begin  => fit_estep_batch_begin ! reset the batch rows
+    procedure, pass(fit) :: estep_particle     => fit_estep_particle ! the same for one particle (interleaved owners)
     ! ---- the M-step contract ----
-    procedure, pass(fit) :: mstep_insert_batch => fit_batch_insert !< accumulate one batch into Y/rho (and the PCG kernels)
+    procedure, pass(fit) :: mstep_insert_batch => fit_batch_insert ! accumulate one batch into Y/rho (and the PCG kernels)
     procedure, pass(fit) :: iter_begin         => fit_iter_begin
     procedure, pass(fit) :: iter_reduce        => fit_iter_reduce
     procedure, pass(fit) :: iter_finish        => fit_iter_finish
@@ -134,7 +134,7 @@ interface
     module subroutine polar_ring_gram( Us, ldu, ncomp, row0, nrow, Csp, Cout, Mout )
         integer,  intent(in)    :: ldu, ncomp, row0, nrow
         real,     intent(in)    :: Us(ldu,0:ncomp)
-        real,     intent(inout) :: Csp(0:ncomp,0:ncomp) !< caller-owned scratch
+        real,     intent(inout) :: Csp(0:ncomp,0:ncomp) ! caller-owned scratch
         real(dp), intent(out)   :: Cout(ncomp*ncomp), Mout(ncomp)
     end subroutine polar_ring_gram
 
@@ -150,7 +150,7 @@ interface
         integer,                   intent(in)    :: ncomp, npos
         class(ori),                intent(inout) :: o
         type(fplane_type),         intent(in)    :: fpl
-        type(rec_samples),         intent(inout) :: samples !< the thread's set
+        type(rec_samples),         intent(inout) :: samples ! the thread's set
         integer,                   intent(in)    :: hex(npos), kex(npos)
         real(dp),                  intent(inout) :: Gd(ncomp,ncomp), bd(ncomp), cd(ncomp)
         real(dp),                  intent(inout) :: e_mm, myv
@@ -192,7 +192,7 @@ interface
         type(flex_probe_fit),   intent(inout) :: fits(2)
     end subroutine paired_reduce_parts
 
-    !> white-box tests (submodule simple_flex_probe_fit_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_flex_probe_fit_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_flex_probe_fit_tests()
     end subroutine run_all_flex_probe_fit_tests
 

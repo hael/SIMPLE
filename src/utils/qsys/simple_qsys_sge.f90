@@ -11,7 +11,7 @@ integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_sge
     private
-    type(chash) :: env !< defines the SGE environment
+    type(chash) :: env ! defines the SGE environment
   contains
     procedure :: new               => new_sge_env
     procedure :: submit_cmd        => get_sge_submit_cmd
@@ -22,7 +22,7 @@ end type qsys_sge
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_sge_env( self )
         class(qsys_sge), intent(inout) :: self
         ! make the container
@@ -40,14 +40,14 @@ contains
         call self%env%push('job_addon_line',         '')
     end subroutine new_sge_env
 
-    !> \brief  is a getter
+    ! is a getter
     function get_sge_submit_cmd( self ) result( cmd )
         class(qsys_sge), intent(in) :: self
         type(string) :: cmd
         cmd = self%env%get('qsys_submit_cmd')
     end function get_sge_submit_cmd
 
-    !> \brief  writes the header instructions
+    ! writes the header instructions
     subroutine write_sge_header( self, q_descr, fhandle )
         class(qsys_sge),   intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -109,7 +109,7 @@ contains
         endif
     end subroutine write_sge_header
 
-    !> \brief  writes the array header instructions
+    ! writes the array header instructions
     subroutine write_sge_array_header( self, q_descr, parts_fromto, fhandle, nactive )
         class(qsys_sge),   intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -117,7 +117,7 @@ contains
         integer, optional, intent(in) :: fhandle, nactive
     end subroutine write_sge_array_header
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_sge_env( self )
         class(qsys_sge), intent(inout) :: self
         call self%env%kill

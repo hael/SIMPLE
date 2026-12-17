@@ -11,10 +11,10 @@ implicit none
 integer,  parameter :: CBOX = 128
 real,     parameter :: CSMPD          = 1.5, CKV = 300., CCS = 2.7, CFRACA = 0.1, CHP = 30., CLP = 5.
 real,     parameter :: TRUE_DFX       = 2.0, TRUE_DFY = 2.3, TRUE_ANGAST = 27., CASTIGTOL = 0.05
-real(dp), parameter :: ORACLE_RTOL    = 1.d-3 !< guessed: the ftexp gradient check's relative tolerance
-real,     parameter :: ANGLE_KEEP_TOL = 1.e-4 !< degrees, guessed: single-precision radians-degrees round trip
+real(dp), parameter :: ORACLE_RTOL    = 1.d-3 ! guessed: the ftexp gradient check's relative tolerance
+real,     parameter :: ANGLE_KEEP_TOL = 1.e-4 ! degrees, guessed: single-precision radians-degrees round trip
 ! starts inside the cost's capture basin, as the grid search leaves them: at CLP the phase moves about 25 rad per um
-real,     parameter :: ISO_OFFSET     = 0.02  !< um
+real,     parameter :: ISO_OFFSET     = 0.02  ! um
 
 contains
 
@@ -25,8 +25,8 @@ contains
         call test_cont_solver_comparison()
     end subroutine run_all_ctf_estimate_cost_tests
 
-    !> the fit's pixel set and a synthetic spectrum of the model at (dfx, dfy, angast, phshift): zero_residual gives
-    !! the model scaled to the norm sqrt(n), else the fit's normalisation (zero mean, unit variance over the pixels)
+    ! the fit's pixel set and a synthetic spectrum of the model at (dfx, dfy, angast, phshift): zero_residual gives
+    ! the model scaled to the norm sqrt(n), else the fit's normalisation (zero mean, unit variance over the pixels)
     subroutine build_spectrum( pspec, inds, dfx, dfy, angast, phshift, zero_residual )
         class(image),         intent(inout) :: pspec
         integer, allocatable, intent(inout) :: inds(:,:)
@@ -106,7 +106,7 @@ contains
         parms%l_fit_phshift = fit_phshift
     end subroutine set_parms
 
-    !> the fit's box: defocus 0.5-5 um, the angle within 30 degrees of its start, the phase shift within pi/6
+    ! the fit's box: defocus 0.5-5 um, the angle within 30 degrees of its start, the phase shift within pi/6
     subroutine fit_limits( ndim, angast, phshift, limits )
         integer, intent(in)  :: ndim
         real,    intent(in)  :: angast, phshift
@@ -117,8 +117,8 @@ contains
         if( ndim == 4 ) limits(:,4) = [phshift - real(PI)/6., phshift + real(PI)/6.]
     end subroutine fit_limits
 
-    !> at a zero residual (3 and 4 parameters) the curvature equals the central-difference Hessian of the
-    !! analytic gradient within ORACLE_RTOL, and it is symmetric positive semi-definite
+    ! at a zero residual (3 and 4 parameters) the curvature equals the central-difference Hessian of the
+    ! analytic gradient within ORACLE_RTOL, and it is symmetric positive semi-definite
     subroutine test_cont_curvature_oracle()
         class(image),    allocatable, target :: pspec
         type(ctfparams), target              :: parms
@@ -167,8 +167,8 @@ contains
         enddo
     end subroutine test_cont_curvature_oracle
 
-    !> isotropic truth and start (dfx = dfy): the angle has no gradient or curvature; under 'lm' the defocus improves
-    !! and the angle does not move (ANGLE_KEEP_TOL)
+    ! isotropic truth and start (dfx = dfy): the angle has no gradient or curvature; under 'lm' the defocus improves
+    ! and the angle does not move (ANGLE_KEEP_TOL)
     subroutine test_cont_isotropic_start()
         class(image),    allocatable, target :: pspec
         type(ctfparams), target              :: parms
@@ -192,9 +192,9 @@ contains
         call pspec%kill
     end subroutine test_cont_isotropic_start
 
-    !> both solvers from the same eight starts on an astigmatic spectrum normalised as the fit normalises it, each start
-    !! timed NTIME times; one LM_COMPARE row per solver (evaluations, iterations, median seconds, defocus and angle error;
-    !! reported, not gated)
+    ! both solvers from the same eight starts on an astigmatic spectrum normalised as the fit normalises it, each start
+    ! timed NTIME times; one LM_COMPARE row per solver (evaluations, iterations, median seconds, defocus and angle error;
+    ! reported, not gated)
     subroutine test_cont_solver_comparison()
         use simple_stat, only: median
         integer,          parameter           :: NTIME      = 5

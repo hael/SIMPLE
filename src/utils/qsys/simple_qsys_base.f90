@@ -16,13 +16,13 @@ end type qsys_base
 
 abstract interface
 
-    !>  \brief  constructor
+    ! constructor
     subroutine generic_new( self )
         import :: qsys_base
         class(qsys_base), intent(inout) :: self
     end subroutine generic_new
 
-    !>  \brief  getter that returns the submit command of the qsys
+    ! getter that returns the submit command of the qsys
     function generic_submit_cmd( self ) result ( submit_cmd )
         use simple_string, only: string
         import :: qsys_base
@@ -30,7 +30,7 @@ abstract interface
         type(string) :: submit_cmd
     end function generic_submit_cmd
 
-    !>  \brief  writes a header instruction for the submit script
+    ! writes a header instruction for the submit script
     subroutine generic_write_instr( self, q_descr, fhandle )
         use simple_chash, only: chash
         import :: qsys_base
@@ -39,7 +39,7 @@ abstract interface
         integer, optional, intent(in) :: fhandle
     end subroutine generic_write_instr
 
-    !>  \brief  writes a header instruction for the array submit script
+    ! writes a header instruction for the array submit script
     subroutine generic_write_array_instr( self, q_descr, parts_fromto, fhandle, nactive )
         use simple_chash, only: chash
         import :: qsys_base
@@ -49,7 +49,7 @@ abstract interface
         integer, optional, intent(in) :: fhandle, nactive
     end subroutine generic_write_array_instr
 
-    !>  \brief  destructor
+    ! destructor
     subroutine generic_kill( self )
         import :: qsys_base
         class(qsys_base), intent(inout) :: self

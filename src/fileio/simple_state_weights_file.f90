@@ -26,12 +26,12 @@ character(len=*),  parameter :: MANIFEST_FORMAT              = 'simple_state_wei
 integer,           parameter :: MANIFEST_VERSION             = 2
 integer,           parameter :: NHEADER_WORDS                = 8
 integer(int64),    parameter :: HEADER_BYTES                 = 16_int64 + 8_int64 * NHEADER_WORDS
-!> rows are mixture responsibilities: every weighted row sums to one across the states
+! rows are mixture responsibilities: every weighted row sums to one across the states
 integer,           parameter :: STATE_WEIGHTS_KIND_PARTITION = 1
-!> rows are kernel coefficients in [0,1] that need not sum to one
+! rows are kernel coefficients in [0,1] that need not sum to one
 integer,           parameter :: STATE_WEIGHTS_KIND_KERNEL    = 2
 
-!> The header of one state file; the manifest's identity is repeated so a mixed delivery is detected
+! The header of one state file; the manifest's identity is repeated so a mixed delivery is detected
 type :: state_weights_file_header
     integer(int64) :: version       = 1_int64
     integer(int64) :: nptcls        = 0_int64
@@ -43,7 +43,7 @@ type :: state_weights_file_header
     integer(int64) :: file_bytes    = 0_int64
 end type state_weights_file_header
 
-!> The manifest record of one published generation
+! The manifest record of one published generation
 type :: state_weights_manifest
     integer(int64)              :: generation           = 0_int64
     integer                     :: kind                 = 0
@@ -55,17 +55,17 @@ type :: state_weights_manifest
     integer(int64)              :: parent_generation    = 0_int64
     integer(int64)              :: parent_layout_digest = 0_int64
     integer                     :: parent_state         = 0
-    type(string),   allocatable :: fnames(:) !< state file names, relative to the manifest's directory
+    type(string),   allocatable :: fnames(:) ! state file names, relative to the manifest's directory
     integer(int64), allocatable :: nbytes(:)
     integer(int64), allocatable :: checksums(:)
-    real(real64),   allocatable :: mass(:)   !< sum of the weights
-    real(real64),   allocatable :: ess(:)    !< effective sample size, mass**2 / sum of squared weights
-    integer,        allocatable :: pop(:)    !< hard population (flagged rows)
+    real(real64),   allocatable :: mass(:)   ! sum of the weights
+    real(real64),   allocatable :: ess(:)    ! effective sample size, mass**2 / sum of squared weights
+    integer,        allocatable :: pop(:)    ! hard population (flagged rows)
 end type state_weights_manifest
 
 contains
 
-    !> state_weights_gGGGGG_sNNN.bin
+    ! state_weights_gGGGGG_sNNN.bin
     function state_weights_fname( generation, state ) result( fname )
         integer(int64), intent(in) :: generation
         integer,        intent(in) :: state
@@ -98,7 +98,7 @@ contains
         end select
     end function state_weights_kind_id
 
-    !> Write and flush one state file; status /= 0 on any failure
+    ! Write and flush one state file; status /= 0 on any failure
     subroutine state_weights_write_state_file( path, header, weights, flags, status, message )
         class(string),                   intent(in)    :: path
         type(state_weights_file_header), intent(inout) :: header
@@ -126,7 +126,7 @@ contains
         if( status /= 0 ) message = 'cannot flush state weight file '//path%to_char()
     end subroutine state_weights_write_state_file
 
-    !> Read one state file; the header must be consistent with the file's size
+    ! Read one state file; the header must be consistent with the file's size
     subroutine state_weights_read_state_file( path, header, weights, flags, status, message )
         class(string),                   intent(in)  :: path
         type(state_weights_file_header), intent(out) :: header
@@ -165,13 +165,13 @@ contains
         if( status /= 0 ) message = 'cannot read state weight rows of '//path%to_char()
     end subroutine state_weights_read_state_file
 
-    !> Whole-file checksum (the FNV-1a digest of the sigma2 store); 0 when the file cannot be read
+    ! Whole-file checksum (the FNV-1a digest of the sigma2 store); 0 when the file cannot be read
     integer(int64) function state_weights_file_checksum( path ) result( checksum )
         class(string), intent(in) :: path
         checksum = sigma2_state_digest_file(path)
     end function state_weights_file_checksum
 
-    !> Publish a manifest: write it under a temporary name, flush, rename it over the final name
+    ! Publish a manifest: write it under a temporary name, flush, rename it over the final name
     subroutine state_weights_write_manifest( path, manifest, status, message )
         class(string),                intent(in)  :: path
         type(state_weights_manifest), intent(in)  :: manifest
@@ -214,7 +214,7 @@ contains
         if( status /= 0 ) message = 'cannot flush the directory of the state weight manifest'
     end subroutine state_weights_write_manifest
 
-    !> Read and check the syntax of a manifest; status /= 0 when it is missing, of another version or malformed
+    ! Read and check the syntax of a manifest; status /= 0 when it is missing, of another version or malformed
     subroutine state_weights_read_manifest( path, manifest, status, message )
         class(string),                intent(in)  :: path
         type(state_weights_manifest), intent(out) :: manifest
@@ -277,7 +277,7 @@ contains
         status = 0
     contains
 
-        !> next line must start with key; returns the rest of the line
+        ! next line must start with key; returns the rest of the line
         subroutine read_keyed( funit, key_expected, rest, io_stat )
             integer,          intent(in)  :: funit
             character(len=*), intent(in)  :: key_expected

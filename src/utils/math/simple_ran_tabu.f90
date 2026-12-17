@@ -11,9 +11,9 @@ private
 
 type :: ran_tabu
     private
-    integer              :: NP      = 0 !< integer ranges from 1 to NP
+    integer              :: NP      = 0 ! integer ranges from 1 to NP
     integer              :: N_tabus = 0
-    logical, allocatable :: avail(:)    !< flags for checking availability
+    logical, allocatable :: avail(:)    ! flags for checking availability
   contains
     procedure          :: reset
     procedure          :: insert
@@ -38,9 +38,9 @@ end interface ran_tabu
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor( NP ) result( self )
-        integer, intent(in) :: NP !< max number of tabus
+        integer, intent(in) :: NP ! max number of tabus
         type(ran_tabu) :: self
         call self%kill
         self%NP = NP
@@ -49,17 +49,17 @@ contains
         self%avail = .true. ! all integers from 1 to NP made available
     end function constructor
 
-    !>  \brief  is for clearing the tabu history
+    ! is for clearing the tabu history
     subroutine reset( self )
         class(ran_tabu), intent(inout) :: self
         self%N_tabus = 0
         self%avail   = .true. ! all integers from 1 to NP made available
     end subroutine reset
 
-    !>  \brief  is for insertion of a tabu
+    ! is for insertion of a tabu
     subroutine insert( self, i )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(in)    :: i !< input tabu
+        integer,         intent(in)    :: i ! input tabu
         if( self%avail(i) ) then
             self%N_tabus = self%N_tabus + 1
             if( self%N_tabus > self%NP ) THROW_HARD('nr of tabus larger than NP; insert')
@@ -67,10 +67,10 @@ contains
         self%avail(i) = .false.
     end subroutine insert
 
-    !>  \brief  is for checking tabu status
+    ! is for checking tabu status
     function is( self, i ) result( yep )
         class(ran_tabu), intent(in) :: self
-        integer,         intent(in) :: i !< query tabu
+        integer,         intent(in) :: i ! query tabu
         logical :: yep
         if( allocated(self%avail) )then
             yep = .not. self%avail(i)
@@ -79,18 +79,18 @@ contains
         endif
     end function is
 
-    !>  \brief  is for removal of a tabu
+    ! is for removal of a tabu
     subroutine remove( self, i )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(in)    :: i !< remove tabu
+        integer,         intent(in)    :: i ! remove tabu
         if( .not. self%avail(i) )then
             self%N_tabus = self%N_tabus - 1
         endif
         self%avail(i) = .true.
     end subroutine remove
 
-    !>  \brief  generates a uniform random integer [_1_,_NP_] not tabu,
-    !!          used to direct Monte Carlo search out of forbidden regions.
+    ! generates a uniform random integer [_1_,_NP_] not tabu,
+    ! used to direct Monte Carlo search out of forbidden regions.
     function irnd( self ) result( ir )
         class(ran_tabu), intent(in) :: self
         integer :: ir
@@ -101,8 +101,8 @@ contains
         end do
     end function irnd
 
-    !>  \brief  generate random disjoint pair
-    !! \param irnd,jrnd  random integers
+    ! generate random disjoint pair
+    ! irnd,jrnd: random integers
     subroutine irnd_pair( self, irnd, jrnd )
         class(ran_tabu), intent(in)  :: self
         integer,         intent(out) :: irnd, jrnd
@@ -113,10 +113,10 @@ contains
         end do
     end subroutine irnd_pair
 
-    !>  \brief  generates a normal random integer [_1_,_NP_] not tabu,
-    !!          used to direct Monte Carlo search out of forbidden regions.
-    !!  \param mean Gaussian mean
-    !!  \param stdev Gaussian standard deviation
+    ! generates a normal random integer [_1_,_NP_] not tabu,
+    ! used to direct Monte Carlo search out of forbidden regions.
+    ! mean: Gaussian mean
+    ! stdev: Gaussian standard deviation
     function irnd_gau( self, mean, stdev ) result( irnd )
         class(ran_tabu), intent(in) :: self
         real,            intent(in) :: mean, stdev
@@ -128,10 +128,10 @@ contains
         end do
     end function irnd_gau
 
-    !>  \brief  generates a multinomal random integer not tabu
+    ! generates a multinomal random integer not tabu
     function mnomal( self, pvec ) result( irnd )
         class(ran_tabu), intent(in) :: self
-        real,            intent(in) :: pvec(self%NP) !< multinomal vector
+        real,            intent(in) :: pvec(self%NP) ! multinomal vector
         integer :: irnd, nrepeats
         if( self%N_tabus == self%NP ) THROW_HARD('all numbers tabu; mnomal')
         nrepeats = 0
@@ -149,10 +149,10 @@ contains
         end do
     end function mnomal
 
-    !>  \brief  generates sequence of uniform random numbers [_1_,_NP_] without repetition
+    ! generates sequence of uniform random numbers [_1_,_NP_] without repetition
     subroutine ne_ran_iarr( self, rndiarr )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(out)   :: rndiarr(:) !< random integer array
+        integer,         intent(out)   :: rndiarr(:) ! random integer array
         integer :: i, szrndiarr
         szrndiarr = size(rndiarr)
         if( szrndiarr + self%N_tabus > self%NP ) then
@@ -169,11 +169,11 @@ contains
         endif
     end subroutine ne_ran_iarr
 
-    !>  \brief  generates sequence of uniform random numbers [_1_,_NP_] without repetition
+    ! generates sequence of uniform random numbers [_1_,_NP_] without repetition
     subroutine ne_mnomal_iarr( self, pvec, rndiarr )
         class(ran_tabu), intent(inout) :: self
-        real,            intent(in)    :: pvec(self%NP) !< multinomal vector
-        integer,         intent(out)   :: rndiarr(:)    !< random integer array
+        real,            intent(in)    :: pvec(self%NP) ! multinomal vector
+        integer,         intent(out)   :: rndiarr(:)    ! random integer array
         integer        :: i, szrndiarr, irnd, cnt
         type(ran_tabu) :: rt4shuffle
         szrndiarr = size(rndiarr)
@@ -207,10 +207,10 @@ contains
         call rt4shuffle%kill
     end subroutine ne_mnomal_iarr
 
-    !>  \brief  shuffles an integer array
+    ! shuffles an integer array
     subroutine shuffle_int( self, shuffled )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(inout) :: shuffled(self%NP) !< integer array for shuffling
+        integer,         intent(inout) :: shuffled(self%NP) ! integer array for shuffling
         integer :: tmp(self%NP), irnd, i
         call self%reset
         do i=1,self%NP
@@ -222,10 +222,10 @@ contains
         call self%reset
     end subroutine shuffle_int
 
-    !>  \brief  shuffles a real array
+    ! shuffles a real array
     subroutine shuffle_real( self, shuffled )
         class(ran_tabu), intent(inout) :: self
-        real,            intent(inout) :: shuffled(self%NP) !< integer array for shuffling
+        real,            intent(inout) :: shuffled(self%NP) ! integer array for shuffling
         real    :: tmp(self%NP)
         integer :: irnd, i
         call self%reset
@@ -238,11 +238,11 @@ contains
         call self%reset
     end subroutine shuffle_real
 
-    !>  \brief  creates a balanced randomised partitioning over nstates states
+    ! creates a balanced randomised partitioning over nstates states
     subroutine balanced( self, nstates, iarr )
         class(ran_tabu), intent(inout) :: self
-        integer,         intent(in)    :: nstates       !< num states
-        integer,         intent(inout) :: iarr(self%NP) !< integer array for partitioning
+        integer,         intent(in)    :: nstates       ! num states
+        integer,         intent(inout) :: iarr(self%NP) ! integer array for partitioning
         integer :: i, s
         i = 0
         ! random init
@@ -262,7 +262,7 @@ contains
         call self%shuffle(iarr)
     end subroutine balanced
 
-    !>  \brief  is a destructor
+    ! is a destructor
     subroutine kill( self )
         class(ran_tabu), intent(inout) :: self
         if( allocated(self%avail) ) deallocate( self%avail )

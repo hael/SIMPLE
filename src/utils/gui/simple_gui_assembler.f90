@@ -417,7 +417,7 @@ contains
 
     contains
 
-        ! the assigned tiles of @p state, as the 'reprojtiles' array of its state_volumes entry
+        ! the assigned tiles of `state`, as the 'reprojtiles' array of its state_volumes entry
         subroutine add_state_tiles( state )
             integer, intent(in) :: state
             type(json_value), pointer :: json_tiles_ptr
@@ -465,8 +465,8 @@ contains
 
     !---------------- section helpers ----------------
 
-    ! Removes section @p key from the document and opens its replacement, @p meta's JSON renamed
-    ! @p key, in @p json_ptr; .false. when @p meta is not assigned, and the section is then left out.
+    ! Removes section `key` from the document and opens its replacement, `meta`'s JSON renamed
+    ! `key`, in json_ptr; .false. when `meta` is not assigned, and the section is then left out.
     function open_section( self, json_ptr, key, meta ) result( l_open )
         class(gui_assembler),     intent(inout) :: self
         character(len=*),         intent(in)    :: key
@@ -479,8 +479,8 @@ contains
         if( l_open ) call self%json%rename(json_ptr, key)
     end function open_section
 
-    ! add_assigned adds to @p parent the assigned entries of @p items under @p key, as an array, or as
-    ! an object of entries named by their own JSON (@p l_object); left out when none is assigned.
+    ! add_assigned adds to `parent` the assigned entries of `items` under `key`, as an array, or as
+    ! an object of entries named by their own JSON (l_object); left out when none is assigned.
     ! One specific per list type: the entries go to add_item one by one.
 
     subroutine add_assigned_micrographs( self, parent, key, items, l_object )
@@ -558,7 +558,7 @@ contains
         call self%close_list(parent, json_items_ptr)
     end subroutine add_assigned_cavgs2D
 
-    ! A new list @p key: an array, or an object (@p l_object)
+    ! A new list `key`: an array, or an object (l_object)
     subroutine open_list( self, json_items_ptr, key, l_object )
         class(gui_assembler), intent(inout) :: self
         character(len=*),     intent(in)    :: key
@@ -571,7 +571,7 @@ contains
         endif
     end subroutine open_list
 
-    ! @p item's JSON added to the list, when it is assigned. The polymorphic call's pointer result is
+    ! `item`'s JSON added to the list, when it is assigned. The polymorphic call's pointer result is
     ! taken into a local pointer before it is passed on.
     subroutine add_item( self, json_items_ptr, item )
         class(gui_assembler),     intent(inout) :: self
@@ -583,7 +583,7 @@ contains
         call self%json%add(json_items_ptr, json_item_ptr)
     end subroutine add_item
 
-    ! The list added to @p parent when it holds an entry, destroyed otherwise
+    ! The list added to `parent` when it holds an entry, destroyed otherwise
     subroutine close_list( self, parent, json_items_ptr )
         class(gui_assembler), intent(inout) :: self
         type(json_value), pointer :: parent, json_items_ptr
@@ -594,8 +594,8 @@ contains
         endif
     end subroutine close_list
 
-    ! Adds the opened section @p json_ptr to the document when its text differs from the last one
-    ! sent for @p section, and destroys it otherwise.
+    ! Adds the opened section json_ptr to the document when its text differs from the last one
+    ! sent for `section`, and destroys it otherwise.
     subroutine commit_section( self, json_ptr, section )
         class(gui_assembler), intent(inout) :: self
         integer,              intent(in)    :: section

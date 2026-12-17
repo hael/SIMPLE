@@ -38,7 +38,7 @@ real,             parameter :: ORIGINS_SMPDS(2) = [1.3, 0.9]
 real,             parameter :: ORIGINS_PX(2,2)  = reshape([2., -1., -3., 0.5], [2,2]) ! (x|y, particle)
 real,             parameter :: ORIGINS_EUL(3,2) = reshape([10., 20., 30., 40., 50., 60.], [3,2])
 
-!> a particle import in a child: 0 finalised once, 1 finalised twice, 2 exported unfinalised
+! a particle import in a child: 0 finalised once, 1 finalised twice, 2 exported unfinalised
 type, extends(forked_process) :: star_import_child
     integer      :: what = 0
     type(string) :: dir, fname
@@ -101,10 +101,10 @@ contains
         ! the caller reports and fails the run (simple_test_utils counters are process-wide)
     end subroutine run_all_starproject_tests
 
-    !> STAR stores rlnPhaseShift in degrees, SIMPLE the CTF phase in radians, with one factor for the
-    !! micrograph, particle-2D and particle-3D maps. RELION does not constrain rlnPhaseShift to [0,180):
-    !! its aberration fit can move a constant gamma offset into that column, and folding such a value at
-    !! pi would negate the transfer function relative to what RELION computes from the same STAR file
+    ! STAR stores rlnPhaseShift in degrees, SIMPLE the CTF phase in radians, with one factor for the
+    ! micrograph, particle-2D and particle-3D maps. RELION does not constrain rlnPhaseShift to [0,180):
+    ! its aberration fit can move a constant gamma offset into that column, and folding such a value at
+    ! pi would negate the transfer function relative to what RELION computes from the same STAR file
     subroutine test_relion_phase_shift()
         real, parameter :: PHASE_DEG = 45., BEYOND_PI_DEG = 250.
         real :: phase_internal, phase_exported

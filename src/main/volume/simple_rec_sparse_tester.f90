@@ -19,13 +19,13 @@ public :: run_all_rec_sparse_tests
 
 integer,  parameter :: BOX            = 32
 real,     parameter :: SMPD           = 1.0
-real,     parameter :: ATOM_SIGMA     = 0.55 !< px: the atoms carry strong Nyquist content, as AET data do
-real,     parameter :: ATOM_RAD       = 9.6  !< px: atoms lie within this radius
-real,     parameter :: ATOM_DMIN      = 2.2  !< px: minimum atom spacing
+real,     parameter :: ATOM_SIGMA     = 0.55 ! px: the atoms carry strong Nyquist content, as AET data do
+real,     parameter :: ATOM_RAD       = 9.6  ! px: atoms lie within this radius
+real,     parameter :: ATOM_DMIN      = 2.2  ! px: minimum atom spacing
 integer,  parameter :: NATOMS         = 75
 real,     parameter :: MSKRAD         = 13.
-real,     parameter :: CORR_RAD       = 11.  !< px: correlation with the truth inside this sphere
-integer,  parameter :: MAXITS         = 2    !< the production budget
+real,     parameter :: CORR_RAD       = 11.  ! px: correlation with the truth inside this sphere
+integer,  parameter :: MAXITS         = 2    ! the production budget
 ! from the box-64 emulation: the fix keeps 0.35 % beyond Nyquist, the defect 17 %
 real(dp), parameter :: BEYOND_NYQ_MAX = 0.03_dp
 
@@ -41,7 +41,7 @@ contains
 
     ! ---- fixture ---------------------------------------------------------------
 
-    !> deterministic atom positions (3-D additive recurrence, no RNG) inside ATOM_RAD, ATOM_DMIN apart
+    ! deterministic atom positions (3-D additive recurrence, no RNG) inside ATOM_RAD, ATOM_DMIN apart
     subroutine build_atoms( pos )
         real, allocatable, intent(out) :: pos(:,:)
         real(dp), parameter :: G = 1.2207440846057595_dp ! the root of x**4 = x + 1
@@ -65,7 +65,7 @@ contains
         allocate(pos(3,na), source=acc(:,1:na))
     end subroutine build_atoms
 
-    !> Gaussian atoms sampled at the voxel centres, origin at voxel BOX/2+1
+    ! Gaussian atoms sampled at the voxel centres, origin at voxel BOX/2+1
     subroutine build_truth( pos, vol )
         real,              intent(in)  :: pos(:,:)
         real, allocatable, intent(out) :: vol(:,:,:)
@@ -85,8 +85,8 @@ contains
         end do
     end subroutine build_truth
 
-    !> exact line integrals of the Gaussian atoms: rows 1 and 2 of the rotation are the image x and y axes
-    !! (loc = [h,k,0] R), so an atom at p projects to (p.R1, p.R2); no inverse crime with the operator
+    ! exact line integrals of the Gaussian atoms: rows 1 and 2 of the rotation are the image x and y axes
+    ! (loc = [h,k,0] R), so an atom at p projects to (p.R1, p.R2); no inverse crime with the operator
     subroutine project_atoms( pos, rot, img )
         real, intent(in)  :: pos(:,:), rot(3,3)
         real, intent(out) :: img(BOX,BOX)
@@ -137,7 +137,7 @@ contains
 
     ! ---- reconstructions -------------------------------------------------------
 
-    !> the production PCG path: raw accumulation, sphere support, kernel operator, MAXITS fixed iterations from zero
+    ! the production PCG path: raw accumulation, sphere support, kernel operator, MAXITS fixed iterations from zero
     subroutine reconstruct_rec( os, images, vol, niters )
         type(oris),        intent(inout) :: os
         real,              intent(in)    :: images(:,:,:)
@@ -173,7 +173,7 @@ contains
 
     ! ---- measures --------------------------------------------------------------
 
-    !> correlation inside the CORR_RAD sphere about voxel BOX/2+1
+    ! correlation inside the CORR_RAD sphere about voxel BOX/2+1
     real(dp) function corr_sphere( a, b )
         real, intent(in) :: a(:,:,:), b(:,:,:)
         logical, allocatable :: inside(:,:,:)
@@ -198,7 +198,7 @@ contains
         corr_sphere = sab / max(sqrt(saa*sbb), tiny(1._dp))
     end function corr_sphere
 
-    !> fraction of the Fourier power beyond the Nyquist sphere, where no view has data
+    ! fraction of the Fourier power beyond the Nyquist sphere, where no view has data
     real(dp) function beyond_nyquist_fraction( vol )
         real, intent(in) :: vol(:,:,:)
         complex, allocatable :: cmat(:,:,:)
@@ -230,7 +230,7 @@ contains
         beyond_nyquist_fraction = beyond / max(total, tiny(1._dp))
     end function beyond_nyquist_fraction
 
-    !> |centre voxel| over max |map| inside the correlation sphere: the solver-made spike reads ~1
+    ! |centre voxel| over max |map| inside the correlation sphere: the solver-made spike reads ~1
     real function centre_spike( vol )
         real, intent(in) :: vol(:,:,:)
         integer :: c
@@ -241,7 +241,7 @@ contains
 
     ! ---- tests -----------------------------------------------------------------
 
-    !> the phantom is reproducible, holds the requested atoms and has Nyquist content to lose
+    ! the phantom is reproducible, holds the requested atoms and has Nyquist content to lose
     subroutine test_atom_fixture()
         real, allocatable :: pos(:,:), again(:,:), truth(:,:,:)
         write(*,'(A)') 'test_atom_fixture'
@@ -255,7 +255,7 @@ contains
         write(*,'(A,F8.5)') '  phantom power beyond Nyquist: ', beyond_nyquist_fraction(truth)
     end subroutine test_atom_fixture
 
-    !> one view set through PCG, which must keep the Nyquist sphere clean
+    ! one view set through PCG, which must keep the Nyquist sphere clean
     subroutine test_view_set( kind, label )
         character(len=*), intent(in) :: kind, label
         real, allocatable :: pos(:,:), truth(:,:,:), images(:,:,:), vrec(:,:,:)

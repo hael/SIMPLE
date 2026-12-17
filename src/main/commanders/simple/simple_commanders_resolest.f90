@@ -41,7 +41,7 @@ end type commander_dose_filter3D
 
 contains
 
-    !> accumulates a dose series of half-map pairs under a measured attenuation model
+    ! accumulates a dose series of half-map pairs under a measured attenuation model
     subroutine exec_dose_filter3D( self, cline )
         use simple_dose_series,          only: dose_series, shell_independence, shell_correlation, DOSE_WEIGHTS_MODEL, DOSE_WEIGHTS_CONTROL, &
             &DOSE_WEIGHTS_FLAT
@@ -53,7 +53,7 @@ contains
         use simple_string_utils,         only: posix_quote, fortran_quote
         class(commander_dose_filter3D), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
-        !> one window of a dose series, as the manifest describes it
+        ! one window of a dose series, as the manifest describes it
         type :: dose_window
             type(string) :: even, odd
             integer      :: ffrom   = 0, fto = 0
@@ -200,7 +200,7 @@ contains
 
     contains
 
-        !> shell index of every coefficient of the half-volume lattice, in a fixed traversal order
+        ! shell index of every coefficient of the half-volume lattice, in a fixed traversal order
         subroutine lattice_shells( vol, nsh, shell, ncoeff )
             class(image),         intent(in)    :: vol
             integer,              intent(in)    :: nsh
@@ -232,7 +232,7 @@ contains
             enddo
         end subroutine lattice_shells
 
-        !> read every window's halves and gather their coefficients; l_mask selects the statistics copy
+        ! read every window's halves and gather their coefficients; l_mask selects the statistics copy
         subroutine gather_series( win, params, ncoeff, l_mask, em, om )
             type(dose_window),        intent(in)    :: win(:)
             class(parameters),        intent(in)    :: params
@@ -255,8 +255,8 @@ contains
             call vol%kill
         end subroutine gather_series
 
-        !> read a half and transform it: soft-masked about its solvent level for the statistics,
-        !! mean removed and otherwise as given for the accumulation
+        ! read a half and transform it: soft-masked about its solvent level for the statistics,
+        ! mean removed and otherwise as given for the accumulation
         subroutine prepare_half( vol, fname, l_mask, params )
             class(image),      intent(inout) :: vol
             class(string),     intent(in)    :: fname
@@ -274,7 +274,7 @@ contains
             call vol%fft()
         end subroutine prepare_half
 
-        !> pull the half-volume lattice into a flat array in the order lattice_shells fixed
+        ! pull the half-volume lattice into a flat array in the order lattice_shells fixed
         subroutine gather_half( vol, dest )
             class(image), intent(in)  :: vol
             complex(sp),  intent(out) :: dest(:)
@@ -292,7 +292,7 @@ contains
             enddo
         end subroutine gather_half
 
-        !> write a flat coefficient array back onto the lattice; the volume is left in Fourier space
+        ! write a flat coefficient array back onto the lattice; the volume is left in Fourier space
         subroutine scatter_half( vol, src )
             class(image), intent(inout) :: vol
             complex(sp),  intent(in)    :: src(:)
@@ -311,8 +311,8 @@ contains
             enddo
         end subroutine scatter_half
 
-        !> the FSC of a half pair, unmasked and under the soft mask of mskdiam; with l_write the halves,
-        !! their mean and both FSCs are written
+        ! the FSC of a half pair, unmasked and under the soft mask of mskdiam; with l_write the halves,
+        ! their mean and both FSCs are written
         subroutine finish_pair( ae, ao, params, fsc, fsc_msk, body, l_write )
             complex(sp),       intent(in)    :: ae(:), ao(:)
             class(parameters), intent(in)    :: params
@@ -349,7 +349,7 @@ contains
             call mo%kill
         end subroutine finish_pair
 
-        !> per shell: resolution, then the model's and the control's FSC, each unmasked and masked
+        ! per shell: resolution, then the model's and the control's FSC, each unmasked and masked
         subroutine write_fsc_table( fname, res, tab )
             class(string), intent(in) :: fname
             real,          intent(in) :: res(:), tab(:,:)
@@ -367,7 +367,7 @@ contains
             call fclose(funit)
         end subroutine write_fsc_table
 
-        !> scatter a flat coefficient array and write it as a real-space map
+        ! scatter a flat coefficient array and write it as a real-space map
         subroutine write_coefficients( coeffs, params, fname )
             complex(sp),       intent(in) :: coeffs(:)
             class(parameters), intent(in) :: params
@@ -380,9 +380,9 @@ contains
             call map%kill
         end subroutine write_coefficients
 
-        !> The decay figure (fading per window, critical exposure per shell and between neighbouring windows,
-        !! all against Grant and Grigorieff) and the weights at DOSE_PLOT_RES, rendered by gnuplot from the tables
-        !! beside them; a failure warns and keeps the tables.
+        ! The decay figure (fading per window, critical exposure per shell and between neighbouring windows,
+        ! all against Grant and Grigorieff) and the weights at DOSE_PLOT_RES, rendered by gnuplot from the tables
+        ! beside them; a failure warns and keeps the tables.
         subroutine plot_decay( body )
             class(string), intent(in) :: body
             character(len=:), allocatable :: b, gpfile, logfile, line, msg
@@ -478,7 +478,7 @@ contains
             endif
         end subroutine plot_decay
 
-        !> one gnuplot command line
+        ! one gnuplot command line
         subroutine gp( unit, command )
             integer,          intent(in) :: unit
             character(len=*), intent(in) :: command
@@ -486,7 +486,7 @@ contains
             write(unit,'(A)',iostat=io) command
         end subroutine gp
 
-        !> text as a gnuplot single-quoted string
+        ! text as a gnuplot single-quoted string
         function gq( text ) result( quoted )
             character(len=*), intent(in) :: text
             character(len=:), allocatable :: quoted
@@ -495,7 +495,7 @@ contains
 
     end subroutine exec_dose_filter3D
 
-    !> calculates Fourier shell correlation from Even/Odd Volume pairs
+    ! calculates Fourier shell correlation from Even/Odd Volume pairs
     subroutine exec_fsc( self, cline )
         use simple_defs_fsc, only: FSC_PHASE_SEED
         class(commander_fsc), intent(inout) :: self
@@ -559,7 +559,7 @@ contains
         call simple_end('**** SIMPLE_FSC NORMAL STOP ****')
     end subroutine exec_fsc
 
-    !> calculates a CryoSPARC-like conical FSC area ratio from Even/Odd Volume pairs
+    ! calculates a CryoSPARC-like conical FSC area ratio from Even/Odd Volume pairs
     subroutine exec_fsc_area_score( self, cline )
         use simple_string_utils, only: fmt_dec, log_item
         class(commander_fsc_area_score), intent(inout) :: self

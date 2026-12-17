@@ -38,7 +38,7 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> an asymmetric map of four blobs over weak noise
+    ! an asymmetric map of four blobs over weak noise
     subroutine write_fixtures()
         real, parameter   :: CENTRES(3,4) = reshape([-10.,4.,2., 9.,-6.,0., 2.,11.,-8., -3.,-9.,7.], [3,4])
         real, allocatable :: rmat(:,:,:), noise(:,:,:)
@@ -73,7 +73,7 @@ contains
         call vol%kill
     end subroutine write_map
 
-    !> a logistic FSC falling through 0.5 near shell k0
+    ! a logistic FSC falling through 0.5 near shell k0
     function fsc_curve( n, k0 ) result( fsc )
         integer, intent(in) :: n
         real,    intent(in) :: k0

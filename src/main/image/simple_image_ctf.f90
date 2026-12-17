@@ -7,16 +7,16 @@ implicit none
 
 contains
  
-    !>  \brief  is for applying CTF to an image
+    ! is for applying CTF to an image
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout) :: self    !< instance
-        class(ctf),       intent(inout) :: tfun    !< CTF object
-        real,             intent(in)    :: dfx     !< defocus x-axis
-        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
-        real,             intent(in)    :: phshift !< additive phase shift (radians)
-        real, optional,   intent(in)    :: dfy     !< defocus y-axis
-        real, optional,   intent(in)    :: angast  !< angle of astigmatism
-        real, optional,   intent(in)    :: bfac    !< bfactor
+        class(image),     intent(inout) :: self    ! instance
+        class(ctf),       intent(inout) :: tfun    ! CTF object
+        real,             intent(in)    :: dfx     ! defocus x-axis
+        character(len=*), intent(in)    :: mode    ! abs, ctf, flip, flipneg, neg, square
+        real,             intent(in)    :: phshift ! additive phase shift (radians)
+        real, optional,   intent(in)    :: dfy     ! defocus y-axis
+        real, optional,   intent(in)    :: angast  ! angle of astigmatism
+        real, optional,   intent(in)    :: bfac    ! bfactor
         integer         :: ldim(3), ldim_pd(3)
         type(ctfparams) :: ctfparms
         type(image)     :: img_pd
@@ -50,13 +50,13 @@ contains
         if( present(bfac) ) call self%apply_bfac(bfac)
     end subroutine apply_ctf_wpad
 
-    !>  \brief  is for optimised serial application of CTF
-    !!          modes: abs, ctf, flip, flipneg, neg, square
+    ! is for optimised serial application of CTF
+    ! modes: abs, ctf, flip, flipneg, neg, square
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
-        class(image),     intent(inout) :: self     !< instance
-        class(ctf),       intent(inout) :: tfun     !< CTF object
-        character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
-        type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
+        class(image),     intent(inout) :: self     ! instance
+        class(ctf),       intent(inout) :: tfun     ! CTF object
+        character(len=*), intent(in)    :: mode     ! abs, ctf, flip, flipneg, neg, square
+        type(ctfparams),  intent(in)    :: ctfparms ! CTF parameters
         type(ctfvars) :: ctfvals
         real, parameter :: ZERO = 0., ONE = 1.0, MIN_SQUARE = 0.001
         integer :: h,k,physh,physk
@@ -99,10 +99,10 @@ contains
         end do
     end subroutine apply_ctf
 
-    !> Apply a Wiener CTF correction in Fourier space.  The optional
-    !! noise_to_signal array is the radial N/S regularizer.  With no supplied
-    !! spectrum, a non-positive wiener_const selects the Xmipp/FREALIGN-style
-    !! regularizer: 10% of the mean CTF squared over the Fourier plane.
+    ! Apply a Wiener CTF correction in Fourier space.  The optional
+    ! noise_to_signal array is the radial N/S regularizer.  With no supplied
+    ! spectrum, a non-positive wiener_const selects the Xmipp/FREALIGN-style
+    ! regularizer: 10% of the mean CTF squared over the Fourier plane.
     module subroutine apply_ctf_wiener( self, tfun, ctfparms, wiener_const, noise_to_signal )
         class(image),    intent(inout) :: self
         class(ctf),      intent(inout) :: tfun
@@ -165,8 +165,8 @@ contains
         end do
     end subroutine apply_ctf_wiener
 
-    !> Use twofold zero padding before correction, as in Xmipp's
-    !! ctf_correct_wiener2d, and return to the original box afterwards.
+    ! Use twofold zero padding before correction, as in Xmipp's
+    ! ctf_correct_wiener2d, and return to the original box afterwards.
     module subroutine apply_ctf_wiener_wpad( self, tfun, ctfparms, wiener_const, noise_to_signal )
         class(image),    intent(inout) :: self
         class(ctf),      intent(inout) :: tfun
@@ -192,9 +192,9 @@ contains
         call img_pad%kill()
     end subroutine apply_ctf_wiener_wpad
 
-    !> The reconstruction plane of a padded particle transform: its shifted, CTF-weighted samples on the native
-    !! lattice. grid is the memoised plane grid of the padded box (shell table and, when whitening, the two
-    !! spectra resampled to it); half selects the particle's spectrum and switches the whitening on.
+    ! The reconstruction plane of a padded particle transform: its shifted, CTF-weighted samples on the native
+    ! lattice. grid is the memoised plane grid of the padded box (shell table and, when whitening, the two
+    ! spectra resampled to it); half selects the particle's spectrum and switches the whitening on.
     module subroutine gen_fplane4rec( self, smpd_crop, ctfparms, shift, fplane, grid, half, &
         &store_transfer, observation_model )
         use simple_math, only: ceil_div, floor_div

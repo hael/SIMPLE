@@ -14,7 +14,7 @@ character(len=*), parameter :: BENCH_DIR = 'BENCH'
 
 contains
 
-    !> BENCH/<FAMILY>_BENCH.txt, or BENCH/<FAMILY>_BENCH_PARTppp.txt for the reports of one partition
+    ! BENCH/<FAMILY>_BENCH.txt, or BENCH/<FAMILY>_BENCH_PARTppp.txt for the reports of one partition
     function bench_report_fname( family, part, numlen ) result( fname )
         character(len=*),  intent(in) :: family
         integer, optional, intent(in) :: part, numlen
@@ -29,9 +29,9 @@ contains
         endif
     end function bench_report_fname
 
-    !> Opens the family's report file for appending one record, creating BENCH/ when it is missing, and writes
-    !! the record header: the family, and the iteration and partition when given. Each partition has a file of
-    !! its own, so concurrent workers never append to the same file.
+    ! Opens the family's report file for appending one record, creating BENCH/ when it is missing, and writes
+    ! the record header: the family, and the iteration and partition when given. Each partition has a file of
+    ! its own, so concurrent workers never append to the same file.
     subroutine open_bench_report( fnr, family, iter, part, numlen )
         integer,           intent(out) :: fnr
         character(len=*),  intent(in)  :: family
@@ -50,8 +50,8 @@ contains
         call fname%kill
     end subroutine open_bench_report
 
-    !> The section the 3D assembly record (REC_ASSEMBLE) ends with: the phases under fixed
-    !! labels, each the sum of the record's own timings that the caller passes; other is the rest of the total
+    ! The section the 3D assembly record (REC_ASSEMBLE) ends with: the phases under fixed
+    ! labels, each the sum of the record's own timings that the caller passes; other is the rest of the total
     subroutine write_rec3D_assembly_common( fnr, rt_reduce, rt_chain, rt_solve, rt_nu, rt_proj, rt_tot )
         integer,  intent(in) :: fnr
         real(dp), intent(in) :: rt_reduce, rt_chain, rt_solve, rt_nu, rt_proj, rt_tot
@@ -67,7 +67,7 @@ contains
         write(fnr,'(a,1x,f0.3)') 'rec3D assembly total time             :', rt_tot
     end subroutine write_rec3D_assembly_common
 
-    !> the one-minute load average (-1 when unavailable), written beside a benchmark's timings
+    ! the one-minute load average (-1 when unavailable), written beside a benchmark's timings
     real function load_average()
         use, intrinsic :: iso_c_binding, only: c_int, c_double
         interface

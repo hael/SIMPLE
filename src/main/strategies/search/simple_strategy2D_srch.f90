@@ -24,7 +24,7 @@ integer, parameter :: CONT_ROUTE_INVALID        = 3 ! numerical failures and dom
 
 type strategy2D_spec
     type(eul_prob_tab2D),   pointer :: eulprob_obj_part2D => null()
-    type(prob_insert_inpl), pointer :: inpl_ins           => null() !< the batch's posterior-weighted in-plane insertion, else null
+    type(prob_insert_inpl), pointer :: inpl_ins           => null() ! the batch's posterior-weighted in-plane insertion, else null
     real                            :: stoch_bound        = 0.
     integer                         :: iptcl              = 0       ! global particle index
     integer                         :: iptcl_batch        = 0       ! maps to index in batch
@@ -33,41 +33,41 @@ end type strategy2D_spec
 
 type strategy2D_srch
     class(parameters),   pointer     :: p_ptr => null()              ! pointer to parameters
-    class(builder),      pointer     :: b_ptr => null()              !< build handle for access to pftc
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj              !< origin shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj2             !< fixed-angle origin shift search object
-    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj        !< initial shift search on the previous reference
-    type(pftc_shsrch_grad)           :: joint_inpl_optimizer         !< continuous joint (sx,sy,rotind_frac) refinement
-    type(shiftmap_srch), allocatable :: smap                         !< the polar shift map under the key (l_map_run)
-    integer                          :: nrefs                    = 0 !< number of references
-    integer                          :: nrots                    = 0 !< number of in-plane rotations in polar representation
-    integer                          :: nrefs_eval               = 0 !< nr of references evaluated
-    integer                          :: nsolns                   = 0 !< # distinct refs with a stored solution this search
-    integer                          :: prev_class               = 0 !< previous class index
-    integer                          :: prev_class_mi            = 0 !< previous class used for overlap reporting
-    integer                          :: best_class               = 0 !< best class index found by search
-    integer                          :: best_rot                 = 0 !< best in-plane rotation found by search
-    integer                          :: prev_rot                 = 0 !< previous in-plane rotation found by search
-    integer                          :: iptcl                    = 0 !< global particle index
-    integer                          :: iptcl_batch              = 0 !< index in pre-allocated batch array
-    integer                          :: iptcl_map                = 0 !< index in all contiguous batches combined
-    integer                          :: ithr                     = 0 !< current thread
-    real                             :: prev_shvec(2)            = 0.      !< previous origin shift vector
-    real                             :: best_shvec(2)            = 0.      !< best shift vector found by search
-    real                             :: xy_first(2)              = 0.      !< initial shifts identified by searching the previous best reference
-    real                             :: xy_first_rot(2)          = 0.      !< initial shifts identified by searching the previous best reference, rotated
-    real                             :: prev_corr                = -1.     !< previous best correlation
-    real                             :: best_corr                = -1.     !< best corr found by search
-    real                             :: trs                      = 0.      !< shift boundary
-    logical                          :: l_sh_first               = .false. !< Whether to search the shifts on previous best reference
-    logical                          :: l_fresh_start            = .false. !< Whether previous alignment parameters are intentionally ignored
-    logical                          :: l_map_run                = .false. !< the classic search centres with the polar shift map (shift_sigma)
-    logical                          :: l_map                    = .false. !< ... and searches this particle's shifts this iteration
-    logical                          :: l_peaks_mapped           = .false. !< the peaks' joint in-plane screen refined the classes this search
-    logical                          :: continuous_active        = .false. !< selected candidates receive continuous refinement
-    logical                          :: has_continuous_e3        = .false. !< whether continuous_e3 is valid
-    real                             :: continuous_e3            = 0.      !< continuous e3 angle for the selected candidate
-    integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< joint-route outcome for the selected candidate
+    class(builder),      pointer     :: b_ptr => null()              ! build handle for access to pftc
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj              ! origin shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj2             ! fixed-angle origin shift search object
+    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj        ! initial shift search on the previous reference
+    type(pftc_shsrch_grad)           :: joint_inpl_optimizer         ! continuous joint (sx,sy,rotind_frac) refinement
+    type(shiftmap_srch), allocatable :: smap                         ! the polar shift map under the key (l_map_run)
+    integer                          :: nrefs                    = 0 ! number of references
+    integer                          :: nrots                    = 0 ! number of in-plane rotations in polar representation
+    integer                          :: nrefs_eval               = 0 ! nr of references evaluated
+    integer                          :: nsolns                   = 0 ! # distinct refs with a stored solution this search
+    integer                          :: prev_class               = 0 ! previous class index
+    integer                          :: prev_class_mi            = 0 ! previous class used for overlap reporting
+    integer                          :: best_class               = 0 ! best class index found by search
+    integer                          :: best_rot                 = 0 ! best in-plane rotation found by search
+    integer                          :: prev_rot                 = 0 ! previous in-plane rotation found by search
+    integer                          :: iptcl                    = 0 ! global particle index
+    integer                          :: iptcl_batch              = 0 ! index in pre-allocated batch array
+    integer                          :: iptcl_map                = 0 ! index in all contiguous batches combined
+    integer                          :: ithr                     = 0 ! current thread
+    real                             :: prev_shvec(2)            = 0.      ! previous origin shift vector
+    real                             :: best_shvec(2)            = 0.      ! best shift vector found by search
+    real                             :: xy_first(2)              = 0.      ! initial shifts identified by searching the previous best reference
+    real                             :: xy_first_rot(2)          = 0.      ! initial shifts identified by searching the previous best reference, rotated
+    real                             :: prev_corr                = -1.     ! previous best correlation
+    real                             :: best_corr                = -1.     ! best corr found by search
+    real                             :: trs                      = 0.      ! shift boundary
+    logical                          :: l_sh_first               = .false. ! Whether to search the shifts on previous best reference
+    logical                          :: l_fresh_start            = .false. ! Whether previous alignment parameters are intentionally ignored
+    logical                          :: l_map_run                = .false. ! the classic search centres with the polar shift map (shift_sigma)
+    logical                          :: l_map                    = .false. ! ... and searches this particle's shifts this iteration
+    logical                          :: l_peaks_mapped           = .false. ! the peaks' joint in-plane screen refined the classes this search
+    logical                          :: continuous_active        = .false. ! selected candidates receive continuous refinement
+    logical                          :: has_continuous_e3        = .false. ! whether continuous_e3 is valid
+    real                             :: continuous_e3            = 0.      ! continuous e3 angle for the selected candidate
+    integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED ! joint-route outcome for the selected candidate
   contains
     procedure          :: new
     procedure          :: prep4srch
@@ -229,9 +229,9 @@ contains
         endif
     contains
 
-        !> a populated class drawn uniformly until one is found: on the probabilistic routes keyed on the particle
-        !! (family ASSIGN with the pick's ordinal from 1; the assignment draw is ordinal 0), so the pick depends on
-        !! the particle and the iteration alone; on the classic routes the intrinsic stream, as before
+        ! a populated class drawn uniformly until one is found: on the probabilistic routes keyed on the particle
+        ! (family ASSIGN with the pick's ordinal from 1; the assignment draw is ordinal 0), so the pick depends on
+        ! the particle and the iteration alone; on the classic routes the intrinsic stream, as before
         subroutine pick_populated_class
             integer :: ipick
             ipick = 0
@@ -312,9 +312,9 @@ contains
 
     contains
 
-        !> the committed pose under the key: the class the peaks' sampling chose, else the best class entry after the
-        !! joint in-plane screen (the mode's choice or a screened class that beat it); its mapped pose when the refinement (or its cell)
-        !! beat its stored-shift score, else the stored shift
+        ! the committed pose under the key: the class the peaks' sampling chose, else the best class entry after the
+        ! joint in-plane screen (the mode's choice or a screened class that beat it); its mapped pose when the refinement (or its cell)
+        ! beat its stored-shift score, else the stored shift
         subroutine commit_mapped_class
             real    :: corr, sh(2), sdev
             integer :: irot_m, iref
@@ -340,10 +340,10 @@ contains
 
     end subroutine inpl_srch
 
-    !> The joint in-plane screen and the refinement of the polar shift map over the classes scored at the stored shift, the
-    !! previous one included, as the tables screen their rows: one refined for the committed pose, npeaks for the
-    !! peaks, whose entries then are the only valid ones, as in the legacy peaks. A refined pose that beat its
-    !! class's stored-shift score replaces the class's entry
+    ! The joint in-plane screen and the refinement of the polar shift map over the classes scored at the stored shift, the
+    ! previous one included, as the tables screen their rows: one refined for the committed pose, npeaks for the
+    ! peaks, whose entries then are the only valid ones, as in the legacy peaks. A refined pose that beat its
+    ! class's stored-shift score replaces the class's entry
     subroutine map_srch( self, npeaks, l_peaks )
         class(strategy2D_srch), intent(inout) :: self
         integer,                intent(in)    :: npeaks
@@ -389,15 +389,15 @@ contains
         deallocate(refs, irots0, corrs0, best0)
     end subroutine map_srch
 
-    !> Jointly refine the shift and in-plane angle of one selected candidate.
-    !! Probabilistic selection is complete before this routine is entered and is
-    !! authoritative: the solve refines LOCALLY around the incoming integer angle
-    !! and shift, with no global all-angle reselection -- rotationally
-    !! self-similar class averages have near-degenerate in-plane branches that a
-    !! global reselection at a slightly different shift hops on floating-point
-    !! noise (see the identical 3D treatment in refine_assignment_continuously).
-    !! An invalid solve retains the incoming assignment untouched; a valid
-    !! non-improving solve retains the pose with its re-scored objective value.
+    ! Jointly refine the shift and in-plane angle of one selected candidate.
+    ! Probabilistic selection is complete before this routine is entered and is
+    ! authoritative: the solve refines LOCALLY around the incoming integer angle
+    ! and shift, with no global all-angle reselection -- rotationally
+    ! self-similar class averages have near-degenerate in-plane branches that a
+    ! global reselection at a slightly different shift hops on floating-point
+    ! noise (see the identical 3D treatment in refine_assignment_continuously).
+    ! An invalid solve retains the incoming assignment untouched; a valid
+    ! non-improving solve retains the pose with its re-scored objective value.
     subroutine refine_selected_continuously( self, l_refine_shifts )
         class(strategy2D_srch), intent(inout) :: self
         logical, optional,      intent(in)    :: l_refine_shifts
@@ -485,8 +485,8 @@ contains
         uses_continuous_refinement = self%continuous_active
     end function uses_continuous_refinement
 
-    !> whether the joint route ran to a committed pose (improved or grid-seed
-    !! commit) for the currently selected candidate
+    ! whether the joint route ran to a committed pose (improved or grid-seed
+    ! commit) for the currently selected candidate
     pure logical function continuous_pose_committed( self )
         class(strategy2D_srch), intent(in) :: self
         continuous_pose_committed = &
@@ -569,9 +569,9 @@ contains
         s2D%class_space_corrs(   ref,self%ithr) = corr
     end subroutine store_solution
 
-    !> under the map, the stored shift's best over the rotations of class ref from a row the strategy scored
-    !! (row at shift: kept only at the stored shift, the origin the map's cell refinement compares with, which
-    !! shiftmap_srch passes as minimize_in_cell's origin_corr in place of its scan)
+    ! under the map, the stored shift's best over the rotations of class ref from a row the strategy scored
+    ! (row at shift: kept only at the stored shift, the origin the map's cell refinement compares with, which
+    ! shiftmap_srch passes as minimize_in_cell's origin_corr in place of its scan)
     subroutine note_origin_best( self, ref, shift, row )
         class(strategy2D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref

@@ -5,13 +5,13 @@ implicit none
 
 contains
 
-    !> center_ptcls on 2 000 simulated beta-galactosidase particles
-    !! of the multi-state test fixture (one state, SNR 0.5) whose project holds no pose and no shift, the simulator
-    !! having planted shifts within SHERR_PX. The gate asserts the program's contract: every active particle carries
-    !! the same shift and state of centring in both particle fields (a measured width, or the sentinel where the
-    !! pass's draw carried no width and left it unmoved), no other parameter changes, every shift lies within the
-    !! disk, and the centring improves on the planted error. It reports the residual against the
-    !! planted shifts and the cost; a profile sets floors later. Every row goes to metrics.tsv.
+    ! center_ptcls on 2 000 simulated beta-galactosidase particles
+    ! of the multi-state test fixture (one state, SNR 0.5) whose project holds no pose and no shift, the simulator
+    ! having planted shifts within SHERR_PX. The gate asserts the program's contract: every active particle carries
+    ! the same shift and state of centring in both particle fields (a measured width, or the sentinel where the
+    ! pass's draw carried no width and left it unmoved), no other parameter changes, every shift lies within the
+    ! disk, and the centring improves on the planted error. It reports the residual against the
+    ! planted shifts and the cost; a profile sets floors later. Every row goes to metrics.tsv.
     module subroutine exec_test_center_ptcls( self, cline )
         use simple_test_state_fixture,      only: state_fixture, FIX_SEARCH
         use simple_test_gate,               only: test_gate
@@ -23,8 +23,8 @@ contains
         class(cmdline),                     intent(inout) :: cline
         integer,           parameter   :: NPTCLS      = 2000
         real,              parameter   :: SNR         = 0.5
-        real,              parameter   :: SHERR_PX    = 6.  !< the planted shifts' range (pixels at 2.2 A): 13 A, the picking error's scale
-        real,              parameter   :: SHIFT_SIGMA = 10. !< center_ptcls' default prior (A), whose 3-sigma disk bounds every shift
+        real,              parameter   :: SHERR_PX    = 6.  ! the planted shifts' range (pixels at 2.2 A): 13 A, the picking error's scale
+        real,              parameter   :: SHIFT_SIGMA = 10. ! center_ptcls' default prior (A), whose 3-sigma disk bounds every shift
         class(parameters), allocatable :: params
         real,              allocatable :: e3_before(:), cls_before(:), dx(:), dy(:), rplant(:), rres(:), sorted(:)
         integer,           allocatable :: inds(:)

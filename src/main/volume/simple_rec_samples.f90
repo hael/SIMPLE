@@ -12,17 +12,17 @@ private
 
 public :: rec_samples
 
-!> One thread's sample set: per sample the window's lower corner on the padded lattice and its normalized
-!! KB weights; a plane set also records each sample's plane index (h,k). Arrays grow only, so a set reused
-!! particle by particle allocates nothing.
+! One thread's sample set: per sample the window's lower corner on the padded lattice and its normalized
+! KB weights; a plane set also records each sample's plane index (h,k). Arrays grow only, so a set reused
+! particle by particle allocates nothing.
 type :: rec_samples
     private
     integer              :: n    = 0
     integer              :: wdim = 0
-    integer, allocatable :: i0(:,:)    !< (3,n) window lower corner on the padded lattice
-    real,    allocatable :: w(:,:,:,:) !< (wdim,wdim,wdim,n) KB weights
-    integer, allocatable :: hk(:,:)    !< (2,n) plane index of a plane set
-    complex, allocatable :: vbuf(:)    !< (n) gather buffer of project_plane
+    integer, allocatable :: i0(:,:)    ! (3,n) window lower corner on the padded lattice
+    real,    allocatable :: w(:,:,:,:) ! (wdim,wdim,wdim,n) KB weights
+    integer, allocatable :: hk(:,:)    ! (2,n) plane index of a plane set
+    complex, allocatable :: vbuf(:)    ! (n) gather buffer of project_plane
     logical              :: l_plane = .false.
   contains
     procedure :: new
@@ -37,7 +37,7 @@ end type rec_samples
 
 contains
 
-    !> The samples at the native Fourier locations locs(3,n) (scaled by padf onto the padded lattice)
+    ! The samples at the native Fourier locations locs(3,n) (scaled by padf onto the padded lattice)
     subroutine new( self, lat, locs )
         class(rec_samples), intent(inout) :: self
         class(rec_lattice), intent(in)    :: lat
@@ -49,9 +49,9 @@ contains
         end do
     end subroutine new
 
-    !> The central-section samples of plane fpl_ref at orientation o: native (h,k), k <= 0, inside the disc of
-    !! the plane's Nyquist (h^2+k^2 <= n(n+1)) capped at the lattice's (gather_plane's), at gather_plane's
-    !! location of each point
+    ! The central-section samples of plane fpl_ref at orientation o: native (h,k), k <= 0, inside the disc of
+    ! the plane's Nyquist (h^2+k^2 <= n(n+1)) capped at the lattice's (gather_plane's), at gather_plane's
+    ! location of each point
     subroutine new_plane( self, lat, o, fpl_ref )
         class(rec_samples), intent(inout) :: self
         class(rec_lattice), intent(in)    :: lat
@@ -98,7 +98,7 @@ contains
         self%l_plane = .true.
     end subroutine new_plane
 
-    !> vals(j) = the padded transform cmat (the lattice's packed layout) at sample j, at the native scale
+    ! vals(j) = the padded transform cmat (the lattice's packed layout) at sample j, at the native scale
     subroutine gather( self, lat, cmat, vals )
         class(rec_samples), intent(in)  :: self
         class(rec_lattice), intent(in)  :: lat
@@ -111,9 +111,9 @@ contains
         end do
     end subroutine gather
 
-    !> The gathered plane samples vals into fpl_out at the plane positions of new_plane. fpl_out takes the
-    !! reference plane's geometry, no ctfsq or transfer plane, and is zeroed only when that geometry changes.
-    !! With apply_ctf_amp the samples are multiplied by the forward transfer, or sqrt(ctf^2) without one.
+    ! The gathered plane samples vals into fpl_out at the plane positions of new_plane. fpl_out takes the
+    ! reference plane's geometry, no ctfsq or transfer plane, and is zeroed only when that geometry changes.
+    ! With apply_ctf_amp the samples are multiplied by the forward transfer, or sqrt(ctf^2) without one.
     subroutine put_plane( self, vals, fpl_ref, fpl_out, apply_ctf_amp )
         class(rec_samples), intent(in)    :: self
         complex,            intent(in)    :: vals(:)
@@ -153,7 +153,7 @@ contains
         end do
     end subroutine put_plane
 
-    !> The plane samples of this set gathered from cmat into fpl_out, through the set's own buffer
+    ! The plane samples of this set gathered from cmat into fpl_out, through the set's own buffer
     subroutine gather_put_plane( self, lat, cmat, fpl_ref, fpl_out, apply_ctf_amp )
         class(rec_samples), intent(inout) :: self
         class(rec_lattice), intent(in)    :: lat
@@ -169,7 +169,7 @@ contains
         call self%put_plane(self%vbuf, fpl_ref, fpl_out, apply_ctf_amp)
     end subroutine gather_put_plane
 
-    !> The plane of fpl_ref at orientation o gathered from cmat into fpl_out (new_plane, gather_put_plane)
+    ! The plane of fpl_ref at orientation o gathered from cmat into fpl_out (new_plane, gather_put_plane)
     subroutine project_plane( self, lat, cmat, o, fpl_ref, fpl_out, apply_ctf_amp )
         class(rec_samples), intent(inout) :: self
         class(rec_lattice), intent(in)    :: lat
@@ -212,7 +212,7 @@ contains
         self%l_plane = .false.
     end subroutine alloc_samples
 
-    !> sample j at the padded-lattice location loc: gather_plane's window and weights
+    ! sample j at the padded-lattice location loc: gather_plane's window and weights
     subroutine set_sample( self, lat, j, loc )
         class(rec_samples), intent(inout) :: self
         class(rec_lattice), intent(in)    :: lat

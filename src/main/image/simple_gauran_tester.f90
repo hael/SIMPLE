@@ -31,7 +31,7 @@ contains
         call test_replay_and_independence()
     end subroutine run_all_gauran_tests
 
-    !> a smooth signal with non-trivial variance: one off-centre Gaussian blob
+    ! a smooth signal with non-trivial variance: one off-centre Gaussian blob
     subroutine make_signal( img )
         type(image), intent(inout) :: img
         real, allocatable :: rmat(:,:,:)
@@ -72,7 +72,7 @@ contains
         pcorr = sum((real(a,dp)-am) * (real(b,dp)-bm)) / max(den, tiny(den))
     end function pcorr
 
-    !> gauran fills the image with N(mean, sdev^2) samples
+    ! gauran fills the image with N(mean, sdev^2) samples
     subroutine test_gauran_moments()
         real, allocatable :: x(:,:,:)
         type(image) :: img
@@ -92,7 +92,7 @@ contains
         call img%kill()
     end subroutine test_gauran_moments
 
-    !> add_gauran adds zero-mean white noise of variance var(signal)/snr
+    ! add_gauran adds zero-mean white noise of variance var(signal)/snr
     subroutine test_add_gauran_snr()
         real, allocatable :: clean(:,:,:), noisy(:,:,:), noise(:,:,:)
         type(image) :: clean_img, noisy_img
@@ -131,7 +131,7 @@ contains
 
     end subroutine test_add_gauran_snr
 
-    !> the same seed reproduces a draw; consecutive draws are independent
+    ! the same seed reproduces a draw; consecutive draws are independent
     subroutine test_replay_and_independence()
         real, allocatable :: clean(:,:,:), a(:,:,:), b(:,:,:), replay(:,:,:)
         type(image) :: clean_img, a_img, b_img, replay_img

@@ -47,28 +47,28 @@ public :: remove_rec_raw_files, filter_rec_nonuniform_maps
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: REC_MASTER_NTHR_CAP = 32 !< master-phase thread-boost ceiling
+integer, parameter :: REC_MASTER_NTHR_CAP = 32 ! master-phase thread-boost ceiling
 logical, parameter :: DEBUG               = .false.
 ! atomicity prior: fitted B/occupancy/posterior intensity with a species table; otherwise free amplitudes
 integer, parameter :: ATM_AMP_MAXITS      = 30
 real,    parameter :: ATM_AMP_RTOL        = 1.0e-3
 
-!> wall-clock phases of one distributed PCG master assembly (BENCH/REC_ASSEMBLE_BENCH.txt); index
-!! 1 of the pairs is the base solve kind, 2 the regularized (ml); the caller times the handoff and total
+! wall-clock phases of one distributed PCG master assembly (BENCH/REC_ASSEMBLE_BENCH.txt); index
+! 1 of the pairs is the base solve kind, 2 the regularized (ml); the caller times the handoff and total
 type :: rec_assemble_bench
     real(dp)                      :: rt_init            = 0._dp, rt_support = 0._dp, rt_op_setup = 0._dp, rt_chain = 0._dp
     real(dp)                      :: rt_read            = 0._dp, rt_sum = 0._dp, rt_finalize(2) = 0._dp, rt_solve(2) = 0._dp
     real(dp)                      :: rt_prior_resolve   = 0._dp, rt_finish = 0._dp
     real(dp)                      :: rt_fsc             = 0._dp, rt_map_output = 0._dp, rt_nu_filter = 0._dp
-    real(dp)                      :: rt_fsc_correct     = 0._dp !< the iteration's mask-corrected FSC: mask, draw, curves
+    real(dp)                      :: rt_fsc_correct     = 0._dp ! the iteration's mask-corrected FSC: mask, draw, curves
     real(dp)                      :: rt_proj_write      = 0._dp, rt_cleanup = 0._dp, rt_nu_handoff = 0._dp, rt_tot = 0._dp
-    real(dp)                      :: rt_chain_check     = 0._dp !< stale-chain check, chain lookup and blend weights
+    real(dp)                      :: rt_chain_check     = 0._dp ! stale-chain check, chain lookup and blend weights
     real(dp)                      :: rt_display_clear   = 0._dp, rt_display = 0._dp, rt_support_write = 0._dp
-    real(dp)                      :: rt_pair_avg        = 0._dp !< the half-map averages of the shipped and sphere maps
+    real(dp)                      :: rt_pair_avg        = 0._dp ! the half-map averages of the shipped and sphere maps
     real(dp)                      :: rt_refset          = 0._dp, rt_out_diag = 0._dp, rt_state_close = 0._dp
-    real(dp)                      :: rt_final_measure   = 0._dp !< a final's mask, measurement and record staging
-    real(dp)                      :: rt_final_snapshot  = 0._dp !< a final's full-box raw snapshot write
-    real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
+    real(dp)                      :: rt_final_measure   = 0._dp ! a final's mask, measurement and record staging
+    real(dp)                      :: rt_final_snapshot  = 0._dp ! a final's full-box raw snapshot write
+    real(dp)                      :: rt_half_solve(2,2) = 0._dp ! (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
     integer(int64)                :: allocator_peak_bytes     = -1_int64
     integer(int64)                :: allocator_cache_bytes    = -1_int64
@@ -88,23 +88,23 @@ type :: distributed_half_job
     real(dp)                              :: mass_raw   = 0.0_dp
     logical                               :: l_keep_op  = .false.
     integer                               :: state              = 0, eo = 0, nptcls = 0, niters = 0
-    real(dp)                              :: mass            = 0.0_dp     !< applied weight mass of the reduction (nptcls under hard labels)
-    integer                               :: nfrozen         = 0          !< solve3D_addon: contributors of the frozen term added
-    real(dp)                              :: mass_frozen     = 0.0_dp     !< solve3D_addon: applied mass of the frozen term added
-    integer                               :: band_shell      = 0          !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
+    real(dp)                              :: mass            = 0.0_dp     ! applied weight mass of the reduction (nptcls under hard labels)
+    integer                               :: nfrozen         = 0          ! solve3D_addon: contributors of the frozen term added
+    real(dp)                              :: mass_frozen     = 0.0_dp     ! solve3D_addon: applied mass of the frozen term added
+    integer                               :: band_shell      = 0          ! the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
     integer                               :: prior_npositive = 0
     character(len=8)                      :: half               = '', solve_kind = ''
     real(dp)                              :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
-    real(dp)                              :: time_sum  = 0.0_dp           !< the reduction's slice summation; the rest is read I/O
-    integer(int64)                        :: raw_bytes = 0_int64          !< bench: the raw bytes the reduction read
-    integer                               :: nraw      = 0                !< bench: the raw files the reduction read
+    real(dp)                              :: time_sum  = 0.0_dp           ! the reduction's slice summation; the rest is read I/O
+    integer(int64)                        :: raw_bytes = 0_int64          ! bench: the raw bytes the reduction read
+    integer                               :: nraw      = 0                ! bench: the raw files the reduction read
     real                                  :: prior_positive_min = 0.0, prior_positive_max = 0.0
     real                                  :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
-    integer(int64)                        :: prior_digest       = 0_int64 !< the digest of the curve the ML prior took
+    integer(int64)                        :: prior_digest       = 0_int64 ! the digest of the curve the ML prior took
     logical                               :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
     logical                               :: used_device = .false.
-    logical                               :: l_nonzero   = .false.        !< nonzero initial guess: eligible for the cold restart
-    logical                               :: l_atm_solve = .false.        !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
+    logical                               :: l_nonzero   = .false.        ! nonzero initial guess: eligible for the cold restart
+    logical                               :: l_atm_solve = .false.        ! the atomicity-prior re-solve: maxits_atm/rtol_atm budget
 end type distributed_half_job
 
 ! Each task borrows one prepared job until the master joins both halves.
@@ -125,7 +125,7 @@ contains
     ! closed-form shrink of the base solution followed by maxits_ml coupled
     ! iterations from it (reconstructor%solve_regularized).
 
-    !> Report diagnostics of the pair on the support used for its solve.
+    ! Report diagnostics of the pair on the support used for its solve.
     subroutine calculate_rec_state_diagnostics( state_here, context, even, odd, diagnostics, support_kind )
         integer,                          intent(in)  :: state_here
         character(len=*),                 intent(in)  :: context, support_kind
@@ -136,7 +136,7 @@ contains
             &fmt_dec(diagnostics%res_fsc05, 2)//' A at FSC=0.5, '//fmt_dec(diagnostics%res_fsc0143, 2)//' A at FSC=0.143')
     end subroutine calculate_rec_state_diagnostics
 
-    !> The resolution document's name: an explicit outfile, else the state name tagged with which_iter.
+    ! The resolution document's name: an explicit outfile, else the state name tagged with which_iter.
     function resolve_rec_fsc_txt_fname( params, cline, state ) result( fname )
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
@@ -158,7 +158,7 @@ contains
         endif
     end function resolve_rec_fsc_txt_fname
 
-    !> Install the support selected for the state on a half-map operator.
+    ! Install the support selected for the state on a half-map operator.
     subroutine set_rec_solve_support( recop, params, state_support, l_state_support )
         class(reconstructor), intent(inout) :: recop
         class(parameters),    intent(in)    :: params
@@ -171,8 +171,8 @@ contains
         endif
     end subroutine set_rec_solve_support
 
-    !> Active automasking uses the lagged density envelope and bootstraps on the sphere.
-    !! With automsk=no, mskfile replaces the sphere for focused reconstruction.
+    ! Active automasking uses the lagged density envelope and bootstraps on the sphere.
+    ! With automsk=no, mskfile replaces the sphere for focused reconstruction.
     subroutine build_rec_state_support( params, state_here, support, l_have, support_kind )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: state_here
@@ -226,9 +226,9 @@ contains
 
     end subroutine build_rec_state_support
 
-    !> The density source of the lag-one support, prior-free and on the sphere so that no earlier support or prior
-    !! carries its removals into the next one: the _sphere average beside a reference solved on another window, else
-    !! the prior-free pair (_unfil under ml_reg, _base under atm_prior, else the halves), else the reference volume
+    ! The density source of the lag-one support, prior-free and on the sphere so that no earlier support or prior
+    ! carries its removals into the next one: the _sphere average beside a reference solved on another window, else
+    ! the prior-free pair (_unfil under ml_reg, _base under atm_prior, else the halves), else the reference volume
     subroutine read_support_source( params, state_here, vol, source )
         use simple_refine3D_fnames, only: SPHERE_AVG_SUFFIX
         class(parameters), intent(in)    :: params
@@ -268,14 +268,14 @@ contains
         call fo%kill
     end subroutine read_support_source
 
-    !> Both density and NU evidence modes constrain the global solve to the lag-one density envelope.
+    ! Both density and NU evidence modes constrain the global solve to the lag-one density envelope.
     logical function rec_density_support_enabled( params ) result( l_enabled )
         class(parameters), intent(in) :: params
         l_enabled = trim(params%automsk) .ne. 'no'
     end function rec_density_support_enabled
 
-    !> The conservative density support from a volume: the lag-one reference,
-    !! or the completed base pair when no reference exists yet.
+    ! The conservative density support from a volume: the lag-one reference,
+    ! or the completed base pair when no reference exists yet.
     subroutine build_rec_density_support( params, state_here, volume, support, source )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: state_here
@@ -288,9 +288,9 @@ contains
             &' (replaces the spherical support)')
     end subroutine build_rec_density_support
 
-    !> Master-phase thread budget of both backends: on local execution the
-    !! workers are idle, so the full allocation up to REC_MASTER_NTHR_CAP;
-    !! nthr_master on a cluster.
+    ! Master-phase thread budget of both backends: on local execution the
+    ! workers are idle, so the full allocation up to REC_MASTER_NTHR_CAP;
+    ! nthr_master on a cluster.
     integer function rec3D_master_nthr( params, nthr_master ) result( nthr )
         use simple_qsys_funs, only: qsys_local_base
         class(parameters), intent(in) :: params
@@ -302,19 +302,19 @@ contains
         endif
     end function rec3D_master_nthr
 
-    !> the bytes accumulate_rec_state_half allocates for its batches at the cropped box: the batch's Fourier planes
-    !! and one observation image per thread
+    ! the bytes accumulate_rec_state_half allocates for its batches at the cropped box: the batch's Fourier planes
+    ! and one observation image per thread
     integer(int64) function rec_obs_batch_bytes( box_crop, nthr )
         integer, intent(in) :: box_crop, nthr
         rec_obs_batch_bytes = 8_int64 * int(2 * (box_crop / 2) + 1, int64)**2 * int(MAXIMGBATCHSZ, int64) + &
             &8_int64 * int(max(1, nthr), int64) * int(box_crop / 2 + 1, int64) * int(box_crop, int64)
     end function rec_obs_batch_bytes
 
-    !> Distributed worker: accumulate and atomically publish raw full-range B
-    !! and real D for every local (state,half). Workers never call end_accum;
-    !! folding and every nonlinear finalization step belong to the master.
-    !! With a state weight set, a particle enters every state the set makes it a member of
-    !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), weighted by w.
+    ! Distributed worker: accumulate and atomically publish raw full-range B
+    ! and real D for every local (state,half). Workers never call end_accum;
+    ! folding and every nonlinear finalization step belong to the master.
+    ! With a state weight set, a particle enters every state the set makes it a member of
+    ! (a caller's table: every weight above STATE_WEIGHT_FLOOR), weighted by w.
     subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra )
         use simple_memory_monitor, only: mem_report
         type(parameters),                  intent(inout) :: params
@@ -322,8 +322,8 @@ contains
         class(cmdline),                    intent(inout) :: cline
         integer,                           intent(in)    :: selected_pinds(:)
         class(state_weight_set), optional, intent(inout) :: wset
-        real,                    optional, intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
-        type(prob_insert_poses), optional, intent(in)    :: extra     !< the weighted insertion's poses (topk > 1)
+        real,                    optional, intent(in)    :: wtab(:,:) ! caller's weight table, rows of selected_pinds
+        type(prob_insert_poses), optional, intent(in)    :: extra     ! the weighted insertion's poses (topk > 1)
         integer, allocatable :: half_pinds(:)
         real,    allocatable :: half_w(:)
         logical                 :: l_weighted
@@ -386,7 +386,7 @@ contains
 
     contains
 
-        !> the state's weighted members of one half (only params%state when state= was given)
+        ! the state's weighted members of one half (only params%state when state= was given)
         subroutine collect_weighted_state_half( state_here, eo_here, pinds, selected, weights )
             integer,              intent(in)  :: state_here, eo_here, pinds(:)
             integer, allocatable, intent(out) :: selected(:)
@@ -458,14 +458,14 @@ contains
 
     end subroutine rec3D_worker_exec
 
-    !> The accumulation of the particles pinds of one half into recop (made by the caller): the point group,
-    !! the particles' orientations and CTF at the cropped box, and one pass over their observation batches
-    !! through rsess, with no shell weights. The frame the
-    !! PCG worker publishes and reconstruct3D_wave's start finalizes. weights: the state weights, an inverse
-    !! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
-    !! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
-    !! entry from the same observation (rec_extra_entries). rt_setup, rt_accum
-    !! (L_BENCH_GLOB): the wall time before the first batch and of the insertions (less the plane values: rt_prep)
+    ! The accumulation of the particles pinds of one half into recop (made by the caller): the point group,
+    ! the particles' orientations and CTF at the cropped box, and one pass over their observation batches
+    ! through rsess, with no shell weights. The frame the
+    ! PCG worker publishes and reconstruct3D_wave's start finalizes. weights: the state weights, an inverse
+    ! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
+    ! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
+    ! entry from the same observation (rec_extra_entries). rt_setup, rt_accum
+    ! (L_BENCH_GLOB): the wall time before the first batch and of the insertions (less the plane values: rt_prep)
     subroutine accumulate_rec_state_half( params, build, rsess, pinds, recop, rt_prep, weights, extra, &
         &rt_setup, rt_accum )
         class(parameters),                 intent(in)    :: params
@@ -542,12 +542,12 @@ contains
         if( allocated(y_x) ) deallocate(y_x, wbase, wts, xptcl, xfirst)
     end subroutine accumulate_rec_state_half
 
-    !> The PCG entries of the weighted insertion (topk > 1) for the particles pinds: rotmats, ctfparms and shifts hold
-    !! the n committed poses at the cropped box on entry; on return each extra pose of positive weight follows in
-    !! particle order, with its particle's CTF, its Euler triplet as an ori stores it and its absolute stored shift times
-    !! crop_factor. wts: wbase times the committed weight for a particle with an insertion entry, then wbase times each
-    !! extra pose's weight. xptcl: each extra entry's particle; xfirst(i): the first extra entry of particle i
-    !! (xfirst(n+1) one past the last), both counted within the extras
+    ! The PCG entries of the weighted insertion (topk > 1) for the particles pinds: rotmats, ctfparms and shifts hold
+    ! the n committed poses at the cropped box on entry; on return each extra pose of positive weight follows in
+    ! particle order, with its particle's CTF, its Euler triplet as an ori stores it and its absolute stored shift times
+    ! crop_factor. wts: wbase times the committed weight for a particle with an insertion entry, then wbase times each
+    ! extra pose's weight. xptcl: each extra entry's particle; xfirst(i): the first extra entry of particle i
+    ! (xfirst(n+1) one past the last), both counted within the extras
     subroutine rec_extra_entries( pinds, wbase, extra, crop_factor, rotmats, ctfparms, shifts, wts, xptcl, xfirst )
         use simple_ori_utils, only: euler2m, m2euler
         integer,                      intent(in)    :: pinds(:)
@@ -600,8 +600,8 @@ contains
         call move_alloc(xctf, ctfparms)
     end subroutine rec_extra_entries
 
-    !> the extra entries of the particles batchlims(1):batchlims(2) (rec_extra_entries' layout after the n committed
-    !! ones), each from its particle's observation in y_batch; y_x the scratch planes
+    ! the extra entries of the particles batchlims(1):batchlims(2) (rec_extra_entries' layout after the n committed
+    ! ones), each from its particle's observation in y_batch; y_x the scratch planes
     subroutine accumulate_rec_extras( recop, y_batch, batchlims, n, xptcl, xfirst, y_x )
         class(reconstructor), intent(inout) :: recop
         complex,              intent(in)    :: y_batch(:,:,:)
@@ -618,7 +618,7 @@ contains
         call recop%accumulate_batch(y_x(:,:,1:e2-e1+1), e2 - e1 + 1, n + e1)
     end subroutine accumulate_rec_extras
 
-    !> every numbered iteration display of a state (_iterNNN_pproc*), before the current iteration writes its own
+    ! every numbered iteration display of a state (_iterNNN_pproc*), before the current iteration writes its own
     subroutine remove_iteration_displays( state )
         integer, intent(in) :: state
         type(string), allocatable :: list(:)
@@ -632,13 +632,13 @@ contains
         if( allocated(list) ) deallocate(list)
     end subroutine remove_iteration_displays
 
-    !> Distributed master: reduce raw worker B,D artifacts in ascending part
-    !! order, then perform all folding, finalization and PCG locally. For each
-    !! even/odd pair, set-up, finalization and teardown stay serial while the two
-    !! halves' raw reductions, and then their fully prepared PCG solves, execute
-    !! concurrently (the solves with disjoint thread budgets).
-    !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
-    !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
+    ! Distributed master: reduce raw worker B,D artifacts in ascending part
+    ! order, then perform all folding, finalization and PCG locally. For each
+    ! even/odd pair, set-up, finalization and teardown stay serial while the two
+    ! halves' raw reductions, and then their fully prepared PCG solves, execute
+    ! concurrently (the solves with disjoint thread budgets).
+    ! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
+    ! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, bench, deliver_display, nu_align_lps, refinement, trail_store )
         use simple_qsys_funs,            only: qsys_local_base
         use simple_memory_monitor,       only: mem_report, mem_monitor_is_enabled
@@ -657,11 +657,11 @@ contains
         logical,                          intent(in)    :: deliver_display
         real,                   optional, intent(out)   :: nu_align_lps(:)
         logical,                optional, intent(in)    :: refinement
-        class(rec_trail_store), optional, intent(inout) :: trail_store !< a refine3D run's chain, held for the run
+        class(rec_trail_store), optional, intent(inout) :: trail_store ! a refine3D run's chain, held for the run
         real,              allocatable :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,              allocatable :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
         integer,           allocatable :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
-        real,              allocatable :: rnrep(:), rnsmp(:) !< N(s), n(s) of the population rule: applied masses
+        real,              allocatable :: rnrep(:), rnsmp(:) ! N(s), n(s) of the population rule: applied masses
         logical,           allocatable :: state_written(:), state_carried(:), state_empty(:)
         character(len=:),  allocatable :: errmsg
         class(rec_device), allocatable :: device
@@ -696,11 +696,11 @@ contains
         logical :: l_final_snapshot
         logical :: l_state_support, l_base_support_constrained
         logical :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
-        logical :: l_store, l_chain_in_store !< the run's store is in use; it holds this state's pair
+        logical :: l_store, l_chain_in_store ! the run's store is in use; it holds this state's pair
         logical :: l_shipped_support_constrained, l_final_halfmaps
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
         type(rec_atomic_prior), target      :: atm_prior
-        real(dp),               allocatable :: atm_c(:,:) !< (natoms,2) amplitudes fitted per half
+        real(dp),               allocatable :: atm_c(:,:) ! (natoms,2) amplitudes fitted per half
         type(image)              :: atm_res
         real                     :: atm_lambda_rel, atm_lambda_abs(2), atm_amp_rres(2), atm_resid(2), atm_mres(2)
         integer                  :: atm_amp_nits(2), atm_nits(2)
@@ -708,7 +708,7 @@ contains
         character(len=16)        :: state_support_kind, base_support_kind, shipped_support_kind
         integer(timer_int_kind)  :: t_state_phase, t_bench, t_extra
         real(dp)                 :: time_map_output, time_fsc_output, time_nu_filter
-        type(rec_assemble_bench) :: bt !< this assembly's phases, handed to bench
+        type(rec_assemble_bench) :: bt ! this assembly's phases, handed to bench
         ! the iteration's mask-corrected FSC: its time in this state, the part of it inside the FSC phase, the raw crossing
         real(dp)         :: time_fsc_correct, time_fsc_excluded, time_last_correct
         real             :: raw_res0143_here
@@ -1293,8 +1293,8 @@ contains
 
     contains
 
-        !> A particle final's displays from the inputs its record binds, under the final stem;
-        !! their B goes to the record
+        ! A particle final's displays from the inputs its record binds, under the final stem;
+        ! their B goes to the record
         subroutine write_final_state_displays()
             use simple_vol_pproc_policy, only: write_final_displays
             type(image)  :: e, o
@@ -1309,9 +1309,9 @@ contains
             call o%kill
         end subroutine write_final_state_displays
 
-        !> A particle final: the full-box pair from the base reduction's snapshot, M and the four
-        !! curves of the full-box pair, the window (the support, or the sphere), then the base pair from the same
-        !! snapshot on that window. No particle is read again.
+        ! A particle final: the full-box pair from the base reduction's snapshot, M and the four
+        ! curves of the full-box pair, the window (the support, or the sphere), then the base pair from the same
+        ! snapshot on that window. No particle is read again.
         subroutine solve_final_pairs()
             use simple_final_halfmaps, only: read_final_nu_envelope
             type(image)             :: full_even, full_odd, avg, support, nu_mask
@@ -1366,8 +1366,8 @@ contains
             call del_file(final_raw_file(state,'odd'))
         end subroutine solve_final_pairs
 
-        !> A final runs no NU filter: the NU references and cutoff map the last iteration left beside
-        !! the state's maps would otherwise pass for the final's
+        ! A final runs no NU filter: the NU references and cutoff map the last iteration left beside
+        ! the state's maps would otherwise pass for the final's
         subroutine remove_iteration_nu_products()
             type(string) :: stale(4)
             integer      :: i
@@ -1387,8 +1387,8 @@ contains
             fname = refine3D_state_vol_fbody(s)//'_final_'//trim(half)//'.raw'
         end function final_raw_file
 
-        !> the state's chain pair, held by the run's store (dropped there when it no longer matches) or on disk, where
-        !! a pair of another identity is discarded; chain_gen_prev becomes the held pair's generation
+        ! the state's chain pair, held by the run's store (dropped there when it no longer matches) or on disk, where
+        ! a pair of another identity is discarded; chain_gen_prev becomes the held pair's generation
         subroutine find_chain_pair( state_here, l_even_here, l_odd_here )
             integer, intent(in)  :: state_here
             logical, intent(out) :: l_even_here, l_odd_here
@@ -1420,13 +1420,13 @@ contains
             call fname%kill
         end subroutine find_chain_pair
 
-        !> Population-rule weights of one state's chain pair. The chain's represented
-        !! population M(s) is read from the pair's manifest (a mass under a state
-        !! weight set); with N(s) active
-        !! updated rows and n(s) in the current sample, current *= s = u/f and
-        !! chain *= w = (1-u)*N/M, so the blended mass is N whatever joined or left
-        !! the state, and the current-map coefficient stays u. With N = M this is
-        !! the former chain weight 1 - u.
+        ! Population-rule weights of one state's chain pair. The chain's represented
+        ! population M(s) is read from the pair's manifest (a mass under a state
+        ! weight set); with N(s) active
+        ! updated rows and n(s) in the current sample, current *= s = u/f and
+        ! chain *= w = (1-u)*N/M, so the blended mass is N whatever joined or left
+        ! the state, and the current-map coefficient stays u. With N = M this is
+        ! the former chain weight 1 - u.
         subroutine set_chain_blend_weights( state_here )
             integer, intent(in) :: state_here
             type(trail_chain_manifest) :: man
@@ -1455,7 +1455,7 @@ contains
                 &fmt_dec(current_scales(state_here), 4))
         end subroutine set_chain_blend_weights
 
-        !> first-time rows (updatecnt = 1) of the current sample of a state
+        ! first-time rows (updatecnt = 1) of the current sample of a state
         integer function count_first_time( state_here ) result( nnew )
             integer, intent(in) :: state_here
             integer :: p, sample_ind
@@ -1471,10 +1471,10 @@ contains
             enddo
         end function count_first_time
 
-        !> Discard a chain pair of another identity: provenance, field of view, a
-        !! larger crop than the current, or an unreadable or old format; constant-
-        !! FOV crop growth is not stale (zero-extension on read). Both halves go
-        !! together; the caller re-seeds the chain from the current sample.
+        ! Discard a chain pair of another identity: provenance, field of view, a
+        ! larger crop than the current, or an unreadable or old format; constant-
+        ! FOV crop growth is not stale (zero-extension on read). Both halves go
+        ! together; the caller re-seeds the chain from the current sample.
         subroutine discard_stale_trail_chain_pair( state_here )
             integer, intent(in) :: state_here
             type(string) :: even_fname, odd_fname
@@ -1502,9 +1502,9 @@ contains
             call odd_fname%kill
         end subroutine discard_stale_trail_chain_pair
 
-        !> The states without particles in this iteration (no particle in the raw accumulator headers
-        !! of any part, either half) while another state has some. None in a single-state run or a
-        !! state= run.
+        ! The states without particles in this iteration (no particle in the raw accumulator headers
+        ! of any part, either half) while another state has some. None in a single-state run or a
+        ! state= run.
         subroutine find_empty_states( l_empty )
             logical, allocatable, intent(out) :: l_empty(:)
             integer            :: nptcls_state(params%nstates), istate_here, part_here, eo_here, status
@@ -1533,7 +1533,7 @@ contains
             l_empty = nptcls_state == 0
         end subroutine find_empty_states
 
-        !> the shipped volume and half maps a carried-forward state keeps on disk
+        ! the shipped volume and half maps a carried-forward state keeps on disk
         logical function previous_state_maps_exist( state_here ) result( l_exists )
             integer, intent(in) :: state_here
             l_exists = file_exists(refine3D_state_vol_fname(state_here)) .and. &
@@ -1542,15 +1542,15 @@ contains
                 &file_exists(refine3D_fsc_fname(state_here))
         end function previous_state_maps_exist
 
-        !> contributors of the full population of a state half (the rows a chain represents)
+        ! contributors of the full population of a state half (the rows a chain represents)
         integer function count_full_state_half( state_here, eo_here ) result(n)
             integer, intent(in) :: state_here, eo_here
             real(dp) :: mass
             call full_state_half(state_here, eo_here, n, mass)
         end function count_full_state_half
 
-        !> contributors and applied mass of the full population of a state half: the rows of the half with
-        !! the state (label, or a member of the weight set), updated once any row was updated
+        ! contributors and applied mass of the full population of a state half: the rows of the half with
+        ! the state (label, or a member of the weight set), updated once any row was updated
         subroutine full_state_half( state_here, eo_here, n, mass )
             integer,  intent(in)  :: state_here, eo_here
             integer,  intent(out) :: n
@@ -1585,8 +1585,8 @@ contains
             mass = real(n, dp)
         end subroutine full_state_half
 
-        !> write one half of the chain pair at the full population's contributors and mass; the first half
-        !! deletes the pair's manifest so an interrupted write never validates
+        ! write one half of the chain pair at the full population's contributors and mass; the first half
+        ! deletes the pair's manifest so an interrupted write never validates
         subroutine write_chain_half( recop, fname, state_here, eo_here )
             class(reconstructor), intent(inout) :: recop
             class(string),        intent(in)    :: fname
@@ -1610,7 +1610,7 @@ contains
             chain_mass(eo_here+1)    = mass
         end subroutine write_chain_half
 
-        !> publish the chain pair of a state: represented mass, contributors, identity and component sizes
+        ! publish the chain pair of a state: represented mass, contributors, identity and component sizes
         subroutine write_chain_manifest( state_here )
             integer, intent(in) :: state_here
             type(trail_chain_manifest) :: man
@@ -1653,7 +1653,7 @@ contains
             if( L_BENCH_GLOB ) bt%rt_chain = bt%rt_chain + toc(t_manifest)
         end subroutine write_chain_manifest
 
-        !> the pair's manifest exists, parses, belongs to this weight set and state layout, and matches both sizes
+        ! the pair's manifest exists, parses, belongs to this weight set and state layout, and matches both sizes
         logical function chain_manifest_valid( state_here ) result( l_valid )
             integer, intent(in) :: state_here
             type(trail_chain_manifest) :: man
@@ -1679,9 +1679,9 @@ contains
             call man%kill
         end function chain_manifest_valid
 
-        !> atm_prior=yes, between the prior-free base solve and its re-solve: the model of pdbfile on the solve support,
-        !! its kernel width fitted on the merged base map (or bfac_data), the strength from the base pair's moments (or
-        !! lambda_atm), amplitudes fitted per half through that half's operator, then the prior on both operators
+        ! atm_prior=yes, between the prior-free base solve and its re-solve: the model of pdbfile on the solve support,
+        ! its kernel width fitted on the merged base map (or bfac_data), the strength from the base pair's moments (or
+        ! lambda_atm), amplitudes fitted per half through that half's operator, then the prior on both operators
         subroutine prepare_atomic_prior_on_pair( state_here )
             integer, intent(in) :: state_here
             real, allocatable :: pos(:,:), supp(:,:,:), xb(:,:,:), model_map(:,:,:)
@@ -1776,12 +1776,12 @@ contains
                 &fmt_sci(odd_job%recop%get_realspace_diagonal(), 3))
         end subroutine prepare_atomic_prior_on_pair
 
-        !> The per-atom table beside the PDB carries the density model of detect_atoms: for
-        !! <fbody>_ATMS.pdb it is <fbody>_atoms.csv, whose widths (BFAC) shape the kernels while the amplitudes stay
-        !! free (the loop's prior); for <fbody>_species.pdb it is
-        !! <fbody>_species.csv, whose species-posterior intensity (POSTERIOR_INTENSITY) with BFAC and OCCUPANCY fixes
-        !! the fitted model up to one scale. Columns are found by name; a PDB without a table keeps the position-only
-        !! prior at one width
+        ! The per-atom table beside the PDB carries the density model of detect_atoms: for
+        ! <fbody>_ATMS.pdb it is <fbody>_atoms.csv, whose widths (BFAC) shape the kernels while the amplitudes stay
+        ! free (the loop's prior); for <fbody>_species.pdb it is
+        ! <fbody>_species.csv, whose species-posterior intensity (POSTERIOR_INTENSITY) with BFAC and OCCUPANCY fixes
+        ! the fitted model up to one scale. Columns are found by name; a PDB without a table keeps the position-only
+        ! prior at one width
         subroutine read_species_prior_fields( natoms, bfacs, occupancies, prior_intensities, found_widths, found_model )
             integer,           intent(in)  :: natoms
             real, allocatable, intent(out) :: bfacs(:), occupancies(:), prior_intensities(:)
@@ -1848,8 +1848,8 @@ contains
             endif
         end subroutine read_species_prior_fields
 
-        !> the transfer the density model was fitted through: <fbody>_transfer.tsv beside <fbody>_ATMS.pdb or
-        !! <fbody>_species.pdb
+        ! the transfer the density model was fitted through: <fbody>_transfer.tsv beside <fbody>_ATMS.pdb or
+        ! <fbody>_species.pdb
         subroutine read_model_transfer( ds, t )
             use simple_nano_density, only: read_transfer_tsv
             real,              intent(out) :: ds
@@ -1884,7 +1884,7 @@ contains
             enddo
         end function nfields
 
-        !> 1-based index of the comma-separated header field equal to name, 0 when absent
+        ! 1-based index of the comma-separated header field equal to name, 0 when absent
         integer function column_of( header, name )
             character(len=*), intent(in) :: header, name
             integer :: j, start, icol
@@ -1903,7 +1903,7 @@ contains
             enddo
         end function column_of
 
-        !> the real value of comma-separated field icol of line
+        ! the real value of comma-separated field icol of line
         real function field_value( line, icol )
             character(len=*), intent(in) :: line
             integer,          intent(in) :: icol
@@ -1925,8 +1925,8 @@ contains
             THROW_HARD('fitted model table field '//int2str(icol)//' is missing; atomic prior')
         end function field_value
 
-        !> atm_prior=yes: the prior-free pair and its average under _base, the residual to the active atom model under _res, the
-        !! sidecar _atmprior.txt; prior_free_even/prior_free_odd and merged still hold the base pair here
+        ! atm_prior=yes: the prior-free pair and its average under _base, the residual to the active atom model under _res, the
+        ! sidecar _atmprior.txt; prior_free_even/prior_free_odd and merged still hold the base pair here
         subroutine write_atomic_prior_products( state_here )
             integer, intent(in) :: state_here
             type(rec_atomic_prior_stats) :: astats
@@ -1995,8 +1995,8 @@ contains
                 &merge('yes','no ',atm_prior%uses_fitted_model())
         end function atomic_prior_provenance
 
-        !> A bootstrap's regularized replay is windowed by the density envelope of the pair just solved on the
-        !! sphere, built before that pair's FSC so that the same window masks it under automsk=density
+        ! A bootstrap's regularized replay is windowed by the density envelope of the pair just solved on the
+        ! sphere, built before that pair's FSC so that the same window masks it under automsk=density
         subroutine bootstrap_replay_window()
             type(image)             :: avg
             integer(timer_int_kind) :: t_window
@@ -2015,8 +2015,8 @@ contains
             time_fsc_excluded = time_fsc_excluded + rt_window
         end subroutine bootstrap_replay_window
 
-        !> The FSC of a spherical pair of this state corrected in the iteration's mask: the density window of the base
-        !! solve, or at a bootstrap the envelope of the pair itself; under automsk=nu the previous iteration's envelope
+        ! The FSC of a spherical pair of this state corrected in the iteration's mask: the density window of the base
+        ! solve, or at a bootstrap the envelope of the pair itself; under automsk=nu the previous iteration's envelope
         subroutine correct_pair_fsc( even, odd )
             type(image), intent(in) :: even, odd
             type(image_msk)         :: window
@@ -2060,9 +2060,9 @@ contains
             if( L_BENCH_GLOB ) bt%rt_fsc_correct = bt%rt_fsc_correct + time_last_correct
         end subroutine correct_pair_fsc
 
-        !> This state's nu envelope of the previous iteration, read before the NU step replaces it: the one the
-        !! reference's recorded set holds, or one staged beside an unrecorded start volume. A recorded set with a
-        !! missing or changed constituent stops the run.
+        ! This state's nu envelope of the previous iteration, read before the NU step replaces it: the one the
+        ! reference's recorded set holds, or one staged beside an unrecorded start volume. A recorded set with a
+        ! missing or changed constituent stops the run.
         subroutine iteration_nu_envelope( envelope, l_have, source )
             use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
             use simple_refine3D_fnames,     only: refine3D_startvol_fname
@@ -2117,7 +2117,7 @@ contains
             call envelope%read_and_crop(path, params%smpd, params%box_crop, params%smpd_crop)
         end subroutine iteration_nu_envelope
 
-        !> Solve the prior-free base pair or the regularized replay.
+        ! Solve the prior-free base pair or the regularized replay.
         subroutine reduce_solve_state_pair( state_here, even, odd, n_even_here, n_odd_here, solve_kind, &
             &fsc_prior, warm_even, warm_odd, atm_even, atm_odd )
             integer,               intent(in)    :: state_here
@@ -2126,7 +2126,7 @@ contains
             integer,               intent(out)   :: n_even_here, n_odd_here
             real,        optional, intent(in)    :: fsc_prior(:)
             type(image), optional, intent(in)    :: warm_even, warm_odd
-            type(image), optional, intent(inout) :: atm_even, atm_odd !< atm_prior=yes: the prior'd pair
+            type(image), optional, intent(inout) :: atm_even, atm_odd ! atm_prior=yes: the prior'd pair
             type(image)             :: sphere_even, sphere_odd
             integer(timer_int_kind) :: t_pair
             real(dp)                :: rt_corr_pair
@@ -2323,8 +2323,8 @@ contains
             job%l_nonzero = .false.
         end subroutine take_spherical_half
 
-        !> the base pair's raw reductions, the two halves concurrently when the master has the threads: each
-        !! reads its own artifacts into its own accumulators in ascending part order, so the sums do not change
+        ! the base pair's raw reductions, the two halves concurrently when the master has the threads: each
+        ! reads its own artifacts into its own accumulators in ascending part order, so the sums do not change
         subroutine reduce_distributed_half_pair( even, odd )
             type(distributed_half_job), intent(inout) :: even, odd
             integer(timer_int_kind) :: t_pair
@@ -2354,8 +2354,8 @@ contains
             endif
         end subroutine reduce_distributed_half_pair
 
-        !> One half's raw reduction (a carried chain, else the parts' artifacts). File lookup and unit changes
-        !! share the raw reader's lock; each half streams and sums its payload on its own unit.
+        ! One half's raw reduction (a carried chain, else the parts' artifacts). File lookup and unit changes
+        ! share the raw reader's lock; each half streams and sums its payload on its own unit.
         subroutine reduce_distributed_half_job( job )
             type(distributed_half_job), intent(inout) :: job
             type(string)            :: fname
@@ -2401,7 +2401,7 @@ contains
             job%time_reduce = clock_seconds_since(t_phase)
         end subroutine reduce_distributed_half_job
 
-        !> the base half after its reduction: the trailing chain, finalization and the zero start
+        ! the base half after its reduction: the trailing chain, finalization and the zero start
         subroutine close_distributed_half_job( job )
             type(distributed_half_job), intent(inout) :: job
             type(string)            :: fname
@@ -2548,10 +2548,10 @@ contains
             job%ready = .true.
         end subroutine finalize_cold_half
 
-        !> The regularized pair is its base pair's operator, kept by finish_distributed_half_job and
-        !! regularized: the support in force now, P_tau from the base pair's FSC, the preconditioner
-        !! rebuilt from the base reduction's raw density. Neither the raw artifacts nor the trailing
-        !! chain are read again, and the RHS fold and Khat are not rebuilt
+        ! The regularized pair is its base pair's operator, kept by finish_distributed_half_job and
+        ! regularized: the support in force now, P_tau from the base pair's FSC, the preconditioner
+        ! rebuilt from the base reduction's raw density. Neither the raw artifacts nor the trailing
+        ! chain are read again, and the RHS fold and Khat are not rebuilt
         subroutine prepare_regularized_half_job( job, fsc_prior, warm_start )
             type(distributed_half_job), intent(inout) :: job
             real,                       intent(in)    :: fsc_prior(:)
@@ -2584,8 +2584,8 @@ contains
             job%ready = .true.
         end subroutine prepare_regularized_half_job
 
-        !> A final's regularized pair takes the recorded curve on any window; the window must be its designated
-        !! support (else the sphere), logged with the support's and the FSC mask's digests
+        ! A final's regularized pair takes the recorded curve on any window; the window must be its designated
+        ! support (else the sphere), logged with the support's and the FSC mask's digests
         subroutine check_final_prior_window( job )
             use simple_final_halfmaps, only: final_voxel_digest
             type(distributed_half_job), intent(inout) :: job
@@ -2609,7 +2609,7 @@ contains
                 &trim(final_meas%support_digest_text())//', mask digest '//trim(final_meas%mask_digest_text()))
         end subroutine check_final_prior_window
 
-        !> bench: one raw accumulator about to be read into job's reduction, and its size
+        ! bench: one raw accumulator about to be read into job's reduction, and its size
         subroutine add_raw_read_size( fname, job )
             class(string),              intent(in)    :: fname
             type(distributed_half_job), intent(inout) :: job
@@ -2620,7 +2620,7 @@ contains
             job%nraw      = job%nraw + 1
         end subroutine add_raw_read_size
 
-        !> Run the prepared half solves, or fit amplitudes against their common atomic prior.
+        ! Run the prepared half solves, or fit amplitudes against their common atomic prior.
         subroutine run_half_pair( fit_prior )
 #ifdef MACOSX
             use, intrinsic :: iso_c_binding, only: c_int, c_ptr, c_funptr, c_funloc, c_loc
@@ -2819,8 +2819,8 @@ contains
         end associate
     end subroutine run_half_task
 
-    !> The current matching band in native crop-box shells (params%kfromto(2)),
-    !! or 0 when it does not describe a usable band of this volume.
+    ! The current matching band in native crop-box shells (params%kfromto(2)),
+    ! or 0 when it does not describe a usable band of this volume.
     integer function matched_band_kstop( params, volume ) result( kstop )
         type(parameters), intent(in) :: params
         type(image),      intent(in) :: volume
@@ -2828,9 +2828,9 @@ contains
         if( kstop < 1 .or. kstop >= volume%get_filtsz() ) kstop = 0
     end function matched_band_kstop
 
-    !> Diagnostic only: report when the shells beyond the matching band carry
-    !! more RMS amplitude than the band-edge shell, the regression signal of
-    !! the fixed-iteration solve's beyond-band excess. Silent without a matching band.
+    ! Diagnostic only: report when the shells beyond the matching band carry
+    ! more RMS amplitude than the band-edge shell, the regression signal of
+    ! the fixed-iteration solve's beyond-band excess. Silent without a matching band.
     subroutine report_beyond_band_excess( volume, params, state, half, solve_kind )
         type(image),      intent(in) :: volume
         type(parameters), intent(in) :: params
@@ -2880,8 +2880,8 @@ contains
         endif
     end subroutine report_beyond_band_excess
 
-    !> fsc_mask and what follows it: an iteration's mask-corrected FSC, the direct and reported FSC=0.143
-    !! resolutions of its spherical pair (A) and the correction's seconds
+    ! fsc_mask and what follows it: an iteration's mask-corrected FSC, the direct and reported FSC=0.143
+    ! resolutions of its spherical pair (A) and the correction's seconds
     subroutine write_output_diagnostics( state, execution_mode, map_time, fsc_time, nu_filter_time, &
         &fsc_mask, raw_res0143, res0143, correction_time )
         integer,                    intent(in) :: state
@@ -2909,8 +2909,8 @@ contains
         call fname%kill
     end subroutine write_output_diagnostics
 
-    !> one record per distributed PCG master assembly in BENCH/REC_ASSEMBLE_BENCH.txt: the phases are
-    !! wall-clock and disjoint, the split timings are parts of them
+    ! one record per distributed PCG master assembly in BENCH/REC_ASSEMBLE_BENCH.txt: the phases are
+    ! wall-clock and disjoint, the split timings are parts of them
     subroutine write_rec_assemble_bench( params, bench )
         use simple_bench_io, only: open_bench_report, write_rec3D_assembly_common
         type(parameters),         intent(in) :: params
@@ -3052,10 +3052,10 @@ contains
             &'|msk='//trim(real2str(params%msk))//'|ctf='//trim(params%ctf)
     end function rec_raw_provenance
 
-    !> Chain identity: native geometry and objective; neither
-    !! the iteration nor the crop, so the chain survives stage transitions.
-    !! The represented population M(s) of the population rule is in the pair's
-    !! manifest; an older chain is discarded and re-seeded
+    ! Chain identity: native geometry and objective; neither
+    ! the iteration nor the crop, so the chain survives stage transitions.
+    ! The represented population M(s) of the population rule is in the pair's
+    ! manifest; an older chain is discarded and re-seeded
     function rec_chain_provenance( params ) result(provenance)
         type(parameters), intent(in) :: params
         character(len=256) :: provenance
@@ -3065,8 +3065,8 @@ contains
             &'|msk='//trim(real2str(params%msk))//'|ctf='//trim(params%ctf)
     end function rec_chain_provenance
 
-    !> Frozen-set identity: native geometry and objective, neither the crop (one set per box) nor the
-    !! mask, which an add-on may override from its frozen run
+    ! Frozen-set identity: native geometry and objective, neither the crop (one set per box) nor the
+    ! mask, which an add-on may override from its frozen run
     function rec_frozen_provenance( params ) result(provenance)
         type(parameters), intent(in) :: params
         character(len=256) :: provenance
@@ -3074,13 +3074,13 @@ contains
             &'|box='//trim(int2str(params%box))//'|smpd='//trim(real2str(params%smpd))//'|ctf='//trim(params%ctf)
     end function rec_frozen_provenance
 
-    !> Project handoff of the NU matching low-pass; the _nu_filt products themselves are written by
-    !! nonuniform_filter_state inside the master.
+    ! Project handoff of the NU matching low-pass; the _nu_filt products themselves are written by
+    ! nonuniform_filter_state inside the master.
     subroutine filter_rec_nonuniform_maps( params, build, nu_align_lps, write )
         type(parameters),  intent(in)    :: params
         type(builder),     intent(inout) :: build
         real,    optional, intent(in)    :: nu_align_lps(:)
-        logical, optional, intent(in)    :: write !< write the particle field to the project file{.true.}
+        logical, optional, intent(in)    :: write ! write the particle field to the project file{.true.}
         integer, allocatable :: state_pops(:), rep_rows(:), smp_rows(:), rec_rows(:)
         logical, allocatable :: l_included(:)
         type(state_weight_set) :: wset
@@ -3123,9 +3123,9 @@ contains
         deallocate(state_pops, l_included)
     end subroutine filter_rec_nonuniform_maps
 
-    !> Deletes every raw PCG accumulator of a launch (@p nstates states, both halves, @p nparts parts,
-    !! part tags @p numlen wide) and its .tmp companion: a stale accumulator must never pass for a
-    !! completed worker of this launch, as workers publish through .tmp and an atomic rename.
+    ! Deletes every raw PCG accumulator of a launch (nstates states, both halves, nparts parts,
+    ! part tags numlen wide) and its .tmp companion: a stale accumulator must never pass for a
+    ! completed worker of this launch, as workers publish through .tmp and an atomic rename.
     subroutine remove_rec_raw_files( nstates, nparts, numlen )
         integer, intent(in) :: nstates, nparts, numlen
         type(string) :: fname

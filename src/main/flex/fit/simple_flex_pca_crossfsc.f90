@@ -1,7 +1,7 @@
 !@descr: versioned cross-fit-FSC artifact (flex_pca_crossfsc.bin): writer, reader, SSNR conversion, series restart
-!! The paired flex_pca engine persists the per-component, per-shell cross-fit FSC between its two
-!! half-fits every iteration. Its only consumer is the SSNR/tau^2 ridge (crossfsc_to_invtau2), so a
-!! record holds what that ridge reads: the pairing, the cross-fit FSC curves and each fit's sampling H.
+! The paired flex_pca engine persists the per-component, per-shell cross-fit FSC between its two
+! half-fits every iteration. Its only consumer is the SSNR/tau^2 ridge (crossfsc_to_invtau2), so a
+! record holds what that ridge reads: the pairing, the cross-fit FSC curves and each fit's sampling H.
 module simple_flex_pca_crossfsc
 use simple_core_module_api, only: dp, fclose, file_exists, fileiochk, fopen, logfhandle, simple_exception, &
     &simple_rename, string, tiny
@@ -16,29 +16,29 @@ public :: COV_XFSC_FNAME
 character(len=8), parameter :: COV_XFSC_MAGIC   = 'SIMPLFXF'
 integer,          parameter :: COV_XFSC_VERSION = 2 ! 2: only what the ridge reads
 character(len=*), parameter :: COV_XFSC_FNAME   = 'flex_pca_crossfsc.bin'
-!> per-shell sampling below this is a dead shell, matching add_invtausq2rho's rsum floor
+! per-shell sampling below this is a dead shell, matching add_invtausq2rho's rsum floor
 real(dp),         parameter :: COV_XFSC_H_FLOOR = 1.0d-10
 
-!> One per-iteration record (layout COV_XFSC_VERSION). Unmatched components appear in the per-fit
-!! sampling blocks (h_a/h_b) but not in the matched blocks (match_*/fsc_cross).
+! One per-iteration record (layout COV_XFSC_VERSION). Unmatched components appear in the per-fit
+! sampling blocks (h_a/h_b) but not in the matched blocks (match_*/fsc_cross).
 type crossfsc_record
-    integer              :: it_eff = 0               !< global iteration stamp (never a worker-local counter)
-    integer              :: ncomp_a = 0, ncomp_b = 0 !< per-fit delivered ranks
-    integer              :: kmatch = 0               !< number of matched pairs
-    integer, allocatable :: match_a(:), match_b(:)   !< pairing (component indices)
-    real,    allocatable :: fsc_cross(:,:)           !< (filtsz,kmatch) cross-fit FSC curves (sign resolved)
-    real,    allocatable :: h_a(:,:)                 !< (filtsz,ncomp_a) fit A sampling profiles
-    real,    allocatable :: h_b(:,:)                 !< (filtsz,ncomp_b)
+    integer              :: it_eff = 0               ! global iteration stamp (never a worker-local counter)
+    integer              :: ncomp_a = 0, ncomp_b = 0 ! per-fit delivered ranks
+    integer              :: kmatch = 0               ! number of matched pairs
+    integer, allocatable :: match_a(:), match_b(:)   ! pairing (component indices)
+    real,    allocatable :: fsc_cross(:,:)           ! (filtsz,kmatch) cross-fit FSC curves (sign resolved)
+    real,    allocatable :: h_a(:,:)                 ! (filtsz,ncomp_a) fit A sampling profiles
+    real,    allocatable :: h_b(:,:)                 ! (filtsz,ncomp_b)
   contains
     procedure :: kill => crossfsc_kill_record
 end type crossfsc_record
 
-!> The artifact: file header + all records so far. Full rewrite per iteration (status='replace',
-!! stream unformatted -- the write_embedding_cache idiom), so the artifact is restart-complete:
-!! on master restart the series reloads exactly.
+! The artifact: file header + all records so far. Full rewrite per iteration (status='replace',
+! stream unformatted -- the write_embedding_cache idiom), so the artifact is restart-complete:
+! on master restart the series reloads exactly.
 type crossfsc_file
     integer                            :: box_crop = 0
-    integer                            :: filtsz   = 0 !< fdim(box_crop)-1
+    integer                            :: filtsz   = 0 ! fdim(box_crop)-1
     integer                            :: nrec     = 0
     type(crossfsc_record), allocatable :: recs(:)
   contains
@@ -53,8 +53,8 @@ contains
 
     ! ============ artifact I/O ============
 
-    !> Load flex_pca_crossfsc.bin from the working directory. found=.false. when absent (fresh run).
-    !! Hard-fails on magic and version mismatch: any layout change bumps COV_XFSC_VERSION.
+    ! Load flex_pca_crossfsc.bin from the working directory. found=.false. when absent (fresh run).
+    ! Hard-fails on magic and version mismatch: any layout change bumps COV_XFSC_VERSION.
     subroutine crossfsc_load( self, found )
         class(crossfsc_file), intent(inout) :: self
         logical,              intent(out)   :: found
@@ -111,8 +111,8 @@ contains
         endif
     end subroutine read_record
 
-    !> Full rewrite of the artifact (all records so far). Write-to-tmp-and-rename, so a reader never
-    !! sees a torn file (the part-file idiom).
+    ! Full rewrite of the artifact (all records so far). Write-to-tmp-and-rename, so a reader never
+    ! sees a torn file (the part-file idiom).
     subroutine crossfsc_write( self )
         class(crossfsc_file), intent(in) :: self
         type(string) :: fname, tmp_fname
@@ -154,9 +154,9 @@ contains
         endif
     end subroutine write_record
 
-    !> Append one record, keeping the series stamp-monotonic: any trailing records with
-    !! it_eff >= the new stamp are dropped first (a re-run over an existing artifact replaces
-    !! from its own first iteration on, which is what makes the full-rewrite restart-complete).
+    ! Append one record, keeping the series stamp-monotonic: any trailing records with
+    ! it_eff >= the new stamp are dropped first (a re-run over an existing artifact replaces
+    ! from its own first iteration on, which is what makes the full-rewrite restart-complete).
     subroutine crossfsc_append( self, rec )
         class(crossfsc_file),  intent(inout) :: self
         type(crossfsc_record), intent(in)    :: rec
@@ -185,8 +185,8 @@ contains
         self%nrec = nkeep + 1
     end subroutine crossfsc_append
 
-    !> Index of the latest record with it_eff <= it (the timing rule: iteration t may
-    !! consume only records stamped <= t-1, so callers pass it = t-1). 0 when none qualifies.
+    ! Index of the latest record with it_eff <= it (the timing rule: iteration t may
+    ! consume only records stamped <= t-1, so callers pass it = t-1). 0 when none qualifies.
     integer function crossfsc_latest_upto( self, it ) result( irec )
         class(crossfsc_file), intent(in) :: self
         integer,              intent(in) :: it
@@ -220,17 +220,17 @@ contains
 
     ! ============ the S.11/S.13 conversion ============
 
-    !> Convert one component's cross-fit FSC curve F plus that fit's own per-shell sampling
-    !! profile H into the per-shell inverse prior variance invtau2, the add_invtausq2rho rule of the
-    !! single-volume reconstruction -- H IS its rsum/cnt pass precomputed, which is why it lives in the artifact.
-    !! fudge = params%tau (the ml_reg knob); k_lo = max(6, covariance_kfromto(1)), the
-    !! reslim_ind analog: no addition at very low resolution (signal assumed infinite).
+    ! Convert one component's cross-fit FSC curve F plus that fit's own per-shell sampling
+    ! profile H into the per-shell inverse prior variance invtau2, the add_invtausq2rho rule of the
+    ! single-volume reconstruction -- H IS its rsum/cnt pass precomputed, which is why it lives in the artifact.
+    ! fudge = params%tau (the ml_reg knob); k_lo = max(6, covariance_kfromto(1)), the
+    ! reslim_ind analog: no addition at very low resolution (signal assumed infinite).
     subroutine crossfsc_to_invtau2( fsc, h, fudge, k_lo, invtau2 )
-        real,    intent(in)  :: fsc(:)     !< one component's cross-fit FSC (1:filtsz)
-        real,    intent(in)  :: h(:)       !< that fit's own sampling profile (1:filtsz)
-        real,    intent(in)  :: fudge      !< params%tau
-        integer, intent(in)  :: k_lo       !< low-resolution exemption index
-        real,    intent(out) :: invtau2(:) !< (1:filtsz)
+        real,    intent(in)  :: fsc(:)     ! one component's cross-fit FSC (1:filtsz)
+        real,    intent(in)  :: h(:)       ! that fit's own sampling profile (1:filtsz)
+        real,    intent(in)  :: fudge      ! params%tau
+        integer, intent(in)  :: k_lo       ! low-resolution exemption index
+        real,    intent(out) :: invtau2(:) ! (1:filtsz)
         real    :: fc, ssnr, sig2, tau2
         integer :: sh, n
         n = min(size(fsc), min(size(h), size(invtau2)))
@@ -259,7 +259,7 @@ contains
 
     ! ============ aggregations ============
 
-    !> Mean FSC over shells 2..khi (the fmean_dg aggregation shape applied from shell 2).
+    ! Mean FSC over shells 2..khi (the fmean_dg aggregation shape applied from shell 2).
     real function crossfsc_inband_mean( fsc, khi ) result( fmean )
         real,    intent(in) :: fsc(:)
         integer, intent(in) :: khi

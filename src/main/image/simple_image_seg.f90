@@ -3,7 +3,7 @@ submodule (simple_image) simple_image_seg
 implicit none
 #include "simple_local_flags.inc"
 
-real, parameter :: DT_INF = 1.0e20 !< large finite sentinel used by distance_transform
+real, parameter :: DT_INF = 1.0e20 ! large finite sentinel used by distance_transform
 
 contains
 
@@ -108,11 +108,11 @@ contains
         self%rmat = sqrt(self%rmat)
     end subroutine cendist
 
-    !>  \brief  computes the exact Euclidean distance transform of a binary image.
-    !!          On output every pixel holds the distance (in Angstroms) to the
-    !!          nearest background (zero-valued) pixel. Foreground is defined as
-    !!          pixels > 0.5. Works for both 2D and 3D images via the separable
-    !!          algorithm of Felzenszwalb & Huttenlocher (2012).
+    ! computes the exact Euclidean distance transform of a binary image.
+    ! On output every pixel holds the distance (in Angstroms) to the
+    ! nearest background (zero-valued) pixel. Foreground is defined as
+    ! pixels > 0.5. Works for both 2D and 3D images via the separable
+    ! algorithm of Felzenszwalb & Huttenlocher (2012).
     module subroutine distance_transform( self )
         class(image), intent(inout) :: self
         real, allocatable :: f(:), d(:)
@@ -162,7 +162,7 @@ contains
 
     contains
 
-        !>  1D squared Euclidean distance transform (lower envelope of parabolas)
+        !  1D squared Euclidean distance transform (lower envelope of parabolas)
         subroutine dt_1d( fin, dout, n )
             integer, intent(in)  :: n
             real,    intent(in)  :: fin(n)
@@ -739,9 +739,9 @@ contains
         end do
     end subroutine mask3D_hard
 
-    !>  \brief  Taper edges of image so that there are no sharp discontinuities in real space
-    !!          This is a re-implementation of the MRC program taperedgek.for (Richard Henderson, 1987)
-    !!          I stole it from CTFFIND4 (thanks Alexis for the beautiful re-implementation)
+    ! Taper edges of image so that there are no sharp discontinuities in real space
+    ! This is a re-implementation of the MRC program taperedgek.for (Richard Henderson, 1987)
+    ! I stole it from CTFFIND4 (thanks Alexis for the beautiful re-implementation)
     module subroutine taper_edges( self )
         class(image), intent(inout) :: self
         real,    allocatable :: avg_curr_edge_start(:,:)

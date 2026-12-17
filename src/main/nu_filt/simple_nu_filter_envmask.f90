@@ -72,8 +72,8 @@ contains
         if( .not. present(base_support) ) valid = valid .and. count(signal) <= n_domain/2
     end subroutine segment_nu_evidence
 
-    !> Binary ICM on the same eight colours as the cutoff optimiser. The unit boundary cost is
-    !! normalised by the number of neighbours inside the NU sphere.
+    ! Binary ICM on the same eight colours as the cutoff optimiser. The unit boundary cost is
+    ! normalised by the number of neighbours inside the NU sphere.
     subroutine segment_margin( score, signal )
         real,                 intent(in)  :: score(:)
         logical, allocatable, intent(out) :: signal(:,:,:)

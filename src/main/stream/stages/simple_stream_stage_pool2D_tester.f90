@@ -80,8 +80,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_init_params
 
-    !> restart: the previous pool's files go, its iteration's completion and exit status with them,
-    !! and the stage's project and the snapshots stay
+    ! restart: the previous pool's files go, its iteration's completion and exit status with them,
+    ! and the stage's project and the snapshots stay
     subroutine test_restart_cleans()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -117,7 +117,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_cleans
 
-    !> exports for 3D continue after the highest one in the completed folder
+    ! exports for 3D continue after the highest one in the completed folder
     subroutine test_export_numbering()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -141,9 +141,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_export_numbering
 
-    !> a publication for 3D holds only the stacks whose particles have been through an iteration
-    !! (never particles just imported), renumbered from 1 with their particle ranges, stack indices
-    !! and image indices, a 3D copy of the 2D particles, and the classes
+    ! a publication for 3D holds only the stacks whose particles have been through an iteration
+    ! (never particles just imported), renumbered from 1 with their particle ranges, stack indices
+    ! and image indices, a 3D copy of the 2D particles, and the classes
     subroutine test_publication_holds_classified_stacks()
         integer, parameter :: NPTCLS_STK = 3
         type(sp_project) :: pool, pub
@@ -220,11 +220,11 @@ contains
         call pool%kill
     end subroutine test_publication_holds_classified_stacks
 
-    !> the first publication from the sieve's own 2D: the sets' stacks and particles
-    !! with their class labels offset per set and the sieve's selection, the class tables
-    !! concatenated with their states and the populations of the selected particles; and the sets'
-    !! class averages, halves and FRCs concatenated in set order, refused when a half is missing or
-    !! the boxes differ
+    ! the first publication from the sieve's own 2D: the sets' stacks and particles
+    ! with their class labels offset per set and the sieve's selection, the class tables
+    ! concatenated with their states and the populations of the selected particles; and the sets'
+    ! class averages, halves and FRCs concatenated in set order, refused when a half is missing or
+    ! the boxes differ
     subroutine test_sieve_publication()
         integer, parameter :: BOX  = 8
         real,    parameter :: SMPD = 2.0
@@ -283,8 +283,8 @@ contains
 
     contains
 
-        ! a sieve set: one micrograph and stack of particles with @p classes and @p states, and a
-        ! class table of @p cls_states
+        ! a sieve set: one micrograph and stack of particles with `classes` and `states`, and a
+        ! class table of cls_states
         subroutine make_sieve_set( set, name, classes, states, cls_states )
             type(sp_project), intent(inout) :: set
             character(len=*), intent(in)    :: name
@@ -311,7 +311,7 @@ contains
             enddo
         end subroutine make_sieve_set
 
-        ! @p n class averages of @p box pixels, their halves and their FRCs
+        ! n class averages of `box` pixels, their halves and their FRCs
         subroutine write_class_files( fbody, n, box, stk, frcs )
             character(len=*), intent(in)    :: fbody
             integer,          intent(in)    :: n, box
@@ -335,8 +335,8 @@ contains
 
     end subroutine test_sieve_publication
 
-    !> the sets present are taken in the order the sieve handed them off, by the number ending
-    !! their name (10 after 2), with the final set last, whatever order the folder lists them in
+    ! the sets present are taken in the order the sieve handed them off, by the number ending
+    ! their name (10 after 2), with the final set last, whatever order the folder lists them in
     subroutine test_sets_taken_in_order()
         class(stream_stage_pool2D), allocatable :: stage
         character(len=*),           parameter   :: EXPECTED(4) = [character(len=24) :: '00002.simple', '00003.simple',&
@@ -377,8 +377,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_sets_taken_in_order
 
-    !> the stage waits for the sieve's completed folder, then takes each set once; the first gives
-    !! the sieve's mask diameter
+    ! the stage waits for the sieve's completed folder, then takes each set once; the first gives
+    ! the sieve's mask diameter
     subroutine test_attach_and_watch()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -410,8 +410,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_attach_and_watch
 
-    !> the sets go to the pool in order, each once, and a later set after the others; the stage
-    !! counts the selected particles and the micrographs (the rows: simple_stream_pool2D_tester)
+    ! the sets go to the pool in order, each once, and a later set after the others; the stage
+    ! counts the selected particles and the micrographs (the rows: simple_stream_pool2D_tester)
     subroutine test_transfer_sets()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -450,7 +450,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_transfer_sets
 
-    !> stepwise=yes takes only enough sets to reach the threshold; the rest come with the next import
+    ! stepwise=yes takes only enough sets to reach the threshold; the rest come with the next import
     subroutine test_transfer_stepwise()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -560,7 +560,7 @@ contains
         call final_set%kill
     end subroutine write_empty_final_set
 
-    !> the pause rule, the particle targets, the final run and the default mask diameter
+    ! the pause rule, the particle targets, the final run and the default mask diameter
     subroutine test_pause_rules()
         class(stream_stage_pool2D), allocatable :: stage
         allocate(stage)
@@ -602,8 +602,8 @@ contains
         call assert_real(100., stage%default_mskdiam(64, 2.0), 1.e-4, 'the default mask diameter is in Angstroms')
     end subroutine test_pause_rules
 
-    !> a new mask diameter from the GUI is taken, resumes a paused pool and replaces the sieve's;
-    !! the same value again changes nothing; a snapshot request waits for the pool
+    ! a new mask diameter from the GUI is taken, resumes a paused pool and replaces the sieve's;
+    ! the same value again changes nothing; a snapshot request waits for the pool
     subroutine test_gui_mskdiam_update()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline)                    :: cline
@@ -649,8 +649,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_gui_mskdiam_update
 
-    !> from iteration 10 the sieve's mask diameter replaces the pool's, unless one was given on the
-    !! command line
+    ! from iteration 10 the sieve's mask diameter replaces the pool's, unless one was given on the
+    ! command line
     subroutine test_given_mskdiam_kept()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -681,7 +681,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_given_mskdiam_kept
 
-    !> one status message per call, with the stage name, the particles imported and the mask
+    ! one status message per call, with the stage name, the particles imported and the mask
     subroutine test_send_status()
         class(stream_stage_pool2D), allocatable :: stage
         character(len=:),           allocatable :: buffer
@@ -726,9 +726,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_status
 
-    !> a snapshot is announced with its project and particle count, then its selected classes
-    !! follow as tiles; a snapshot that could not be written is announced with no particles, no
-    !! file and no tiles
+    ! a snapshot is announced with its project and particle count, then its selected classes
+    ! follow as tiles; a snapshot that could not be written is announced with no particles, no
+    ! file and no tiles
     subroutine test_send_snapshot()
         class(stream_stage_pool2D), allocatable :: stage
         character(len=:),           allocatable :: buffer
@@ -802,7 +802,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_snapshot
 
-    !> the public loop waits for the sieve's folder, then attaches; no pool until a set arrives
+    ! the public loop waits for the sieve's folder, then attaches; no pool until a set arrives
     subroutine test_iterate_waits()
         class(stream_stage_pool2D), allocatable :: stage
         type(cmdline) :: cline
@@ -881,9 +881,9 @@ contains
         call simple_mkdir(UPSTREAM//'/'//DIR_STREAM_COMPLETED)
     end subroutine make_upstream
 
-    ! handed-off set number @p id: one micrograph and one stack per entry of @p nptcls_mic, its
-    ! particles in class 3 with a shift, the first @p nrejected of them deselected, and the class
-    ! averages' entry with the sieve's mask diameter (and sieve_final=yes when @p l_final); returns
+    ! handed-off set number `id`: one micrograph and one stack per entry of nptcls_mic, its
+    ! particles in class 3 with a shift, the first nrejected of them deselected, and the class
+    ! averages' entry with the sieve's mask diameter (and sieve_final=yes when l_final); returns
     ! its absolute path
     function write_sieved_set( id, nptcls_mic, nrejected, l_final ) result( fname )
         integer,           intent(in) :: id, nptcls_mic(:)
@@ -933,7 +933,7 @@ contains
         call proj%kill
     end function write_sieved_set
 
-    ! optics map 1 in @p dir: every micrograph of @p proj (import index 1, 2, ...) in group 7, and
+    ! optics map 1 in `dir`: every micrograph of proj (import index 1, 2, ...) in group 7, and
     ! an optics table of that one group
     subroutine make_optics_map( dir, proj )
         character(len=*), intent(in)    :: dir

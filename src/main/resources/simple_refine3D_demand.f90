@@ -12,9 +12,9 @@ private
 
 contains
 
-    !> a part's iteration: its matcher at a batch of batchsz over nptcls particles in nbatches batches at nthr
-    !! threads, its pass buffer (records at the cropped box when l_records), its half of the reconstruction, and on
-    !! the GPU route the resident references, the tile and the MLX cache limit (gpu_* bytes; 0 on the CPU route)
+    ! a part's iteration: its matcher at a batch of batchsz over nptcls particles in nbatches batches at nthr
+    ! threads, its pass buffer (records at the cropped box when l_records), its half of the reconstruction, and on
+    ! the GPU route the resident references, the tile and the MLX cache limit (gpu_* bytes; 0 on the CPU route)
     subroutine refine3D_part_demand( params, nptcls, batchsz, nbatches, nthr, l_block, l_rows, l_records, &
         &gpu_resident, gpu_tile, gpu_cache, held, d )
         use simple_defs,               only: MAXIMGBATCHSZ
@@ -27,7 +27,7 @@ contains
         integer,           intent(in)    :: nptcls, batchsz, nbatches, nthr
         logical,           intent(in)    :: l_block, l_rows, l_records
         integer(int64),    intent(in)    :: gpu_resident, gpu_tile, gpu_cache
-        integer(int64),    intent(in)    :: held !< what the process holds when its pass starts (project, builder)
+        integer(int64),    intent(in)    :: held ! what the process holds when its pass starts (project, builder)
         class(demand),     intent(inout) :: d
         integer(int64) :: fixed, per_ptcl
         integer        :: nhalf, nsym, buffer_box
@@ -59,10 +59,10 @@ contains
         call d%set_threads(1, 0)
     end subroutine refine3D_part_demand
 
-    !> the master's iteration at the cropped box: what the process already holds (held bytes: its project, builder and
-    !! what earlier steps left), the reprojection model, the sigma2 commit of nptcls rows and the assembly of every
-    !! state's halves; on the GPU route (l_gpu) the PCG device's allowance and cache instead of the host work vectors;
-    !! trailing chains when l_trail
+    ! the master's iteration at the cropped box: what the process already holds (held bytes: its project, builder and
+    ! what earlier steps left), the reprojection model, the sigma2 commit of nptcls rows and the assembly of every
+    ! state's halves; on the GPU route (l_gpu) the PCG device's allowance and cache instead of the host work vectors;
+    ! trailing chains when l_trail
     subroutine refine3D_master_demand( params, nptcls, l_gpu, l_trail, held, d )
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: nptcls
@@ -77,7 +77,7 @@ contains
         call d%set_threads(1, 0)
     end subroutine refine3D_master_demand
 
-    !> the master's native final reconstruction at the particles' box, beside what the process holds (held bytes)
+    ! the master's native final reconstruction at the particles' box, beside what the process holds (held bytes)
     subroutine refine3D_final_demand( params, l_gpu, held, d )
         class(parameters), intent(in)    :: params
         logical,           intent(in)    :: l_gpu
@@ -89,9 +89,9 @@ contains
         call d%set_threads(1, 0)
     end subroutine refine3D_final_demand
 
-    !> the plan of a refine3D run on this node under the caps ncpus and ngpus of params: the most lanes whose
-    !! charged estimates fit the headroom, from one lane per RES_LANE_MIN_NTHR cores down, the demands made anew
-    !! at each lane count's team and particles per part
+    ! the plan of a refine3D run on this node under the caps ncpus and ngpus of params: the most lanes whose
+    ! charged estimates fit the headroom, from one lane per RES_LANE_MIN_NTHR cores down, the demands made anew
+    ! at each lane count's team and particles per part
     subroutine plan_refine3D( params, plan )
         use simple_node,           only: node, allowance
         use simple_resource_plan,  only: resource_plan, most_lanes
@@ -130,8 +130,8 @@ contains
         call survey%kill
     end subroutine plan_refine3D
 
-    !> a layout of this node's cores and GPU under the caps ncpus and ngpus of params with no memory demand: the lanes,
-    !! threads and route of the steps whose memory another program owns
+    ! a layout of this node's cores and GPU under the caps ncpus and ngpus of params with no memory demand: the lanes,
+    ! threads and route of the steps whose memory another program owns
     subroutine plan_cores( params, plan )
         use simple_node,          only: node, allowance
         use simple_resource_plan, only: resource_plan, most_lanes
@@ -152,8 +152,8 @@ contains
         call survey%kill
     end subroutine plan_cores
 
-    !> the lanes an iteration admits against the node's headroom now, at the iteration's demands; 0 when none fits,
-    !! with why naming the charged estimates, the headroom and the largest term
+    ! the lanes an iteration admits against the node's headroom now, at the iteration's demands; 0 when none fits,
+    ! with why naming the charged estimates, the headroom and the largest term
     integer function admit_refine3D( params, plan, why ) result( nadmitted )
         use simple_node,           only: node, allowance
         use simple_resource_plan,  only: resource_plan

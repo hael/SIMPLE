@@ -28,10 +28,10 @@ private
 public :: run_all_rec3D_wave_lib_tests
 
 integer, parameter :: BOX       = 128, NPTCLS = 300, NATOMS = 150, NTHR = 4
-integer, parameter :: WAVE_SEED = 20260923 !< the test seed of simple_test_exec, so the draws stay those of the gate's profile
+integer, parameter :: WAVE_SEED = 20260923 ! the test seed of simple_test_exec, so the draws stay those of the gate's profile
 real,    parameter :: SMPD      = 1.0, KV = 100., CS = 2.7, FRACA = 0.07, MSKDIAM = 110., NOISE = 0.002
-real,    parameter :: ATOM_PEAK = 15., ATOM_SDEV = 0.7, RADIUS = 50. !< volts, A, A
-real,    parameter :: BAND_LO = 2.72       !< sqrt(2 lambda D), A
+real,    parameter :: ATOM_PEAK = 15., ATOM_SDEV = 0.7, RADIUS = 50. ! volts, A, A
+real,    parameter :: BAND_LO = 2.72       ! sqrt(2 lambda D), A
 
 contains
 
@@ -64,7 +64,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_all_rec3D_wave_lib_tests
 
-    !> the phantom, its multislice images and the project of the particles with their truth
+    ! the phantom, its multislice images and the project of the particles with their truth
     subroutine make_data()
         class(cmdline),    allocatable :: cline
         class(oris),       allocatable :: os
@@ -175,7 +175,7 @@ contains
         deallocate(project, os)
     end subroutine make_data
 
-    !> Run Rytov with the given curvature and measure the truth FSC of the half-map mean and optional flat start.
+    ! Run Rytov with the given curvature and measure the truth FSC of the half-map mean and optional flat start.
     subroutine reconstruct( ewald, fsc, fsc_flat )
         character(len=*), intent(in)  :: ewald
         real,             intent(out) :: fsc
@@ -211,7 +211,7 @@ contains
         if( present(fsc_flat) ) fsc_flat = band_fsc('recvol_state01_even_flat.mrc', 'recvol_state01_odd_flat.mrc')
     end subroutine reconstruct
 
-    !> the mean truth FSC of the half-map mean over the shells from BAND_LO to Nyquist, in a soft sphere
+    ! the mean truth FSC of the half-map mean over the shells from BAND_LO to Nyquist, in a soft sphere
     real function band_fsc( even, odd )
         character(len=*), intent(in) :: even, odd
         real, allocatable :: corrs(:)

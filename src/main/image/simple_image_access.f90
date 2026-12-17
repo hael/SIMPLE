@@ -76,20 +76,20 @@ contains
         allocate(rmat(ldim(1),ldim(2),ldim(3)), source=self%rmat(:ldim(1),:ldim(2),:ldim(3)))
     end function get_rmat
 
-    !>  \brief  pointer to the real-space image: the box, ldim(1) x ldim(2) x ldim(3), with lower
-    !!          bounds 1. The padding rows of the in-place FFT buffer are not part of it, so a
-    !!          whole-array expression on the pointer is an expression on the image. The box is
-    !!          not contiguous in memory (the stride of the second dimension is that of the
-    !!          padded buffer): pass it to assumed-shape or pointer dummies
+    ! pointer to the real-space image: the box, ldim(1) x ldim(2) x ldim(3), with lower
+    ! bounds 1. The padding rows of the in-place FFT buffer are not part of it, so a
+    ! whole-array expression on the pointer is an expression on the image. The box is
+    ! not contiguous in memory (the stride of the second dimension is that of the
+    ! padded buffer): pass it to assumed-shape or pointer dummies
     module subroutine get_rmat_ptr( self, rmat_ptr )
         class(image),       target,  intent(in)  :: self
         real(kind=c_float), pointer, intent(out) :: rmat_ptr(:,:,:)
         rmat_ptr => self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3))
     end subroutine get_rmat_ptr
 
-    !>  \brief  pointer to the whole in-place FFT buffer, 2*fdim(ldim(1)) x ldim(2) x ldim(3): the
-    !!          box and the padding rows of the first dimension. Only for a caller that needs the
-    !!          FFT layout (Fourier data handed on as reals); everything else uses get_rmat_ptr
+    ! pointer to the whole in-place FFT buffer, 2*fdim(ldim(1)) x ldim(2) x ldim(3): the
+    ! box and the padding rows of the first dimension. Only for a caller that needs the
+    ! FFT layout (Fourier data handed on as reals); everything else uses get_rmat_ptr
     module subroutine get_rmat_ptr_padded( self, rmat_ptr )
         class(image),       target,  intent(in)  :: self
         real(kind=c_float), pointer, intent(out) :: rmat_ptr(:,:,:)
@@ -115,19 +115,19 @@ contains
         allocate(cmat(self%array_shape(1),self%array_shape(2),self%array_shape(3)), source=self%cmat)
     end function get_cmat
 
-    !>  \brief  pointer to the packed Fourier components, array_shape(1) x array_shape(2) x
-    !!          array_shape(3) = fdim(ldim(1)) x ldim(2) x ldim(3) with lower bounds 1 (physical
-    !!          addresses, see comp_addr_phys), the Fourier-space twin of get_rmat_ptr. Unlike rmat,
-    !!          the packed array has no padding rows: its physical shape is its logical one
-    !!          (get_array_shape, what get_cmat copies), so the pointer is the whole array and a
-    !!          whole-array expression on it is an expression on every component, none outside.
-    !!          A deliberate breach of the copy-in/copy-out
-    !!          encapsulation of get_cmat/set_cmat: those copy the whole packed array, and an operator
-    !!          that transforms a boxpd^3 volume several times per iteration (the PCG reconstructor's
-    !!          kernel apply, preconditioner and folds, 80 MB at box 108, 870 MB at box 300) paid more
-    !!          for the copies and their allocations than for the transforms. Contract: the caller
-    !!          reads and writes components in place only, never reallocates or frees the target,
-    !!          sets the Fourier flag through set_ft, and drops the pointer before kill or new
+    ! pointer to the packed Fourier components, array_shape(1) x array_shape(2) x
+    ! array_shape(3) = fdim(ldim(1)) x ldim(2) x ldim(3) with lower bounds 1 (physical
+    ! addresses, see comp_addr_phys), the Fourier-space twin of get_rmat_ptr. Unlike rmat,
+    ! the packed array has no padding rows: its physical shape is its logical one
+    ! (get_array_shape, what get_cmat copies), so the pointer is the whole array and a
+    ! whole-array expression on it is an expression on every component, none outside.
+    ! A deliberate breach of the copy-in/copy-out
+    ! encapsulation of get_cmat/set_cmat: those copy the whole packed array, and an operator
+    ! that transforms a boxpd^3 volume several times per iteration (the PCG reconstructor's
+    ! kernel apply, preconditioner and folds, 80 MB at box 108, 870 MB at box 300) paid more
+    ! for the copies and their allocations than for the transforms. Contract: the caller
+    ! reads and writes components in place only, never reallocates or frees the target,
+    ! sets the Fourier flag through set_ft, and drops the pointer before kill or new
     module subroutine get_cmat_ptr( self, cmat_ptr )
         class(image),                  target,  intent(in)  :: self
         complex(kind=c_float_complex), pointer, intent(out) :: cmat_ptr(:,:,:)
@@ -281,7 +281,7 @@ contains
         self%cmat(phys(1),phys(2),phys(3)) = comp_here
     end subroutine set_fcomp
 
-    !>  \brief  set pixels to value within a sphere
+    ! set pixels to value within a sphere
     module subroutine set_within( self, xyz, radius, val )
         class(image), intent(inout) :: self
         real,         intent(in)    :: xyz(3), radius, val

@@ -23,7 +23,7 @@ contains
         call test_rate_timeplot_newest()
     end subroutine run_all_stream_meta_plots_tests
 
-    !> windows of the given size, the last one partial, labelled 1, 2, ...
+    ! windows of the given size, the last one partial, labelled 1, 2, ...
     subroutine test_timeplot_windows()
         real, allocatable :: labels(:), data(:), data2(:)
         type(gui_metadata_timeplot) :: meta
@@ -41,8 +41,8 @@ contains
         call os%kill()
     end subroutine test_timeplot_windows
 
-    !> a run longer than the plot holds widens the window: the whole run, in at most
-    !! MAX_TIMEPLOT_POINTS points
+    ! a run longer than the plot holds widens the window: the whole run, in at most
+    ! MAX_TIMEPLOT_POINTS points
     subroutine test_timeplot_widens()
         real, allocatable :: labels(:), data(:), data2(:)
         type(gui_metadata_timeplot) :: meta
@@ -61,7 +61,7 @@ contains
         call os%kill()
     end subroutine test_timeplot_widens
 
-    !> one point per rate interval, labelled with its interval
+    ! one point per rate interval, labelled with its interval
     subroutine test_rate_timeplot()
         real, allocatable :: labels(:), data(:), data2(:)
         type(gui_metadata_timeplot) :: meta
@@ -75,7 +75,7 @@ contains
         call meta%kill()
     end subroutine test_rate_timeplot
 
-    !> a rate history longer than the plot holds keeps its newest intervals, with their numbers
+    ! a rate history longer than the plot holds keeps its newest intervals, with their numbers
     subroutine test_rate_timeplot_newest()
         real,    allocatable :: labels(:), data(:), data2(:)
         integer, allocatable :: rates(:)

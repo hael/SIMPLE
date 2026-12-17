@@ -11,8 +11,8 @@ public :: read_epu_beamshift
 
 contains
 
-    !> shiftx, shifty: the a:_x and a:_y of the first BeamShift element of the EPU metadata file fname;
-    !! l_ok is false, and both shifts zero, when the file cannot be read or holds no such element
+    ! shiftx, shifty: the a:_x and a:_y of the first BeamShift element of the EPU metadata file fname;
+    ! l_ok is false, and both shifts zero, when the file cannot be read or holds no such element
     subroutine read_epu_beamshift( fname, shiftx, shifty, l_ok )
         character(len=*), intent(in)  :: fname
         real,             intent(out) :: shiftx, shifty
@@ -33,7 +33,7 @@ contains
         endif
     end subroutine read_epu_beamshift
 
-    !> the whole file as one string
+    ! the whole file as one string
     logical function read_text( fname, txt )
         character(len=*),              intent(in)  :: fname
         character(len=:), allocatable, intent(out) :: txt
@@ -50,7 +50,7 @@ contains
         read_text = ios == 0
     end function read_text
 
-    !> the text between the first <name> (or <name attributes>) start tag of txt and the next </name>
+    ! the text between the first <name> (or <name attributes>) start tag of txt and the next </name>
     logical function element_content( txt, name, content )
         character(len=*),              intent(in)  :: txt, name
         character(len=:), allocatable, intent(out) :: content
@@ -78,7 +78,7 @@ contains
         element_content = .true.
     end function element_content
 
-    !> the number held by the first <name> element of txt
+    ! the number held by the first <name> element of txt
     subroutine element_real( txt, name, val, l_ok )
         character(len=*), intent(in)  :: txt, name
         real,             intent(out) :: val

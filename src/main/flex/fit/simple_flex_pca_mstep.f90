@@ -13,37 +13,37 @@ public :: flex_fit_mstep
 private
 #include "simple_local_flags.inc"
 
-!> the M-step system: the PCG operator, its packed pair kernels and right-hand sides per half, the solved
-!! halves and the paired-merge snapshot
+! the M-step system: the PCG operator, its packed pair kernels and right-hand sides per half, the solved
+! halves and the paired-merge snapshot
 type :: flex_fit_mstep
     integer                                     :: npairs     = 0
-    logical                                     :: l_mg_stash = .false.          !< stash present (driver-gated)
-    integer                                     :: mg_ncomp   = 0, mg_npairs = 0 !< entry rank of the stashed iteration
-    real,                           allocatable :: mg_kpe(:,:), mg_kpo(:,:)      !< (npairs, npk) packed pair kernels on the band list
-    complex,                        allocatable :: mg_rpe(:,:), mg_rpo(:,:)      !< (ncomp, npk) packed right-hand sides on the band list
-    type(flex_support_environment), allocatable :: env                           !< support/window state owned by this fit
-    type(flex_coupled_op)                       :: pcg                           !< lattice, envelopes, support, finalized kernels
-    real,                           allocatable :: kacc_e(:,:), kacc_o(:,:)      !< expanded-lattice accumulators on the band list (inserting processes)
-    real,                           allocatable :: kpk_e(:,:), kpk_o(:,:)        !< packed pair kernels on the physical band list: transport, reduction and merge form
-    complex,                        allocatable :: racc_e(:,:), racc_o(:,:)      !< right-hand-side accumulators on the band list
-    complex,                        allocatable :: rpk_e(:,:), rpk_o(:,:)        !< packed right-hand sides on the physical band list
-    real,                           allocatable :: u_e(:,:,:,:), u_o(:,:,:,:)    !< (box,box,box,ncomp) the solved halves
-    type(image),                    allocatable :: mg_prev(:)                    !< entry-frame orthonormal basis images
+    logical                                     :: l_mg_stash = .false.          ! stash present (driver-gated)
+    integer                                     :: mg_ncomp   = 0, mg_npairs = 0 ! entry rank of the stashed iteration
+    real,                           allocatable :: mg_kpe(:,:), mg_kpo(:,:)      ! (npairs, npk) packed pair kernels on the band list
+    complex,                        allocatable :: mg_rpe(:,:), mg_rpo(:,:)      ! (ncomp, npk) packed right-hand sides on the band list
+    type(flex_support_environment), allocatable :: env                           ! support/window state owned by this fit
+    type(flex_coupled_op)                       :: pcg                           ! lattice, envelopes, support, finalized kernels
+    real,                           allocatable :: kacc_e(:,:), kacc_o(:,:)      ! expanded-lattice accumulators on the band list (inserting processes)
+    real,                           allocatable :: kpk_e(:,:), kpk_o(:,:)        ! packed pair kernels on the physical band list: transport, reduction and merge form
+    complex,                        allocatable :: racc_e(:,:), racc_o(:,:)      ! right-hand-side accumulators on the band list
+    complex,                        allocatable :: rpk_e(:,:), rpk_o(:,:)        ! packed right-hand sides on the physical band list
+    real,                           allocatable :: u_e(:,:,:,:), u_o(:,:,:,:)    ! (box,box,box,ncomp) the solved halves
+    type(image),                    allocatable :: mg_prev(:)                    ! entry-frame orthonormal basis images
   contains
-    procedure :: begin_iteration         => mstep_begin_iteration !< the operator and the packed sums at this rank
-    procedure :: accumulate_batch        => mstep_accumulate_batch !< the PCG kernels and rhs += one batch
-    procedure :: reduce_local            => mstep_reduce_local !< fold this process's accumulators into the packed sums
-    procedure :: apply_ridge             => mstep_apply_ridge !< the cross-fit SSNR ridge on the operator
-    procedure :: solve_halves            => mstep_solve_halves !< the coupled per-halfset solve
-    procedure :: snapshot_for_pair_merge => mstep_snapshot_for_pair_merge !< raw statistics + entry frame for the paired merge
-    procedure :: kill_iteration          => mstep_kill_iteration !< free the solved halves
+    procedure :: begin_iteration         => mstep_begin_iteration ! the operator and the packed sums at this rank
+    procedure :: accumulate_batch        => mstep_accumulate_batch ! the PCG kernels and rhs += one batch
+    procedure :: reduce_local            => mstep_reduce_local ! fold this process's accumulators into the packed sums
+    procedure :: apply_ridge             => mstep_apply_ridge ! the cross-fit SSNR ridge on the operator
+    procedure :: solve_halves            => mstep_solve_halves ! the coupled per-halfset solve
+    procedure :: snapshot_for_pair_merge => mstep_snapshot_for_pair_merge ! raw statistics + entry frame for the paired merge
+    procedure :: kill_iteration          => mstep_kill_iteration ! free the solved halves
     procedure :: kill                    => mstep_kill
 end type flex_fit_mstep
 
 contains
 
-    !> The system at this rank: the solver's lattice and support with the packed kernel and right-hand-side
-    !! sums zeroed (the full-range accumulators are allocated by the first batch of an inserting process)
+    ! The system at this rank: the solver's lattice and support with the packed kernel and right-hand-side
+    ! sums zeroed (the full-range accumulators are allocated by the first batch of an inserting process)
     subroutine mstep_begin_iteration( self, params, ncomp )
         class(flex_fit_mstep), intent(inout) :: self
         class(parameters),     intent(inout) :: params
@@ -77,8 +77,8 @@ contains
         call flush(logfhandle)
     end subroutine mstep_begin_iteration
 
-    !> One batch's pair-weighted Gram kernels and right-hand sides at doubled coordinates, per half
-    !! (the accumulators live only on inserting processes; the master reduces the packed sums)
+    ! One batch's pair-weighted Gram kernels and right-hand sides at doubled coordinates, per half
+    ! (the accumulators live only on inserting processes; the master reduces the packed sums)
     subroutine mstep_accumulate_batch( self, build, orientations, fpls, zbatch, dens, valid_e, valid_o, batchsz )
         class(flex_fit_mstep), intent(inout) :: self
         type(builder),         intent(inout) :: build
@@ -101,8 +101,8 @@ contains
             &zbatch(:,:batchsz), valid_o(:batchsz), batchsz)
     end subroutine mstep_accumulate_batch
 
-    !> Fold this process's kernel and right-hand-side accumulators into the packed sums (adds; the
-    !! distributed master has no accumulators and receives the parts' packed sums instead)
+    ! Fold this process's kernel and right-hand-side accumulators into the packed sums (adds; the
+    ! distributed master has no accumulators and receives the parts' packed sums instead)
     subroutine mstep_reduce_local( self )
         class(flex_fit_mstep), intent(inout) :: self
         if( allocated(self%kacc_e) ) call self%pcg%fold_accum(self%kacc_e, self%kpk_e)
@@ -111,15 +111,15 @@ contains
         if( allocated(self%racc_o) ) call self%pcg%fold_rhs(self%racc_o, self%rpk_o)
     end subroutine mstep_reduce_local
 
-    !> The cross-fit SSNR shrinkage ridge: per component and shell in the operator and its preconditioner
+    ! The cross-fit SSNR shrinkage ridge: per component and shell in the operator and its preconditioner
     subroutine mstep_apply_ridge( self, invtau2 )
         class(flex_fit_mstep), intent(inout) :: self
         real,                  intent(in)    :: invtau2(:,:)
         call self%pcg%set_ridge(invtau2)
     end subroutine mstep_apply_ridge
 
-    !> Coupled M-step solve: the components share one k x k normal matrix sum_i |CTF|^2 E[z_i z_i'],
-    !! so the basis volumes are solved together per halfset, into u_e and u_o.
+    ! Coupled M-step solve: the components share one k x k normal matrix sum_i |CTF|^2 E[z_i z_i'],
+    ! so the basis volumes are solved together per halfset, into u_e and u_o.
     subroutine mstep_solve_halves( self, params, ncomp, it_eff )
         class(flex_fit_mstep), intent(inout) :: self
         class(parameters),     intent(in)    :: params
@@ -153,10 +153,10 @@ contains
 
     end subroutine mstep_solve_halves
 
-    !> Snapshot the LAST-iteration raw M-step sufficient statistics (packed kernels and right-hand sides) and
-    !! the entry frame for the paired merge: after the reductions, before solve_halves. Overwrites every
-    !! iteration: any iteration can turn out to be the last. prev_real holds the PREVIOUS iteration's
-    !! delivered basis == the frame the statistics' latents live in.
+    ! Snapshot the LAST-iteration raw M-step sufficient statistics (packed kernels and right-hand sides) and
+    ! the entry frame for the paired merge: after the reductions, before solve_halves. Overwrites every
+    ! iteration: any iteration can turn out to be the last. prev_real holds the PREVIOUS iteration's
+    ! delivered basis == the frame the statistics' latents live in.
     subroutine mstep_snapshot_for_pair_merge( self, ncomp, prev_real )
         class(flex_fit_mstep),    intent(inout) :: self
         integer,                  intent(in)    :: ncomp
@@ -192,8 +192,8 @@ contains
         self%l_mg_stash = .true.
     end subroutine mstep_snapshot_for_pair_merge
 
-    !> Free the solved halves after the tail (the packed kernels persist to the next begin_iteration,
-    !! which reallocates them at the new rank)
+    ! Free the solved halves after the tail (the packed kernels persist to the next begin_iteration,
+    ! which reallocates them at the new rank)
     subroutine mstep_kill_iteration( self )
         class(flex_fit_mstep), intent(inout) :: self
         if( allocated(self%u_e) ) deallocate(self%u_e)

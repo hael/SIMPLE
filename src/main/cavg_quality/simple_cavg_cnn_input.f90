@@ -15,8 +15,8 @@ type :: cavg_cnn_input
     private
     integer               :: n          = 0, m = 0, box = 0
     logical               :: l_resample = .false.
-    real(dp), allocatable :: rr(:,:), ri(:,:)   !< (m, n) the operator R's real and imaginary parts
-    real(dp), allocatable :: rrt(:,:), rit(:,:) !< (n, m) their transposes
+    real(dp), allocatable :: rr(:,:), ri(:,:)   ! (m, n) the operator R's real and imaginary parts
+    real(dp), allocatable :: rrt(:,:), rit(:,:) ! (n, m) their transposes
     logical               :: exists = .false.
   contains
     procedure          :: new
@@ -32,8 +32,8 @@ end interface
 
 contains
 
-    !> images of n pixels at smpd to the network's box at smpd_out: m = nint(n smpd / smpd_out) pixels after the
-    !! Fourier crop or pad, then a crop or pad about the centre pixel to box
+    ! images of n pixels at smpd to the network's box at smpd_out: m = nint(n smpd / smpd_out) pixels after the
+    ! Fourier crop or pad, then a crop or pad about the centre pixel to box
     subroutine new( self, n, smpd, box, smpd_out )
         class(cavg_cnn_input), intent(inout) :: self
         integer,               intent(in)    :: n, box
@@ -76,9 +76,9 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> raw(n, n, channels) (channel 1 the class average, then its halves) to the network's input x(box, box,
-    !! channels): resampled, then all channels minus the average's mean inside the inscribed circle and over its
-    !! standard deviation there; a constant average is empty and its input zero
+    ! raw(n, n, channels) (channel 1 the class average, then its halves) to the network's input x(box, box,
+    ! channels): resampled, then all channels minus the average's mean inside the inscribed circle and over its
+    ! standard deviation there; a constant average is empty and its input zero
     subroutine prepare( self, raw, x, empty )
         class(cavg_cnn_input), intent(in)  :: self
         real(sp),              intent(in)  :: raw(:,:,:)
@@ -139,7 +139,7 @@ contains
         self%exists     = .false.
     end subroutine kill
 
-    !> img(n, n) to out(box, box): the operator, then a crop or pad about the centre pixel (index size/2 from 0)
+    ! img(n, n) to out(box, box): the operator, then a crop or pad about the centre pixel (index size/2 from 0)
     subroutine resample( self, img, out )
         class(cavg_cnn_input), intent(in)  :: self
         real(dp),              intent(in)  :: img(:,:)

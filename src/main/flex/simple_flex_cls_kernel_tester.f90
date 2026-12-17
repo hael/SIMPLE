@@ -9,7 +9,7 @@ use simple_test_utils,         only: assert_true, assert_false, assert_int, asse
 implicit none
 
 integer, parameter :: TBOX  = 32
-integer, parameter :: KFIT  = 8 !< fit band (shell)
+integer, parameter :: KFIT  = 8 ! fit band (shell)
 integer, parameter :: SEED0 = 20261013
 
 contains
@@ -25,7 +25,7 @@ contains
         call test_kernel_budget()
     end subroutine run_all_flex_cls_kernel_tests
 
-    !> the half-plane lattice of the box: shells 1..nyq, the h = 0 column for k >= 0 only
+    ! the half-plane lattice of the box: shells 1..nyq, the h = 0 column for k >= 0 only
     subroutine lattice( hidx, kidx, shell, wq )
         integer,  allocatable, intent(out) :: hidx(:), kidx(:), shell(:)
         real(sp), allocatable, intent(out) :: wq(:)
@@ -47,12 +47,12 @@ contains
         end do
     end subroutine lattice
 
-    !> complex Gaussian of unit power
+    ! complex Gaussian of unit power
     complex(sp) function cgauss()
         cgauss = cmplx(gasdev(), gasdev(), kind=sp) / sqrt(2.)
     end function cgauss
 
-    !> a class of n members, y_i = c_i (mu + z_i v) + noise; ainfo the latent information of v over the fit band at c = 1
+    ! a class of n members, y_i = c_i (mu + z_i v) + noise; ainfo the latent information of v over the fit band at c = 1
     subroutine make_class( n, ztrue, ainfo, seed, y, c, w, mu, v, fitmask )
         integer,                  intent(in)  :: n, seed
         real(dp),                 intent(in)  :: ztrue(:), ainfo
@@ -83,7 +83,7 @@ contains
         end do
     end subroutine make_class
 
-    !> a model by hand: mean and basis columns on the fit band, no fit
+    ! a model by hand: mean and basis columns on the fit band, no fit
     subroutine hand_model( model, mu, u, fitmask, nptcls )
         type(flex_cls_model), intent(inout) :: model
         complex(sp),          intent(in)    :: mu(:), u(:,:)
@@ -96,7 +96,7 @@ contains
         model%U      = cmplx(u(model%fitidx,:), kind=dp)
     end subroutine hand_model
 
-    !> the class route as cls_expansion runs it: a rank-2 model with the class mean as nuisance, new and select
+    ! the class route as cls_expansion runs it: a rank-2 model with the class mean as nuisance, new and select
     subroutine split_class( y, c, w, nsub, kern, model )
         complex(sp),           intent(in)    :: y(:,:)
         real(sp),              intent(in)    :: c(:,:), w(:,:)
@@ -117,7 +117,7 @@ contains
         call kern%select(nsub, 20)
     end subroutine split_class
 
-    !> the checkerboard: disjoint, covering the fit band, balanced, constant on a block
+    ! the checkerboard: disjoint, covering the fit band, balanced, constant on a block
     subroutine test_coeff_sets()
         integer,  allocatable :: hidx(:), kidx(:), shell(:)
         real(sp), allocatable :: wq(:)
@@ -145,8 +145,8 @@ contains
         call assert_true(l_const, 'a Fourier block lies in one set')
     end subroutine test_coeff_sets
 
-    !> noise-free members: the ML latent is the generating latent, its covariance (sum wq w c^2 Re(U^H U))^-1, and a
-    !! nuisance column is profiled out without biasing it
+    ! noise-free members: the ML latent is the generating latent, its covariance (sum wq w c^2 Re(U^H U))^-1, and a
+    ! nuisance column is profiled out without biasing it
     subroutine test_ml_latents_exact()
         integer,     parameter   :: N = 5
         complex(sp), allocatable :: y(:,:), mu(:), v(:), u(:,:)
@@ -204,9 +204,9 @@ contains
         call model%kill
     end subroutine test_ml_latents_exact
 
-    !> two clusters of latents, a budget of four: four pre-images of members, the first two at the cluster centres
-    !! (coverage before redundancy), every member labelled with a representative of its cluster, every one holding
-    !! minpop; the budget filled when no pre-image reaches minpop
+    ! two clusters of latents, a budget of four: four pre-images of members, the first two at the cluster centres
+    ! (coverage before redundancy), every member labelled with a representative of its cluster, every one holding
+    ! minpop; the budget filled when no pre-image reaches minpop
     subroutine test_representatives()
         integer,  parameter   :: NA    = 200, NB = 150
         real(dp), parameter   :: CA(2) = [-1.d0, 0.d0], CB(2) = [1.2d0, 0.3d0], S2 = 0.02d0
@@ -255,9 +255,9 @@ contains
         call k%kill
     end subroutine test_representatives
 
-    !> A homogeneous class weighted around an off-centre location: the plain kernel mean deviates along the latent
-    !! direction by cen cov / (2 cov + covc + tau^2) (tau = 0; 0.5 cen without covc, cen / 3 with covc = cov);
-    !! Stein's identity with the kernel's own precision removes it
+    ! A homogeneous class weighted around an off-centre location: the plain kernel mean deviates along the latent
+    ! direction by cen cov / (2 cov + covc + tau^2) (tau = 0; 0.5 cen without covc, cen / 3 with covc = cov);
+    ! Stein's identity with the kernel's own precision removes it
     subroutine test_stein_correction()
         integer,     parameter   :: N    = 6000
         real(dp),    parameter   :: CEN0 = 1.d0
@@ -305,7 +305,7 @@ contains
 
     contains
 
-        !> the deviation of an average from the true mean along v, in latent units
+        ! the deviation of an average from the true mean along v, in latent units
         real(dp) function latent_dev( a )
             complex(sp), intent(in) :: a(:)
             latent_dev = sum(real(wq,dp) * real(conjg(cmplx(v,kind=dp)) * (a - mu), dp), mask=fitmask) / unorm
@@ -313,8 +313,8 @@ contains
 
     end subroutine test_stein_correction
 
-    !> a homogeneous class: no significant CV gain over its mean, still the budget of four pre-images at a finite
-    !! bandwidth; with a budget of one, the class mean, also as every member's pre-image
+    ! a homogeneous class: no significant CV gain over its mean, still the budget of four pre-images at a finite
+    ! bandwidth; with a budget of one, the class mean, also as every member's pre-image
     subroutine test_kernel_null()
         integer,     parameter   :: N = 400
         complex(sp), allocatable :: y(:,:), mu(:), v(:), avg(:), ref(:)
@@ -345,9 +345,9 @@ contains
         call k%kill
     end subroutine test_kernel_null
 
-    !> two states (60/40 at z = +-1, latent information 6 at c = 1) and a budget of two: a significant CV gain at
-    !! rank 1, two pre-images at the CV optimum, hard labels at least 90% pure (the best is about 96%), the averages
-    !! on either side of the class mean along the state direction
+    ! two states (60/40 at z = +-1, latent information 6 at c = 1) and a budget of two: a significant CV gain at
+    ! rank 1, two pre-images at the CV optimum, hard labels at least 90% pure (the best is about 96%), the averages
+    ! on either side of the class mean along the state direction
     subroutine test_kernel_two_states()
         integer,     parameter   :: N = 400
         complex(sp), allocatable :: y(:,:), mu(:), v(:), avg(:)
@@ -397,8 +397,8 @@ contains
         call k%kill
     end subroutine test_kernel_two_states
 
-    !> the same two states and a budget of six: six pre-images, each holding minpop effective members, both states
-    !! represented, every representative's average the pre-image of its member
+    ! the same two states and a budget of six: six pre-images, each holding minpop effective members, both states
+    ! represented, every representative's average the pre-image of its member
     subroutine test_kernel_budget()
         integer,     parameter   :: N = 400, NSUB = 6
         complex(sp), allocatable :: y(:,:), mu(:), v(:), avg(:), pre(:)
@@ -444,7 +444,7 @@ contains
         call k%kill
     end subroutine test_kernel_budget
 
-    !> 60/40 at z = +1/-1
+    ! 60/40 at z = +1/-1
     subroutine two_states( ztrue )
         real(dp), intent(out) :: ztrue(:)
         integer :: i

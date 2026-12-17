@@ -51,7 +51,7 @@ integer,          parameter :: POOL_NHISTORY  = 5               ! the completed 
 character(len=*), parameter :: POOL_JOB_LABEL = 'refine2D_pool' ! names its script, log and exit status as POOL_* do
 logical,          parameter :: DEBUG_HERE     = .false.
 
-!> What the GUI shows of the pool (stats)
+! What the GUI shows of the pool (stats)
 type :: stream_pool2D_stats
     integer              :: last_complete_iter = 0    ! the latest iteration whose results are back
     integer              :: nassigned          = 0    ! particles assigned
@@ -162,7 +162,7 @@ type :: stream_pool2D
 end type stream_pool2D
 
 interface
-    !> white-box tests (submodule simple_stream_pool2D_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_pool2D_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_pool2D_tests()
     end subroutine run_all_stream_pool2D_tests
 end interface
@@ -171,8 +171,8 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> An empty pool, as p06 holds it before its first import: its project takes the imported sets,
-    !! and the queries answer as before any iteration (iteration 0, not available, not failed).
+    ! An empty pool, as p06 holds it before its first import: its project takes the imported sets,
+    ! and the queries answer as before any iteration (iteration 0, not available, not failed).
     subroutine new( self )
         class(stream_pool2D), intent(inout) :: self
         call self%kill()
@@ -180,7 +180,7 @@ contains
         allocate(self%history(POOL_NHISTORY))
     end subroutine new
 
-    !> The pool, at its first import: its state (init_state), then its queue environment.
+    ! The pool, at its first import: its state (init_state), then its queue environment.
     subroutine start( self, params, cline, spproj, box, smpd, mskdiam )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(inout) :: params
@@ -192,9 +192,9 @@ contains
         call self%init_queue(params)
     end subroutine start
 
-    !> The pool's state at its first import, without a queue: @p box and @p smpd are the imported
-    !! sets' (px, A) and @p mskdiam (A) the pool's mask diameter. From the stage's command line
-    !! @p cline it takes what the iterations read later (whether update_frac and cenlp were given).
+    ! The pool's state at its first import, without a queue: `box` and smpd are the imported
+    ! sets' (px, A) and mskdiam (A) the pool's mask diameter. From the stage's command line
+    ! cline it takes what the iterations read later (whether update_frac and cenlp were given).
     subroutine init_state( self, params, cline, spproj, box, smpd, mskdiam )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(inout) :: params
@@ -310,7 +310,7 @@ contains
         end if
     end subroutine init_queue
 
-    !> Releases everything and resets every field: a killed pool is an empty one.
+    ! Releases everything and resets every field: a killed pool is an empty one.
     subroutine kill( self )
         class(stream_pool2D), intent(inout) :: self
         integer :: i
@@ -380,9 +380,9 @@ contains
 
     !---------------- iterations ----------------
 
-    !> Appends the sieve sets @p sets of one import to the pool's project, in order
-    !! (append_project_sets: micrographs, stacks renumbered after the pool's, particles as new rows);
-    !! @p nmics and @p nsel are the pool's micrographs and selected particles after it.
+    ! Appends the sieve sets `sets` of one import to the pool's project, in order
+    ! (append_project_sets: micrographs, stacks renumbered after the pool's, particles as new rows);
+    ! nmics and nsel are the pool's micrographs and selected particles after it.
     subroutine append_sets( self, sets, nmics, nsel )
         class(stream_pool2D), intent(inout) :: self
         class(sp_project),    intent(inout) :: sets(:)
@@ -904,7 +904,7 @@ contains
         call self%proj%add_frcs2os_out(string(FRCS_FILE), 'frc2D')
     end subroutine update_dims
 
-    !> Points the pool project at the iteration's class averages and writes its class STAR file
+    ! Points the pool project at the iteration's class averages and writes its class STAR file
     subroutine update_for_gui( self, params )
         class(stream_pool2D), intent(inout) :: self
         class(parameters),    intent(in)    :: params
@@ -1042,7 +1042,7 @@ contains
         endif
     end subroutine write_stats
 
-    ! Deselects the particles of the classes @p selection does not name (all classes are kept
+    ! Deselects the particles of the classes `selection` does not name (all classes are kept
     ! when it names none in range).
     subroutine apply_snapshot_selection( self, snapshot_projfile, selection )
         class(stream_pool2D), intent(in)    :: self
@@ -1141,11 +1141,11 @@ contains
         call img_pad%kill
     end subroutine rescale_cavgs
 
-    !> Ends the pool and writes its final project: from the last
-    !! complete iteration, or, before the first, the raw project of every imported particle, both
-    !! with the newest optics map's groups (with @p optics_dir); then cleans up. The history of
-    !! completed iterations, a full copy of the pool each, serves only snapshots and goes first, so
-    !! the final write does not hold it too. The resident memory is logged at each step.
+    ! Ends the pool and writes its final project: from the last
+    ! complete iteration, or, before the first, the raw project of every imported particle, both
+    ! with the newest optics map's groups (with optics_dir); then cleans up. The history of
+    ! completed iterations, a full copy of the pool each, serves only snapshots and goes first, so
+    ! the final write does not hold it too. The resident memory is logged at each step.
     subroutine finalise( self, params, optics_dir )
         class(stream_pool2D),    intent(inout) :: self
         class(parameters),       intent(inout) :: params
@@ -1216,9 +1216,9 @@ contains
 
     end subroutine finalise
 
-    !> Writes the pool's project (the stage's final project): the class averages and FRCs at the
-    !! native sampling, the newest optics map's groups (with @p optics_dir), ptcl3D prepared for
-    !! 3D, the class STAR file and, with @p write_star, the micrograph and particle STAR files.
+    ! Writes the pool's project (the stage's final project): the class averages and FRCs at the
+    ! native sampling, the newest optics map's groups (with optics_dir), ptcl3D prepared for
+    ! 3D, the class STAR file and, with write_star, the micrograph and particle STAR files.
     subroutine write_project( self, params, write_star, clspath, optics_dir )
         class(stream_pool2D),    intent(inout) :: self
         class(parameters),       intent(inout) :: params
@@ -1310,14 +1310,14 @@ contains
 
     end subroutine write_project
 
-    !> Writes a snapshot of pool iteration @p iteration as @p projfile: the classes @p selection
-    !! names (the others' particles deselected), with the class averages and FRCs of that
-    !! iteration at the pool's sampling, the newest optics map's groups (when @p optics_dir is not
-    !! empty) and micrograph and particle STAR files (@p starfile_base, optics group ids offset by
-    !! @p optics_offset). The iteration is the current one or one of the history
-    !! (POOL_NHISTORY). @p nptcls is the number of selected particles written; 0 when the
-    !! iteration is no longer kept or its files are missing, and then nothing is written.
-    !! @p cavgs_* report the selected class averages' sprite sheet for the GUI.
+    ! Writes a snapshot of pool iteration `iteration` as projfile: the classes `selection`
+    ! names (the others' particles deselected), with the class averages and FRCs of that
+    ! iteration at the pool's sampling, the newest optics map's groups (when optics_dir is not
+    ! empty) and micrograph and particle STAR files (starfile_base, optics group ids offset by
+    ! optics_offset). The iteration is the current one or one of the history
+    ! (POOL_NHISTORY). nptcls is the number of selected particles written; 0 when the
+    ! iteration is no longer kept or its files are missing, and then nothing is written.
+    ! cavgs_* report the selected class averages' sprite sheet for the GUI.
     subroutine write_snapshot( self, iteration, selection, projfile, starfile_base, optics_dir, optics_offset,&
         &nptcls, cavgs_jpeg, cavgs_mrc, cavgs_ntilesx, cavgs_ntilesy, cavgs_idx, cavgs_pop, cavgs_res )
         class(stream_pool2D), intent(inout) :: self
@@ -1402,13 +1402,13 @@ contains
         call snapshot_proj%kill
     end subroutine write_snapshot
 
-    !> Publishes the pool's classified state for 3D as @p projfile (build_pool_publication, with the
-    !! newest optics map of @p optics_dir), with the pool's class averages (and their even and odd
-    !! halves) and FRCs at the native sampling beside it, registered with the pool's mask diameter.
-    !! The class averages and FRCs are written first and the project last, under a temporary name
-    !! renamed into place, so a reader that finds the project finds it complete. @p l_final marks
-    !! the pool's final publication (pool_final=yes in its out segment), which starts multistate
-    !! 3D's final run. @p nstks is the number of stacks published (0: nothing was written).
+    ! Publishes the pool's classified state for 3D as projfile (build_pool_publication, with the
+    ! newest optics map of optics_dir), with the pool's class averages (and their even and odd
+    ! halves) and FRCs at the native sampling beside it, registered with the pool's mask diameter.
+    ! The class averages and FRCs are written first and the project last, under a temporary name
+    ! renamed into place, so a reader that finds the project finds it complete. l_final marks
+    ! the pool's final publication (pool_final=yes in its out segment), which starts multistate
+    ! 3D's final run. nstks is the number of stacks published (0: nothing was written).
     subroutine publish( self, projfile, nstks, optics_dir, l_final )
         use simple_fileio, only: strip_fext
         class(stream_pool2D), intent(inout) :: self
@@ -1451,35 +1451,35 @@ contains
 
     !---------------- queries ----------------
 
-    !> The latest iteration dispatched (0 before the first)
+    ! The latest iteration dispatched (0 before the first)
     integer function iteration( self )
         class(stream_pool2D), intent(in) :: self
         iteration = self%iter
     end function iteration
 
-    !> Whether the pool is available for another iteration
+    ! Whether the pool is available for another iteration
     logical function available( self )
         class(stream_pool2D), intent(in) :: self
         available = self%l_available
     end function available
 
-    !> The particles a publication would select now (pool_publication_nselected)
+    ! The particles a publication would select now (pool_publication_nselected)
     integer function npublishable( self )
         class(stream_pool2D), intent(in) :: self
         npublishable = 0
         if( allocated(self%proj) ) npublishable = pool_publication_nselected(self%proj)
     end function npublishable
 
-    !> .true. once an iteration has failed twice: the pool stops
+    ! .true. once an iteration has failed twice: the pool stops
     logical function failed( self )
         class(stream_pool2D), intent(in) :: self
         failed = self%l_failed
     end function failed
 
-    !> What the GUI shows of the pool: the latest complete iteration, the particles assigned and
-    !! rejected, the resolution, the mask, and the class averages with their sprite sheet. The class
-    !! averages' path is absolute; the pool's reference stays relative to the stage's directory,
-    !! where its workers find it.
+    ! What the GUI shows of the pool: the latest complete iteration, the particles assigned and
+    ! rejected, the resolution, the mask, and the class averages with their sprite sheet. The class
+    ! averages' path is absolute; the pool's reference stays relative to the stage's directory,
+    ! where its workers find it.
     function stats( self ) result( st )
         class(stream_pool2D), intent(in) :: self
         type(stream_pool2D_stats) :: st
@@ -1507,7 +1507,7 @@ contains
 
     !---------------- helpers ----------------
 
-    !> The history slot of pool iteration @p iter
+    ! The history slot of pool iteration `iter`
     pure integer function history_slot( iter )
         integer, intent(in) :: iter
         history_slot = modulo(iter - 1, POOL_NHISTORY) + 1

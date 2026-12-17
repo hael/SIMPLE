@@ -23,7 +23,7 @@ contains
         call test_gmm_pi_floor()
     end subroutine run_all_gmm_tests
 
-    !> n1 points around c1 and n2 around c2 with standard deviations sd(1:2) per axis, in that order
+    ! n1 points around c1 and n2 around c2 with standard deviations sd(1:2) per axis, in that order
     subroutine two_blobs( X, n1, c1, n2, c2, sd )
         real(dp), allocatable, intent(out) :: X(:,:)
         integer,               intent(in)  :: n1, n2
@@ -96,8 +96,8 @@ contains
         deallocate(X, resp)
     end subroutine test_gmm_recovery
 
-    !> 1800 points at (0,0) and 200 at (8,0): the minor proportion is about 0.1, and a floor of 0.2 lifts it to
-    !! about 0.2/1.1 after renormalization
+    ! 1800 points at (0,0) and 200 at (8,0): the minor proportion is about 0.1, and a floor of 0.2 lifts it to
+    ! about 0.2/1.1 after renormalization
     subroutine test_gmm_pi_floor()
         real(dp), allocatable :: X(:,:)
         real(dp)  :: means(2,2), pival(2)

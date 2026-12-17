@@ -64,22 +64,22 @@ type :: cavg_sums
 end type cavg_sums
 
 interface
-    !> white-box tests (submodule simple_cavg_sums_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_cavg_sums_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cavg_sums_tests()
     end subroutine run_all_cavg_sums_tests
 end interface
 
 contains
 
-    !> Name of the contribution file of one worker part (no dependence on numlen); the
-    !! carried set is CAVG_STATE_FILE (simple_defs_fname)
+    ! Name of the contribution file of one worker part (no dependence on numlen); the
+    ! carried set is CAVG_STATE_FILE (simple_defs_fname)
     function cavg_contrib_fname( part ) result( fname )
         integer, intent(in) :: part
         type(string) :: fname
         fname = CAVG_CONTRIB_FBODY//int2str(part)//BIN_EXT
     end function cavg_contrib_fname
 
-    !> Zeroed sums of a given kind for ncls classes of box_crop x box_crop at smpd_crop
+    ! Zeroed sums of a given kind for ncls classes of box_crop x box_crop at smpd_crop
     subroutine new( self, kind, ncls, box_crop, smpd_crop, part )
         class(cavg_sums),  intent(inout) :: self
         integer,           intent(in)    :: kind, ncls, box_crop
@@ -114,7 +114,7 @@ contains
         self%l_frac  = .false.
     end subroutine zero
 
-    !> Copy the four accumulators in (even/odd numerators and CTF^2 sums)
+    ! Copy the four accumulators in (even/odd numerators and CTF^2 sums)
     subroutine set_sums( self, cmat_e, cmat_o, ctfsq_e, ctfsq_o )
         class(cavg_sums), intent(inout) :: self
         complex(sp),      intent(in)    :: cmat_e(:,:,:), cmat_o(:,:,:)
@@ -127,7 +127,7 @@ contains
         self%ctfsq(:,:,:,2) = ctfsq_o
     end subroutine set_sums
 
-    !> Copy the four accumulators out
+    ! Copy the four accumulators out
     subroutine get_sums( self, cmat_e, cmat_o, ctfsq_e, ctfsq_o )
         class(cavg_sums), intent(in)    :: self
         complex(sp),      intent(inout) :: cmat_e(:,:,:), cmat_o(:,:,:)
@@ -154,8 +154,8 @@ contains
         allocate(mrep, source=self%mrep)
     end subroutine get_mrep
 
-    !> Metadata of a worker contribution: centering offsets, accumulated populations and
-    !! whether the iteration blends carry-over
+    ! Metadata of a worker contribution: centering offsets, accumulated populations and
+    ! whether the iteration blends carry-over
     subroutine set_contrib_meta( self, offsets, eo_pops, l_frac )
         class(cavg_sums), intent(inout) :: self
         real,             intent(in)    :: offsets(:,:)
@@ -193,7 +193,7 @@ contains
         get_part = self%part
     end function get_part
 
-    !> Whether the sums describe the run's classes: class count, box and sampling
+    ! Whether the sums describe the run's classes: class count, box and sampling
     logical function matches( self, ncls, box_crop, smpd_crop )
         class(cavg_sums), intent(in) :: self
         integer,          intent(in) :: ncls, box_crop
@@ -204,7 +204,7 @@ contains
             &abs(self%smpd_crop - smpd_crop) <= 1.e-4 * max(smpd_crop, 1.e-6)
     end function matches
 
-    !> Add another set's sums (and contribution populations): the reduction of worker parts
+    ! Add another set's sums (and contribution populations): the reduction of worker parts
     subroutine accumulate( self, other )
         class(cavg_sums), intent(inout) :: self
         class(cavg_sums), intent(in)    :: other
@@ -216,8 +216,8 @@ contains
         self%eo_pops = self%eo_pops + other%eo_pops
     end subroutine accumulate
 
-    !> Fourier phase shift of both numerators of one class by offset (pixels at box_crop),
-    !! the class-centering shift of the previous set; CTF^2 sums are shift invariant
+    ! Fourier phase shift of both numerators of one class by offset (pixels at box_crop),
+    ! the class-centering shift of the previous set; CTF^2 sums are shift invariant
     subroutine shift_class( self, icls, offset )
         class(cavg_sums), intent(inout) :: self
         integer,          intent(in)    :: icls
@@ -256,7 +256,7 @@ contains
         deallocate(ph_h, ph_k)
     end subroutine shift_class
 
-    !> self = s(c) * self + w(c) * prev for every class, all four accumulators
+    ! self = s(c) * self + w(c) * prev for every class, all four accumulators
     subroutine blend( self, prev, s, w )
         class(cavg_sums), intent(inout) :: self
         class(cavg_sums), intent(in)    :: prev
@@ -274,8 +274,8 @@ contains
         !$omp end parallel do
     end subroutine blend
 
-    !> Fourier-pad the sums to a larger box of the same physical extent (the streaming pool's
-    !! crop-box upsample); M(c) is unchanged
+    ! Fourier-pad the sums to a larger box of the same physical extent (the streaming pool's
+    ! crop-box upsample); M(c) is unchanged
     subroutine pad_to( self, box_crop, smpd_crop )
         class(cavg_sums), intent(inout) :: self
         integer,          intent(in)    :: box_crop
@@ -307,7 +307,7 @@ contains
         self%cshape    = cshape_new
     end subroutine pad_to
 
-    !> Sampling mass of each class: the sum of its even and odd CTF^2 accumulators
+    ! Sampling mass of each class: the sum of its even and odd CTF^2 accumulators
     subroutine class_mass( self, mass )
         class(cavg_sums),      intent(in)    :: self
         real(dp), allocatable, intent(inout) :: mass(:)
@@ -319,7 +319,7 @@ contains
         enddo
     end subroutine class_mass
 
-    !> Publish the set: write to a temporary name, then rename into place
+    ! Publish the set: write to a temporary name, then rename into place
     subroutine write( self, fname )
         class(cavg_sums), intent(in) :: self
         class(string),    intent(in) :: fname
@@ -343,9 +343,9 @@ contains
         call tmpname%kill
     end subroutine write
 
-    !> Read a set. status: CAVG_SUMS_OK; CAVG_SUMS_MISSING (no file); CAVG_SUMS_CORRUPT
-    !! (unreadable, truncated, foreign or other format version); CAVG_SUMS_MISMATCH (another kind).
-    !! A leftover temporary file is never read. On any status other than OK the object is empty.
+    ! Read a set. status: CAVG_SUMS_OK; CAVG_SUMS_MISSING (no file); CAVG_SUMS_CORRUPT
+    ! (unreadable, truncated, foreign or other format version); CAVG_SUMS_MISMATCH (another kind).
+    ! A leftover temporary file is never read. On any status other than OK the object is empty.
     subroutine read( self, fname, kind, status )
         class(cavg_sums), intent(inout) :: self
         class(string),    intent(in)    :: fname

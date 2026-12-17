@@ -7,8 +7,8 @@ public :: shift_args, rotate_half_ring, magnitudes
 
 contains
 
-    !> the shift arguments of the polar shift matrix, as the calculator forms them (argtransf):
-    !! ax = k sin(theta_p) 2 pi / box, ay = -k cos(theta_p) 2 pi / box, theta_p = (p-1) 2 pi / nrots
+    ! the shift arguments of the polar shift matrix, as the calculator forms them (argtransf):
+    ! ax = k sin(theta_p) 2 pi / box, ay = -k cos(theta_p) 2 pi / box, theta_p = (p-1) 2 pi / nrots
     pure subroutine shift_args( pftsz, kfromto, box, ax, ay )
         integer,  intent(in)  :: pftsz, kfromto(2), box
         real(dp), intent(out) :: ax(pftsz,kfromto(1):kfromto(2)), ay(pftsz,kfromto(1):kfromto(2))
@@ -23,8 +23,8 @@ contains
         enddo
     end subroutine shift_args
 
-    !> a half ring rotated by grid rotation irot, as rotate_ref_8 does it: entry p of the result is entry
-    !! p - irot + 1 (modulo the turn) of the Friedel-extended ring, whose second half is the conjugate of the first
+    ! a half ring rotated by grid rotation irot, as rotate_ref_8 does it: entry p of the result is entry
+    ! p - irot + 1 (modulo the turn) of the Friedel-extended ring, whose second half is the conjugate of the first
     pure subroutine rotate_half_ring( pftsz, nk, pft, irot, pft_rot )
         integer,     intent(in)  :: pftsz, nk, irot
         complex(sp), intent(in)  :: pft(pftsz,nk)
@@ -40,7 +40,7 @@ contains
         enddo
     end subroutine rotate_half_ring
 
-    !> the magnitudes 0, step, 2 step, ... up to radius
+    ! the magnitudes 0, step, 2 step, ... up to radius
     subroutine magnitudes( radius, step, rhos )
         real(dp),              intent(in)  :: radius, step
         real(dp), allocatable, intent(out) :: rhos(:)

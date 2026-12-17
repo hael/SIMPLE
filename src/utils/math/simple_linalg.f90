@@ -861,8 +861,8 @@ contains
         x = rhs(1:n,1)
     end subroutine qr_solve
 
-    !> Solve a real symmetric-positive-definite system with a complex right-hand side.
-    !! Returns flag=1 without a partial solution when a Cholesky pivot is numerically nonpositive.
+    ! Solve a real symmetric-positive-definite system with a complex right-hand side.
+    ! Returns flag=1 without a partial solution when a Cholesky pivot is numerically nonpositive.
     pure subroutine solve_real_spd_complex(amat_in, rhs, sol, n, flag)
         integer,     intent(in)  :: n
         real(dp),    intent(in)  :: amat_in(n,n)
@@ -906,8 +906,8 @@ contains
         end do
     end subroutine solve_real_spd_complex
 
-    !> Cholesky factor A = L L' of a real symmetric positive-definite matrix, from its lower triangle.
-    !! ok=.false. (L partial) when a pivot is at or below tol (default 0).
+    ! Cholesky factor A = L L' of a real symmetric positive-definite matrix, from its lower triangle.
+    ! ok=.false. (L partial) when a pivot is at or below tol (default 0).
     pure subroutine cholesky( A, L, n, ok, tol )
         integer,            intent(in)  :: n
         real(dp),           intent(in)  :: A(n,n)
@@ -938,9 +938,9 @@ contains
         ok = .true.
     end subroutine cholesky
 
-    !> Solve A x = b for a small symmetric positive-definite A by row-wise Cholesky. reliable is false for a
-    !! non-finite input, max|A| <= eps**2, a pivot at or below sqrt(eps)*max|A|, or a non-finite x (then x = 0).
-    !! The reduction order differs from cholesky's: the LM engine's identity depends on this one.
+    ! Solve A x = b for a small symmetric positive-definite A by row-wise Cholesky. reliable is false for a
+    ! non-finite input, max|A| <= eps**2, a pivot at or below sqrt(eps)*max|A|, or a non-finite x (then x = 0).
+    ! The reduction order differs from cholesky's: the LM engine's identity depends on this one.
     pure subroutine spd_solve_rel( matrix, rhs, solution, reliable )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         real(dp), intent(in)  :: matrix(:,:), rhs(:)
@@ -974,7 +974,7 @@ contains
         reliable = all(ieee_is_finite(solution))
     end subroutine spd_solve_rel
 
-    !> y = L^-1 b for the Cholesky factor L
+    ! y = L^-1 b for the Cholesky factor L
     pure subroutine chol_forward( L, b, y, n )
         integer,  intent(in)  :: n
         real(dp), intent(in)  :: L(n,n), b(n)
@@ -989,7 +989,7 @@ contains
         end do
     end subroutine chol_forward
 
-    !> x = L'^-1 y for the Cholesky factor L
+    ! x = L'^-1 y for the Cholesky factor L
     pure subroutine chol_backward( L, y, x, n )
         integer,  intent(in)  :: n
         real(dp), intent(in)  :: L(n,n), y(n)
@@ -1004,8 +1004,8 @@ contains
         end do
     end subroutine chol_backward
 
-    !> A^-1 = L'^-1 L^-1 for symmetric positive-definite A, assembled symmetric; ok=.false. and Ainv=0
-    !! when A is not SPD
+    ! A^-1 = L'^-1 L^-1 for symmetric positive-definite A, assembled symmetric; ok=.false. and Ainv=0
+    ! when A is not SPD
     pure subroutine spd_inverse( A, Ainv, n, ok )
         integer,  intent(in)  :: n
         real(dp), intent(in)  :: A(n,n)
@@ -1041,7 +1041,7 @@ contains
         end do
     end subroutine spd_inverse
 
-    !> log(det A) for symmetric positive-definite A, from its Cholesky factor; ok=.false. when not SPD
+    ! log(det A) for symmetric positive-definite A, from its Cholesky factor; ok=.false. when not SPD
     pure subroutine spd_logdet( A, n, logdet, ok )
         integer,  intent(in)  :: n
         real(dp), intent(in)  :: A(n,n)

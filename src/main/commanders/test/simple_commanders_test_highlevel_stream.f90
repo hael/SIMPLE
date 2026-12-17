@@ -319,7 +319,7 @@ contains
 
     contains
 
-        !> a consistency gate: its row, then the stop when it fails
+        ! a consistency gate: its row, then the stop when it fails
         subroutine require( name, ok, what )
             character(len=*), intent(in) :: name, what
             logical,          intent(in) :: ok
@@ -330,7 +330,7 @@ contains
                 THROW_HARD(msg)
             endif
         end subroutine require
-        !> the number of records in a benchmark record file (0 when it is absent)
+        ! the number of records in a benchmark record file (0 when it is absent)
         integer function nrecords( fname )
             type(string), intent(in) :: fname
             character(len=256) :: line
@@ -364,9 +364,9 @@ contains
 
     end subroutine exec_test_mini_stream_quantitative
 
-    !> Hermetic quantitative validation: one embedded 6VXX volume is reprojected
-    !! and turned into CTF-affected particles. Counts, dimensions, sampling, image
-    !! variance, orientation diversity, shifts, and CTF metadata are checked.
+    ! Hermetic quantitative validation: one embedded 6VXX volume is reprojected
+    ! and turned into CTF-affected particles. Counts, dimensions, sampling, image
+    ! variance, orientation diversity, shifts, and CTF metadata are checked.
     module subroutine exec_test_simulate_particles( self, cline )
         use simple_atoms,                  only: atoms
         use simple_molecule_data,          only: molecule_data
@@ -499,9 +499,9 @@ contains
 
     contains
 
-        !> 50 particles of the 6VXX map without CTF or shift at SNR 2: every image correlates better with
-        !! the reprojection at its own recorded pose than with the reprojection at another particle's pose
-        !! (the negative control, whose mean correlation is reported)
+        ! 50 particles of the 6VXX map without CTF or shift at SNR 2: every image correlates better with
+        ! the reprojection at its own recorded pose than with the reprojection at another particle's pose
+        ! (the negative control, whose mean correlation is reported)
         subroutine check_images_against_projections
             use simple_simple_volinterp, only: reproject
             use simple_rnd,              only: shuffle
@@ -568,10 +568,10 @@ contains
             call simple_chdir(fixture_root)
         end subroutine check_images_against_projections
 
-        !> simulate_particles with three blob volumes (no CTF, no shift, high SNR) and the population
-        !! fractions pops: the state counts are exact (each fraction times n rounded, the remainder to
-        !! the largest fractions), and every image correlates best with the projection of its own
-        !! state's volume at its true pose
+        ! simulate_particles with three blob volumes (no CTF, no shift, high SNR) and the population
+        ! fractions pops: the state counts are exact (each fraction times n rounded, the remainder to
+        ! the largest fractions), and every image correlates best with the projection of its own
+        ! state's volume at its true pose
         subroutine check_mixture( pops, n, counts, tag )
             use simple_test_flex_phantom_fixture, only: write_phantom_truths
             use simple_simple_volinterp,          only: reproject
@@ -650,7 +650,7 @@ contains
             call simple_chdir(fixture_root)
         end subroutine check_mixture
 
-        !> check_stack, and its verdict as a row of the gate
+        ! check_stack, and its verdict as a row of the gate
         subroutine gate_check_stack( fname, nexpected, what )
             type(string),     intent(in) :: fname
             integer,          intent(in) :: nexpected
@@ -662,7 +662,7 @@ contains
             all_ok = ok_before .and. all_ok
         end subroutine gate_check_stack
 
-        !> check_oris, and its verdict as a row of the gate
+        ! check_oris, and its verdict as a row of the gate
         subroutine gate_check_oris( fname, nexpected, what, check_ctf )
             type(string),     intent(in) :: fname
             integer,          intent(in) :: nexpected
@@ -675,7 +675,7 @@ contains
             all_ok = ok_before .and. all_ok
         end subroutine gate_check_oris
 
-        !> the stack exists, holds nexpected square images at the volume's smpd
+        ! the stack exists, holds nexpected square images at the volume's smpd
         subroutine check_stack( fname, nexpected, what )
             type(string),     intent(in) :: fname
             integer,          intent(in) :: nexpected
@@ -729,8 +729,8 @@ contains
             write(logfhandle,'(a,es12.4,a,es12.4)') '    image variance range: ', min_variance, ' to ', max_variance
         end subroutine check_stack
 
-        !> The orientation table has one valid record per image. Particle metadata
-        !! additionally has bounded CTF parameters and shifts matching the fixture.
+        ! The orientation table has one valid record per image. Particle metadata
+        ! additionally has bounded CTF parameters and shifts matching the fixture.
         subroutine check_oris( fname, nexpected, what, check_ctf )
             type(string),      intent(in) :: fname
             integer,           intent(in) :: nexpected

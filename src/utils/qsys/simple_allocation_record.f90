@@ -54,7 +54,7 @@ contains
         self%exists     = .true.
     end subroutine new
 
-    !> the record as the lines of its file
+    ! the record as the lines of its file
     function to_text( self ) result( txt )
         use simple_string_utils, only: int2str
         class(allocation_record), intent(in) :: self
@@ -66,7 +66,7 @@ contains
             &'batch: '//int2str(self%batch)
     end function to_text
 
-    !> reads a record from its text (to_text); status 0 when every field was found
+    ! reads a record from its text (to_text); status 0 when every field was found
     subroutine read_text( self, txt, status )
         class(allocation_record), intent(inout) :: self
         character(len=*),         intent(in)    :: txt
@@ -108,8 +108,8 @@ contains
         endif
     end subroutine read_text
 
-    !> the record of the part this resident lane runs, the one its JOB carries; status 0 when it was found whole,
-    !! 1 outside a lane or without a record
+    ! the record of the part this resident lane runs, the one its JOB carries; status 0 when it was found whole,
+    ! 1 outside a lane or without a record
     subroutine read_part( self, status )
         use simple_qsys_resident_lane, only: resident_job_allocation
         class(allocation_record), intent(inout) :: self
@@ -117,7 +117,7 @@ contains
         call self%read_text(resident_job_allocation(), status)
     end subroutine read_part
 
-    !> whether two records allocate the same
+    ! whether two records allocate the same
     logical function same( self, other )
         class(allocation_record), intent(in) :: self, other
         same = self%lane_kind == other%lane_kind .and. self%nthr == other%nthr .and. self%host == other%host .and. &

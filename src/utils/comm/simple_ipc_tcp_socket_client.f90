@@ -50,7 +50,7 @@ type :: ipc_tcp_socket_client
     integer(kind=c_int) :: fd   = -1
     type(string)        :: server_ips
     type(string)        :: server_ip
-    integer             :: retry_backoff_ms = TCP_TIMEOUT_MS !< pause between send_recv_msg retries
+    integer             :: retry_backoff_ms = TCP_TIMEOUT_MS ! pause between send_recv_msg retries
   contains
     procedure :: new
     procedure :: connect
@@ -61,7 +61,7 @@ end type ipc_tcp_socket_client
 
 contains
 
-    !> Reset state and set the target server list and port.
+    ! Reset state and set the target server list and port.
     subroutine new(self, server_list, port)
         class(ipc_tcp_socket_client), intent(inout) :: self
         type(string),                 intent(in)    :: server_list
@@ -71,15 +71,15 @@ contains
         self%server_ips = server_list
     end subroutine new
 
-    !> Pause between the retries of send_recv_msg (default TCP_TIMEOUT_MS); 0 retries at once.
-    !> Tests of the failure path set it to 0 so that five retries do not cost four seconds.
+    ! Pause between the retries of send_recv_msg (default TCP_TIMEOUT_MS); 0 retries at once.
+    ! Tests of the failure path set it to 0 so that five retries do not cost four seconds.
     subroutine set_retry_backoff_ms(self, backoff_ms)
         class(ipc_tcp_socket_client), intent(inout) :: self
         integer,                      intent(in)    :: backoff_ms
         self%retry_backoff_ms = max(0, backoff_ms)
     end subroutine set_retry_backoff_ms
 
-    !> Close an open socket (if any) and reset object fields.
+    ! Close an open socket (if any) and reset object fields.
     subroutine kill(self)
         class(ipc_tcp_socket_client), intent(inout) :: self
         integer(kind=c_int) :: rc
@@ -93,10 +93,10 @@ contains
         self%server_ips = string('')
     end subroutine kill
 
-    !> Try each IP in self%server_ips on self%port until one connects.
-    !> succeeds.  Reuses self%fd if it is still healthy.  SO_KEEPALIVE keeps dead connections from hanging send/recv calls indefinitely, but
-    !> per-socket send/receive timeouts are always set on new connections.
-    !> self%fd remains -1 if every IP is unreachable.
+    ! Try each IP in self%server_ips on self%port until one connects.
+    ! succeeds.  Reuses self%fd if it is still healthy.  SO_KEEPALIVE keeps dead connections from hanging send/recv calls indefinitely, but
+    ! per-socket send/receive timeouts are always set on new connections.
+    ! self%fd remains -1 if every IP is unreachable.
     subroutine connect( self )
         class(ipc_tcp_socket_client), intent(inout) :: self
         type(tcp_sockaddr_in),          target :: addr
@@ -172,7 +172,7 @@ contains
         write(logfhandle,'(A,I0)') '>>> IPC_TCP_SOCKET_CLIENT: failed to connect to any server IP on port ', self%port
     end subroutine connect
 
-    ! !> Send a request and read a reply with retry/reconnect semantics.
+    ! ! Send a request and read a reply with retry/reconnect semantics.
     ! !! sent=.true. only when at least one reply byte has been read.
     ! subroutine send_recv_msg( self, snd_buffer, rcv_buffer, sent, nread )
     !   class(ipc_tcp_socket_client),          intent(inout) :: self

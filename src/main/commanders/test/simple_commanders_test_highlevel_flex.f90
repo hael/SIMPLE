@@ -21,25 +21,25 @@ implicit none
 #include "simple_local_flags.inc"
 
 integer,          parameter :: FLEX_GATE_SEED      = 202610063
-!> the per-state refinement: its seed, its iteration budget and how much the weighted map may trail the
-!! hard one in truth correlation; it runs with twice the FLEX modes' threads, the
-!! processors this serial entry reserves
+! the per-state refinement: its seed, its iteration budget and how much the weighted map may trail the
+! hard one in truth correlation; it runs with twice the FLEX modes' threads, the
+! processors this serial entry reserves
 integer,          parameter :: STATE_REFINE_SEED   = 202610071
 integer,          parameter :: STATE_REFINE_MAXITS = 5
 real,             parameter :: STATE_REFINE_MARGIN = 0.01
 real,             parameter :: MAP_CORR_LP         = 8.0
-!> the support file of the hard state sweep and its direct runs, given by its name relative to the run directory:
-!! a relative input file must resolve to the entry directory's in every child (the sweep's directory is another)
+! the support file of the hard state sweep and its direct runs, given by its name relative to the run directory:
+! a relative input file must resolve to the entry directory's in every child (the sweep's directory is another)
 character(len=*), parameter :: SWEEP_SUPPORT       = 'sweep_support.mrc'
-!> the class-average state refinement (refine3D_states_cavgs): CAVGS_NVIEWS directions, each an exact 2D
-!! class of 60 particles over CAVGS_NSTATES planted states, split by cls_expansion into CAVGS_NSUB
-!! sub-classes each (ncls is the total; the project has no class averages, so every view is its own group,
-!! and CAVGS_MINPOP lets 60 particles hold three). The states are the fixture's compositional
-!! beta-galactosidase states (the tetramer, the tetramer less chain D, the A-B dimer), which differ by
-!! whole chains (blob states that differ in a lobe of about 6 % of the mass are
-!! not a fair correctness case for flex_pca; blob states that each carry a large blob of their own
-!! were tried and give the pose-less sub-averages no orientation at the fit band);
-!! CAVGS_EXPANSION_LP is the fit band (8 A was tried: noisier poses, no better states)
+! the class-average state refinement (refine3D_states_cavgs): CAVGS_NVIEWS directions, each an exact 2D
+! class of 60 particles over CAVGS_NSTATES planted states, split by cls_expansion into CAVGS_NSUB
+! sub-classes each (ncls is the total; the project has no class averages, so every view is its own group,
+! and CAVGS_MINPOP lets 60 particles hold three). The states are the fixture's compositional
+! beta-galactosidase states (the tetramer, the tetramer less chain D, the A-B dimer), which differ by
+! whole chains (blob states that differ in a lobe of about 6 % of the mass are
+! not a fair correctness case for flex_pca; blob states that each carry a large blob of their own
+! were tried and give the pose-less sub-averages no orientation at the fit band);
+! CAVGS_EXPANSION_LP is the fit band (8 A was tried: noisier poses, no better states)
 integer,          parameter :: CAVGS_NPTCLS        = 3600
 integer,          parameter :: CAVGS_NSTATES       = 3
 integer,          parameter :: CAVGS_NVIEWS        = 60
@@ -50,25 +50,25 @@ integer,          parameter :: CAVGS_MIN_SUBAVGS   = 100
 integer,          parameter :: CAVGS_NPAIRS        = 2000
 integer,          parameter :: CAVGS_SEED          = 202610092
 real,             parameter :: CAVGS_EXPANSION_LP  = 12.0
-!> The class-average state route is a robustness profile, not a gate: its profile of 2026-10-18
-!! (scratch/keep/profiles/phase5/flex_f, 20 seed offsets at 8 threads, on the compositional states)
-!! leaves no admissible floor. Three runs delivered fewer than two states; in the other 17 the
-!! sub-average state accuracy (one-to-one mapping) has median 0.42, s 0.049, worst 0.34, so a floor
-!! would have to lie at 0.27 or below, under the shuffled-label null (median 0.37, 99.9th percentile
-!! 0.43); the median pair pose error of the sub-averages has median 11.7 deg, s 8.5, worst 51, so a
-!! ceiling would have to lie at 60 deg or above, the level of random poses. The accuracy, the pose
-!! error, the number of delivered states and the number of planted states the state maps match are
-!! therefore reported; the route's contract (the projects, the hand-back, the maps) stays gated. The
-!! committed sub-averages keep their floor. The profile of the merged code (2026-10-19,
-!! scratch/keep/profiles/phase8/main) is the same: four runs of 20 delivered one state, the others a
-!! sub-average state accuracy of median 0.41 (0.35-0.69) against a null 99.9th percentile of 0.41.
-!! 90 was sized for the retired accuracy floor 0.60: chance reaches it with p < 27 exp(-2*90*0.267**2) < 1e-4
+! The class-average state route is a robustness profile, not a gate: its profile of 2026-10-18
+! (scratch/keep/profiles/phase5/flex_f, 20 seed offsets at 8 threads, on the compositional states)
+! leaves no admissible floor. Three runs delivered fewer than two states; in the other 17 the
+! sub-average state accuracy (one-to-one mapping) has median 0.42, s 0.049, worst 0.34, so a floor
+! would have to lie at 0.27 or below, under the shuffled-label null (median 0.37, 99.9th percentile
+! 0.43); the median pair pose error of the sub-averages has median 11.7 deg, s 8.5, worst 51, so a
+! ceiling would have to lie at 60 deg or above, the level of random poses. The accuracy, the pose
+! error, the number of delivered states and the number of planted states the state maps match are
+! therefore reported; the route's contract (the projects, the hand-back, the maps) stays gated. The
+! committed sub-averages keep their floor. The profile of the merged code (2026-10-19,
+! scratch/keep/profiles/phase8/main) is the same: four runs of 20 delivered one state, the others a
+! sub-average state accuracy of median 0.41 (0.35-0.69) against a null 99.9th percentile of 0.41.
+! 90 was sized for the retired accuracy floor 0.60: chance reaches it with p < 27 exp(-2*90*0.267**2) < 1e-4
 integer,          parameter :: CAVGS_MIN_COMMITTED = 90
 
-!> the datasets come from the multi-state test fixture: two blob states at their true poses (known
-!! mode) for the FLEX modes, three beta-galactosidase states in exact views (views mode) for the
-!! class-average state refinement; the true state of every particle is read from the fixture's truth
-!! document, and the geometry of the class-average dataset (box, pixel, mask) from the fixture
+! the datasets come from the multi-state test fixture: two blob states at their true poses (known
+! mode) for the FLEX modes, three beta-galactosidase states in exact views (views mode) for the
+! class-average state refinement; the true state of every particle is read from the fixture's truth
+! document, and the geometry of the class-average dataset (box, pixel, mask) from the fixture
 real,    parameter   :: PHANTOM_SNR = 1.0
 integer, allocatable :: truth_states_ab(:), truth_states_abc(:)
 type(string) :: truth_doc_abc
@@ -213,7 +213,7 @@ contains
 
     contains
 
-        !> part ipart left its lane's log in the working directory and no part script
+        ! part ipart left its lane's log in the working directory and no part script
         logical function ran_on_lane( ipart )
             use simple_defs_qsys, only: RESIDENT_PART_LOG_FBODY
             integer, intent(in) :: ipart
@@ -365,12 +365,12 @@ contains
         deallocate(truth, pc)
     end subroutine inspect_eigenvolume
 
-    !> The per-state refinement, on the shared-memory run's published project: each
-    !! truth-matched state is refined by refine3D_auto state=X twice from that same parent, with the frozen
-    !! FLEX weights and with the hard labels. The weighted map must correlate with its truth (same frame,
-    !! low-pass 8 A) at least as well as the hard one, minus STATE_REFINE_MARGIN; the parent project must
-    !! stay byte-identical. direct_corr(k,mode) is the truth correlation of matched state k (a, b) weighted (1) or
-    !! hard (2); the hard runs carry the support file of the hard state sweep.
+    ! The per-state refinement, on the shared-memory run's published project: each
+    ! truth-matched state is refined by refine3D_auto state=X twice from that same parent, with the frozen
+    ! FLEX weights and with the hard labels. The weighted map must correlate with its truth (same frame,
+    ! low-pass 8 A) at least as well as the hard one, minus STATE_REFINE_MARGIN; the parent project must
+    ! stay byte-identical. direct_corr(k,mode) is the truth correlation of matched state k (a, b) weighted (1) or
+    ! hard (2); the hard runs carry the support file of the hard state sweep.
     subroutine run_state_refinements( root, nthr, truth_a, truth_b, shared, gate, direct_corr )
         class(string),          intent(in)    :: root, truth_a, truth_b
         integer,                intent(in)    :: nthr
@@ -408,8 +408,8 @@ contains
         CWD_GLOB = root%to_char()
     end subroutine run_state_refinements
 
-    !> refine3D_auto state=X m_estimator=mode in a new run directory of run_dir, from projfile; corr is the
-    !! refined map's correlation with its truth; mskfile, a file of run_dir, is given as mskfile by its name
+    ! refine3D_auto state=X m_estimator=mode in a new run directory of run_dir, from projfile; corr is the
+    ! refined map's correlation with its truth; mskfile, a file of run_dir, is given as mskfile by its name
     subroutine refine_flex_state( run_dir, projfile, state, mode, nthr, truth, gate, corr, mskfile )
         class(string),              intent(in)    :: run_dir, projfile, truth
         integer,                    intent(in)    :: state, nthr
@@ -489,8 +489,8 @@ contains
         deallocate(xrefine, cline, work)
     end subroutine refine_flex_state
 
-    !> The state sweep: refine3D_auto without state= on the shared run's published
-    !! project, hard and weighted, judged against the direct runs; the input project must stay byte-identical
+    ! The state sweep: refine3D_auto without state= on the shared run's published
+    ! project, hard and weighted, judged against the direct runs; the input project must stay byte-identical
     subroutine run_state_sweeps( root, nthr, truth_a, truth_b, shared, direct_corr, gate )
         class(string),          intent(in)    :: root, truth_a, truth_b
         integer,                intent(in)    :: nthr
@@ -528,10 +528,10 @@ contains
         CWD_GLOB = root%to_char()
     end subroutine run_state_sweeps
 
-    !> refine3D_auto m_estimator=mode without state= from projfile, in a new run directory of run_dir: every state of the
-    !! project runs in its own directory; a truth-matched state's map correlates with its truth at least as well as the
-    !! direct run of the same state and mode (direct: states a, b), minus STATE_REFINE_MARGIN; the merged parent keeps
-    !! the input's labels and names each child's map and FSC; mskfile, a file of run_dir, is given by its name
+    ! refine3D_auto m_estimator=mode without state= from projfile, in a new run directory of run_dir: every state of the
+    ! project runs in its own directory; a truth-matched state's map correlates with its truth at least as well as the
+    ! direct run of the same state and mode (direct: states a, b), minus STATE_REFINE_MARGIN; the merged parent keeps
+    ! the input's labels and names each child's map and FSC; mskfile, a file of run_dir, is given by its name
     subroutine sweep_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, direct, gate, merged_projfile, &
         &states, child_dirs, corr_auto, mskfile )
         use simple_refine3D_fnames,    only: refine3D_state_sweep_fname
@@ -679,9 +679,9 @@ contains
         deallocate(xrefine, cline, input, merged, work)
     end subroutine sweep_states
 
-    !> A7: standalone postprocess on the merged parent with state= alone writes the displays of the state's
-    !! child final, its rec_final_state01 set, into the execution directory under the parent's state number,
-    !! byte for byte at the sweep's thread count, and nothing into the child's directory
+    ! A7: standalone postprocess on the merged parent with state= alone writes the displays of the state's
+    ! child final, its rec_final_state01 set, into the execution directory under the parent's state number,
+    ! byte for byte at the sweep's thread count, and nothing into the child's directory
     subroutine replay_sweep_state( merged_projfile, s, child_dir, nthr, tag, gate )
         use simple_postprocess_strategy, only: run_postprocess
         use simple_fileio,               only: files_identical
@@ -726,11 +726,11 @@ contains
             &'into the execution directory, under its own state', same)
     end subroutine replay_sweep_state
 
-    !> The chain: refine3D_auto refine=cont without state= from a sweep's merged parent. Each
-    !! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
-    !! names the state's copy of the child's density envelope, with the bytes of its state-01 original; the local sweep runs every
-    !! state; a truth-matched state's local map correlates with its truth at least as well as the auto sweep's map
-    !! (corr_auto), minus STATE_REFINE_MARGIN; the merged parent the chain starts from stays byte-identical
+    ! The chain: refine3D_auto refine=cont without state= from a sweep's merged parent. Each
+    ! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
+    ! names the state's copy of the child's density envelope, with the bytes of its state-01 original; the local sweep runs every
+    ! state; a truth-matched state's local map correlates with its truth at least as well as the auto sweep's map
+    ! (corr_auto), minus STATE_REFINE_MARGIN; the merged parent the chain starts from stays byte-identical
     subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, auto_states, auto_dirs, corr_auto, gate )
         use simple_refine3D_fnames,     only: refine3D_state_sweep_fname
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK
@@ -867,11 +867,11 @@ contains
         deallocate(xlocal, cline, source, merged, work)
     end subroutine chain_states
 
-    !> The flex-initialized sweep: refine3D_auto m_estimator=flex nstates=3 without
-    !! state= on a copy of the state=0/1 phantom whose consensus map is the truth mean. flex_pca labels the sweep's copy
-    !! and publishes at most three states with soft weights, each refined by its child; the input stays byte-identical,
-    !! the merged parent's weight set validates, is no hard partition, every state with members is refined, its entries
-    !! name the child's files and two distinct child maps prefer the two truths. The correlations are reported (no profile).
+    ! The flex-initialized sweep: refine3D_auto m_estimator=flex nstates=3 without
+    ! state= on a copy of the state=0/1 phantom whose consensus map is the truth mean. flex_pca labels the sweep's copy
+    ! and publishes at most three states with soft weights, each refined by its child; the input stays byte-identical,
+    ! the merged parent's weight set validates, is no hard partition, every state with members is refined, its entries
+    ! name the child's files and two distinct child maps prefer the two truths. The correlations are reported (no profile).
     subroutine run_flex_init_sweep( root, nthr, truth_a, truth_b, truth_mean, phantom, gate )
         use simple_refine3D_fnames, only: refine3D_state_sweep_fname
         class(string),   intent(in)    :: root, truth_a, truth_b, truth_mean, phantom
@@ -997,8 +997,8 @@ contains
         CWD_GLOB = root%to_char()
     end subroutine run_flex_init_sweep
 
-    !> the states a sweep must refine: the hard labels with particles, or the weight set's states with a positive
-    !! applied weight on some row (the test's own reading)
+    ! the states a sweep must refine: the hard labels with particles, or the weight set's states with a positive
+    ! applied weight on some row (the test's own reading)
     function sweep_expected_states( project, l_flex ) result( states )
         class(sp_project), intent(in) :: project
         logical,           intent(in) :: l_flex
@@ -1022,7 +1022,7 @@ contains
         endif
     end function sweep_expected_states
 
-    !> the sweep table: per line, a state, its child's directory and its work project
+    ! the sweep table: per line, a state, its child's directory and its work project
     subroutine read_sweep_table( fname, states, dirs, projfiles )
         class(string),             intent(in)  :: fname
         integer,      allocatable, intent(out) :: states(:)
@@ -1059,7 +1059,7 @@ contains
         enddo
     end subroutine read_sweep_table
 
-    !> the half-map FSC=0.143 resolution (A) of an FSC file of box and sampling smpd
+    ! the half-map FSC=0.143 resolution (A) of an FSC file of box and sampling smpd
     real function halfmap_resolution( fsc_fname, box, smpd ) result( res0143 )
         use simple_estimate_ssnr, only: get_resolution
         use simple_math_ft,       only: get_resarr
@@ -1076,8 +1076,8 @@ contains
         call get_resolution(fsc, res, res05, res0143)
     end function halfmap_resolution
 
-    !> reported: the median angle (degrees) and shift (pixels) between two weighted children's refined poses of the rows
-    !! both selected, for every pair of states (the evidence for or against a per-state pose sidecar)
+    ! reported: the median angle (degrees) and shift (pixels) between two weighted children's refined poses of the rows
+    ! both selected, for every pair of states (the evidence for or against a per-state pose sidecar)
     subroutine report_pose_divergence( tag, input, states, work_projfiles, gate )
         use simple_refine3D_strategy, only: select_refine3D_state_rows
         use simple_ori,               only: ori
@@ -1141,7 +1141,7 @@ contains
         deallocate(work_a, work_b, pos_a, pos_b)
     end subroutine report_pose_divergence
 
-    !> the soft sphere of the mask diameter: the support file of the hard state sweep and its direct runs
+    ! the soft sphere of the mask diameter: the support file of the hard state sweep and its direct runs
     subroutine write_sweep_support( run_dir )
         class(string), intent(in) :: run_dir
         type(image) :: msk
@@ -1204,7 +1204,7 @@ contains
         call compare_to_truth(a, b, FLEX_PHANTOM_MSKDIAM, corr, fsc05, fsc0143, corr_lp=MAP_CORR_LP)
     end subroutine map_pair_correlation
 
-    !> the mean of the truths (box voxels of smpd A) and the difference of the first two, written to dir
+    ! the mean of the truths (box voxels of smpd A) and the difference of the first two, written to dir
     subroutine write_mean_and_difference( truths, dir, box, smpd, truth_mean, truth_diff )
         class(string), intent(in)  :: truths(:), dir
         integer,       intent(in)  :: box
@@ -1232,7 +1232,7 @@ contains
         call first%kill
     end subroutine write_mean_and_difference
 
-    !> the true state of each of the n particles of a fixture truth document
+    ! the true state of each of the n particles of a fixture truth document
     function read_truth_states( doc, n ) result( states )
         class(string), intent(in) :: doc
         integer,       intent(in) :: n
@@ -1253,8 +1253,8 @@ contains
         result = flex_gate_result()
     end subroutine kill_result
 
-    !> cls_expansion, then refine3D_states_cavgs against the truth mean, on three beta-galactosidase states
-    !! under root/states_cavgs; the products against the truth, the contract against the cls_expansion project
+    ! cls_expansion, then refine3D_states_cavgs against the truth mean, on three beta-galactosidase states
+    ! under root/states_cavgs; the products against the truth, the contract against the cls_expansion project
     subroutine run_states_cavgs_gate( root, nthr, gate )
         class(string),   intent(in)    :: root
         integer,         intent(in)    :: nthr
@@ -1299,11 +1299,11 @@ contains
         CWD_GLOB = root%to_char()
     end subroutine run_states_cavgs_gate
 
-    !> cls_expansion flags a sub-class half with state 0 (cls2D state_even/state_odd) only when the
-    !! sub-class has no member in that half (the project's ptcl2D class and eo; a parent class whose members
-    !! all share one eo is split into halves alternately and is left out), and no blank half stays active.
-    !! A half without hard members may stay active: a kernel split weighs every member of the half into
-    !! each sub-class average and flags the half by its effective size, which is never zero
+    ! cls_expansion flags a sub-class half with state 0 (cls2D state_even/state_odd) only when the
+    ! sub-class has no member in that half (the project's ptcl2D class and eo; a parent class whose members
+    ! all share one eo is split into halves alternately and is left out), and no blank half stays active.
+    ! A half without hard members may stay active: a kernel split weighs every member of the half into
+    ! each sub-class average and flags the half by its effective size, which is never zero
     subroutine check_memberless_halves( spproj, gate )
         use simple_fileio, only: add2fbody, fname2ext
         class(sp_project), intent(inout) :: spproj
@@ -1361,9 +1361,9 @@ contains
         call stk_half%kill
     end subroutine check_memberless_halves
 
-    !> the fixture's three compositional beta-galactosidase states in exact views (each view an exact 2D
-    !! class over the three states), in run_dir/phantom.simple with the truth mean registered as the
-    !! consensus map (vol, state 1)
+    ! the fixture's three compositional beta-galactosidase states in exact views (each view an exact 2D
+    ! class over the three states), in run_dir/phantom.simple with the truth mean registered as the
+    ! consensus map (vol, state 1)
     subroutine prepare_states_cavgs_project( fixture, run_dir, nthr, truths, truth_mean )
         class(string), intent(in)  :: fixture, run_dir
         integer,       intent(in)  :: nthr
@@ -1400,7 +1400,7 @@ contains
         deallocate(project)
     end subroutine prepare_states_cavgs_project
 
-    !> cls_expansion in a new run directory of run_dir; projfile_out is the project it writes there
+    ! cls_expansion in a new run directory of run_dir; projfile_out is the project it writes there
     subroutine run_cls_expansion_stage( run_dir, nthr, projfile_out )
         class(string), intent(in)  :: run_dir
         integer,       intent(in)  :: nthr
@@ -1430,8 +1430,8 @@ contains
         deallocate(xexpansion, cline)
     end subroutine run_cls_expansion_stage
 
-    !> refine3D_states_cavgs on projfile_in in a new run directory of run_dir; projfile_out is the project it
-    !! writes there and work_projfile the work project it must have deleted
+    ! refine3D_states_cavgs on projfile_in in a new run directory of run_dir; projfile_out is the project it
+    ! writes there and work_projfile the work project it must have deleted
     subroutine run_states_cavgs_stage( run_dir, projfile_in, nthr, projfile_out, work_projfile )
         class(string), intent(in)  :: run_dir, projfile_in
         integer,       intent(in)  :: nthr
@@ -1460,8 +1460,8 @@ contains
         deallocate(xstates, cline)
     end subroutine run_states_cavgs_stage
 
-    !> refine3D_states_cavgs's products against the truth: the state of particle i is the fixture's, its
-    !! direction (i-1)/nrep+1 of CAVGS_NVIEWS exact views; the contract against the cls_expansion project
+    ! refine3D_states_cavgs's products against the truth: the state of particle i is the fixture's, its
+    ! direction (i-1)/nrep+1 of CAVGS_NVIEWS exact views; the contract against the cls_expansion project
     subroutine inspect_states_cavgs( expanded, sorted, truths, truth_mean, gate )
         class(sp_project), intent(in)    :: expanded, sorted
         class(string),     intent(in)    :: truths(:), truth_mean
@@ -1624,7 +1624,7 @@ contains
         call map%kill
     end subroutine inspect_states_cavgs
 
-    !> whether every listed field agrees between two orientation sets of the same size
+    ! whether every listed field agrees between two orientation sets of the same size
     logical function fields_equal( a, b, keys ) result( l_equal )
         class(oris),      intent(in) :: a, b
         character(len=*), intent(in) :: keys(:)
@@ -1655,9 +1655,9 @@ contains
         call simple_end('**** SIMPLE_TEST_WRITE_STATE_WEIGHTS_MIXED NORMAL STOP ****')
     end subroutine exec_test_write_state_weights_mixed
 
-    !> Publish a PARTITION state weight set over the project's labelled particles (state > 0): w_own on the
-    !! labelled state, the rest spread equally over the other states (w_own = 1 gives the hard labels).
-    !! Written in the working directory and registered in the project (nstates from the command line).
+    ! Publish a PARTITION state weight set over the project's labelled particles (state > 0): w_own on the
+    ! labelled state, the rest spread equally over the other states (w_own = 1 gives the hard labels).
+    ! Written in the working directory and registered in the project (nstates from the command line).
     subroutine write_state_weights_from_labels( cline, w_own )
         use simple_state_weight_set, only: state_weight_set
         class(cmdline), intent(inout) :: cline

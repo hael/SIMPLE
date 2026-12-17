@@ -44,8 +44,8 @@ contains
         call padded%kill
     end subroutine mic2thumb
 
-    !> write tiled jpeg of mrc file; frames (one code per image: 0 none, 1 red, 2 orange) writes it in colour with a
-    !! frame around each tile of a coded image
+    ! write tiled jpeg of mrc file; frames (one code per image: 0 none, 1 red, 2 orange) writes it in colour with a
+    ! frame around each tile of a coded image
     subroutine mrc2jpeg_tiled(mrcfile, outfile, scale, ntiles, msk, n_xtiles, n_ytiles, mskdiam_px, frames)
         class(string),                  intent(in)  :: mrcfile, outfile
         real,    optional,              intent(out) :: scale
@@ -115,8 +115,8 @@ contains
 
     contains
 
-        !> the montage in colour, scaled between its extremes as the grey writer does, a frame of FRAME_PX around
-        !! each placed tile whose image has a code
+        ! the montage in colour, scaled between its extremes as the grey writer does, a frame of FRAME_PX around
+        ! each placed tile whose image has a code
         subroutine write_framed( fname )
             use simple_jpg, only: write_rgb_jpeg
             class(string), intent(in) :: fname

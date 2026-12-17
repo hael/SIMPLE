@@ -21,7 +21,7 @@ public :: run_all_rec_lattice_tests
 
 integer, parameter :: BOX     = 24
 real,    parameter :: SMPD    = 1.0
-real,    parameter :: WL_TEST = 0.7 !< a wavelength in pixels large enough to curve the paraboloid by 2.1 voxels
+real,    parameter :: WL_TEST = 0.7 ! a wavelength in pixels large enough to curve the paraboloid by 2.1 voxels
 
 contains
 
@@ -58,9 +58,9 @@ contains
         call shipped%kill_lattice
     end subroutine test_solve_window_equality
 
-    !> the half accumulator's table sends every tap's h to the row its readers take (h >= 0 as itself, the wrapped Nyquist
-    !! mate to lims3(1,2)), the margin rows below h = 0 to themselves and the rest to the sink; its fold lays the same
-    !! values as the full accumulator's, word for word; the control (the mate row left out) differs
+    ! the half accumulator's table sends every tap's h to the row its readers take (h >= 0 as itself, the wrapped Nyquist
+    ! mate to lims3(1,2)), the margin rows below h = 0 to themselves and the rest to the sink; its fold lays the same
+    ! values as the full accumulator's, word for word; the control (the mate row left out) differs
     subroutine test_half_accum()
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: full(:,:,:), half(:,:,:)
@@ -112,8 +112,8 @@ contains
         deallocate(lat)
     end subroutine test_half_accum
 
-    !> the taps a table sends wrong: kept rows (wrap 0 to lims3(1,2) - 1) not to themselves, the lowest h not to the
-    !! mate row lims3(1,2), any other tap onto a row 0 to lims3(1,2), or outside the half accumulator
+    ! the taps a table sends wrong: kept rows (wrap 0 to lims3(1,2) - 1) not to themselves, the lowest h not to the
+    ! mate row lims3(1,2), any other tap onto a row 0 to lims3(1,2), or outside the half accumulator
     integer function table_faults( lat, hrow ) result( nbad )
         class(rec_lattice), intent(in) :: lat
         integer,            intent(in) :: hrow(lbound(lat%wrap,1):)
@@ -135,7 +135,7 @@ contains
         end do
     end function table_faults
 
-    !> the measured-plan rule against hand factorizations
+    ! the measured-plan rule against hand factorizations
     subroutine test_fft_plan_rule()
         call assert_true(.not. rec_fft_measured(130), 'below padded box 200 plans are estimated (130 = 2 5 13)')
         call assert_true(.not. rec_fft_measured(199), 'below padded box 200 plans are estimated (199 prime)')
@@ -147,7 +147,7 @@ contains
         call assert_true(rec_fft_measured(422), '422 = 2 211 is planned by measurement')
     end subroutine test_fft_plan_rule
 
-    !> <G x, q> = <x, G^T q> for flat and curved planes, two replicated rotations
+    ! <G x, q> = <x, G^T q> for flat and curved planes, two replicated rotations
     subroutine test_adjoint()
         class(rec_lattice), allocatable :: lat
         complex,            allocatable :: cmat(:,:,:), accum(:,:,:), plane(:,:), q(:,:)
@@ -184,12 +184,12 @@ contains
         deallocate(lat)
     end subroutine test_adjoint
 
-    !> a point at (0,0,z0) seen on the paraboloid. Location: the gather equals the KB interpolation of the
-    !! lattice at padf*[h, k, kappa wl (h^2+k^2) / (2 box)], computed here from the formula, to 1e-5
-    !! (rounding only). Phase: relative to the flat plane it is exp(s 2 pi i kz z0 / box), s the sign of an
-    !! in-plane displacement, to 0.05 rad; the KB interpolation of this off-centre point errs by up to 1%
-    !! between lattice points, while a wrong sign errs by twice the phase (up to 5.5 rad here) and a 2%
-    !! error in the size by 0.055 rad at the rim
+    ! a point at (0,0,z0) seen on the paraboloid. Location: the gather equals the KB interpolation of the
+    ! lattice at padf*[h, k, kappa wl (h^2+k^2) / (2 box)], computed here from the formula, to 1e-5
+    ! (rounding only). Phase: relative to the flat plane it is exp(s 2 pi i kz z0 / box), s the sign of an
+    ! in-plane displacement, to 0.05 rad; the KB interpolation of this off-centre point errs by up to 1%
+    ! between lattice points, while a wrong sign errs by twice the phase (up to 5.5 rad here) and a 2%
+    ! error in the size by 0.055 rad at the rim
     subroutine test_curvature_phase()
         integer,            parameter   :: Z0 = 5, X0 = 5
         class(rec_lattice), allocatable :: lat
@@ -263,7 +263,7 @@ contains
         deallocate(lat)
     end subroutine test_curvature_phase
 
-    !> gather and scatter on the paraboloid at 1, 11, 16 and 24 threads, twice each: bitwise equal
+    ! gather and scatter on the paraboloid at 1, 11, 16 and 24 threads, twice each: bitwise equal
     subroutine test_thread_identity()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(rec_lattice), allocatable :: lat
@@ -307,7 +307,7 @@ contains
         deallocate(lat)
     end subroutine test_thread_identity
 
-    !> the cube of multislice: adjoint, central plane, thread identity
+    ! the cube of multislice: adjoint, central plane, thread identity
     subroutine test_cube()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(rec_lattice), allocatable :: lat
@@ -379,7 +379,7 @@ contains
 
     ! ---- helpers ----
 
-    !> the packed transform of a random real volume on the padded lattice
+    ! the packed transform of a random real volume on the padded lattice
     function random_lattice( lat ) result( cmat )
         class(rec_lattice), intent(in) :: lat
         complex, allocatable :: cmat(:,:,:)
@@ -394,7 +394,7 @@ contains
         call vol%kill
     end function random_lattice
 
-    !> the packed transform of a unit point at voxel offset off from the padded lattice's centre
+    ! the packed transform of a unit point at voxel offset off from the padded lattice's centre
     function point_lattice( lat, off ) result( cmat )
         class(rec_lattice), intent(in) :: lat
         integer,            intent(in) :: off(3)
@@ -448,8 +448,8 @@ contains
         plane_dot = sum(real(conjg(a)*b, dp))
     end function plane_dot
 
-    !> Re <x_hat, accum> over the full-range lattice, x_hat unpacked from the half-complex cmat by
-    !! Friedel symmetry (an independent reading of the packed layout)
+    ! Re <x_hat, accum> over the full-range lattice, x_hat unpacked from the half-complex cmat by
+    ! Friedel symmetry (an independent reading of the packed layout)
     real(dp) function lattice_dot( lat, cmat, accum )
         class(rec_lattice), intent(in) :: lat
         complex,            intent(in) :: cmat(:,:,:)

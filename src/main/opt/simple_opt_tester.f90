@@ -42,8 +42,8 @@ type :: lm_recorder
     real(dp)                :: cb_x(2) = huge(1._dp)
     integer                 :: nev             = 0, ncb = 0, nreeval = 0, nrepeat = 0
     logical                 :: pending         = .false.
-    logical                 :: clear_unchanged = .false. !< L4b: after its first call the callback reports the objective unchanged
-    type(opt_spec), pointer :: spec            => null() !< the callback reads the accepted point here
+    logical                 :: clear_unchanged = .false. ! L4b: after its first call the callback reports the objective unchanged
+    type(opt_spec), pointer :: spec            => null() ! the callback reads the accepted point here
 end type lm_recorder
 
 ! the engine on a tester cost with an optional box clip and no free hook: L2's plain-clipping control

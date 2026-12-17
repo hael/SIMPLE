@@ -14,7 +14,7 @@ end type commander_base
 
 abstract interface
 
-    !>  \brief  executes the commander
+    ! executes the commander
     subroutine generic_execute( self, cline )
         use simple_cmdline, only: cmdline
         import :: commander_base

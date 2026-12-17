@@ -125,7 +125,7 @@ contains
         line = self%pfts_ptcls(irot,self%kfromto(1):self%kfromto(2),self%pinds(iptcl))
     end subroutine get_ptcl_line
 
-    !> the particle's CTF matrix over the searched shells (ones without a CTF)
+    ! the particle's CTF matrix over the searched shells (ones without a CTF)
     module subroutine get_ref_pft(self, iref, iseven, pft)
         class(polarft_calc), intent(in)    :: self
         integer,             intent(in)    :: iref
@@ -160,7 +160,7 @@ contains
         ctfmat = self%ctfmats(:,self%kfromto(1):self%kfromto(2),self%pinds(iptcl))
     end subroutine get_ptcl_ctfmat
 
-    !> the Euclidean shell weights k/sigma2(k) of the two halves (shell, half), as memoize_sigma2_weights formed them
+    ! the Euclidean shell weights k/sigma2(k) of the two halves (shell, half), as memoize_sigma2_weights formed them
     module subroutine get_sigma2_weights(self, wk)
         class(polarft_calc),   intent(in)  :: self
         real(sp), allocatable, intent(out) :: wk(:,:)

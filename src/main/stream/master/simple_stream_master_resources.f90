@@ -55,7 +55,7 @@ integer, parameter :: SOLVE3D_NTHR             = 8  ! the 3D stage's own process
 integer, parameter :: SOLVE3D_NTHR3D           = 8  ! per 3D job
 integer, parameter :: SOLVE3D_NPARTS3D         = 8  ! parts of each 3D job
 
-!> The resources of every stage and of its jobs
+! The resources of every stage and of its jobs
 type :: stream_resources
     integer :: preprocess_nthr          = PREPROCESS_NTHR
     integer :: preprocess_nparts        = PREPROCESS_NPARTS
@@ -80,8 +80,8 @@ end type stream_resources
 
 contains
 
-    !> The defaults, each overridden by its stage's environment variable when that is set to a
-    !! positive integer; a variable that is not one is ignored with a warning.
+    ! The defaults, each overridden by its stage's environment variable when that is set to a
+    ! positive integer; a variable that is not one is ignored with a warning.
     function stream_resources_from_env() result( res )
         type(stream_resources) :: res
         call env_override(SIMPLE_STREAM_PREPROC_NTHR,   res%preprocess_nthr)
@@ -117,7 +117,7 @@ contains
 
     end function stream_resources_from_env
 
-    !> The table, to the log.
+    ! The table, to the log.
     subroutine log_resources( self )
         class(stream_resources), intent(in) :: self
         write(logfhandle,'(A)')       '>>> STREAM RESOURCES (THREADS / PARTS)'

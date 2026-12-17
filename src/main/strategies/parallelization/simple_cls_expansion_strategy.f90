@@ -27,17 +27,17 @@ public :: create_cls_expansion_strategy
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: FLEX_CLS_NEIGS_DEFAULT = 16                             !< rank of the per-class covariance model
-integer,          parameter :: FLEX_CLS_SEED_BASE     = 20260930                       !< per-class random seed = base + class index
-real,             parameter :: FLEX_CLS_BAND_FIRST_LP = 20.                            !< the band-selection fit stops here at most (A); lp= sets the band
-character(len=*), parameter :: FLEX_CLS_MAP_FILE      = 'cls_expansion_class_map.txt'  !< subclass parent local pop neff sep repro
-character(len=*), parameter :: FLEX_CLS_ALLOC_FILE    = 'cls_expansion_allocation.txt' !< class group pop nsub: the split's budget
-character(len=*), parameter :: FLEX_CLS_GROUPS_FBODY  = 'cls_expansion_groups'         !< class-average groups: stacks and table
-character(len=*), parameter :: FLEX_CLS_CAVGS_FILE    = 'cls_expansion_cavgs.mrc'      !< kernel sub-class averages, filtered
-character(len=*), parameter :: FLEX_CLS_CAVGS_EVEN    = 'cls_expansion_cavgs_even.mrc' !< the same over the even members, unfiltered
-character(len=*), parameter :: FLEX_CLS_CAVGS_ODD     = 'cls_expansion_cavgs_odd.mrc'  !< the same over the odd members, unfiltered
-character(len=*), parameter :: FLEX_CLS_FRCS_TXT      = 'cls_expansion_frcs.txt'       !< even/odd FRC per subclass (row frc(1:nyq))
-character(len=*), parameter :: FLEX_CLS_FRCS          = 'cls_expansion_frcs.bin'       !< the same as class FRCs (frc2D)
+integer,          parameter :: FLEX_CLS_NEIGS_DEFAULT = 16                             ! rank of the per-class covariance model
+integer,          parameter :: FLEX_CLS_SEED_BASE     = 20260930                       ! per-class random seed = base + class index
+real,             parameter :: FLEX_CLS_BAND_FIRST_LP = 20.                            ! the band-selection fit stops here at most (A); lp= sets the band
+character(len=*), parameter :: FLEX_CLS_MAP_FILE      = 'cls_expansion_class_map.txt'  ! subclass parent local pop neff sep repro
+character(len=*), parameter :: FLEX_CLS_ALLOC_FILE    = 'cls_expansion_allocation.txt' ! class group pop nsub: the split's budget
+character(len=*), parameter :: FLEX_CLS_GROUPS_FBODY  = 'cls_expansion_groups'         ! class-average groups: stacks and table
+character(len=*), parameter :: FLEX_CLS_CAVGS_FILE    = 'cls_expansion_cavgs.mrc'      ! kernel sub-class averages, filtered
+character(len=*), parameter :: FLEX_CLS_CAVGS_EVEN    = 'cls_expansion_cavgs_even.mrc' ! the same over the even members, unfiltered
+character(len=*), parameter :: FLEX_CLS_CAVGS_ODD     = 'cls_expansion_cavgs_odd.mrc'  ! the same over the odd members, unfiltered
+character(len=*), parameter :: FLEX_CLS_FRCS_TXT      = 'cls_expansion_frcs.txt'       ! even/odd FRC per subclass (row frc(1:nyq))
+character(len=*), parameter :: FLEX_CLS_FRCS          = 'cls_expansion_frcs.bin'       ! the same as class FRCs (frc2D)
 
 type, abstract :: cls_expansion_strategy
   contains
@@ -390,8 +390,8 @@ contains
         inds = pack([(i, i=1,size(isthere))], mask=isthere)
     end function split_label_inds
 
-    !> the classes of this run (all, or a worker's part): each split under the budget into its subclasses; writes the
-    !! class map, the per-subclass FRCs, the stacks and, outside a worker, the project (a worker writes its assignments)
+    ! the classes of this run (all, or a worker's part): each split under the budget into its subclasses; writes the
+    ! class map, the per-subclass FRCs, the stacks and, outside a worker, the project (a worker writes its assignments)
     subroutine run_local_split(params, build, cline, spproj, part, l_write_project)
         type(parameters), intent(inout) :: params
         type(builder),    intent(inout) :: build
@@ -492,8 +492,8 @@ contains
 
     contains
 
-        !> one class into the map, FRCs, stacks and assignments (part) or project arrays (whole run); neff is the Kish
-        !! effective population of the kernel weights (the population of a class kept whole)
+        ! one class into the map, FRCs, stacks and assignments (part) or project arrays (whole run); neff is the Kish
+        ! effective population of the kernel weights (the population of a class kept whole)
         subroutine record_class( cls_id, nsplit, pinds, labels, cavgs, separation, repro, cavgs_even, cavgs_odd, neffs )
             integer,                  intent(in)    :: cls_id, nsplit
             integer,                  intent(in)    :: pinds(:), labels(:)
@@ -537,8 +537,8 @@ contains
 
     end subroutine run_local_split
 
-    !> The split's subclass budget: the classes grouped by class-average correlation (one group per class without
-    !! class averages), then ncls subclasses spread over groups and classes; written to FLEX_CLS_ALLOC_FILE
+    ! The split's subclass budget: the classes grouped by class-average correlation (one group per class without
+    ! class averages), then ncls subclasses spread over groups and classes; written to FLEX_CLS_ALLOC_FILE
     subroutine allocate_subclasses( params, spproj, cls_inds, cls_pops, nthr, nsub )
         use simple_view_partition_sampling, only: has_clusterable_cavgs, cluster_cavgs_into_groups
         use simple_flex_cls_expansion,      only: flex_cls_allocate_subclasses, flex_cls_split_floor
@@ -597,7 +597,7 @@ contains
         call flush(logfhandle)
     end subroutine allocate_subclasses
 
-    !> a worker's subclass counts, from the master's budget file
+    ! a worker's subclass counts, from the master's budget file
     subroutine read_allocation( cls_inds, nsub )
         integer,              intent(in)  :: cls_inds(:)
         integer, allocatable, intent(out) :: nsub(:)
@@ -623,7 +623,7 @@ contains
 
     function flex_cavgs_part_fname( part, numlen, which ) result( fname )
         integer,                    intent(in) :: part, numlen
-        character(len=*), optional, intent(in) :: which !< 'even' or 'odd' for the half stacks
+        character(len=*), optional, intent(in) :: which ! 'even' or 'odd' for the half stacks
         type(string) :: fname
         if( present(which) )then
             fname = string('cls_expansion_cavgs_'//trim(which)//'_part')//int2str_pad(part, numlen)//MRC_EXT
@@ -632,7 +632,7 @@ contains
         endif
     end function flex_cavgs_part_fname
 
-    !> the global fit band (shell) from lp=; 0 without lp= (the bands are then data-derived per class, split_class_flex)
+    ! the global fit band (shell) from lp=; 0 without lp= (the bands are then data-derived per class, split_class_flex)
     integer function flex_fit_band( params, cline ) result( kfit )
         type(parameters), intent(in) :: params
         class(cmdline),   intent(in) :: cline
@@ -645,7 +645,7 @@ contains
         kfit   = max(2, min(nyq, calc_fourier_index(lp_fit, params%box, params%smpd)))
     end function flex_fit_band
 
-    !> the two canonical sigma2 spectra (one per even/odd half)
+    ! the two canonical sigma2 spectra (one per even/odd half)
     subroutine prepare_flex_sigma2( params, build, spproj, cline, loaded )
         use simple_sigma2_files, only: canonical_sigma2_consumable, load_sigma2
         type(parameters), intent(inout) :: params
@@ -668,8 +668,8 @@ contains
         call load_sigma2(params, build%pftc, build%esig, spproj, spproj%os_ptcl2D, loaded)
     end subroutine prepare_flex_sigma2
 
-    !> the members of one class as Fourier planes in the class frame (inscribed-circle mask) with their CTF, half-plane
-    !! lattice, shells 1..nyq; noise weights from the canonical sigma2 or the class's own residual spectrum
+    ! the members of one class as Fourier planes in the class frame (inscribed-circle mask) with their CTF, half-plane
+    ! lattice, shells 1..nyq; noise weights from the canonical sigma2 or the class's own residual spectrum
     subroutine flex_class_planes( params, build, spproj, cls_id, kfit, l_sigma, pinds, y, c, w, wq, &
         hidx, kidx, shell, fitmask, gridcorr_img, ldim, ncoeff, nptcls )
         use simple_flex_cls_expansion, only: flex_cls_shell_noise
@@ -823,8 +823,8 @@ contains
         endif
     end subroutine flex_class_planes
 
-    !> a class kept whole: its CTF-corrected parent and the even and odd half parents, their FRC, and the parent
-    !! filtered by 2F/(1+F) of that FRC
+    ! a class kept whole: its CTF-corrected parent and the even and odd half parents, their FRC, and the parent
+    ! filtered by 2F/(1+F) of that FRC
     subroutine flex_class_whole( params, cls_id, y, c, w, shell, hidx, kidx, even, gridcorr_img, ldim, &
         cavgs, cavgs_even, cavgs_odd, frcs, repro )
         use simple_flex_cls_expansion, only: flex_cls_ctf_mean, flex_cls_shell_frc
@@ -883,7 +883,7 @@ contains
         deallocate(planes)
     end subroutine flex_class_whole
 
-    !> the resolution (A) at which an FRC first falls below 0.143 (from shell 3 on)
+    ! the resolution (A) at which an FRC first falls below 0.143 (from shell 3 on)
     real function flex_res143( params, frc )
         type(parameters), intent(in) :: params
         real,             intent(in) :: frc(:)
@@ -897,8 +897,8 @@ contains
         end do
     end function flex_res143
 
-    !> half-plane coefficient planes to real-space images with the gridding correction; the caller memoizes the
-    !! Fourier maps of ldim (memoize_ft_maps)
+    ! half-plane coefficient planes to real-space images with the gridding correction; the caller memoizes the
+    ! Fourier maps of ldim (memoize_ft_maps)
     subroutine flex_planes_to_images( params, pl, hidx, kidx, ldim, gridcorr_img, imgs )
         use simple_memoize_ft_maps, only: ft_map_phys_addrh, ft_map_phys_addrk
         type(parameters),         intent(in)    :: params
@@ -922,7 +922,7 @@ contains
         end do
     end subroutine flex_planes_to_images
 
-    !> wall time of one step of one class, logged
+    ! wall time of one step of one class, logged
     subroutine flex_time( cls_id, step, t0 )
         integer,                 intent(in)    :: cls_id
         character(len=*),        intent(in)    :: step
@@ -932,9 +932,9 @@ contains
         t0 = tic()
     end subroutine flex_time
 
-    !> one class: its members as Fourier planes in the class frame; a class kept whole (nsub = 1) gives its CTF-corrected
-    !! parent (with the half parents and the same filter); otherwise the bands (data-derived without lp=), the model and
-    !! the kernel pre-images of nsub members as its subclasses
+    ! one class: its members as Fourier planes in the class frame; a class kept whole (nsub = 1) gives its CTF-corrected
+    ! parent (with the half parents and the same filter); otherwise the bands (data-derived without lp=), the model and
+    ! the kernel pre-images of nsub members as its subclasses
     subroutine split_class_flex( params, build, spproj, cls_id, nsub, ncomp, kfit, l_sigma, pinds, labels, cavgs, &
         separation, repro, cavgs_even, cavgs_odd, frcs, half_pops, nsplit, neffs )
         use simple_flex_cls_expansion, only: flex_cls_model, flex_cls_fit, flex_cls_half_frc, flex_cls_frc_cutoff, &
@@ -951,9 +951,9 @@ contains
         real,        allocatable, intent(out)   :: repro(:)
         type(image), allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
         real,        allocatable, intent(inout) :: frcs(:,:)
-        integer,     allocatable, intent(out)   :: half_pops(:,:) !< (2,nsplit) members of each subclass in the even, odd half
-        integer,                  intent(out)   :: nsplit         !< subclasses delivered (the budget; 1 when the class is kept whole)
-        real,        allocatable, intent(out)   :: neffs(:)       !< (nsplit) effective population of every delivered subclass
+        integer,     allocatable, intent(out)   :: half_pops(:,:) ! (2,nsplit) members of each subclass in the even, odd half
+        integer,                  intent(out)   :: nsplit         ! subclasses delivered (the budget; 1 when the class is kept whole)
+        real,        allocatable, intent(out)   :: neffs(:)       ! (nsplit) effective population of every delivered subclass
         complex(sp), allocatable :: y(:,:), nuis(:,:)
         real(sp),    allocatable :: c(:,:), w(:,:), wq(:)
         integer,     allocatable :: hidx(:), kidx(:), shell(:)
@@ -1002,8 +1002,8 @@ contains
 
     contains
 
-        !> the class model: the bands, then one in-sample fit on the global band with the pose tangents and the class
-        !! mean (per-particle contrast) as nuisance columns (kept in nuis for the kernel route's set models)
+        ! the class model: the bands, then one in-sample fit on the global band with the pose tangents and the class
+        ! mean (per-particle contrast) as nuisance columns (kept in nuis for the kernel route's set models)
         subroutine fit_class_model
             complex(dp), allocatable :: uext(:,:), mu_all(:)
             real(dp),    allocatable :: frc(:)
@@ -1053,8 +1053,8 @@ contains
             call flex_time(cls_id, 'fit', t0)
         end subroutine fit_class_model
 
-        !> the kernel route: the pre-images of nsub members as the subclasses, their full, even and
-        !! odd kernel averages, the full one filtered by its own even/odd FRC; a class without a CV is kept whole
+        ! the kernel route: the pre-images of nsub members as the subclasses, their full, even and
+        ! odd kernel averages, the full one filtered by its own even/odd FRC; a class without a CV is kept whole
         subroutine deliver_kernel
             use simple_flex_cls_kernel,    only: flex_cls_kernel
             use simple_flex_cls_expansion, only: flex_cls_shell_frc
@@ -1126,7 +1126,7 @@ contains
             call kern%kill
         end subroutine deliver_kernel
 
-        !> the CTF-corrected mean of the members in sel
+        ! the CTF-corrected mean of the members in sel
         subroutine half_mean( sel, avg )
             logical,     intent(in)  :: sel(:)
             complex(sp), intent(out) :: avg(:)
@@ -1157,8 +1157,8 @@ contains
         fname = string('cls_expansion_frcs_part')//int2str_pad(part, numlen)//TXT_EXT
     end function flex_frcs_part_fname
 
-    !> the sub-class averages' even/odd FRCs (text rows 'row frc(1:nyq)') as class FRCs (FLEX_CLS_FRCS, frc2D);
-    !! rows map to global subclasses directly, or through row_global(:,ifile) for part files
+    ! the sub-class averages' even/odd FRCs (text rows 'row frc(1:nyq)') as class FRCs (FLEX_CLS_FRCS, frc2D);
+    ! rows map to global subclasses directly, or through row_global(:,ifile) for part files
     subroutine flex_frcs_txt2bin( params, fnames, ntot, row_global )
         use simple_class_frcs, only: class_frcs
         type(parameters),  intent(in) :: params
@@ -1204,8 +1204,8 @@ contains
         deallocate(frc)
     end subroutine flex_frcs_txt2bin
 
-    !> the split into the project: hard subclass and parent per particle, one cls2D/cls3D row per subclass with its
-    !! readouts, the sub-class average stack and its FRCs (frc2D)
+    ! the split into the project: hard subclass and parent per particle, one cls2D/cls3D row per subclass with its
+    ! readouts, the sub-class average stack and its FRCs (frc2D)
     subroutine apply_split_project_updates(spproj, params, nsplit, new_class, new_parent, parent_of_subcls, pop_of_subcls, &
         neff_of_subcls, sep_of_subcls, repro_of_subcls, pop_even_of_subcls, &
         pop_odd_of_subcls, cavgs_stk)
@@ -1214,11 +1214,11 @@ contains
         integer,          intent(in)    :: nsplit
         integer,          intent(in)    :: new_class(:), new_parent(:)
         integer,          intent(in)    :: parent_of_subcls(:), pop_of_subcls(:)
-        real,             intent(in)    :: neff_of_subcls(:)  !< the hard population
-        real,             intent(in)    :: sep_of_subcls(:)   !< Ashman's D of the parent's split (same for its subclasses)
-        real,             intent(in)    :: repro_of_subcls(:) !< cross-half reproducibility of the subclass difference
-        integer,          intent(in)    :: pop_even_of_subcls(:), pop_odd_of_subcls(:) !< members in the even, odd half
-        type(string),     intent(in)    :: cavgs_stk          !< the sub-class average stack to register
+        real,             intent(in)    :: neff_of_subcls(:)  ! the hard population
+        real,             intent(in)    :: sep_of_subcls(:)   ! Ashman's D of the parent's split (same for its subclasses)
+        real,             intent(in)    :: repro_of_subcls(:) ! cross-half reproducibility of the subclass difference
+        integer,          intent(in)    :: pop_even_of_subcls(:), pop_odd_of_subcls(:) ! members in the even, odd half
+        type(string),     intent(in)    :: cavgs_stk          ! the sub-class average stack to register
         integer :: i
         call spproj%os_ptcl2D%set_all2single('class',   0)
         call spproj%os_ptcl2D%set_all2single('cluster', 0)
@@ -1249,8 +1249,8 @@ contains
         call spproj%write(params%projfile)
     end subroutine apply_split_project_updates
 
-    !> the part outputs in global subclass order (by parent, then local subclass): class map, assignments into the
-    !! project, the average stacks and the per-subclass FRCs
+    ! the part outputs in global subclass order (by parent, then local subclass): class map, assignments into the
+    ! project, the average stacks and the per-subclass FRCs
     subroutine merge_worker_outputs(params, nparts_run)
         type(parameters), intent(inout) :: params
         integer,          intent(in)    :: nparts_run
@@ -1380,7 +1380,7 @@ contains
 
     end subroutine merge_worker_outputs
 
-    !> the part average stacks (full, even, odd) in global subclass order: part row r -> global index part_global(r, ipart)
+    ! the part average stacks (full, even, odd) in global subclass order: part row r -> global index part_global(r, ipart)
     subroutine merge_part_stacks(params, nparts_run, part_counts, part_global)
         type(parameters), intent(inout) :: params
         integer,          intent(in)    :: nparts_run, part_counts(:), part_global(:,:)

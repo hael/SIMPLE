@@ -29,9 +29,9 @@ character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc
 ! the final's displays, written only with postprocess=yes
 character(len=*), parameter :: DISPLAY_SUFFIXES(2) = [character(len=24) :: PPROC_SUFFIX//MRC_EXT, &
     &PPROC_SUFFIX//MIRR_SUFFIX//MRC_EXT]
-real,             parameter :: FINAL_FSC_TOL = 2.e-6 !< the scorer's same-seed tolerance (A2)
+real,             parameter :: FINAL_FSC_TOL = 2.e-6 ! the scorer's same-seed tolerance (A2)
 
-!> One state's measurement at a particle final: made by measure, read by the master, staged last by stage
+! One state's measurement at a particle final: made by measure, read by the master, staged last by stage
 type :: final_measurement
     private
     type(image)        :: mask
@@ -41,14 +41,14 @@ type :: final_measurement
     real               :: smpd = 0., envmsklp = 0., mskdiam = 0.
     logical            :: l_mask = .false., l_warning = .false.
     integer(int64)     :: average_digest = 0_int64, mask_digest = 0_int64
-    real               :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
-    character(len=32)  :: bfac_source = ''                        !< empty: no display (B fields NA)
+    real               :: bfac = 0., bfac_from = 0., bfac_to = 0. ! the displays' B and its fit range (A)
+    character(len=32)  :: bfac_source = ''                        ! empty: no display (B fields NA)
     ! the working solve's support: M, or the density support beside an nu envelope M
     type(image)        :: support
     character(len=16)  :: support_origin = 'none'
     logical            :: l_support      = .false.
     integer(int64)     :: support_digest = 0_int64
-    character(len=256) :: mask_source    = 'NA'                   !< the refinement envelope an nu envelope M was resampled from
+    character(len=256) :: mask_source    = 'NA'                   ! the refinement envelope an nu envelope M was resampled from
   contains
     procedure :: measure
     procedure :: has_support
@@ -73,8 +73,8 @@ contains
         stem = FINAL_STATE_FBODY//int2str_pad(state,2)
     end function final_stem
 
-    !> the digest of a volume's voxels, the float32 bit patterns in array order: the same for an image in memory
-    !! and for the file it is written to
+    ! the digest of a volume's voxels, the float32 bit patterns in array order: the same for an image in memory
+    ! and for the file it is written to
     integer(int64) function final_voxel_digest( vol ) result( digest )
         use simple_file_digest, only: digest_begin, digest_integer
         class(image), intent(in) :: vol
@@ -91,9 +91,9 @@ contains
         enddo
     end function final_voxel_digest
 
-    !> the mask M and the working solve's support: the explicit mskfile (values in [0,1] within 1e-6, clipped, a
-    !! voxel above 0.5) or the conservative density envelope of the full-box average; origin is explicit or
-    !! density_envelope
+    ! the mask M and the working solve's support: the explicit mskfile (values in [0,1] within 1e-6, clipped, a
+    ! voxel above 0.5) or the conservative density envelope of the full-box average; origin is explicit or
+    ! density_envelope
     subroutine build_final_mask( params, avg, mask, origin )
         class(parameters), intent(in)    :: params
         class(image),      intent(in)    :: avg
@@ -120,17 +120,17 @@ contains
         endif
     end subroutine build_final_mask
 
-    !> the working solve's window is its support when a usable one exists and it is the explicit mask or
-    !! automsk is not no; otherwise the sphere
+    ! the working solve's window is its support when a usable one exists and it is the explicit mask or
+    ! automsk is not no; otherwise the sphere
     pure logical function final_window_on_mask( automsk, origin, l_mask ) result( on_mask )
         character(len=*), intent(in) :: automsk, origin
         logical,          intent(in) :: l_mask
         on_mask = l_mask .and. (trim(origin) == 'explicit' .or. trim(automsk) /= 'no')
     end function final_window_on_mask
 
-    !> The four curves of the full-box pair in M (a mask without a voxel above 0.5 is none: the unmasked curve),
-    !! the pair and M written under the final stem; origin as build_final_mask returned it, or nu_envelope with its
-    !! source and the density support beside it (without a support M is the working solve's support too)
+    ! The four curves of the full-box pair in M (a mask without a voxel above 0.5 is none: the unmasked curve),
+    ! the pair and M written under the final stem; origin as build_final_mask returned it, or nu_envelope with its
+    ! source and the density support beside it (without a support M is the working solve's support too)
     subroutine measure( self, params, state, even, odd, mask, origin, support, support_origin, mask_source )
         use simple_fsc,      only: phase_rand_fsc, fsc_correction_name
         use simple_defs_fsc, only: FSC_PHASE_SEED
@@ -230,7 +230,7 @@ contains
         c = self%c
     end function get_corrected
 
-    !> an operator's window equals the support voxel for voxel (a sphere's never does when the support is usable)
+    ! an operator's window equals the support voxel for voxel (a sphere's never does when the support is usable)
     logical function window_is_support( self, window )
         class(final_measurement), intent(in) :: self
         real, allocatable,        intent(in) :: window(:,:,:)
@@ -242,8 +242,8 @@ contains
         window_is_support = all(window == vals)
     end function window_is_support
 
-    !> the displays' inputs as the record binds them: the written pair (the files a replay reads) and the
-    !! display sphere's diameter (A)
+    ! the displays' inputs as the record binds them: the written pair (the files a replay reads) and the
+    ! display sphere's diameter (A)
     subroutine display_inputs( self, even, odd, mskdiam )
         class(final_measurement), intent(in)    :: self
         class(image),             intent(inout) :: even, odd
@@ -257,7 +257,7 @@ contains
         mskdiam = self%mskdiam
     end subroutine display_inputs
 
-    !> the B the displays used, for the record (no call: no display, the B fields NA)
+    ! the B the displays used, for the record (no call: no display, the B fields NA)
     subroutine set_display( self, bfac, source, fit_from, fit_to )
         class(final_measurement), intent(inout) :: self
         real,                     intent(in)    :: bfac, fit_from, fit_to
@@ -268,7 +268,7 @@ contains
         self%bfac_to     = fit_to
     end subroutine set_display
 
-    !> M's voxel digest as the record writes it, NA without a usable mask
+    ! M's voxel digest as the record writes it, NA without a usable mask
     function mask_digest_text( self ) result( text )
         class(final_measurement), intent(in) :: self
         character(len=24) :: text
@@ -276,7 +276,7 @@ contains
         if( self%l_mask ) write(text,'(I0)') self%mask_digest
     end function mask_digest_text
 
-    !> the support's voxel digest, NA without a usable support
+    ! the support's voxel digest, NA without a usable support
     function support_digest_text( self ) result( text )
         class(final_measurement), intent(in) :: self
         character(len=24) :: text
@@ -284,8 +284,8 @@ contains
         if( self%l_support ) write(text,'(I0)') self%support_digest
     end function support_digest_text
 
-    !> FINAL FSC CHECK: the base pair's direct crossings and cisTEM's analytic curve from the unmasked one with
-    !! f the share of box voxels where M > 0.5; reported, never a gate
+    ! FINAL FSC CHECK: the base pair's direct crossings and cisTEM's analytic curve from the unmasked one with
+    ! f the share of box voxels where M > 0.5; reported, never a gate
     subroutine log_check( self, base_fsc )
         class(final_measurement), intent(in) :: self
         real,                     intent(in) :: base_fsc(:)
@@ -314,14 +314,14 @@ contains
         end function shell_res
     end subroutine log_check
 
-    !> The record, staged as .pending beside the products, last: the curves, the files it binds and
-    !! their voxel digests and the displays' B (NA without displays); publish_final_fsc validates and publishes it.
+    ! The record, staged as .pending beside the products, last: the curves, the files it binds and
+    ! their voxel digests and the displays' B (NA without displays); publish_final_fsc validates and publishes it.
     subroutine stage( self, working_map, working )
         use simple_fsc,      only: fsc_correction_name
         use simple_defs_fsc, only: FSC_PHASE_SEED, FSC_CORR_NONE_NO_MASK, FSC_CORR_NONE_NO_ONSET
         class(final_measurement), intent(in) :: self
-        class(string),            intent(in) :: working_map !< the working map's name
-        class(image),             intent(in) :: working     !< the working map
+        class(string),            intent(in) :: working_map ! the working map's name
+        class(image),             intent(in) :: working     ! the working map
         type(string)      :: stem, map_name
         character(len=24) :: crossing
         character(len=17) :: fields(6)
@@ -457,7 +457,7 @@ contains
         self%status    = -1
     end subroutine kill_measurement
 
-    !> the FSC=0.5 and FSC=0.143 shells of a curve by get_resolution's rule, 0 when absent
+    ! the FSC=0.5 and FSC=0.143 shells of a curve by get_resolution's rule, 0 when absent
     subroutine crossing_shells( curve, k05, k0143 )
         real,    intent(in)  :: curve(:)
         integer, intent(out) :: k05, k0143
@@ -470,7 +470,7 @@ contains
         k0143 = nint(s0143)
     end subroutine crossing_shells
 
-    !> the earlier generation of every state's final measurement, before the master writes this one's
+    ! the earlier generation of every state's final measurement, before the master writes this one's
     subroutine reset_final_halfmaps( nstates )
         integer, intent(in) :: nstates
         character(len=30), parameter :: suffixes(*) = [character(len=30) :: FINAL_FSC_SUFFIX, FINAL_FSC_SUFFIX//'.pending', &
@@ -485,9 +485,9 @@ contains
         enddo
     end subroutine reset_final_halfmaps
 
-    !> After a particle final's pass, before its record is published: every rec_final_stateSS* name in the working
-    !! directory outside the final's set (an earlier generation's, a class-average final's) and the resolution
-    !! document of a class-average final are removed; with l_written false (no products this pass) the whole set goes
+    ! After a particle final's pass, before its record is published: every rec_final_stateSS* name in the working
+    ! directory outside the final's set (an earlier generation's, a class-average final's) and the resolution
+    ! document of a class-average final are removed; with l_written false (no products this pass) the whole set goes
     subroutine remove_stale_final_names( state, l_written )
         use simple_syslib, only: simple_list_files
         integer, intent(in) :: state
@@ -524,9 +524,9 @@ contains
         fname = FINAL_NU_ENVELOPE_FBODY//int2str_pad(state,2)//MRC_EXT
     end function final_nu_envelope_fname
 
-    !> Before a particle final's reconstructions can replace it: each state's nu envelope that the reference set of
-    !! its last refinement volume records, kept under the final's name beside the final (none for a state without
-    !! one). A recorded set with a missing or changed constituent stops the run.
+    ! Before a particle final's reconstructions can replace it: each state's nu envelope that the reference set of
+    ! its last refinement volume records, kept under the final's name beside the final (none for a state without
+    ! one). A recorded set with a missing or changed constituent stops the run.
     subroutine retain_final_nu_envelopes( nstates )
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
         use simple_refine3D_fnames,     only: refine3D_nu_envmask_fname, refine3D_state_vol_fname
@@ -563,8 +563,8 @@ contains
         enddo
     end subroutine retain_final_nu_envelopes
 
-    !> A state's kept nu envelope on the final's grid, resampled by read_and_crop and clipped to [0,1], and the
-    !! kept file with the refinement envelope it copies; found is false when none was kept
+    ! A state's kept nu envelope on the final's grid, resampled by read_and_crop and clipped to [0,1], and the
+    ! kept file with the refinement envelope it copies; found is false when none was kept
     subroutine read_final_nu_envelope( state, box, smpd, mask, source, found )
         use simple_refine3D_fnames, only: refine3D_nu_envmask_fname, refine3D_state_vol_fname
         use simple_file_digest,     only: file_digest
@@ -589,7 +589,7 @@ contains
             &refine3D_state_vol_fname(state)//', file digest '//trim(digest)
     end subroutine read_final_nu_envelope
 
-    !> the digest of a curve, the float32 bit patterns in order: the same for an array and the file it is written to
+    ! the digest of a curve, the float32 bit patterns in order: the same for an array and the file it is written to
     integer(int64) function fsc_curve_digest( curve ) result( digest )
         use simple_file_digest, only: digest_begin, digest_integer
         real, intent(in) :: curve(:)
@@ -600,8 +600,8 @@ contains
         enddo
     end function fsc_curve_digest
 
-    !> the state of the valid final record in dir whose average or working map has the voxel
-    !! digest of vol, 0 when no record binds it
+    ! the state of the valid final record in dir whose average or working map has the voxel
+    ! digest of vol, 0 when no record binds it
     integer function find_final_record( dir, vol ) result( state )
         use simple_syslib, only: simple_list_files
         class(string), intent(in) :: dir
@@ -633,8 +633,8 @@ contains
         enddo
     end function find_final_record
 
-    !> a valid record's display inputs: the pair, the corrected curve, the display sphere's diameter (A)
-    !! and the record's B when it came from the command line
+    ! a valid record's display inputs: the pair, the corrected curve, the display sphere's diameter (A)
+    ! and the record's B when it came from the command line
     subroutine read_final_record( dir, state, box, smpd, even, odd, fsc, mskdiam, l_explicit, bfac )
         class(string),     intent(in)    :: dir
         integer,           intent(in)    :: state, box
@@ -683,7 +683,7 @@ contains
         call fclose(u)
     end subroutine read_final_record
 
-    !> one header field of a record file, '<missing>' when absent
+    ! one header field of a record file, '<missing>' when absent
     function record_field( report, key ) result( value )
         class(string),    intent(in) :: report
         character(len=*), intent(in) :: key
@@ -721,9 +721,9 @@ contains
         enddo
     end subroutine publish_final_fsc
 
-    !> A record is valid when it binds this state's files in dir on the box/smpd grid (the mask by its voxel
-    !! digest), its fields follow the outcome it names, its unmasked and masked columns, recomputed from the bound
-    !! files, and its onset, corrected column, warning and crossings, recomputed by the library, agree (2e-6).
+    ! A record is valid when it binds this state's files in dir on the box/smpd grid (the mask by its voxel
+    ! digest), its fields follow the outcome it names, its unmasked and masked columns, recomputed from the bound
+    ! files, and its onset, corrected column, warning and crossings, recomputed by the library, agree (2e-6).
     logical function final_fsc_valid( dir, state, box, smpd, pending ) result( valid )
         use simple_fsc,      only: correct_phase_rand_fsc, fsc_correction_name, phase_rand_onset
         use simple_defs_fsc, only: FSC_CORR_NONE_NO_MASK, FSC_CORR_NONE_NO_ONSET, FSC_CORR_PHASE_RANDOMIZATION, &
@@ -849,7 +849,7 @@ contains
         call odd%kill
         call mask%kill
     contains
-        !> rec_final_stateSS.mrc is (E + O)/2 of the bound pair, voxel for voxel, with the record's average_digest
+        ! rec_final_stateSS.mrc is (E + O)/2 of the bound pair, voxel for voxel, with the record's average_digest
         logical function average_matches() result( ok )
             type(image)       :: avg, published
             character(len=24) :: digest
@@ -865,7 +865,7 @@ contains
             call published%kill
         end function average_matches
 
-        !> the columns against the bound files and the library's correction of the record's own curves
+        ! the columns against the bound files and the library's correction of the record's own curves
         logical function columns_match() result( ok )
             real, allocatable :: curve(:)
             ok = .false.
@@ -906,7 +906,7 @@ contains
             ok = .true.
         end function columns_match
 
-        !> a crossing field: crossed, through_nyquist or absent at the shell given, with its resolution
+        ! a crossing field: crossed, through_nyquist or absent at the shell given, with its resolution
         logical function crossing_matches( key, kshell ) result( ok )
             character(len=*), intent(in) :: key
             integer,          intent(in) :: kshell

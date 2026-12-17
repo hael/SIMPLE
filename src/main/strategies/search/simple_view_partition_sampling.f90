@@ -17,15 +17,15 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: VIEW_PARTITION_FBODY    = 'view_partition'
-character(len=*), parameter :: VIEW_PARTITION_CRIT     = 'cc'  !< in-plane, shift and mirror invariant correlation
-real,             parameter :: VIEW_PARTITION_HP       = 30.   !< high-pass limit: the protein, not the micelle/belt outline
-real,             parameter :: VIEW_PARTITION_LP       = 6.    !< low-pass limit of the class-average alignment (as cluster_cavgs)
-real,             parameter :: VIEW_PARTITION_MIN_FRAC = 0.025 !< smallest cavg group, fraction of the particles in units
-real,             parameter :: VIEW_PARTITION_TRS      = 10.   !< shift search range of the class-average alignment (as cluster_cavgs)
+character(len=*), parameter :: VIEW_PARTITION_CRIT     = 'cc'  ! in-plane, shift and mirror invariant correlation
+real,             parameter :: VIEW_PARTITION_HP       = 30.   ! high-pass limit: the protein, not the micelle/belt outline
+real,             parameter :: VIEW_PARTITION_LP       = 6.    ! low-pass limit of the class-average alignment (as cluster_cavgs)
+real,             parameter :: VIEW_PARTITION_MIN_FRAC = 0.025 ! smallest cavg group, fraction of the particles in units
+real,             parameter :: VIEW_PARTITION_TRS      = 10.   ! shift search range of the class-average alignment (as cluster_cavgs)
 
 contains
 
-    !> whether the project carries selected class averages (cls2D state > 0 and a class-average stack)
+    ! whether the project carries selected class averages (cls2D state > 0 and a class-average stack)
     logical function has_selected_cavgs( spproj ) result( l_has )
         class(sp_project), intent(inout) :: spproj
         type(string) :: stkname
@@ -39,7 +39,7 @@ contains
         call stkname%kill
     end function has_selected_cavgs
 
-    !> whether every cls2D row has a class average and the 2D FRCs exist, as the class-average clustering needs
+    ! whether every cls2D row has a class average and the 2D FRCs exist, as the class-average clustering needs
     logical function has_clusterable_cavgs( spproj ) result( l_has )
         class(sp_project), intent(inout) :: spproj
         type(string) :: stkname, frcs_fname
@@ -58,9 +58,9 @@ contains
         call frcs_fname%kill
     end function has_clusterable_cavgs
 
-    !> One class_sample per selected 2D class, best ptcl2D score first, for balance (class|cavg): group 0
-    !! under class, the class-average group under cavg. l_drop_inactive3D leaves out rows inactive in
-    !! ptcl3D (a workflow whose ptcl3D states are its own). The cavg clustering runs on nthr threads.
+    ! One class_sample per selected 2D class, best ptcl2D score first, for balance (class|cavg): group 0
+    ! under class, the class-average group under cavg. l_drop_inactive3D leaves out rows inactive in
+    ! ptcl3D (a workflow whose ptcl3D states are its own). The cavg clustering runs on nthr threads.
     subroutine make_class_samples( params, spproj, balance, nthr, l_drop_inactive3D, clssmp )
         class(parameters),               intent(in)    :: params
         class(sp_project),               intent(inout) :: spproj
@@ -90,7 +90,7 @@ contains
         endif
     end subroutine make_class_samples
 
-    !> class-average group of every selected class (clsinds order); pops are the particles of every class
+    ! class-average group of every selected class (clsinds order); pops are the particles of every class
     subroutine cluster_selected_cavgs( params, spproj, nthr, clsinds, pops, labels )
         class(parameters),    intent(in)    :: params
         class(sp_project),    intent(inout) :: spproj
@@ -108,11 +108,11 @@ contains
             &weights=pops, min_frac=VIEW_PARTITION_MIN_FRAC)
     end subroutine cluster_selected_cavgs
 
-    !> Group of every class flagged in l_sel (cls2D rows, row order): average linkage on the aligned correlation of
-    !! the class averages into nclust groups, every class its own group when there are no more than nclust. With
-    !! weights (the particles of every flagged class) and min_frac, a group holding less than min_frac of the
-    !! weight keeps merging into its nearest group, so fewer than nclust may result. Writes the group stacks
-    !! <fbody>NN_cavgs and the table <fbody>.txt; runs on nthr threads, then restores the team.
+    ! Group of every class flagged in l_sel (cls2D rows, row order): average linkage on the aligned correlation of
+    ! the class averages into nclust groups, every class its own group when there are no more than nclust. With
+    ! weights (the particles of every flagged class) and min_frac, a group holding less than min_frac of the
+    ! weight keeps merging into its nearest group, so fewer than nclust may result. Writes the group stacks
+    ! <fbody>NN_cavgs and the table <fbody>.txt; runs on nthr threads, then restores the team.
     subroutine cluster_cavgs_into_groups( params, spproj, nthr, l_sel, nclust, fbody, labels, weights, min_frac )
         class(parameters),    intent(in)    :: params
         class(sp_project),    intent(inout) :: spproj
@@ -218,7 +218,7 @@ contains
 
     end subroutine cluster_cavgs_into_groups
 
-    !> only active particles are sampled: rows with ptcl3D state 0 leave their unit
+    ! only active particles are sampled: rows with ptcl3D state 0 leave their unit
     subroutine drop_inactive_rows( spproj, clssmp )
         class(sp_project),  intent(inout) :: spproj
         type(class_sample), intent(inout) :: clssmp(:)
@@ -236,10 +236,10 @@ contains
         end do
     end subroutine drop_inactive_rows
 
-    !> The unit table, printed once before the first stage: per group and unit the population, the
-    !! per-draw quota and the expected visits per particle over nplanned draws (iterations, or frequency
-    !! blocks under sticky sampling), the draws one sweep needs, the view imbalance corrected, and a warning on
-    !! short coverage (the only condition the user can act on: more draws or a larger sample)
+    ! The unit table, printed once before the first stage: per group and unit the population, the
+    ! per-draw quota and the expected visits per particle over nplanned draws (iterations, or frequency
+    ! blocks under sticky sampling), the draws one sweep needs, the view imbalance corrected, and a warning on
+    ! short coverage (the only condition the user can act on: more draws or a larger sample)
     subroutine report_class_sample_coverage( clssmp, balance, ntarget, nplanned, draw_label )
         type(class_sample), intent(in) :: clssmp(:)
         character(len=*),   intent(in) :: balance, draw_label

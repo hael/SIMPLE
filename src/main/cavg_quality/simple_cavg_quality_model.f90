@@ -37,12 +37,12 @@ character(len=64), parameter :: CAVG_QUALITY_BUILTIN_MODELS(4) = [character(len=
     CAVG_QUALITY_MODEL_NANO_DEFAULT]
 character(len=*),  parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DEFAULT // '|' // &
     CAVG_QUALITY_MODEL_SIEVE_DEFAULT // '|' // CAVG_QUALITY_MODEL_POOL_DEFAULT // '|' // CAVG_QUALITY_MODEL_NANO_DEFAULT
-!> the nano preset is a threshold on lattice_peak, the log10 ratio of the strongest smoothed Fourier peak in the
-!! 3 A-Nyquist band to its ring mean, which enters the nano bank raw: LAT_PEAK_MIN by default (set for recall, see
-!! its comment), the program's `thres` when given. The ratio is already normalized, so one threshold carries across
-!! datasets and needs no floor of lattice-free classes, which a trajectory with few out-of-focus stretches does not
-!! have. A learned nano model ranked the classes exactly as lattice_peak alone and was not promoted.
-!! The scale sets the probability's slope only: one tenth of a log10 unit.
+! the nano preset is a threshold on lattice_peak, the log10 ratio of the strongest smoothed Fourier peak in the
+! 3 A-Nyquist band to its ring mean, which enters the nano bank raw: LAT_PEAK_MIN by default (set for recall, see
+! its comment), the program's `thres` when given. The ratio is already normalized, so one threshold carries across
+! datasets and needs no floor of lattice-free classes, which a trajectory with few out-of-focus stretches does not
+! have. A learned nano model ranked the classes exactly as lattice_peak alone and was not promoted.
+! The scale sets the probability's slope only: one tenth of a log10 unit.
 real,              parameter :: NANO_LATTICE_PEAK_SCALE = 0.1
 
 ! Default chunk class-average quality model, promoted from the pairwise
@@ -148,7 +148,7 @@ contains
         call self%normalize()
     end subroutine init_spec
 
-    !> the nano preset's threshold on lattice_peak (log10 peak over ring), the program's `thres`
+    ! the nano preset's threshold on lattice_peak (log10 peak over ring), the program's `thres`
     subroutine set_nano_threshold( self, lattice_peak_min )
         class(cavg_quality_model), intent(inout) :: self
         real,                      intent(in)    :: lattice_peak_min
@@ -228,9 +228,9 @@ contains
         spec%relational_coefficient  = -3.941003E-01
     end function chunk100mics_model_spec
 
-    !> nano: the lattice gate, probability sigmoid((lattice_peak - LAT_PEAK_MIN) / NANO_LATTICE_PEAK_SCALE) at
-    !! threshold 1/2 (lattice_peak is raw in the nano bank); no relational term (the relational feature carries no
-    !! evidence on nanoparticle class averages and its k-nearest-neighbour alignment is not paid for)
+    ! nano: the lattice gate, probability sigmoid((lattice_peak - LAT_PEAK_MIN) / NANO_LATTICE_PEAK_SCALE) at
+    ! threshold 1/2 (lattice_peak is raw in the nano bank); no relational term (the relational feature carries no
+    ! evidence on nanoparticle class averages and its k-nearest-neighbour alignment is not paid for)
     function nano_model_spec() result( spec )
         type(cavg_quality_model_spec) :: spec
         spec%name                      = CAVG_QUALITY_MODEL_NANO_DEFAULT

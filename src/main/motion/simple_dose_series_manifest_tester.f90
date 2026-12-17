@@ -16,7 +16,7 @@ real(dp), parameter :: SMPD = 1.5_dp, DPF = 1.25_dp
 
 contains
 
-    !> Run hermetic manifest checks in the reconstruction area.
+    ! Run hermetic manifest checks in the reconstruction area.
     subroutine run_all_dose_series_manifest_tests()
         type(string) :: saved, root
         integer      :: failures
@@ -31,7 +31,7 @@ contains
         call leave_fixture(saved, root, failures)
     end subroutine run_all_dose_series_manifest_tests
 
-    !> Write six distinct half maps on one known grid; the manifest carries their dose coordinates.
+    ! Write six distinct half maps on one known grid; the manifest carries their dose coordinates.
     subroutine make_maps()
         class(image), allocatable :: vol
         integer      :: i
@@ -48,7 +48,7 @@ contains
         call vol%kill
     end subroutine make_maps
 
-    !> Construct a shifted-origin series whose last interval overlaps only its immediate predecessor.
+    ! Construct a shifted-origin series whose last interval overlaps only its immediate predecessor.
     subroutine make_series(series)
         class(dose_series_manifest), intent(inout) :: series
         call series%new(BOX,SMPD,200._dp,DPF,10,5,5,string('0123456789ABCDEF'))
@@ -57,7 +57,7 @@ contains
         call series%add_window(8,10,8.75_dp,12.5_dp,string('half5.mrc'),string('half6.mrc'))
     end subroutine make_series
 
-    !> Round-trip physical doses, select the final overlap and relocate the complete input directory.
+    ! Round-trip physical doses, select the final overlap and relocate the complete input directory.
     subroutine test_roundtrip()
         type(dose_series_manifest) :: original, loaded
         type(string)               :: message, even, odd
@@ -108,7 +108,7 @@ contains
         call loaded%kill
     end subroutine test_roundtrip
 
-    !> Exercise parse failures and scientific invariants through recoverable reader errors.
+    ! Exercise parse failures and scientific invariants through recoverable reader errors.
     subroutine test_bad_metadata()
         type(dose_series_manifest) :: series
         type(string)               :: message
@@ -124,7 +124,7 @@ contains
         call series%kill
     end subroutine test_bad_metadata
 
-    !> Supply malformed versions, metadata, doses, overlap, paths and missing files independently of the writer.
+    ! Supply malformed versions, metadata, doses, overlap, paths and missing files independently of the writer.
     subroutine write_case(which)
         integer, intent(in) :: which
         integer :: unit
@@ -195,7 +195,7 @@ contains
         close(unit)
     end subroutine write_case
 
-    !> Modify actual header words and payload size, ensuring preallocated image geometry cannot hide errors.
+    ! Modify actual header words and payload size, ensuring preallocated image geometry cannot hide errors.
     subroutine test_bad_headers()
         type(dose_series_manifest) :: series
         type(string)               :: message
@@ -245,7 +245,7 @@ contains
         call series%kill
     end subroutine test_bad_headers
 
-    !> Failed publication does not expose a partial series or overwrite somebody else's temporary file.
+    ! Failed publication does not expose a partial series or overwrite somebody else's temporary file.
     subroutine test_publication()
         type(dose_series_manifest) :: series
         type(string)               :: message
@@ -266,7 +266,7 @@ contains
         call series%kill
     end subroutine test_publication
 
-    !> A complete last row without a terminating newline is still a complete manifest.
+    ! A complete last row without a terminating newline is still a complete manifest.
     subroutine test_final_line()
         character(len=:), allocatable :: content
         type(dose_series_manifest) :: series

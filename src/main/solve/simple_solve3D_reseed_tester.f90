@@ -27,14 +27,14 @@ contains
         call test_too_few_to_reseed()
     end subroutine run_all_solve3D_reseed_tests
 
-    !> the symmetry axis search: after stage 4 in a run that searches an axis, stage 3 otherwise
+    ! the symmetry axis search: after stage 4 in a run that searches an axis, stage 3 otherwise
     subroutine test_symsrch_stage()
         write(*,'(A)') 'test_symsrch_stage'
         call assert_int(3, solve3D_symsrch_stage(.false.), 'no axis search: stage 3')
         call assert_int(4, solve3D_symsrch_stage(.true.),  'axis search after stage 4')
     end subroutine test_symsrch_stage
 
-    !> the class-average route's size limits: mskdiam/8 within 10-30 A, mskdiam/26.7 within 4.5-6 A
+    ! the class-average route's size limits: mskdiam/8 within 10-30 A, mskdiam/26.7 within 4.5-6 A
     subroutine test_size_lplims()
         real :: lims(2)
         write(*,'(A)') 'test_size_lplims'
@@ -53,8 +53,8 @@ contains
         call assert_real(6.,     lims(2), 1.e-4, '300 A mask: the 6 A bound')
     end subroutine test_size_lplims
 
-    !> the particle ladder: linear in A from mskdiam/8 within 10-30 A to mskdiam/26.7 within 4.5-6 A over the
-    !! stages; an explicit lpstart replaces the first limit, an explicit lpstop only coarsens the last
+    ! the particle ladder: linear in A from mskdiam/8 within 10-30 A to mskdiam/26.7 within 4.5-6 A over the
+    ! stages; an explicit lpstart replaces the first limit, an explicit lpstop only coarsens the last
     subroutine test_ptcl_lplims()
         use simple_solve3D_utils, only: lpinfo, nstages_refine3D, l_cavgs_mode, l_refine3D_trs_override, &
             &set_lplims_from_size
@@ -132,7 +132,7 @@ contains
         deallocate(params, proj)
     end subroutine test_ptcl_lplims
 
-    !> stage omission and the mid-stage resolution exit: single-state runs only
+    ! stage omission and the mid-stage resolution exit: single-state runs only
     subroutine test_stage_skipping()
         write(*,'(A)') 'test_stage_skipping'
         call assert_true(solve3D_stage_skipping(1),        'single state: stages may be skipped')
@@ -140,7 +140,7 @@ contains
         call assert_false(solve3D_stage_skipping(4),       'four states: no stage skipped')
     end subroutine test_stage_skipping
 
-    !> Exercise emitted stage commands, including a skipped transition, stale matching limits and the sampling.
+    ! Exercise emitted stage commands, including a skipped transition, stale matching limits and the sampling.
     subroutine test_gold_standard_stages()
         use simple_solve3D_utils, only: lpinfo, cline_refine3D, set_cline_refine3D, solve3D_addon_ctx, &
             &l_nonuniform, l_srch4symaxis, l_cavg_ini, l_state_continue_mode, &
@@ -632,7 +632,7 @@ contains
 
     end subroutine test_gold_standard_stages
 
-    !> Hand-planned boundaries: short runs reserve two measured stages; full sampling and states share the schedule.
+    ! Hand-planned boundaries: short runs reserve two measured stages; full sampling and states share the schedule.
     subroutine check_sigma2_schedules( params )
         use simple_solve3D_utils, only: cline_refine3D, set_cline_refine3D, nstages_refine3D
         use simple_parameters,    only: parameters
@@ -704,7 +704,7 @@ contains
         call assert_false(cline_refine3D%defined('sigma2_weight_start'),'disabled schedule adds no stage bounds')
     end subroutine check_sigma2_schedules
 
-    !> Run emitted early-stop settings through the owner's sampler, over several iterations and the stage handoff.
+    ! Run emitted early-stop settings through the owner's sampler, over several iterations and the stage handoff.
     subroutine check_early_stage_sticky( params, last_stage, first_stage )
         use simple_solve3D_utils,           only: cline_refine3D, set_cline_refine3D, nstages_refine3D
         use simple_matcher_smpl_and_lplims, only: sample_ptcls4prob3D
@@ -762,11 +762,11 @@ contains
         nullify(build%spproj_field)
     end subroutine check_early_stage_sticky
 
-    !> Stages 1-5 through the owner's sampler under one balance mode (none, class or cavg), with the commander's
-    !! boundary call before every stage on a project file. Stage 1 draws the sticky subset by the 2D objective,
-    !! best first within every unit's quota; stages 2-4 keep it and nothing is released; at stage 5 every update
-    !! count restarts and the first free sweep reaches the sticky subset. Without the release (the negative
-    !! control) that sweep skips the subset.
+    ! Stages 1-5 through the owner's sampler under one balance mode (none, class or cavg), with the commander's
+    ! boundary call before every stage on a project file. Stage 1 draws the sticky subset by the 2D objective,
+    ! best first within every unit's quota; stages 2-4 keep it and nothing is released; at stage 5 every update
+    ! count restarts and the first free sweep reaches the sticky subset. Without the release (the negative
+    ! control) that sweep skips the subset.
     subroutine check_sticky_release( params, mode, l_release )
         use simple_solve3D_utils,           only: cline_refine3D, set_cline_refine3D, nstages_refine3D, &
             &release_sticky_subset
@@ -889,7 +889,7 @@ contains
 
     contains
 
-        !> consecutive rows per unit, written as the run's sampling units
+        ! consecutive rows per unit, written as the run's sampling units
         subroutine make_units( pops, groups )
             integer, intent(in) :: pops(:), groups(:)
             integer :: k, j, first
@@ -908,8 +908,8 @@ contains
 
     end subroutine check_sticky_release
 
-    !> the randomization acts on the poses the stage wrote into the project file, not on the in-memory
-    !! copy of the previous stage: every pose in the file ends as itself or its c2 mate
+    ! the randomization acts on the poses the stage wrote into the project file, not on the in-memory
+    ! copy of the previous stage: every pose in the file ends as itself or its c2 mate
     subroutine test_symmetry_randomize()
         use simple_sp_project, only: sp_project
         use simple_sym,        only: sym
@@ -963,7 +963,7 @@ contains
         call leave_fixture(cwd, root, nfail0)
     end subroutine test_symmetry_randomize
 
-    !> populated states, and a single state, are left as they are
+    ! populated states, and a single state, are left as they are
     subroutine test_no_weak_state()
         integer, parameter :: NCAVGS = 12
         integer :: states(2*NCAVGS), nmoved
@@ -983,8 +983,8 @@ contains
         call assert_int(0, nmoved, 'one state: nothing to reseed')
     end subroutine test_no_weak_state
 
-    !> an empty state takes the donor's worst-fitting classes, both halves together, up to half
-    !! the donor; deselected classes and the other state stay as they are
+    ! an empty state takes the donor's worst-fitting classes, both halves together, up to half
+    ! the donor; deselected classes and the other state stay as they are
     subroutine test_one_empty_state()
         integer, parameter :: NCAVGS     = 12
         real,    parameter :: SCORES1(6) = [0.9, 0.2, 0.8, 0.1, 0.7, 0.3] ! classes 4, 2 and 6 fit worst
@@ -1013,7 +1013,7 @@ contains
         call assert_true(states(12) == 0 .and. states(2*NCAVGS) == 0, 'the deselected class stays deselected')
     end subroutine test_one_empty_state
 
-    !> every class in one state: the two empty states each take an equal share, the worst-fitting first
+    ! every class in one state: the two empty states each take an equal share, the worst-fitting first
     subroutine test_all_in_one_state()
         integer, parameter :: NCAVGS = 12
         integer :: states(2*NCAVGS), nmoved, i
@@ -1034,7 +1034,7 @@ contains
             &'state 1 keeps the best-fitting four')
     end subroutine test_all_in_one_state
 
-    !> a state above the search's floor but under 2% of the selected halves is reseeded
+    ! a state above the search's floor but under 2% of the selected halves is reseeded
     subroutine test_weak_by_fraction()
         integer, parameter :: NCAVGS = 200
         integer :: states(2*NCAVGS), nmoved, i
@@ -1056,8 +1056,8 @@ contains
             &'the worst-fitting 50 classes of state 1 move')
     end subroutine test_weak_by_fraction
 
-    !> too few classes to leave a reseeded state above the search's floor: nothing moves, so no
-    !! state is left empty while another is relabelled
+    ! too few classes to leave a reseeded state above the search's floor: nothing moves, so no
+    ! state is left empty while another is relabelled
     subroutine test_too_few_to_reseed()
         integer, parameter :: NCAVGS = 4
         integer :: states(2*NCAVGS), states_in(2*NCAVGS), nmoved, i

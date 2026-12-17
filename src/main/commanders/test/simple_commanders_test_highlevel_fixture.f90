@@ -10,18 +10,18 @@ use simple_test_truth_metrics, only: group_operators, axis_operator
 implicit none
 #include "simple_local_flags.inc"
 
-!> the declared group holds when the truth correlates with itself above this under its operators
-!! (measured 0.995 for the tetramer under D2 and 0.996 for the dimer under C2)
+! the declared group holds when the truth correlates with itself above this under its operators
+! (measured 0.995 for the tetramer under D2 and 0.996 for the dimer under C2)
 real, parameter :: MIN_CC_GROUP = 0.99
-!> the next larger group is broken when its extra operator lowers the self-correlation by at least
-!! this below the declared group's: relative, so that a state broken by a small rotation (whose
-!! self-correlation under the extra operator stays high) is still told from one that holds it
-!! not derived; the smallest measured drop is 0.044 (one chain turned by 10 deg)
+! the next larger group is broken when its extra operator lowers the self-correlation by at least
+! this below the declared group's: relative, so that a state broken by a small rotation (whose
+! self-correlation under the extra operator stays high) is still told from one that holds it
+! not derived; the smallest measured drop is 0.044 (one chain turned by 10 deg)
 real, parameter :: MIN_CC_DROP  = 0.01
 
 contains
 
-    !> simple_test_exec test=state_fixture [nthr=<n>]
+    ! simple_test_exec test=state_fixture [nthr=<n>]
     module subroutine exec_test_state_fixture( self, cline )
         use simple_ui, only: make_ui
         class(commander_test_state_fixture), intent(inout) :: self
@@ -61,9 +61,9 @@ contains
         endif
     end subroutine exec_test_state_fixture
 
-    !> the blob family in its three modes: each built twice (the second from the cache), the exact
-    !! counts of populations 50/30/20 % of 300 particles, the project each mode promises; and the blob
-    !! truths broken under C2
+    ! the blob family in its three modes: each built twice (the second from the cache), the exact
+    ! counts of populations 50/30/20 % of 300 particles, the project each mode promises; and the blob
+    ! truths broken under C2
     subroutine check_blob_modes( nthr, gate )
         use simple_sp_project, only: sp_project
         use simple_oris,       only: oris
@@ -125,9 +125,9 @@ contains
         deallocate(proj)
     end subroutine check_blob_modes
 
-    !> the beta-galactosidase states of kind: each truth correlates with itself above MIN_CC_GROUP
-    !! under its declared group, and the extra operator of the next larger one (c1 -> c2, c2 -> c4,
-    !! d2 -> d4: about z) lowers that by at least MIN_CC_DROP
+    ! the beta-galactosidase states of kind: each truth correlates with itself above MIN_CC_GROUP
+    ! under its declared group, and the extra operator of the next larger one (c1 -> c2, c2 -> c4,
+    ! d2 -> d4: about z) lowers that by at least MIN_CC_DROP
     subroutine check_betagal( kind, nstates, nptcls, nthr, gate )
         character(len=*), intent(in)    :: kind
         integer,          intent(in)    :: nstates, nptcls, nthr

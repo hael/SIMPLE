@@ -10,26 +10,26 @@ public :: mask_metrics, calc_mask_metrics
 private
 #include "simple_local_flags.inc"
 
-real, parameter :: MASK_METRICS_ON   = 1.e-3      !< a voxel at or below this is outside the support
-real, parameter :: MASK_METRICS_FULL = 1. - 1.e-3 !< a voxel at or above this is fully inside
-real, parameter :: MASK_METRICS_BIN  = 0.5        !< binarisation threshold of the voxel counts
+real, parameter :: MASK_METRICS_ON   = 1.e-3      ! a voxel at or below this is outside the support
+real, parameter :: MASK_METRICS_FULL = 1. - 1.e-3 ! a voxel at or above this is fully inside
+real, parameter :: MASK_METRICS_BIN  = 0.5        ! binarisation threshold of the voxel counts
 
 type :: mask_metrics
-    real    :: vol_frac   = 0.      !< soft mask volume as a fraction of the box
-    real    :: vol_nm3    = 0.      !< soft mask volume (nm^3)
-    integer :: nvox_bin   = 0       !< voxels at or above MASK_METRICS_BIN
-    real    :: edge_frac  = 0.      !< fraction of the support in the soft edge
-    real    :: capture    = 0.      !< mask-weighted half-map cross power over the box total
-    real    :: enrichment = 0.      !< capture over vol_frac
-    real    :: corr_in    = 0.      !< mask-weighted half-map correlation
-    real    :: corr_out   = 0.      !< half-map correlation weighted by (1 - mask) inside the sphere
-    logical :: l_capture  = .false. !< the box total cross power is positive, so capture is defined
+    real    :: vol_frac   = 0.      ! soft mask volume as a fraction of the box
+    real    :: vol_nm3    = 0.      ! soft mask volume (nm^3)
+    integer :: nvox_bin   = 0       ! voxels at or above MASK_METRICS_BIN
+    real    :: edge_frac  = 0.      ! fraction of the support in the soft edge
+    real    :: capture    = 0.      ! mask-weighted half-map cross power over the box total
+    real    :: enrichment = 0.      ! capture over vol_frac
+    real    :: corr_in    = 0.      ! mask-weighted half-map correlation
+    real    :: corr_out   = 0.      ! half-map correlation weighted by (1 - mask) inside the sphere
+    logical :: l_capture  = .false. ! the box total cross power is positive, so capture is defined
 end type mask_metrics
 
 contains
 
-    !> metrics of mask on the real-space pair even/odd; mskrad (pixels) bounds the solvent mean (outside)
-    !! and the outside correlation (inside). A correlation over a region without variance is zero.
+    ! metrics of mask on the real-space pair even/odd; mskrad (pixels) bounds the solvent mean (outside)
+    ! and the outside correlation (inside). A correlation over a region without variance is zero.
     subroutine calc_mask_metrics( even, odd, mask, mskrad, metrics )
         class(image),       intent(in)  :: even, odd, mask
         real,               intent(in)  :: mskrad

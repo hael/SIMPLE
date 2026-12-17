@@ -14,8 +14,8 @@ private
 
 contains
 
-    !> nclust returns the number of clusters formed; with avglink, weights and min_weight (both or neither)
-    !! merge clusters lighter than min_weight into their nearest cluster, so fewer than nclust may result
+    ! nclust returns the number of clusters formed; with avglink, weights and min_weight (both or neither)
+    ! merge clusters lighter than min_weight into their nearest cluster, so fewer than nclust may result
     subroutine cluster_dmat( dmat, algorithm, nclust, i_medoids, labels, ap_pref, nclust_max, weights, min_weight )
         real,                 intent(in)    :: dmat(:,:)
         character(len=*),     intent(in)    :: algorithm
@@ -93,9 +93,9 @@ contains
 
     end subroutine cluster_dmat
 
-    !>  \brief  farthest-point seeding of the rows of X(n,d): seeds(1) = first, then each next seed is the
-    !!          point farthest from every seed chosen so far (squared distance, per-dimension weights wdim when
-    !!          given), the first index on a tie
+    ! farthest-point seeding of the rows of X(n,d): seeds(1) = first, then each next seed is the
+    ! point farthest from every seed chosen so far (squared distance, per-dimension weights wdim when
+    ! given), the first index on a tie
     subroutine farthest_point_seeds( X, k, first, seeds, wdim )
         real(dp),           intent(in)  :: X(:,:)
         integer,            intent(in)  :: k, first
@@ -130,14 +130,14 @@ contains
         deallocate(mind, w)
     end subroutine farthest_point_seeds
 
-    !>  \brief  equal-mass quantile start of k means: the rows of X(n,d) sorted by key (in single precision,
-    !!          hpsort) are cut into k consecutive blocks of (nearly) equal size, and means(:,c) is the mean of
-    !!          block c, the lowest keys first
+    ! equal-mass quantile start of k means: the rows of X(n,d) sorted by key (in single precision,
+    ! hpsort) are cut into k consecutive blocks of (nearly) equal size, and means(:,c) is the mean of
+    ! block c, the lowest keys first
     subroutine equal_mass_quantile_start( X, key, k, means )
-        real(dp), intent(in)  :: X(:,:)     !< (n,d)
-        real(dp), intent(in)  :: key(:)     !< (n) sort key, e.g. the projection on a dominant axis
+        real(dp), intent(in)  :: X(:,:)     ! (n,d)
+        real(dp), intent(in)  :: key(:)     ! (n) sort key, e.g. the projection on a dominant axis
         integer,  intent(in)  :: k
-        real(dp), intent(out) :: means(:,:) !< (d,k)
+        real(dp), intent(out) :: means(:,:) ! (d,k)
         real,    allocatable :: skey(:)
         integer, allocatable :: ord(:)
         integer :: n, i, c, i0, i1

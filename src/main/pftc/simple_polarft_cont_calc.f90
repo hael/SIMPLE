@@ -19,20 +19,20 @@ public :: run_all_polarft_cont_calc_tests, run_view_fill_tests, run_gpu_view_tes
 
 #include "simple_local_flags.inc"
 
-!> one thread's drawn reference and the section it last cut; the residual's section on the grid is reused while its
-!! tilts stay unchanged
+! one thread's drawn reference and the section it last cut; the residual's section on the grid is reused while its
+! tilts stay unchanged
 type :: cont_sect_cache
-    complex(sp), allocatable :: sect(:,:)           !< (pftsz, kfrom:kto) the section last cut
-    complex(sp), allocatable :: dsect(:,:,:)        !< (pftsz, kfrom:kto, 3) its derivatives: rotation index, the two tilts
-    real(dp)                 :: rref(3,3) = 0.d0    !< the drawn reference's rotation
-    real(dp)                 :: omega(2)  = 0.d0    !< the tilts of the cached section
+    complex(sp), allocatable :: sect(:,:)           ! (pftsz, kfrom:kto) the section last cut
+    complex(sp), allocatable :: dsect(:,:,:)        ! (pftsz, kfrom:kto, 3) its derivatives: rotation index, the two tilts
+    real(dp)                 :: rref(3,3) = 0.d0    ! the drawn reference's rotation
+    real(dp)                 :: omega(2)  = 0.d0    ! the tilts of the cached section
     integer                  :: state     = 0
     logical                  :: iseven    = .true.
-    logical                  :: l_ref     = .false. !< a reference is set
-    logical                  :: l_sect    = .false. !< sect holds the section on the grid at the tilts omega
-    integer(int64)           :: nsections = 0_int64 !< sections cut since new
-    integer(int64)           :: nsolves   = 0_int64 !< drawn references set since new (one per solve)
-    integer(int64)           :: nevals    = 0_int64 !< cost evaluations since new
+    logical                  :: l_ref     = .false. ! a reference is set
+    logical                  :: l_sect    = .false. ! sect holds the section on the grid at the tilts omega
+    integer(int64)           :: nsections = 0_int64 ! sections cut since new
+    integer(int64)           :: nsolves   = 0_int64 ! drawn references set since new (one per solve)
+    integer(int64)           :: nevals    = 0_int64 ! cost evaluations since new
 end type cont_sect_cache
 
 type :: polarft_cont_calc
@@ -41,14 +41,14 @@ type :: polarft_cont_calc
     class(cartft_calc),      pointer     :: cftc       => null()
     integer                              :: pftsz      = 0
     integer                              :: kfromto(2) = 0
-    real(sp),                allocatable :: q(:,:,:)                  !< (2, pftsz, kfrom:kto) polar sample positions in the section frame
-    real(dp)                             :: dang = 0.d0               !< the ring's angular step (rad)
-    type(cont_sect_cache),   allocatable :: cache(:)                  !< one per thread of the team at new
-    class(pftc_view_device), allocatable :: device                    !< allocated: eval_many's GPU route
-    integer,                 allocatable :: slots(:)                  !< particle index -> its slot among the device's particles (0: absent)
-    real(sp),                allocatable :: wk(:,:)                   !< (kfrom:kto, 2) the shell weights of the device's particles
-    integer(int64)                       :: ndevice_evals   = 0_int64 !< evaluations on the device since new
-    logical                              :: device_required = .false. !< a device failure stops instead of falling back
+    real(sp),                allocatable :: q(:,:,:)                  ! (2, pftsz, kfrom:kto) polar sample positions in the section frame
+    real(dp)                             :: dang = 0.d0               ! the ring's angular step (rad)
+    type(cont_sect_cache),   allocatable :: cache(:)                  ! one per thread of the team at new
+    class(pftc_view_device), allocatable :: device                    ! allocated: eval_many's GPU route
+    integer,                 allocatable :: slots(:)                  ! particle index -> its slot among the device's particles (0: absent)
+    real(sp),                allocatable :: wk(:,:)                   ! (kfrom:kto, 2) the shell weights of the device's particles
+    integer(int64)                       :: ndevice_evals   = 0_int64 ! evaluations on the device since new
+    logical                              :: device_required = .false. ! a device failure stops instead of falling back
     logical                              :: exists          = .false.
   contains
     procedure          :: new
@@ -72,7 +72,7 @@ type :: polarft_cont_calc
 end type polarft_cont_calc
 
 interface
-    !> white-box tests (submodule simple_polarft_cont_calc_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_polarft_cont_calc_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_polarft_cont_calc_tests()
     end subroutine run_all_polarft_cont_calc_tests
 
@@ -86,8 +86,8 @@ end interface
 
 contains
 
-    !> On the polar grid of pftc (its half ring and searched shells) and the references of cftc (made on pftc's box);
-    !! one cache per thread of the team in use. Both must outlive this object, renewed with pftc; kills a previous one.
+    ! On the polar grid of pftc (its half ring and searched shells) and the references of cftc (made on pftc's box);
+    ! one cache per thread of the team in use. Both must outlive this object, renewed with pftc; kills a previous one.
     subroutine new( self, pftc, cftc )
         class(polarft_cont_calc),    intent(inout) :: self
         class(polarft_calc), target, intent(inout) :: pftc
@@ -135,7 +135,7 @@ contains
         self%exists  = .false.
     end subroutine kill
 
-    !> The drawn reference of the calling thread's solve (state, half, rotation); empties the thread's section cache
+    ! The drawn reference of the calling thread's solve (state, half, rotation); empties the thread's section cache
     subroutine set_view_ref( self, state, iseven, rref )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: state
@@ -151,8 +151,8 @@ contains
         self%cache(ithr)%nsolves = self%cache(ithr)%nsolves + 1_int64
     end subroutine set_view_ref
 
-    !> The section and its normal derivative dV/dn = grad V . n, n = F^T z, at the frame F (the tester's point query,
-    !! T1 and T2), in the native scale of a polar reference section and per native lattice unit
+    ! The section and its normal derivative dV/dn = grad V . n, n = F^T z, at the frame F (the tester's point query,
+    ! T1 and T2), in the native scale of a polar reference section and per native lattice unit
     subroutine section( self, state, iseven, frame, sect, dnv )
         class(polarft_cont_calc), intent(in)  :: self
         integer,                  intent(in)  :: state
@@ -167,9 +167,9 @@ contains
         call cut(self%cftc, self%q, state, iseven, frame, v, sect, dsect, dnv=dnv)
     end subroutine section
 
-    !> The cost of the calling thread's drawn reference at x = (shift x, shift y, rotation index, tilt x, tilt y): the raw
-    !! Euclidean loss f, its gradient and, when curv is present, its Gauss-Newton matrix in the same order. The section
-    !! is cut at the ring positions turned by the rotation index, one cut an evaluation.
+    ! The cost of the calling thread's drawn reference at x = (shift x, shift y, rotation index, tilt x, tilt y): the raw
+    ! Euclidean loss f, its gradient and, when curv is present, its Gauss-Newton matrix in the same order. The section
+    ! is cut at the ring positions turned by the rotation index, one cut an evaluation.
     subroutine eval( self, iptcl, x, f, grad, curv )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: iptcl
@@ -193,9 +193,9 @@ contains
 
     ! THE DEVICE
 
-    !> Takes the device and loads every reference of both halves on it, out to the window the searched shells
-    !! reach. status 0: eval_many runs on it once a batch's particles are loaded; otherwise the device is released
-    !! and message says why. required: a later failure of the device stops instead of falling back to the host.
+    ! Takes the device and loads every reference of both halves on it, out to the window the searched shells
+    ! reach. status 0: eval_many runs on it once a batch's particles are loaded; otherwise the device is released
+    ! and message says why. required: a later failure of the device stops instead of falling back to the host.
     subroutine adopt_device( self, device, required, status, message )
         class(polarft_cont_calc),             intent(inout) :: self
         class(pftc_view_device), allocatable, intent(inout) :: device
@@ -254,8 +254,8 @@ contains
         self%device_required = .false.
     end subroutine drop_device
 
-    !> The prepared particles pinds of the batch in pftc replace the device's; nothing without a device. A refusal
-    !! releases the device (eval_many then runs on the host) or, when it is required, stops.
+    ! The prepared particles pinds of the batch in pftc replace the device's; nothing without a device. A refusal
+    ! releases the device (eval_many then runs on the host) or, when it is required, stops.
     subroutine load_device_ptcls( self, pinds )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: pinds(:)
@@ -297,8 +297,8 @@ contains
         call self%pftc%get_sigma2_weights(self%wk)
     end subroutine load_device_ptcls
 
-    !> eval at n poses, each with its particle and its drawn reference (state, rotation), on the device when it
-    !! holds the batch's particles, else by the team on the host. The matrix is always returned.
+    ! eval at n poses, each with its particle and its drawn reference (state, rotation), on the device when it
+    ! holds the batch's particles, else by the team on the host. The matrix is always returned.
     subroutine eval_many( self, n, iptcls, states, rrefs, x, f, grad, curv )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: n, iptcls(n), states(n)
@@ -375,9 +375,9 @@ contains
         self%ndevice_evals = self%ndevice_evals + int(n, int64)
     end subroutine eval_many
 
-    !> The per-shell residual of the reference (state, half, rotation rref) at x (the sigma2 contribution of a view
-    !! solve's point): the section at the tilts x(4:5), shifted by x(1:2), at the rotation x(3) rounded to its grid
-    !! index; the calling thread's cache takes the reference when another solve ran on the thread since
+    ! The per-shell residual of the reference (state, half, rotation rref) at x (the sigma2 contribution of a view
+    ! solve's point): the section at the tilts x(4:5), shifted by x(1:2), at the rotation x(3) rounded to its grid
+    ! index; the calling thread's cache takes the reference when another solve ran on the thread since
     subroutine sigma_contrib( self, iptcl, state, iseven, rref, x, contrib )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: iptcl, state
@@ -393,8 +393,8 @@ contains
         call self%pftc%gen_sigma_contrib_sect(iptcl, self%cache(ithr)%sect, real(x(1:2),sp), irot, contrib)
     end subroutine sigma_contrib
 
-    !> solves (drawn references set), sections cut and cost evaluations since new, over every thread and the
-    !! device (ndevice, when asked for, is the device's share of the evaluations)
+    ! solves (drawn references set), sections cut and cost evaluations since new, over every thread and the
+    ! device (ndevice, when asked for, is the device's share of the evaluations)
     subroutine get_counts( self, nsolves, nsections, nevals, ndevice )
         class(polarft_cont_calc), intent(in)  :: self
         integer(int64),           intent(out) :: nsolves, nsections, nevals
@@ -408,7 +408,7 @@ contains
         if( present(ndevice) ) ndevice = self%ndevice_evals
     end subroutine get_counts
 
-    !> the frame F = T(omega) R_ref at which the section of tilts omega is cut
+    ! the frame F = T(omega) R_ref at which the section of tilts omega is cut
     function view_frame( rref, omega ) result( frame )
         real(dp), intent(in) :: rref(3,3), omega(2)
         real(dp) :: frame(3,3), v(3,2)
@@ -417,7 +417,7 @@ contains
 
     ! PRIVATE
 
-    !> stops unless the cache holds a drawn reference of the particle's half on the polar grid of new
+    ! stops unless the cache holds a drawn reference of the particle's half on the polar grid of new
     subroutine check_solve( self, c, iptcl )
         class(polarft_cont_calc), intent(in) :: self
         type(cont_sect_cache),    intent(in) :: c
@@ -429,7 +429,7 @@ contains
         if( self%pftc%ptcl_iseven(iptcl) .neqv. c%iseven ) THROW_HARD('drawn reference and particle of different halves')
     end subroutine check_solve
 
-    !> the calling thread's section on the grid at the tilts omega of its drawn reference, cut unless cached
+    ! the calling thread's section on the grid at the tilts omega of its drawn reference, cut unless cached
     subroutine ensure_section( self, ithr, iptcl, omega )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: ithr, iptcl
@@ -447,7 +447,7 @@ contains
         end associate
     end subroutine ensure_section
 
-    !> the calling thread's cache on the reference (state, half, rotation) unless it holds it already; no solve counted
+    ! the calling thread's cache on the reference (state, half, rotation) unless it holds it already; no solve counted
     subroutine ensure_ref( self, ithr, state, iseven, rref )
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: ithr, state
@@ -473,11 +473,11 @@ contains
         if( ithr > size(self%cache) ) THROW_HARD('polarft_cont_calc thread beyond the team at new')
     end function thread_cache
 
-    !> The section at the frame F and its derivatives along the rotation directions v(:,a) (left increments F ->
-    !! exp([v_a]x) F, in the section frame): with q the polar sample in the section frame and g = F grad V its gradient
-    !! in that frame, dS = -g . (v_a x q); dnv (optional) is g(3). With tau the samples are the ring's turned by -tau
-    !! steps of dang (the section a particle at rotation index tau + 1 meets sample for sample) and drot is the
-    !! derivative in tau.
+    ! The section at the frame F and its derivatives along the rotation directions v(:,a) (left increments F ->
+    ! exp([v_a]x) F, in the section frame): with q the polar sample in the section frame and g = F grad V its gradient
+    ! in that frame, dS = -g . (v_a x q); dnv (optional) is g(3). With tau the samples are the ring's turned by -tau
+    ! steps of dang (the section a particle at rotation index tau + 1 meets sample for sample) and drot is the
+    ! derivative in tau.
     subroutine cut( cftc, q, state, iseven, frame, v, sect, dsect, dnv, tau, dang, drot )
         class(cartft_calc),    intent(in)  :: cftc
         real(sp),              intent(in)  :: q(:,:,:)
@@ -525,8 +525,8 @@ contains
         enddo
     end subroutine cut
 
-    !> F = exp([w]x) R_ref for w = (omega, 0) and the left-Jacobian columns v(:,a) = J_l(w) e_a: a change d of omega
-    !! moves the frame by exp([J_l d]x) to first order, J_l = I + (1 - cos t)/t^2 [w]x + (t - sin t)/t^3 [w]x^2
+    ! F = exp([w]x) R_ref for w = (omega, 0) and the left-Jacobian columns v(:,a) = J_l(w) e_a: a change d of omega
+    ! moves the frame by exp([J_l d]x) to first order, J_l = I + (1 - cos t)/t^2 [w]x + (t - sin t)/t^3 [w]x^2
     pure subroutine view_frame_jacobian( rref, omega, frame, v )
         real(dp), intent(in)  :: rref(3,3), omega(2)
         real(dp), intent(out) :: frame(3,3), v(3,2)

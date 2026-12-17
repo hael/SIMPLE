@@ -9,9 +9,9 @@ implicit none
 
 contains
 
-    !> Arm the cross-fit FSC ridge (arm 1, hard-wired; no switch selects another arm), reload the
-    !! artifact when the ridge or the paired writer is live, and fail fast on contract violations.
-    !! Master-only: workers pass l_master=.false. and stay inert.
+    ! Arm the cross-fit FSC ridge (arm 1, hard-wired; no switch selects another arm), reload the
+    ! artifact when the ridge or the paired writer is live, and fail fast on contract violations.
+    ! Master-only: workers pass l_master=.false. and stay inert.
     module subroutine xfsc_setup( ctx, params, kfr_ann, l_paired, l_master )
         type(xfsc_ctx_t),  intent(inout) :: ctx
         class(parameters), intent(in)    :: params
@@ -50,16 +50,16 @@ contains
         endif
     end subroutine xfsc_setup
 
-    !> Build one fit's ridge for THIS iteration (fit%diag%xf_invtau2, applied by fit_iter_finish
-    !! immediately before the coupled solves), from the latest record stamped <= t-1 -- the
-    !! independence timing rule. Iteration 1 (no previous record) degrades to arm 0 for that
-    !! iteration. Also sets l_xf_harvest when the writer needs the payloads.
+    ! Build one fit's ridge for THIS iteration (fit%diag%xf_invtau2, applied by fit_iter_finish
+    ! immediately before the coupled solves), from the latest record stamped <= t-1 -- the
+    ! independence timing rule. Iteration 1 (no previous record) degrades to arm 0 for that
+    ! iteration. Also sets l_xf_harvest when the writer needs the payloads.
     module subroutine xfsc_prep_iter( ctx, params, fit, it_eff, tag )
         type(xfsc_ctx_t),     intent(inout) :: ctx
         class(parameters),    intent(in)    :: params
         type(flex_probe_fit), intent(inout) :: fit
         integer,              intent(in)    :: it_eff
-        character(len=*),     intent(in)    :: tag !< '' single-fit; '  fit=A'/'  fit=B' paired
+        character(len=*),     intent(in)    :: tag ! '' single-fit; '  fit=A'/'  fit=B' paired
         logical :: l_fitb
         integer :: irec
         fit%diag%l_xf_harvest = ctx%l_writer
@@ -82,16 +82,16 @@ contains
         call flush(logfhandle)
     end subroutine xfsc_prep_iter
 
-    !> Per-component, per-shell invtau2 from one paired record, in this fit's component indices:
-    !! the matched cross-fit FSC with this fit's own H. Unmatched components take the kill branch;
-    !! components beyond the record's rank get no ridge.
+    ! Per-component, per-shell invtau2 from one paired record, in this fit's component indices:
+    ! the matched cross-fit FSC with this fit's own H. Unmatched components take the kill branch;
+    ! components beyond the record's rank get no ridge.
     subroutine xfsc_build_invtau2( ctx, params, rec, l_fitb, it_eff, invtau2 )
         type(xfsc_ctx_t),      intent(in)  :: ctx
         class(parameters),     intent(in)  :: params
         type(crossfsc_record), intent(in)  :: rec
         integer,               intent(in)  :: it_eff
         logical,               intent(in)  :: l_fitb
-        real,                  intent(out) :: invtau2(:,:) !< (ncomp, filtsz)
+        real,                  intent(out) :: invtau2(:,:) ! (ncomp, filtsz)
         real    :: fcur(ctx%filtsz), hcur(ctx%filtsz)
         integer :: qc, kc, kmatch_q, ncomp_fit, nun
         invtau2 = 0.0
@@ -134,16 +134,16 @@ contains
         call flush(logfhandle)
     end subroutine xfsc_build_invtau2
 
-    !> crossfsc state teardown (the artifact on disk is the persistent series); the per-fit
-    !! payloads are freed by kill_probe_fit / scope exit.
+    ! crossfsc state teardown (the artifact on disk is the persistent series); the per-fit
+    ! payloads are freed by kill_probe_fit / scope exit.
     module subroutine xfsc_teardown( ctx )
         type(xfsc_ctx_t), intent(inout) :: ctx
         call ctx%kill
     end subroutine xfsc_teardown
 
-    !> Append one crossfsc record per iteration, after both fits' tails: each fit's own e+o H, plus
-    !! greedy signed |cos| matching on the delivered bases (prev_real) and each matched pair's
-    !! cross-fit FSC with the sign resolved. Greedy, not varimax+Hungarian.
+    ! Append one crossfsc record per iteration, after both fits' tails: each fit's own e+o H, plus
+    ! greedy signed |cos| matching on the delivered bases (prev_real) and each matched pair's
+    ! cross-fit FSC with the sign resolved. Greedy, not varimax+Hungarian.
     module subroutine xfsc_paired_record( ctx, params, fits, it_eff )
         type(xfsc_ctx_t),     intent(inout) :: ctx
         class(parameters),    intent(in)    :: params

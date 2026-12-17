@@ -19,14 +19,14 @@ implicit none
 private
 public :: run_all_nlcg_solver_tests
 
-integer, parameter :: NQ  = 24  !< size of the quadratic
-integer, parameter :: NL  = 16  !< size of the nonlinear least squares
-real,    parameter :: CPL = 0.3 !< coupling of the nonlinear residuals
+integer, parameter :: NQ  = 24  ! size of the quadratic
+integer, parameter :: NL  = 16  ! size of the nonlinear least squares
+real,    parameter :: CPL = 0.3 ! coupling of the nonlinear residuals
 
-!> 1/2 x'Ax - b'x with a Jacobi preconditioner
+! 1/2 x'Ax - b'x with a Jacobi preconditioner
 type, extends(nlcg_objective) :: quad_obj
     real(dp) :: a(NQ,NQ), b(NQ)
-    logical  :: supp(NQ) = .true. !< the support: unknowns outside it are held at zero
+    logical  :: supp(NQ) = .true. ! the support: unknowns outside it are held at zero
   contains
     procedure :: size        => quad_size
     procedure :: eval        => quad_eval
@@ -37,7 +37,7 @@ type, extends(nlcg_objective) :: quad_obj
     procedure :: project     => quad_project
 end type quad_obj
 
-!> the same A for the linear engine
+! the same A for the linear engine
 type, extends(pcg_operator) :: quad_op
     real(dp) :: a(NQ,NQ)
   contains
@@ -47,10 +47,10 @@ type, extends(pcg_operator) :: quad_op
     procedure :: dot     => qop_dot
 end type quad_op
 
-!> 1/2 sum_i r_i(x)^2, r_i = x_i^2 + CPL x_{i+1} - a_i (x_{NL+1} = 0), identity preconditioner
+! 1/2 sum_i r_i(x)^2, r_i = x_i^2 + CPL x_{i+1} - a_i (x_{NL+1} = 0), identity preconditioner
 type, extends(nlcg_objective) :: lsq_obj
     real(dp) :: a(NL)
-    real(dp) :: curv_scale = 1.0_dp !< scales the curvature the engine is given
+    real(dp) :: curv_scale = 1.0_dp ! scales the curvature the engine is given
   contains
     procedure :: size        => lsq_size
     procedure :: eval        => lsq_eval

@@ -15,8 +15,8 @@ private
 
 contains
 
-    !> Counts the particles of @p state in @p os by projection direction into @p hist: azimuth
-    !! -180..180 along its first dimension, elevation -90..90 along its second.
+    ! Counts the particles of `state` in os by projection direction into hist: azimuth
+    ! -180..180 along its first dimension, elevation -90..90 along its second.
     subroutine oridist_from_oris( os, state, hist )
         class(oris), intent(in)  :: os
         integer,     intent(in)  :: state

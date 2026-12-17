@@ -23,20 +23,20 @@ type strategy2D_alloc
     integer, allocatable :: srch_order(:,:)
     logical, allocatable :: do_inplsrch(:)
     ! per thread
-    real,    allocatable :: class_space_corrs(:,:)          !< class vs. particle correlations
-    real,    allocatable :: class_space_best0(:,:)          !< the stored shift's best over the rotations (the map's origin)
-    integer, allocatable :: class_space_inplinds(:,:)       !< in-plane rotation indices
-    complex, allocatable :: inpl_bank(:,:,:)                !< shifted-particle memo of the in-plane insertion's row
+    real,    allocatable :: class_space_corrs(:,:)          ! class vs. particle correlations
+    real,    allocatable :: class_space_best0(:,:)          ! the stored shift's best over the rotations (the map's origin)
+    integer, allocatable :: class_space_inplinds(:,:)       ! in-plane rotation indices
+    complex, allocatable :: inpl_bank(:,:,:)                ! shifted-particle memo of the in-plane insertion's row
 end type strategy2D_alloc
 
 type(strategy2D_alloc) :: s2D
 
 contains
 
-    !> a fresh 2D start discards any previous class assignment (random previous class, all classes populated,
-    !! shifts zeroed). A time series (tseries=yes) with a class assignment is not one: its assignment is the
-    !! time chunks of init_tseries_refs or the classes refine=inpl centres, and the search starts from it, so that
-    !! strategy2D_tseries keeps a frame among its neighbours in time; l_has_class says whether the assignment exists
+    ! a fresh 2D start discards any previous class assignment (random previous class, all classes populated,
+    ! shifts zeroed). A time series (tseries=yes) with a class assignment is not one: its assignment is the
+    ! time chunks of init_tseries_refs or the classes refine=inpl centres, and the search starts from it, so that
+    ! strategy2D_tseries keeps a frame among its neighbours in time; l_has_class says whether the assignment exists
     logical function is_fresh_2D_start( params, which_iter, l_has_class )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: which_iter
@@ -69,7 +69,7 @@ contains
         s2D%snhc_nrefs_bound = max(2, s2D%snhc_nrefs_bound)
     end subroutine set_strategy2D_stoch_bound
 
-    !>  prep class & global parameters
+    !  prep class & global parameters
     subroutine prep_strategy2D_glob( params, spproj, nrots, neigh_frac )
         use simple_eul_prob_tab_utils, only: calc_athres, shift_prior_sigma2
         !$ use omp_lib,                only: omp_get_max_threads
@@ -144,15 +144,15 @@ contains
         s2D%class_space_inplinds = 0
     end subroutine prep_strategy2D_glob
 
-    !>  prep batch related parameters (particles level)
+    !  prep batch related parameters (particles level)
     subroutine prep_strategy2D_batch( params, spproj, which_iter, nptcls, pinds, l_order )
         class(parameters), intent(in) :: params
         type(sp_project),  intent(in) :: spproj
         integer,           intent(in) :: which_iter
         integer,           intent(in) :: nptcls  ! # of particles in batch
         integer,           intent(in) :: pinds(nptcls)
-        logical, optional, intent(in) :: l_order !< draw the stochastic search order (default); the probabilistic
-        !! routes never read it and pass .false., so it is not drawn
+        logical, optional, intent(in) :: l_order ! draw the stochastic search order (default); the probabilistic
+        ! routes never read it and pass .false., so it is not drawn
         type(ran_tabu) :: rt
         integer        :: i,iptcl,prev_class,k
         logical        :: l_alloc, l_fresh_start, l_draw
@@ -191,10 +191,10 @@ contains
         if( any(s2D%srch_order == 0) ) THROW_HARD('Invalid index in srch_order; simple_strategy2D_srch :: prep4strategy2D_srch')
     end subroutine prep_strategy2D_batch
 
-    !> the per-thread shifted-particle banks of the in-plane insertion, sized by the team the pass's regions run
+    ! the per-thread shifted-particle banks of the in-plane insertion, sized by the team the pass's regions run
     subroutine prep_strategy2D_inpl_bank( nrow, ncol )
         !$ use omp_lib, only: omp_get_max_threads
-        integer, intent(in) :: nrow, ncol !< twice the number of shells of the band and pftsz + 1 (the bank's shape)
+        integer, intent(in) :: nrow, ncol ! twice the number of shells of the band and pftsz + 1 (the bank's shape)
         integer :: nteam
         nteam = nthr_glob
         !$ nteam = omp_get_max_threads()
@@ -202,7 +202,7 @@ contains
         allocate(s2D%inpl_bank(nrow, ncol, nteam))
     end subroutine prep_strategy2D_inpl_bank
 
-    !> init thread-specific class-space search arrays (call per-particle before searching)
+    ! init thread-specific class-space search arrays (call per-particle before searching)
     subroutine prep_strategy2D_thread( ithr )
         integer, intent(in) :: ithr
         if( .not.allocated(s2D%class_space_corrs) .or. .not.allocated(s2D%class_space_best0) .or.&

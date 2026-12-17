@@ -216,7 +216,7 @@ type :: stream_stage_pool2D
 end type stream_stage_pool2D
 
 interface
-    !> white-box tests (submodule simple_stream_stage_pool2D_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_pool2D_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_pool2D_tests()
     end subroutine run_all_stream_stage_pool2D_tests
 end interface
@@ -225,7 +225,7 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline, clears a previous run and prepares the GUI.
+    ! Builds the parameters from the normalised cline, clears a previous run and prepares the GUI.
     subroutine new( self, cline )
         class(stream_stage_pool2D), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -238,8 +238,8 @@ contains
         call self%send_status(string('initialising'))
     end subroutine new
 
-    !> The stage's project file (made and given a computing environment), its parameters and its
-    !! copy of the command line; the project must start without micrographs.
+    ! The stage's project file (made and given a computing environment), its parameters and its
+    ! copy of the command line; the project must start without micrographs.
     subroutine init_params( self, cline )
         class(stream_stage_pool2D), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -277,8 +277,8 @@ contains
         write(logfhandle,'(A,I8)') '>>> OPTICS ID OFFSET', self%optics_id_offset
     end subroutine init_params
 
-    !> Restart: the previous pool's files, in the stage's folder (params%new has moved there; for
-    !! dir_exec too, where the stage it replaces cleaned the folder it was launched from).
+    ! Restart: the previous pool's files, in the stage's folder (params%new has moved there; for
+    ! dir_exec too, where the stage it replaces cleaned the folder it was launched from).
     subroutine clean_previous_run( self )
         class(stream_stage_pool2D), intent(inout) :: self
         type(string) :: cwd
@@ -296,8 +296,8 @@ contains
         if( dir_exists(SIEVE_CAVGS_DIR) ) call simple_rmdir(SIEVE_CAVGS_DIR)
     end subroutine clean_previous_run
 
-    !> The next publication number, one past the highest in the completed folder: after a restart
-    !! the sequence continues instead of overwriting a publication 3D may be reading.
+    ! The next publication number, one past the highest in the completed folder: after a restart
+    ! the sequence continues instead of overwriting a publication 3D may be reading.
     subroutine restore_export_id( self )
         class(stream_stage_pool2D), intent(inout) :: self
         type(string), allocatable :: exports(:)
@@ -315,7 +315,7 @@ contains
         if( self%last_export_id > 1 ) write(logfhandle,'(A,I6)') '>>> PUBLICATIONS FOR 3D CONTINUE AT ', self%last_export_id
     end subroutine restore_export_id
 
-    !> The GUI metadata objects and the pipe ends to and from the master (-1: none).
+    ! The GUI metadata objects and the pipe ends to and from the master (-1: none).
     subroutine init_gui( self, fd_read, fd_write )
         class(stream_stage_pool2D), intent(inout) :: self
         integer,                    intent(in)    :: fd_read, fd_write
@@ -326,8 +326,8 @@ contains
         call self%pipe%new(fd_read, fd_write, max_metadata_size(), 'pool2D')
     end subroutine init_gui
 
-    !> One pass: wait for the sieve's folder; take new sets; advance, feed or pause the pool; answer
-    !! the GUI; export for 3D.
+    ! One pass: wait for the sieve's folder; take new sets; advance, feed or pause the pool; answer
+    ! the GUI; export for 3D.
     subroutine iterate( self )
         class(stream_stage_pool2D), intent(inout) :: self
         if( .not. self%l_attached )then
@@ -353,15 +353,15 @@ contains
         call sleep(self%wait_s)
     end subroutine iterate
 
-    !> .true. once the stream is told to stop, or once a pool iteration has failed twice.
+    ! .true. once the stream is told to stop, or once a pool iteration has failed twice.
     logical function finished( self )
         class(stream_stage_pool2D), intent(in) :: self
         finished = file_exists(TERM_STREAM)
         if( allocated(self%pool) ) finished = finished .or. self%pool%failed()
     end function finished
 
-    !> The last status, the running iteration cancelled, then the final project from the last
-    !! complete iteration.
+    ! The last status, the running iteration cancelled, then the final project from the last
+    ! complete iteration.
     subroutine finalize( self )
         class(stream_stage_pool2D), intent(inout) :: self
         call self%meta_status%set_user_input(.false.)
@@ -502,7 +502,7 @@ contains
         enddo
     end subroutine watch_sets
 
-    ! The mask diameter the sieve's 2D used, from the class averages of set @p projfile; a set
+    ! The mask diameter the sieve's 2D used, from the class averages of set projfile; a set
     ! without class averages (the sieve's empty final set) leaves it for a later set.
     subroutine read_final_mskdiam( self, projfile )
         class(stream_stage_pool2D), intent(inout) :: self
@@ -663,7 +663,7 @@ contains
         deallocate(sets, l_included)
     end subroutine transfer_sets
 
-    ! The sets @p projects in the order the sieve hands them off: by the number that ends their name
+    ! The sets `projects` in the order the sieve hands them off: by the number that ends their name
     ! (a chunk's id: chunk_fine_<id>, chunk_coarse_<id>), the sieve's final sets
     ! (SIEVE_FINAL_SET_FBODY) after every other; ties by name.
     subroutine sort_sets( projects )
@@ -699,7 +699,7 @@ contains
             endif
         end function handed_off_before
 
-        ! the number ending @p name, 0 when it ends in none
+        ! the number ending `name`, 0 when it ends in none
         integer function trailing_number( name )
             character(len=*), intent(in) :: name
             integer :: k, ios
@@ -804,7 +804,7 @@ contains
     end subroutine set_mskdiam
 
     ! From MSKDIAM_SWITCH_ITER the pool uses the mask diameter of the sieve's 2D, once, unless one
-    ! was given on the command line, which is kept; @p iter is
+    ! was given on the command line, which is kept; `iter` is
     ! the pool's latest iteration.
     subroutine apply_final_mskdiam( self, iter )
         class(stream_stage_pool2D), intent(inout) :: self
@@ -901,11 +901,11 @@ contains
         if( publishes_final(self%pool%iteration(), self%l_sieve_final) ) self%l_final_published = .true.
     end subroutine export_pool_state
 
-    !> The first set, as soon as it is due (first_set_due: NPTCLS_FIRST3D accepted particles handed
-    !! off, NMICS_FIRST3D micrographs, or the sieve's final set), without waiting for a pool
-    !! iteration: the first publication,
-    !! from the sieve's own 2D (publish_first_from_sieve). Pool iteration FIRST_EXPORT_ITER is the
-    !! fallback (export_pool_state).
+    ! The first set, as soon as it is due (first_set_due: NPTCLS_FIRST3D accepted particles handed
+    ! off, NMICS_FIRST3D micrographs, or the sieve's final set), without waiting for a pool
+    ! iteration: the first publication,
+    ! from the sieve's own 2D (publish_first_from_sieve). Pool iteration FIRST_EXPORT_ITER is the
+    ! fallback (export_pool_state).
     subroutine publish_first_set( self )
         class(stream_stage_pool2D), intent(inout) :: self
         type(string) :: cwd
@@ -917,10 +917,10 @@ contains
         if( nstks > 0 ) self%last_export_id = self%last_export_id + 1
     end subroutine publish_first_set
 
-    !> The first publication from the sieve's own 2D (publish_sieve_set), as the next publication in
-    !! @p cwd; @p nstks its stacks. One attempt: when it cannot be built (0 stacks), the pool's
-    !! classified state is published instead, at its own trigger (export_pool_state). The collected
-    !! class averages are removed either way.
+    ! The first publication from the sieve's own 2D (publish_sieve_set), as the next publication in
+    ! cwd; nstks its stacks. One attempt: when it cannot be built (0 stacks), the pool's
+    ! classified state is published instead, at its own trigger (export_pool_state). The collected
+    ! class averages are removed either way.
     subroutine publish_first_from_sieve( self, cwd, nstks )
         class(stream_stage_pool2D), intent(inout) :: self
         class(string),              intent(in)    :: cwd
@@ -933,18 +933,18 @@ contains
         if( dir_exists(SIEVE_CAVGS_DIR) ) call simple_rmdir(SIEVE_CAVGS_DIR)
     end subroutine publish_first_from_sieve
 
-    !> .true. while the first publication is to come from the sieve's own 2D: no publication yet (a
-    !! restarted pool with publications on disk collects nothing) and no failed attempt.
+    ! .true. while the first publication is to come from the sieve's own 2D: no publication yet (a
+    ! restarted pool with publications on disk collects nothing) and no failed attempt.
     logical function collects_sieve_sets( self )
         class(stream_stage_pool2D), intent(in) :: self
         collects_sieve_sets = self%last_export_id == 1 .and. .not. self%l_sieve_first_failed
     end function collects_sieve_sets
 
-    !> The class averages (main, _even, _odd) and FRCs of the sieve set @p set (read from @p projfile),
-    !! copied into SIEVE_CAVGS_DIR/<set stem>/ as cavgs.mrc, cavgs_even.mrc, cavgs_odd.mrc and
-    !! frcs.bin, so the first publication does not rely on the sieve's chunk folders. The first mask
-    !! diameter and pixel size the sets' class averages carry are kept. A set without class
-    !! averages (the sieve's empty final set) copies nothing.
+    ! The class averages (main, _even, _odd) and FRCs of the sieve set `set` (read from projfile),
+    ! copied into SIEVE_CAVGS_DIR/<set stem>/ as cavgs.mrc, cavgs_even.mrc, cavgs_odd.mrc and
+    ! frcs.bin, so the first publication does not rely on the sieve's chunk folders. The first mask
+    ! diameter and pixel size the sets' class averages carry are kept. A set without class
+    ! averages (the sieve's empty final set) copies nothing.
     subroutine collect_sieve_set( self, set, projfile )
         class(stream_stage_pool2D), intent(inout) :: self
         class(sp_project),          intent(inout) :: set
@@ -972,12 +972,12 @@ contains
         endif
     end subroutine collect_sieve_set
 
-    !> The first publication, from the sieve's own 2D, as @p projfile: every set the sieve has handed
-    !! off, whether in the pool yet or not, read whole, combined (build_sieve_publication) with their
-    !! collected class averages and FRCs (combine_sieve_classes), and the newest optics map's groups.
-    !! Written under a temporary name and renamed, as every
-    !! publication. @p nstks is the number of stacks published; 0, with nothing written, when a
-    !! set's files are missing or disagree.
+    ! The first publication, from the sieve's own 2D, as projfile: every set the sieve has handed
+    ! off, whether in the pool yet or not, read whole, combined (build_sieve_publication) with their
+    ! collected class averages and FRCs (combine_sieve_classes), and the newest optics map's groups.
+    ! Written under a temporary name and renamed, as every
+    ! publication. nstks is the number of stacks published; 0, with nothing written, when a
+    ! set's files are missing or disagree.
     subroutine publish_sieve_set( self, projfile, nstks )
         class(stream_stage_pool2D), intent(inout) :: self
         class(string),              intent(in)    :: projfile
@@ -1089,9 +1089,9 @@ contains
 
     !---------------- rules ----------------
 
-    !> In iterations 2 to LATE_ITER a pool pauses once more than one iteration has passed since the
-    !! last import, later once one has; returns the rate factor of the particles it then waits for
-    !! (target_nptcls), 0 when no pause is due.
+    ! In iterations 2 to LATE_ITER a pool pauses once more than one iteration has passed since the
+    ! last import, later once one has; returns the rate factor of the particles it then waits for
+    ! (target_nptcls), 0 when no pause is due.
     pure integer function pause_rate_factor( iter, iter_last_import )
         integer, intent(in) :: iter, iter_last_import
         pause_rate_factor = 0
@@ -1102,46 +1102,46 @@ contains
         endif
     end function pause_rate_factor
 
-    !> The particles to wait for: @p nptcls_now plus the larger of NPTCLS_PER_CLS_MIN per class and
-    !! @p factor micrographs' worth at @p rate particles per micrograph.
+    ! The particles to wait for: nptcls_now plus the larger of NPTCLS_PER_CLS_MIN per class and
+    ! `factor` micrographs' worth at `rate` particles per micrograph.
     pure integer function target_nptcls( nptcls_now, ncls, rate, factor )
         integer, intent(in) :: nptcls_now, ncls, rate, factor
         target_nptcls = nptcls_now + max(ncls * NPTCLS_PER_CLS_MIN, rate * factor)
     end function target_nptcls
 
-    !> Whether the pool runs without pausing: from the sieve's final set until FINAL_ITER.
+    ! Whether the pool runs without pausing: from the sieve's final set until FINAL_ITER.
     pure logical function runs_to_final( iter, l_sieve_final )
         integer, intent(in) :: iter
         logical, intent(in) :: l_sieve_final
         runs_to_final = l_sieve_final .and. iter < FINAL_ITER
     end function runs_to_final
 
-    !> Whether the pool owes the final publication a further iteration: the sieve's final set is in the
-    !! pool, the pool is past FINAL_ITER, and no publication since has carried the final flag (@p
-    !! l_published). A pool that paused past FINAL_ITER before the final set came, and published then,
-    !! is not woken by the final set (it brings no particles); this runs it once more.
+    ! Whether the pool owes the final publication a further iteration: the sieve's final set is in the
+    ! pool, the pool is past FINAL_ITER, and no publication since has carried the final flag
+    ! (l_published). A pool that paused past FINAL_ITER before the final set came, and published then,
+    ! is not woken by the final set (it brings no particles); this runs it once more.
     pure logical function owes_final_run( iter, l_sieve_final, l_published )
         integer, intent(in) :: iter
         logical, intent(in) :: l_sieve_final, l_published
         owes_final_run = l_sieve_final .and. iter >= FINAL_ITER .and. .not. l_published
     end function owes_final_run
 
-    !> Whether a publication after iteration @p iter is the pool's final one: the sieve's final set
-    !! is in the pool and the final run has reached FINAL_ITER (multistate 3D then runs its final
-    !! refine3D). A later set that is not final takes the note back (transfer_sets).
+    ! Whether a publication after iteration `iter` is the pool's final one: the sieve's final set
+    ! is in the pool and the final run has reached FINAL_ITER (multistate 3D then runs its final
+    ! refine3D). A later set that is not final takes the note back (transfer_sets).
     pure logical function publishes_final( iter, l_sieve_final )
         integer, intent(in) :: iter
         logical, intent(in) :: l_sieve_final
         publishes_final = l_sieve_final .and. iter >= FINAL_ITER
     end function publishes_final
 
-    !> Whether the pool publishes for 3D after iteration @p iter: after every iteration from
-    !! EXPORT_START_ITER; and once when it has published nothing yet (@p l_none_yet), after the
-    !! first iteration whose publication would select NPTCLS_FIRST3D particles (@p nselected) or
-    !! after FIRST_EXPORT_ITER, whichever comes first. Iterations from FIRST_EXPORT_ITER + 1 to
-    !! EXPORT_START_ITER - 1 publish nothing. A restarted pool with publications on disk resumes
-    !! from EXPORT_START_ITER, so 3D never takes the early classification of a restarted pool as a
-    !! later publication.
+    ! Whether the pool publishes for 3D after iteration `iter`: after every iteration from
+    ! EXPORT_START_ITER; and once when it has published nothing yet (l_none_yet), after the
+    ! first iteration whose publication would select NPTCLS_FIRST3D particles (nselected) or
+    ! after FIRST_EXPORT_ITER, whichever comes first. Iterations from FIRST_EXPORT_ITER + 1 to
+    ! EXPORT_START_ITER - 1 publish nothing. A restarted pool with publications on disk resumes
+    ! from EXPORT_START_ITER, so 3D never takes the early classification of a restarted pool as a
+    ! later publication.
     pure logical function exports_after( iter, l_none_yet, nselected )
         integer, intent(in) :: iter
         logical, intent(in) :: l_none_yet
@@ -1153,25 +1153,25 @@ contains
         endif
     end function exports_after
 
-    !> Whether the first set is due before any pool iteration: the sets the sieve has handed off
-    !! hold NPTCLS_FIRST3D accepted particles (@p nptcls_sieved), or NMICS_FIRST3D micrographs'
-    !! worth of them at their average rate, i.e. they cover as many micrographs (@p nmics_sieved),
-    !! or its final set has come (@p l_final_seen), after which no more particles come.
+    ! Whether the first set is due before any pool iteration: the sets the sieve has handed off
+    ! hold NPTCLS_FIRST3D accepted particles (nptcls_sieved), or NMICS_FIRST3D micrographs'
+    ! worth of them at their average rate, i.e. they cover as many micrographs (nmics_sieved),
+    ! or its final set has come (l_final_seen), after which no more particles come.
     pure logical function first_set_due( nptcls_sieved, nmics_sieved, l_final_seen )
         integer, intent(in) :: nptcls_sieved, nmics_sieved
         logical, intent(in) :: l_final_seen
         first_set_due = nptcls_sieved >= NPTCLS_FIRST3D .or. nmics_sieved >= NMICS_FIRST3D .or. l_final_seen
     end function first_set_due
 
-    !> The mask diameter (A) when none is given: the box less the soft edge and a pixel. The stage
-    !! this replaces used the pixel count as Angstroms.
+    ! The mask diameter (A) when none is given: the box less the soft edge and a pixel. The stage
+    ! this replaces used the pixel count as Angstroms.
     pure real function default_mskdiam( box, smpd )
         integer, intent(in) :: box
         real,    intent(in) :: smpd
         default_mskdiam = smpd * real(2 * nint(real(box/2) - COSMSKHALFWIDTH - 1.))
     end function default_mskdiam
 
-    !> The publication number @p id in the completed folder of the stage directory @p cwd.
+    ! The publication number `id` in the completed folder of the stage directory cwd.
     function publication_fname( cwd, id ) result( fname )
         class(string), intent(in) :: cwd
         integer,       intent(in) :: id

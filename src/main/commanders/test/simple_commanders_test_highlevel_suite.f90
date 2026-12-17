@@ -12,11 +12,11 @@ use simple_test_profile_stats, only: gate_row, metric_dist, read_gate_table, pro
 implicit none
 #include "simple_local_flags.inc"
 
-integer, parameter :: GRACE_S = 60 !< seconds between SIGTERM and SIGKILL of a child past its deadline
+integer, parameter :: GRACE_S = 60 ! seconds between SIGTERM and SIGKILL of a child past its deadline
 
 contains
 
-    !> simple_test_exec test=nightly [ncunits=<cores>] [dir=<output directory>]
+    ! simple_test_exec test=nightly [ncunits=<cores>] [dir=<output directory>]
     module subroutine exec_test_nightly( self, cline )
         class(commander_test_nightly), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
@@ -54,11 +54,11 @@ contains
         call simple_end('**** SIMPLE_TEST_NIGHTLY NORMAL STOP ****')
     end subroutine exec_test_nightly
 
-    !> simple_test_exec test=profile target=<entry[,entry...]|all> [suite=<sub-suite>] nseeds=<n> [nthr=<list>]
-    !!     [ncunits=<cores>] [dir=<output directory>] [keep_outputs=<yes|no>]
-    !! keep_outputs=no deletes each execution's outputs (the subdirectories of its run directory) when it
-    !! ends, so that the disk budget counts only the running executions
-    !! or, to compare two profiles, simple_test_exec test=profile dir1=<profile> dir2=<profile>
+    ! simple_test_exec test=profile target=<entry[,entry...]|all> [suite=<sub-suite>] nseeds=<n> [nthr=<list>]
+    !     [ncunits=<cores>] [dir=<output directory>] [keep_outputs=<yes|no>]
+    ! keep_outputs=no deletes each execution's outputs (the subdirectories of its run directory) when it
+    ! ends, so that the disk budget counts only the running executions
+    ! or, to compare two profiles, simple_test_exec test=profile dir1=<profile> dir2=<profile>
     module subroutine exec_test_profile( self, cline )
         class(commander_test_profile), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
@@ -179,7 +179,7 @@ contains
 
     contains
 
-        !> the profile tables of two profile directories, compared where both have one
+        ! the profile tables of two profile directories, compared where both have one
         subroutine compare_profile_dirs( dir1, dir2 )
             use simple_fileio, only: basename
             type(string), intent(in) :: dir1, dir2
@@ -206,7 +206,7 @@ contains
 
     end subroutine exec_test_profile
 
-    !> simple_test_exec test=identity target=<entry> dir1=<run directory> dir2=<run directory>
+    ! simple_test_exec test=identity target=<entry> dir1=<run directory> dir2=<run directory>
     module subroutine exec_test_identity( self, cline )
         use simple_test_identity, only: compare_run_dirs
         class(commander_test_identity), intent(inout) :: self
@@ -231,7 +231,7 @@ contains
         call simple_end('**** SIMPLE_TEST_IDENTITY NORMAL STOP ****')
     end subroutine exec_test_identity
 
-    !> runs one test program in this process, as simple_test_exec does
+    ! runs one test program in this process, as simple_test_exec does
     subroutine route_test( prg, cline )
         use simple_test_exec_class,     only: exec_test_class_commander
         use simple_test_exec_highlevel, only: exec_test_highlevel_commander
@@ -248,9 +248,9 @@ contains
         if( .not. l_did_execute ) THROW_HARD('no test program '//prg)
     end subroutine route_test
 
-    !> One row per execution and gate metric (an execution without a gate table has one row), with
-    !! its outcome, wall time, peak CPU use and memory. all_ok: every execution passed and every
-    !! metric with a floor passed.
+    ! One row per execution and gate metric (an execution without a gate table has one row), with
+    ! its outcome, wall time, peak CPU use and memory. all_ok: every execution passed and every
+    ! metric with a floor passed.
     subroutine write_report( dispatcher, fname, all_ok )
         class(test_dispatcher), intent(in)  :: dispatcher
         character(len=*),       intent(in)  :: fname
@@ -283,7 +283,7 @@ contains
         close(funit)
     end subroutine write_report
 
-    !> x with ndec decimals and its leading zero
+    ! x with ndec decimals and its leading zero
     function fixed( x, ndec ) result( str )
         real,    intent(in) :: x
         integer, intent(in) :: ndec
@@ -295,7 +295,7 @@ contains
         str = trim(adjustl(buf))
     end function fixed
 
-    !> the directory of a run: dir=, or <kind>_<date>_<time> in the working directory
+    ! the directory of a run: dir=, or <kind>_<date>_<time> in the working directory
     function output_root( cline, kind ) result( root )
         class(cmdline),   intent(in) :: cline
         character(len=*), intent(in) :: kind
@@ -314,7 +314,7 @@ contains
         root = cwd%to_char()
     end function output_root
 
-    !> ncunits=, or the processors of the machine
+    ! ncunits=, or the processors of the machine
     integer function core_budget( cline )
         !$ use omp_lib, only: omp_get_num_procs
         class(cmdline), intent(in) :: cline
@@ -323,7 +323,7 @@ contains
         if( cline%defined('ncunits') ) core_budget = cline%get_iarg('ncunits')
     end function core_budget
 
-    !> nthr=<n[,n...]>, or the entry's own thread count
+    ! nthr=<n[,n...]>, or the entry's own thread count
     function thread_list( cline, nthr_entry ) result( nthrs )
         use simple_string_utils, only: parsestr
         class(cmdline), intent(in) :: cline
@@ -350,7 +350,7 @@ contains
         enddo
     end function thread_list
 
-    !> the registry entries target names: all, or a comma-separated list of entry names
+    ! the registry entries target names: all, or a comma-separated list of entry names
     function selected_entries( entries, target ) result( selected )
         use simple_string_utils, only: parsestr
         type(test_entry), intent(in) :: entries(:)
@@ -370,8 +370,8 @@ contains
         enddo
     end function selected_entries
 
-    !> The command line of an entry at nthr threads: a thread count the entry passes as nthr= scales
-    !! with nthr / its CTest threads; suite= becomes suite, when one is given.
+    ! The command line of an entry at nthr threads: a thread count the entry passes as nthr= scales
+    ! with nthr / its CTest threads; suite= becomes suite, when one is given.
     function thread_args( entry, nthr, suite ) result( args )
         type(test_entry), intent(in) :: entry
         integer,          intent(in) :: nthr
@@ -389,10 +389,10 @@ contains
         if( len_trim(suite) > 0 ) args = with_key(args, 'suite', suite)
     end function thread_args
 
-    !> The CPU reservation of an entry run at nthr threads: its master's share (the reservation less
-    !! its workers' threads) scales with nthr / its CTest threads when the master's threads follow the
-    !! thread count, and so do the threads of each worker; an entry whose threads are its own keeps its
-    !! reservation.
+    ! The CPU reservation of an entry run at nthr threads: its master's share (the reservation less
+    ! its workers' threads) scales with nthr / its CTest threads when the master's threads follow the
+    ! thread count, and so do the threads of each worker; an entry whose threads are its own keeps its
+    ! reservation.
     integer function scaled_ncpu( entry, nthr )
         type(test_entry), intent(in) :: entry
         integer,          intent(in) :: nthr
@@ -407,7 +407,7 @@ contains
         scaled_ncpu = max(1, ceiling(real(master) * scale - 0.1) + entry%nworkers * wthr)
     end function scaled_ncpu
 
-    !> the value of key= in a blank-separated command line, blank when absent
+    ! the value of key= in a blank-separated command line, blank when absent
     function key_value( args, key ) result( val )
         character(len=*), intent(in) :: args, key
         character(len=16) :: val
@@ -420,7 +420,7 @@ contains
         val  = args(pos:pos+pend-2)
     end function key_value
 
-    !> args with key= set to val, replaced where it is, appended otherwise
+    ! args with key= set to val, replaced where it is, appended otherwise
     function with_key( args, key, val ) result( out )
         character(len=*), intent(in) :: args, key, val
         character(len=256) :: out

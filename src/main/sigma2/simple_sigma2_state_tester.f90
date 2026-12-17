@@ -31,9 +31,9 @@ contains
         call test_addon_extension()
     end subroutine run_all_sigma2_state_tests
 
-    !> The commit of three parts' records over the band 2:3 of shells 1:4: per half, the band is the mean of the
-    !! active particles' records in particle order; shells 1 and 4 and a half without records keep the committed
-    !! spectra. Every third particle is not sampled, particle 2 is inactive, the last part is empty.
+    ! The commit of three parts' records over the band 2:3 of shells 1:4: per half, the band is the mean of the
+    ! active particles' records in particle order; shells 1 and 4 and a half without records keep the committed
+    ! spectra. Every third particle is not sampled, particle 2 is inactive, the last part is empty.
     subroutine test_commit_records(nptcls)
         integer, intent(in) :: nptcls
         integer,          parameter   :: NSH = 4, KFROM = 2, KTO = 3
@@ -118,8 +118,8 @@ contains
         call del_file(COMMITTED)
     end subroutine test_commit_records
 
-    !> A store is its header and the two global spectra; a store of another version, with a negative record count
-    !! or of another size is refused
+    ! A store is its header and the two global spectra; a store of another version, with a negative record count
+    ! or of another size is refused
     subroutine test_store_layout()
         integer,          parameter   :: W_VERSION = 1, W_NRECORDS_EVEN = 20
         character(len=*), parameter   :: COMMITTED = 'layout_sigma2_state.bin'
@@ -169,7 +169,7 @@ contains
         call del_file(COMMITTED)
     end subroutine test_store_layout
 
-    !> A store whose provenance word names no known maker (the retired STAR seed, 3) is refused at read
+    ! A store whose provenance word names no known maker (the retired STAR seed, 3) is refused at read
     subroutine test_invalid_provenance()
         integer,          parameter :: W_PROVENANCE = 11
         character(len=*), parameter :: COMMITTED    = 'provenance_sigma2_state.bin'
@@ -196,8 +196,8 @@ contains
 
     end subroutine test_invalid_provenance
 
-    !> A record file round trips its transaction, band, part, rows and records; rows that do not increase or lie
-    !! outside the part, an existing file and a truncated file are refused
+    ! A record file round trips its transaction, band, part, rows and records; rows that do not increase or lie
+    ! outside the part, an existing file and a truncated file are refused
     subroutine test_record_file_guards()
         character(len=*), parameter   :: RECS_FILE = 'guard_sigma2_state.g2.part1.records'
         integer,          allocatable :: rows(:)
@@ -249,9 +249,9 @@ contains
         call del_file(RECS_FILE)
     end subroutine test_record_file_guards
 
-    !> A particle in two parts, records of another transaction, of another layout, of different bands or outside
-    !! the store's shells are refused before a candidate is written, the committed file untouched; a truncated
-    !! candidate is refused
+    ! A particle in two parts, records of another transaction, of another layout, of different bands or outside
+    ! the store's shells are refused before a candidate is written, the committed file untouched; a truncated
+    ! candidate is refused
     subroutine test_recovery_guards()
         integer(int8),    allocatable :: committed_bytes(:)
         integer(int64),   parameter   :: DIGEST    = 771_int64
@@ -333,8 +333,8 @@ contains
 
     end subroutine test_recovery_guards
 
-    !> A publication that fails (the candidate's header damaged before it is published) leaves the committed store
-    !! and the record files in place, and the commit reruns from the same records
+    ! A publication that fails (the candidate's header damaged before it is published) leaves the committed store
+    ! and the record files in place, and the commit reruns from the same records
     subroutine test_failed_publication()
         integer(int64),   parameter   :: DIGEST    = 881_int64
         character(len=*), parameter   :: COMMITTED = 'failpub_sigma2_state.bin'
@@ -414,8 +414,8 @@ contains
         call del_file(COMMITTED)
     end subroutine test_update_preparation
 
-    !> Two committed stores concatenated: each half's spectrum the mean of the sources' spectra weighted by the
-    !! active particles of the half each holds; sources of more rows, other shells or an empty half are refused
+    ! Two committed stores concatenated: each half's spectrum the mean of the sources' spectra weighted by the
+    ! active particles of the half each holds; sources of more rows, other shells or an empty half are refused
     subroutine test_concatenation()
         integer,          parameter   :: NA        = 5000, NB = 3
         character(len=*), parameter   :: STORE_A   = 'concat_a_sigma2_state.bin'
@@ -476,8 +476,8 @@ contains
         call del_file(STORE_A); call del_file(STORE_B); call del_file(CANDIDATE)
     end subroutine test_concatenation
 
-    !> An active record with a non-positive shell is skipped by the commit (with a warning) instead of aborting;
-    !! the spectra are the means of the valid records
+    ! An active record with a non-positive shell is skipped by the commit (with a warning) instead of aborting;
+    ! the spectra are the means of the valid records
     subroutine test_invalid_record_skip()
         integer(int64),   parameter   :: DIGEST    = 1231_int64
         character(len=*), parameter   :: COMMITTED = 'skip_sigma2_state.bin'
@@ -516,9 +516,9 @@ contains
         call del_file(candidate); call del_file(recs(1)); call del_file(COMMITTED)
     end subroutine test_invalid_record_skip
 
-    !> sigma2_estimate_available on a project file: the committed state of the project's own layout is
-    !! consumable; another grid is not. The layout digest covers the stack table, so the project's stk segment
-    !! must be read.
+    ! sigma2_estimate_available on a project file: the committed state of the project's own layout is
+    ! consumable; another grid is not. The layout digest covers the stack table, so the project's stk segment
+    ! must be read.
     subroutine test_estimate_available_on_disk()
         use simple_sp_project,       only: sp_project
         use simple_ptcl_layout,      only: ptcl_layout_digest
@@ -574,9 +574,9 @@ contains
         call del_file(COMM); call del_file(PROJ)
     end subroutine test_estimate_available_on_disk
 
-    !> solve3D_addon: the extension starts from the frozen store's spectra and counts its seeded members, the
-    !! frozen store untouched; another shell range, fewer rows or masks of another size are refused. The union means
-    !! then republish each half as the membership-weighted mean of the frozen and current spectra.
+    ! solve3D_addon: the extension starts from the frozen store's spectra and counts its seeded members, the
+    ! frozen store untouched; another shell range, fewer rows or masks of another size are refused. The union means
+    ! then republish each half as the membership-weighted mean of the frozen and current spectra.
     subroutine test_addon_extension()
         integer,          parameter   :: NFRZ = 5, NUNI = 8, NSH = 4
         character(len=*), parameter   :: FROZEN = 'ext_frozen_sigma2.bin', COMMITTED = 'ext_sigma2_state.bin'
@@ -645,13 +645,13 @@ contains
         call del_file(FROZEN); call del_file(COMMITTED)
     end subroutine test_addon_extension
 
-    !> the residual record of particle i at shell k in the tests' part files
+    ! the residual record of particle i at shell k in the tests' part files
     pure real(real32) function record_value(i, k)
         integer, intent(in) :: i, k
         record_value = real(1 + modulo(7*i + 3*k, 13), real32) + 0.25_real32 * real(k, real32)
     end function record_value
 
-    !> a part's record file at path over band kfrom:kto and part fromp:top: the records of the sampled particles
+    ! a part's record file at path over band kfrom:kto and part fromp:top: the records of the sampled particles
     subroutine write_part(path, generation, digest, kfrom, kto, fromp, top, sampled)
         character(len=*), intent(in) :: path
         integer(int64),   intent(in) :: generation, digest
@@ -672,7 +672,7 @@ contains
         call require_ok(status, message)
     end subroutine write_part
 
-    !> a committed store at path of identity header and global spectra globals
+    ! a committed store at path of identity header and global spectra globals
     subroutine write_committed_store(path, header, globals)
         character(len=*),          intent(in)    :: path
         type(sigma2_state_header), intent(inout) :: header
@@ -722,7 +722,7 @@ contains
         call require(io_stat == 0, 'the store can be read')
     end subroutine read_file_bytes
 
-    !> a state operation returns status 0; on failure its own message names what went wrong
+    ! a state operation returns status 0; on failure its own message names what went wrong
     subroutine require_ok(status, message)
         integer,          intent(in) :: status
         character(len=*), intent(in) :: message

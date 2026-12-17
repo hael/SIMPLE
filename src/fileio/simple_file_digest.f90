@@ -8,12 +8,12 @@ implicit none
 private
 public :: file_digest, files_digest, digest_begin, digest_text, digest_integer
 
-integer,        parameter :: CHUNK      = 65536                           !< words a read
-integer,        parameter :: NAME_LEN   = 4096                            !< longest file name files_digest takes
+integer,        parameter :: CHUNK      = 65536                           ! words a read
+integer,        parameter :: NAME_LEN   = 4096                            ! longest file name files_digest takes
 integer(int64), parameter :: FNV_OFFSET = int(z'CBF29CE484222325', int64)
 integer(int64), parameter :: FNV_PRIME  = int(z'00000100000001B3', int64)
-integer(int64), parameter :: FNV_PRIME5 = int(z'0CAEE32A7D4F6A63', int64) !< FNV_PRIME**5 modulo 2**64
-integer(int64), parameter :: FNV_PRIME8 = int(z'1EFAC7090AEF4A21', int64) !< FNV_PRIME**8 modulo 2**64
+integer(int64), parameter :: FNV_PRIME5 = int(z'0CAEE32A7D4F6A63', int64) ! FNV_PRIME**5 modulo 2**64
+integer(int64), parameter :: FNV_PRIME8 = int(z'1EFAC7090AEF4A21', int64) ! FNV_PRIME**8 modulo 2**64
 
 contains
 
@@ -50,7 +50,7 @@ contains
         hash = fnv_integer(hash, int(value,int64), 8)
     end subroutine digest_integer
 
-    !> Stable on-disk digest: mix 8-byte words, signed tail bytes and the size. Zero denotes an unreadable file.
+    ! Stable on-disk digest: mix 8-byte words, signed tail bytes and the size. Zero denotes an unreadable file.
     integer(int64) function file_digest( fname ) result( digest )
         class(string), intent(in) :: fname
         integer(int64), allocatable :: words(:)
@@ -67,8 +67,8 @@ contains
         call fclose(funit)
     end function file_digest
 
-    !> file_digest of each file, the files digested concurrently: one file a thread, opened and closed one at a time; a
-    !! name given twice is digested once, as a file is connected to one unit at a time
+    ! file_digest of each file, the files digested concurrently: one file a thread, opened and closed one at a time; a
+    ! name given twice is digested once, as a file is connected to one unit at a time
     subroutine files_digest( fnames, digests )
         !$ use omp_lib, only: omp_get_max_threads, omp_get_thread_num
         class(string),  intent(in)  :: fnames(:)
@@ -119,7 +119,7 @@ contains
         enddo
     end subroutine files_digest
 
-    !> the digest of an open stream unit of fsize bytes, read through words; zero when a read fails
+    ! the digest of an open stream unit of fsize bytes, read through words; zero when a read fails
     integer(int64) function unit_digest( funit, fsize, words ) result( digest )
         integer,        intent(in)    :: funit
         integer(int64), intent(in)    :: fsize
@@ -159,8 +159,8 @@ contains
         if( digest == 0_int64 .and. io_stat == 0 ) digest = 1_int64
     end function unit_digest
 
-    !> digest_integer of the word's fields (bits 0-30, 31-61, 62-63): a run of zero bytes multiplies by a power of
-    !! the prime in one step, so each 31-bit field takes four multiplies and the 2-bit field one
+    ! digest_integer of the word's fields (bits 0-30, 31-61, 62-63): a run of zero bytes multiplies by a power of
+    ! the prime in one step, so each 31-bit field takes four multiplies and the 2-bit field one
     subroutine digest_word( digest, word )
         integer(int64), intent(inout) :: digest
         integer(int64), intent(in)    :: word

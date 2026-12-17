@@ -39,9 +39,9 @@ end type fsc_area_score_result
 
 contains
 
-    !> RELION's phase-randomization-corrected FSC (Chen et al., JSB 2013) of a half pair in a mask applied by
-    !! multiplication: unmasked fsc_u, masked fsc_t, randomized fsc_n, corrected fsc, the onset shell and the outcome
-    !! (FSC_CORR_*, correct_phase_rand_fsc); one keyed draw of seed for state, nothing written
+    ! RELION's phase-randomization-corrected FSC (Chen et al., JSB 2013) of a half pair in a mask applied by
+    ! multiplication: unmasked fsc_u, masked fsc_t, randomized fsc_n, corrected fsc, the onset shell and the outcome
+    ! (FSC_CORR_*, correct_phase_rand_fsc); one keyed draw of seed for state, nothing written
     subroutine phase_rand_fsc( even, odd, mask, state, seed, n, fsc, fsc_t, fsc_n, fsc_u, onset, status, mask_warning, &
         &shell_read )
         use, intrinsic :: iso_fortran_env, only: int64
@@ -53,7 +53,7 @@ contains
         real,    allocatable, intent(out) :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:)
         integer,              intent(out) :: onset, status
         logical,              intent(out) :: mask_warning
-        integer, optional,    intent(out) :: shell_read !< the corrected curve's FSC=0.143 shell the guards read, 0 if none
+        integer, optional,    intent(out) :: shell_read ! the corrected curve's FSC=0.143 shell the guards read, 0 if none
         type(image)   :: work_even, work_odd
         type(rnd_key) :: phase_key_even, phase_key_odd
         real          :: lp_rand
@@ -120,9 +120,9 @@ contains
 
     end subroutine phase_rand_fsc
 
-    !> RELION's correction and guards on measured curves: c is t up to onset + 1, then (t - n)/(1 - n), 0 where n > t;
-    !! u without an onset before shell size-2 (NONE_NO_ONSET) or when u crosses 0.143 beyond c (NONE_UNMASKED_FINER);
-    !! the warning when n exceeds FSC_RANDOMIZED_WARN at c's crossing. Crossings by get_resolution's rule.
+    ! RELION's correction and guards on measured curves: c is t up to onset + 1, then (t - n)/(1 - n), 0 where n > t;
+    ! u without an onset before shell size-2 (NONE_NO_ONSET) or when u crosses 0.143 beyond c (NONE_UNMASKED_FINER);
+    ! the warning when n exceeds FSC_RANDOMIZED_WARN at c's crossing. Crossings by get_resolution's rule.
     subroutine correct_phase_rand_fsc( fsc_u, fsc_t, fsc_n, onset, fsc, status, mask_warning, shell_read )
         use simple_defs_fsc, only: FSC_RANDOMIZED_WARN, FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, &
             &FSC_CORR_NONE_UNMASKED_FINER
@@ -131,7 +131,7 @@ contains
         real,    allocatable, intent(out) :: fsc(:)
         integer,              intent(out) :: status
         logical,              intent(out) :: mask_warning
-        integer, optional,    intent(out) :: shell_read !< k_c below, 0 without a correction
+        integer, optional,    intent(out) :: shell_read ! k_c below, 0 without a correction
         real    :: denom
         integer :: n, k, k_c, k_u
         n = size(fsc_u)
@@ -165,8 +165,8 @@ contains
         endif
     end subroutine correct_phase_rand_fsc
 
-    !> the onset of the phase randomization: the first shell from 2 where the unmasked FSC falls below
-    !! ENVMSK_FSC_THRESH, 0 without one
+    ! the onset of the phase randomization: the first shell from 2 where the unmasked FSC falls below
+    ! ENVMSK_FSC_THRESH, 0 without one
     pure integer function phase_rand_onset( fsc_u ) result( onset )
         real, intent(in) :: fsc_u(:)
         integer :: k
@@ -179,7 +179,7 @@ contains
         enddo
     end function phase_rand_onset
 
-    !> the FSC=0.143 shell of a curve as get_resolution reads it (the shell before the first one below), 0 if absent
+    ! the FSC=0.143 shell of a curve as get_resolution reads it (the shell before the first one below), 0 if absent
     integer function fsc0143_shell( curve ) result( k0143 )
         use simple_estimate_ssnr, only: get_resolution
         real, intent(in) :: curve(:)
@@ -191,7 +191,7 @@ contains
         k0143 = nint(s0143)
     end function fsc0143_shell
 
-    !> the name of a correction outcome (FSC_CORR_*), as the final's TSV writes it
+    ! the name of a correction outcome (FSC_CORR_*), as the final's TSV writes it
     function fsc_correction_name( status ) result( name )
         use simple_defs_fsc, only: FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, FSC_CORR_NONE_NO_MASK, &
             &FSC_CORR_NONE_UNMASKED_FINER

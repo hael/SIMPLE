@@ -106,43 +106,43 @@ character(len=*), parameter :: QUALITY_DIR    = 'quality_selection'
 character(len=*), parameter :: SELECTED_CAVGS = 'quality_selected_cavgs'
 character(len=*), parameter :: REJECTED_CAVGS = 'quality_rejected_cavgs'
 
-!> the check of solve3D_cavgs' volumes (check_state_refs)
+! the check of solve3D_cavgs' volumes (check_state_refs)
 type :: refs_check
-    integer              :: nheld       = 0   !< the states that hold class averages, renumbered 1..nheld
-    integer              :: box         = 0   !< the volumes' box and pixel size (A)
+    integer              :: nheld       = 0   ! the states that hold class averages, renumbered 1..nheld
+    integer              :: box         = 0   ! the volumes' box and pixel size (A)
     real                 :: smpd        = 0.
-    real                 :: angdist     = -1. !< the even/odd angular distance checked (degrees): the median over the class
-    !! averages whose halves are in one state, else the mean over all (-1: none)
-    real                 :: angdist_all = -1. !< the mean over every class (degrees)
-    real                 :: overlap     = -1. !< the even/odd state agreement (%)
-    real                 :: cc_max      = -1. !< the largest correlation of two docked states (-1: not compared)
-    integer, allocatable :: counts(:)         !< class averages per state
-    real,    allocatable :: cc_pairs(:,:)     !< each pair's docked correlation, the better hand (-1: not compared)
-    logical              :: l_vols = .false.  !< a volume for every state that holds class averages
-    logical              :: l_pass = .false.  !< the check passed (refs_usable)
+    real                 :: angdist     = -1. ! the even/odd angular distance checked (degrees): the median over the class
+    ! averages whose halves are in one state, else the mean over all (-1: none)
+    real                 :: angdist_all = -1. ! the mean over every class (degrees)
+    real                 :: overlap     = -1. ! the even/odd state agreement (%)
+    real                 :: cc_max      = -1. ! the largest correlation of two docked states (-1: not compared)
+    integer, allocatable :: counts(:)         ! class averages per state
+    real,    allocatable :: cc_pairs(:,:)     ! each pair's docked correlation, the better hand (-1: not compared)
+    logical              :: l_vols = .false.  ! a volume for every state that holds class averages
+    logical              :: l_pass = .false.  ! the check passed (refs_usable)
 end type refs_check
 
-!> the values of an assignment (map_assignment), for the log and the reports
+! the values of an assignment (map_assignment), for the log and the reports
 type :: assign_stats
-    integer              :: ncls      = 0       !< (sub-)classes matched
-    integer              :: ncand     = 0       !< candidates: with a state and particles
-    integer              :: nrej      = 0       !< rejected by fit
-    integer              :: namb      = 0       !< flagged ambiguous (assigned)
-    integer              :: nmax      = 0       !< the cap on the rejection
-    real                 :: med       = 0.      !< the candidates' median best correlation, its median absolute deviation and
-    real                 :: mad       = 0.      !! the threshold below which one is rejected
+    integer              :: ncls      = 0       ! (sub-)classes matched
+    integer              :: ncand     = 0       ! candidates: with a state and particles
+    integer              :: nrej      = 0       ! rejected by fit
+    integer              :: namb      = 0       ! flagged ambiguous (assigned)
+    integer              :: nmax      = 0       ! the cap on the rejection
+    real                 :: med       = 0.      ! the candidates' median best correlation, its median absolute deviation and
+    real                 :: mad       = 0.      ! the threshold below which one is rejected
     real                 :: thres     = 0.
-    integer              :: nassigned = 0       !< particles given a state
-    integer              :: ndesel    = 0       !< particles selected before and deselected
-    logical              :: l_model   = .false. !< the pool model's verdict was given: the next three are counted
-    integer              :: nboth     = 0       !< particles rejected by the fit and the model
-    integer              :: nmodel    = 0       !< by the model alone (not applied)
-    integer              :: nfit      = 0       !< by the fit alone
-    integer, allocatable :: counts(:)           !< particles per state
+    integer              :: nassigned = 0       ! particles given a state
+    integer              :: ndesel    = 0       ! particles selected before and deselected
+    logical              :: l_model   = .false. ! the pool model's verdict was given: the next three are counted
+    integer              :: nboth     = 0       ! particles rejected by the fit and the model
+    integer              :: nmodel    = 0       ! by the model alone (not applied)
+    integer              :: nfit      = 0       ! by the fit alone
+    integer, allocatable :: counts(:)           ! particles per state
 end type assign_stats
 
 interface
-    !> white-box tests (submodule simple_state_assignment_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_state_assignment_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_state_assignment_tests()
     end subroutine run_all_state_assignment_tests
 end interface
@@ -151,12 +151,12 @@ contains
 
     !---------------- rules ----------------
 
-    !> .true. when reference volumes may be used: the class averages' even/odd angular distance
-    !! @p angdist (degrees) at most EO_ANGDIST_MAX (not negative: measured), their even/odd state
-    !! agreement @p overlap (%) at least EO_OVERLAP_MIN, the largest correlation between two docked
-    !! states @p cc_max at most REFS_PAIR_CC_MAX (distinct states; negative: not compared), and at
-    !! least NSTATES_MIN states each holding STATE_FRAC_MIN of the class averages (@p counts per
-    !! state).
+    ! .true. when reference volumes may be used: the class averages' even/odd angular distance
+    ! angdist (degrees) at most EO_ANGDIST_MAX (not negative: measured), their even/odd state
+    ! agreement `overlap` (%) at least EO_OVERLAP_MIN, the largest correlation between two docked
+    ! states cc_max at most REFS_PAIR_CC_MAX (distinct states; negative: not compared), and at
+    ! least NSTATES_MIN states each holding STATE_FRAC_MIN of the class averages (`counts` per
+    ! state).
     pure logical function refs_usable( angdist, overlap, counts, cc_max )
         real,    intent(in) :: angdist, overlap, cc_max
         integer, intent(in) :: counts(:)
@@ -170,10 +170,10 @@ contains
         refs_usable = count(real(counts) >= STATE_FRAC_MIN * real(ntot)) >= NSTATES_MIN
     end function refs_usable
 
-    !> Of the candidate classes @p l_cand, those whose best correlation @p corrs falls below the
-    !! candidates' median less FIT_NMAD times their median absolute deviation are rejected
-    !! (@p l_rej), the worst first, at most FIT_REJECT_MAX of the candidates (@p nmax_out). The
-    !! median, the deviation and the threshold are returned for the log (0 without candidates).
+    ! Of the candidate classes l_cand, those whose best correlation `corrs` falls below the
+    ! candidates' median less FIT_NMAD times their median absolute deviation are rejected
+    ! (l_rej), the worst first, at most FIT_REJECT_MAX of the candidates (nmax_out). The
+    ! median, the deviation and the threshold are returned for the log (0 without candidates).
     pure subroutine reject_by_fit( corrs, l_cand, l_rej, med_out, mad_out, thres_out, nmax_out )
         real,                 intent(in)    :: corrs(:)
         logical,              intent(in)    :: l_cand(:)
@@ -217,8 +217,8 @@ contains
         enddo
     end subroutine reject_by_fit
 
-    !> The classes @p l_kept whose @p margins (best less second-best state) fall below
-    !! MARGIN_AMBIGUOUS: ambiguous, assigned as any other.
+    ! The classes l_kept whose `margins` (best less second-best state) fall below
+    ! MARGIN_AMBIGUOUS: ambiguous, assigned as any other.
     pure function flag_ambiguous( margins, l_kept ) result( l_amb )
         real,    intent(in) :: margins(:)
         logical, intent(in) :: l_kept(:)
@@ -226,8 +226,8 @@ contains
         l_amb = l_kept .and. margins < MARGIN_AMBIGUOUS
     end function flag_ambiguous
 
-    !> The positive states of @p states renumbered from 1 in ascending order, in place; @p newind(s)
-    !! is state s's new number (0 for a state none holds) and @p nstates its count.
+    ! The positive states of `states` renumbered from 1 in ascending order, in place; newind(s)
+    ! is state s's new number (0 for a state none holds) and nstates its count.
     pure subroutine compact_states( states, newind, nstates )
         integer,              intent(inout) :: states(:)
         integer, allocatable, intent(inout) :: newind(:)
@@ -251,15 +251,15 @@ contains
         enddo
     end subroutine compact_states
 
-    !> The total number of sub-classes cls_expansion splits @p nsplit classes into (its ncls):
-    !! NCLS_EXPANDED, and never fewer than the classes, which cls_expansion refuses.
+    ! The total number of sub-classes cls_expansion splits nsplit classes into (its ncls):
+    ! NCLS_EXPANDED, and never fewer than the classes, which cls_expansion refuses.
     pure integer function expansion_budget( nsplit ) result( nsub )
         integer, intent(in) :: nsplit
         nsub = max(NCLS_EXPANDED, nsplit)
     end function expansion_budget
 
-    !> The classes cls_expansion splits: the distinct positive class labels @p classes of the rows
-    !! with a positive state @p states (its active particles).
+    ! The classes cls_expansion splits: the distinct positive class labels `classes` of the rows
+    ! with a positive state `states` (its active particles).
     pure integer function count_active_classes( states, classes ) result( n )
         integer, intent(in) :: states(:), classes(:)
         logical, allocatable :: l_seen(:)
@@ -277,8 +277,8 @@ contains
         n = count(l_seen)
     end function count_active_classes
 
-    !> The mask diameter (A) for class averages of @p box pixels at @p smpd: @p mskdiam, or the
-    !! box default when it is not positive or too large for the box, as parameters falls back.
+    ! The mask diameter (A) for class averages of `box` pixels at smpd: mskdiam, or the
+    ! box default when it is not positive or too large for the box, as parameters falls back.
     pure real function fit_mskdiam( mskdiam, box, smpd )
         real,    intent(in) :: mskdiam, smpd
         integer, intent(in) :: box
@@ -291,7 +291,7 @@ contains
         if( msk < 0.1 .or. msk > msk_default ) fit_mskdiam = (real(box) - COSMSKHALFWIDTH) * smpd
     end function fit_mskdiam
 
-    !> The median of @p x (none empty).
+    ! The median of x (none empty).
     pure real function median_of( x )
         real, intent(in) :: x(:)
         real    :: y(size(x)), t
@@ -315,9 +315,9 @@ contains
         endif
     end function median_of
 
-    !> .true. when the 2D project @p res (solve2D's, cls_expansion's or a classified input) can be
-    !! used: @p n particles, one class average per class, and the class averages, their halves and
-    !! the FRCs on disk.
+    ! .true. when the 2D project `res` (solve2D's, cls_expansion's or a classified input) can be
+    ! used: n particles, one class average per class, and the class averages, their halves and
+    ! the FRCs on disk.
     logical function usable_job_2D( res, n ) result( l_ok )
         class(sp_project), intent(inout) :: res
         integer,           intent(in)    :: n
@@ -337,10 +337,10 @@ contains
 
     !---------------- the pool model ----------------
 
-    !> The class averages of @p proj scored with the quality model @p preset, with the mask diameter
-    !! @p mskdiam (A) fitted to their box: @p cls_states is the model's verdict per class (0
-    !! rejected). The selected and rejected class averages are written with JPEGs in @p dir.
-    !! Nothing in @p proj changes. .false. when @p proj has no class averages.
+    ! The class averages of proj scored with the quality model `preset`, with the mask diameter
+    ! mskdiam (A) fitted to their box: cls_states is the model's verdict per class (0
+    ! rejected). The selected and rejected class averages are written with JPEGs in `dir`.
+    ! Nothing in proj changes. .false. when proj has no class averages.
     logical function score_cavgs_with_model( proj, preset, mskdiam, dir, cls_states ) result( l_ok )
         class(sp_project),    intent(inout) :: proj
         character(len=*),     intent(in)    :: preset
@@ -376,11 +376,11 @@ contains
         l_ok = .true.
     end function score_cavgs_with_model
 
-    !> The route's classes of @p proj (its first set, classified): with @p l_model, the pool
-    !! model's selection (score_cavgs_with_model, the stacks into @p dir) mapped to the particles by
-    !! class, so the particles of a rejected class are deselected; when the model cannot score the
-    !! classes or keeps none, and without @p l_model, every populated class is selected and no
-    !! particle deselected.
+    ! The route's classes of proj (its first set, classified): with l_model, the pool
+    ! model's selection (score_cavgs_with_model, the stacks into `dir`) mapped to the particles by
+    ! class, so the particles of a rejected class are deselected; when the model cannot score the
+    ! classes or keeps none, and without l_model, every populated class is selected and no
+    ! particle deselected.
     subroutine select_route_classes( proj, l_model, mskdiam, dir )
         class(sp_project), intent(inout) :: proj
         logical,           intent(in)    :: l_model
@@ -411,8 +411,8 @@ contains
             &' OF ', proj%os_cls2D%get_noris(), ' CLASSES AND ', proj%os_ptcl3D%count_state_gt_zero(), ' PARTICLES'
     end subroutine select_route_classes
 
-    !> The selected rows of @p proj whose class the pool model rejects, @p cls_states its verdict
-    !! per class (score_cavgs_with_model): logged beside the fit's rejection (map_assignment).
+    ! The selected rows of proj whose class the pool model rejects, cls_states its verdict
+    ! per class (score_cavgs_with_model): logged beside the fit's rejection (map_assignment).
     function model_rejected_rows( proj, cls_states ) result( l_rej )
         class(sp_project), intent(inout) :: proj
         integer,           intent(in)    :: cls_states(:)
@@ -430,18 +430,18 @@ contains
 
     !---------------- the reference volumes ----------------
 
-    !> The volumes of solve3D_cavgs' result @p res checked (@p chk), under @p label in the log: the
-    !! states that hold class averages (cls3D, at most @p nstates_max) renumbered from 1
-    !! (compact_states); their volumes (vol_cavg entries) and the JPEGs beside them copied into
-    !! @p dir with a record (REFS_RECORD: the count, box and pixel size; the angular distance
-    !! checked, the state agreement, the largest correlation between two docked states and the mean
-    !! angular distance over every class; the file names), and the class averages each state was
-    !! made from (write_state_cavgs). The states are refined independently, so each is in a frame
-    !! and hand of its own: with @p l_dock every pair is compared after docking in both hands
-    !! (docked_pair_cc, the mask diameter @p mskdiam fitted to the volumes' box); without, none is
-    !! (a test without the docking's time). chk%l_vols is .false., with nothing written, when no
-    !! state holds class averages or one has no volume; chk%l_pass when the check passes
-    !! (refs_usable).
+    ! The volumes of solve3D_cavgs' result `res` checked (chk), under `label` in the log: the
+    ! states that hold class averages (cls3D, at most nstates_max) renumbered from 1
+    ! (compact_states); their volumes (vol_cavg entries) and the JPEGs beside them copied into
+    ! `dir` with a record (REFS_RECORD: the count, box and pixel size; the angular distance
+    ! checked, the state agreement, the largest correlation between two docked states and the mean
+    ! angular distance over every class; the file names), and the class averages each state was
+    ! made from (write_state_cavgs). The states are refined independently, so each is in a frame
+    ! and hand of its own: with l_dock every pair is compared after docking in both hands
+    ! (docked_pair_cc, the mask diameter mskdiam fitted to the volumes' box); without, none is
+    ! (a test without the docking's time). chk%l_vols is .false., with nothing written, when no
+    ! state holds class averages or one has no volume; chk%l_pass when the check passes
+    ! (refs_usable).
     subroutine check_state_refs( res, nstates_max, mskdiam, dir, label, l_dock, chk )
         class(sp_project), intent(inout) :: res
         integer,           intent(in)    :: nstates_max
@@ -569,11 +569,11 @@ contains
 
     end subroutine check_state_refs
 
-    !> The correlation of the volumes @p vol1 and @p vol2 (pixel size @p smpd, mask diameter
-    !! @p mskdiam in A) once @p vol2 is docked onto @p vol1 over rotations and shifts, from
-    !! DOCK_HP_REFS to the matching's limit (LP_ASSIGN): the better of @p vol2 as it is
-    !! (@p cc_direct) and mirrored (@p cc_mirror), since independently refined states may differ in
-    !! hand. A correlation that is not finite counts as identical (1), with a warning.
+    ! The correlation of the volumes vol1 and vol2 (pixel size smpd, mask diameter
+    ! mskdiam in A) once vol2 is docked onto vol1 over rotations and shifts, from
+    ! DOCK_HP_REFS to the matching's limit (LP_ASSIGN): the better of vol2 as it is
+    ! (cc_direct) and mirrored (cc_mirror), since independently refined states may differ in
+    ! hand. A correlation that is not finite counts as identical (1), with a warning.
     real function docked_pair_cc( vol1, vol2, smpd, mskdiam, cc_direct, cc_mirror ) result( cc )
         class(string), intent(in)  :: vol1, vol2
         real,          intent(in)  :: smpd, mskdiam
@@ -608,9 +608,9 @@ contains
         cc = max(cc_direct, cc_mirror)
     end function docked_pair_cc
 
-    !> The reference volumes recorded in @p dir (REFS_RECORD, check_state_refs): @p vols their
-    !! absolute paths, @p box and @p smpd. .false., with none taken, when the record is missing or
-    !! unreadable, holds more than @p nstates_max, or a volume is not on disk.
+    ! The reference volumes recorded in `dir` (REFS_RECORD, check_state_refs): `vols` their
+    ! absolute paths, `box` and smpd. .false., with none taken, when the record is missing or
+    ! unreadable, holds more than nstates_max, or a volume is not on disk.
     logical function read_refs_record( dir, nstates_max, vols, box, smpd ) result( l_ok )
         class(string),             intent(in)    :: dir
         integer,                   intent(in)    :: nstates_max
@@ -653,19 +653,19 @@ contains
 
     !---------------- the assignment ----------------
 
-    !> The matching in @p res (a copy of @p spproj's rows, with the matched classes' cls2D, cls3D
-    !! and the particles' class labels; assign_cavgs_states' project) onto @p spproj, against
-    !! @p nrefs references. Over the classes with a state and particles, those whose best
-    !! correlation is an outlier are rejected (reject_by_fit: state 0) and the kept ones with a
-    !! small margin flagged (flag_ambiguous: cls2D key 'ambiguous'); each kept class's pose and
-    !! state are mapped onto its selected particles (map2ptcls), and each row selected before
-    !! takes its particle's state, pose and correlation (state 0 when its class is rejected or it
-    !! has none), in both particle segments: a particle follows its (sub-)class. @p desel marks
-    !! the rows deselected here. The fit's statistics, each rejected class's correlation and
-    !! population, and how the correlation follows the population are logged (@p what names the
-    !! classes), with the counts beside the pool model's verdict @p model_rej (per row) when given;
-    !! @p stats returns them. .false., with @p spproj and @p desel unchanged, when @p res holds
-    !! other rows or no matching.
+    ! The matching in `res` (a copy of spproj's rows, with the matched classes' cls2D, cls3D
+    ! and the particles' class labels; assign_cavgs_states' project) onto spproj, against
+    ! nrefs references. Over the classes with a state and particles, those whose best
+    ! correlation is an outlier are rejected (reject_by_fit: state 0) and the kept ones with a
+    ! small margin flagged (flag_ambiguous: cls2D key 'ambiguous'); each kept class's pose and
+    ! state are mapped onto its selected particles (map2ptcls), and each row selected before
+    ! takes its particle's state, pose and correlation (state 0 when its class is rejected or it
+    ! has none), in both particle segments: a particle follows its (sub-)class. desel marks
+    ! the rows deselected here. The fit's statistics, each rejected class's correlation and
+    ! population, and how the correlation follows the population are logged (`what` names the
+    ! classes), with the counts beside the pool model's verdict model_rej (per row) when given;
+    ! stats returns them. .false., with spproj and desel unchanged, when `res` holds
+    ! other rows or no matching.
     logical function map_assignment( spproj, res, nrefs, what, stats, desel, model_rej ) result( l_ok )
         class(sp_project),    intent(inout) :: spproj, res
         integer,              intent(in)    :: nrefs
@@ -798,11 +798,11 @@ contains
 
     end function map_assignment
 
-    !> The matched (sub-)class averages of @p res (map_assignment done) grouped into @p dir under
-    !! @p label: a stack and a JPEG per state of the @p nrefs (the ambiguous ones included), one of
-    !! those the fit rejected (a state given by the matching, @p states_matched, and none after the
-    !! rejection, with particles), and one of the ambiguous ones (write_state_cavgs). None when the
-    !! class averages are not on disk.
+    ! The matched (sub-)class averages of `res` (map_assignment done) grouped into `dir` under
+    ! `label`: a stack and a JPEG per state of the nrefs (the ambiguous ones included), one of
+    ! those the fit rejected (a state given by the matching, states_matched, and none after the
+    ! rejection, with particles), and one of the ambiguous ones (write_state_cavgs). None when the
+    ! class averages are not on disk.
     subroutine write_matched_cavgs( res, states_matched, nrefs, dir, label )
         class(sp_project), intent(inout) :: res
         integer,           intent(in)    :: states_matched(:), nrefs
@@ -835,13 +835,13 @@ contains
 
     !---------------- the local refinement ----------------
 
-    !> The seeds of the local refinement on @p spproj's rows (refine=cont continues from a discrete
-    !! pose: state, half-set, projection direction): the half-sets are the project's partition
-    !! (eo_transaction: one half per micrograph, recorded on the stack rows and never changed, so
-    !! every refinement has the same halves and a new stack is labelled once), and the projection
-    !! direction closest to each mapped pose in the job's grid (@p nspace directions, c1).
-    !! refine3D clears the update counts at its first iteration, so its starting reconstruction
-    !! takes every row with a state.
+    ! The seeds of the local refinement on spproj's rows (refine=cont continues from a discrete
+    ! pose: state, half-set, projection direction): the half-sets are the project's partition
+    ! (eo_transaction: one half per micrograph, recorded on the stack rows and never changed, so
+    ! every refinement has the same halves and a new stack is labelled once), and the projection
+    ! direction closest to each mapped pose in the job's grid (nspace directions, c1).
+    ! refine3D clears the update counts at its first iteration, so its starting reconstruction
+    ! takes every row with a state.
     subroutine set_refine_seeds( spproj, nspace )
         class(sp_project), intent(inout) :: spproj
         integer,           intent(in)    :: nspace
@@ -857,10 +857,10 @@ contains
         call c1%kill
     end subroutine set_refine_seeds
 
-    !> The local refinement's project: @p spproj written to @p projfile with its particles' states
-    !! renumbered from 1 (compact_states), since refine3D reconstructs no volume for an empty state;
-    !! @p spproj itself unchanged (map_refine_result maps the job's states back). @p nheld: the
-    !! states the particles hold; nothing is written when none.
+    ! The local refinement's project: spproj written to projfile with its particles' states
+    ! renumbered from 1 (compact_states), since refine3D reconstructs no volume for an empty state;
+    ! spproj itself unchanged (map_refine_result maps the job's states back). nheld: the
+    ! states the particles hold; nothing is written when none.
     subroutine write_refine_project( spproj, projfile, nheld )
         class(sp_project), intent(inout) :: spproj
         class(string),     intent(in)    :: projfile
@@ -875,11 +875,11 @@ contains
         call spproj%os_ptcl3D%set_all('state', states)
     end subroutine write_refine_project
 
-    !> The local refinement's project @p res onto @p spproj, its states mapped back to
-    !! @p spproj's (write_refine_project renumbered them): each state's volume and FSC it
-    !! registered, in place of every earlier state's (of the @p nstates_max), and each selected
-    !! row's refined pose (Euler angles and shift) where its state is the row's. The number of
-    !! states registered; 0, with @p spproj unchanged, when @p res holds other rows or no volume.
+    ! The local refinement's project `res` onto spproj, its states mapped back to
+    ! spproj's (write_refine_project renumbered them): each state's volume and FSC it
+    ! registered, in place of every earlier state's (of the nstates_max), and each selected
+    ! row's refined pose (Euler angles and shift) where its state is the row's. The number of
+    ! states registered; 0, with spproj unchanged, when `res` holds other rows or no volume.
     integer function map_refine_result( spproj, res, nstates_max ) result( nreg )
         class(sp_project), intent(inout) :: spproj, res
         integer,           intent(in)    :: nstates_max
@@ -928,10 +928,10 @@ contains
 
     !---------------- class averages by state ----------------
 
-    !> The class averages @p cavgs grouped by @p states (1..@p nstates) into @p dir: per state a
-    !! stack and a tiled JPEG (cavgs_fbody), and, when given, one of the classes @p l_rej marks
-    !! (cavgs_rejected) and one of those @p l_amb marks (cavgs_ambiguous); each JPEG logged
-    !! (log_jpeg) under @p label. A group without class averages writes nothing and is logged.
+    ! The class averages cavgs grouped by `states` (1..nstates) into `dir`: per state a
+    ! stack and a tiled JPEG (cavgs_fbody), and, when given, one of the classes l_rej marks
+    ! (cavgs_rejected) and one of those l_amb marks (cavgs_ambiguous); each JPEG logged
+    ! (log_jpeg) under `label`. A group without class averages writes nothing and is logged.
     subroutine write_state_cavgs( cavgs, states, nstates, dir, label, l_rej, l_amb )
         class(image),      intent(inout) :: cavgs(:)
         integer,           intent(in)    :: states(:), nstates
@@ -975,15 +975,15 @@ contains
 
     end subroutine write_state_cavgs
 
-    !> The file body of state @p s's stack of class averages (cavgs_state<NN>).
+    ! The file body of state s's stack of class averages (cavgs_state<NN>).
     function cavgs_fbody( s ) result( fbody )
         integer, intent(in) :: s
         character(len=:), allocatable :: fbody
         fbody = 'cavgs_state'//int2str_pad(s, 2)
     end function cavgs_fbody
 
-    !> The JPEG @p jpg logged under @p label with its absolute path, then once more as a line of its
-    !! own ('>>> JPEG <path>'); nothing when it is not on disk.
+    ! The JPEG jpg logged under `label` with its absolute path, then once more as a line of its
+    ! own ('>>> JPEG <path>'); nothing when it is not on disk.
     subroutine log_jpeg( label, jpg )
         character(len=*), intent(in) :: label
         class(string),    intent(in) :: jpg
@@ -995,11 +995,11 @@ contains
     end subroutine log_jpeg
 
     !---------------- the jobs' command lines ----------------
-    ! Each sets the program and the keys that make the method on a fresh @p cline, in the job's
-    ! folder (mkdir=no, @p projfile beside it); the caller adds the threads and parts. A mask
-    ! diameter @p mskdiam not positive is left to the job's default.
+    ! Each sets the program and the keys that make the method on a fresh cline, in the job's
+    ! folder (mkdir=no, projfile beside it); the caller adds the threads and parts. A mask
+    ! diameter mskdiam not positive is left to the job's default.
 
-    !> The route's solve2D: the first set classified into NCLS2D_FIRST classes.
+    ! The route's solve2D: the first set classified into NCLS2D_FIRST classes.
     subroutine set_solve2D_route_cline( cline, projfile, mskdiam )
         class(cmdline),   intent(inout) :: cline
         character(len=*), intent(in)    :: projfile
@@ -1012,8 +1012,8 @@ contains
         if( mskdiam > 0. ) call cline%set('mskdiam', mskdiam)
     end subroutine set_solve2D_route_cline
 
-    !> cls_expansion: the classes of the selected particles split into @p ncls sub-classes in all
-    !! (expansion_budget), their averages kernel pre-images of members (its defaults).
+    ! cls_expansion: the classes of the selected particles split into ncls sub-classes in all
+    ! (expansion_budget), their averages kernel pre-images of members (its defaults).
     subroutine set_clsexp_cline( cline, projfile, ncls, mskdiam )
         class(cmdline),   intent(inout) :: cline
         character(len=*), intent(in)    :: projfile
@@ -1027,9 +1027,9 @@ contains
         if( mskdiam > 0. ) call cline%set('mskdiam', mskdiam)
     end subroutine set_clsexp_cline
 
-    !> solve3D_cavgs on the project's class averages and their halves: @p nstates volumes, c1, no
-    !! pruning, the fixed low-pass ramp LPSTART_CAVGS3D to LPSTOP_CAVGS3D (force_lp_range, not one
-    !! derived from the class FRCs).
+    ! solve3D_cavgs on the project's class averages and their halves: nstates volumes, c1, no
+    ! pruning, the fixed low-pass ramp LPSTART_CAVGS3D to LPSTOP_CAVGS3D (force_lp_range, not one
+    ! derived from the class FRCs).
     subroutine set_cavgs3D_cline( cline, projfile, nstates, mskdiam )
         class(cmdline),   intent(inout) :: cline
         character(len=*), intent(in)    :: projfile
@@ -1048,8 +1048,8 @@ contains
         if( mskdiam > 0. ) call cline%set('mskdiam', mskdiam)
     end subroutine set_cavgs3D_cline
 
-    !> assign_cavgs_states: every class average of the project matched against the references
-    !! @p vols (one per state) at LP_ASSIGN over NSPACE_ASSIGN directions per state.
+    ! assign_cavgs_states: every class average of the project matched against the references
+    ! `vols` (one per state) at LP_ASSIGN over NSPACE_ASSIGN directions per state.
     subroutine set_assign_cline( cline, projfile, vols, mskdiam )
         class(cmdline),   intent(inout) :: cline
         character(len=*), intent(in)    :: projfile
@@ -1069,10 +1069,10 @@ contains
         call cline%set('nspace',   NSPACE_ASSIGN)
     end subroutine set_assign_cline
 
-    !> The local refinement: one iteration (maxits=1) of refine3D refine=cont from the seeds
-    !! (set_refine_seeds), @p nstates fixed states, @p nspace directions (the seeds' grid), c1, no
-    !! sigma2 (objfun=cc). The caller runs it distributed (nparts, at 1 too): the distributed
-    !! refine3D reconstructs its starting volumes, the shared-memory one needs them given.
+    ! The local refinement: one iteration (maxits=1) of refine3D refine=cont from the seeds
+    ! (set_refine_seeds), nstates fixed states, nspace directions (the seeds' grid), c1, no
+    ! sigma2 (objfun=cc). The caller runs it distributed (nparts, at 1 too): the distributed
+    ! refine3D reconstructs its starting volumes, the shared-memory one needs them given.
     subroutine set_refine_cont_cline( cline, projfile, nstates, nspace, mskdiam )
         class(cmdline),   intent(inout) :: cline
         character(len=*), intent(in)    :: projfile

@@ -44,9 +44,9 @@ contains
     ! 0.7-0.8: Fair
     ! 0.6-0.7: Poor
     ! 0.5:     No better than chance
-    !> Mann-Whitney AUC: a good value above a bad one wins 1, one at most EPS below it 1/2. Counted against the
-    !! sorted bad values (two bisections per good value) in double precision with a 64-bit-safe denominator, so it
-    !! holds at trajectory scale (tens of millions of pairs) and equals the pairwise count where that is exact.
+    ! Mann-Whitney AUC: a good value above a bad one wins 1, one at most EPS below it 1/2. Counted against the
+    ! sorted bad values (two bisections per good value) in double precision with a 64-bit-safe denominator, so it
+    ! holds at trajectory scale (tens of millions of pairs) and equals the pairwise count where that is exact.
     real function auc_for_values( vals, reference_states )
         real,    intent(in) :: vals(:)
         integer, intent(in) :: reference_states(:)

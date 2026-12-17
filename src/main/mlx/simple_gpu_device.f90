@@ -57,7 +57,7 @@ end type gpu_device
 
 contains
 
-    !> looks at the node's GPU; one thread, outside any parallel region
+    ! looks at the node's GPU; one thread, outside any parallel region
     subroutine new( self )
         class(gpu_device), intent(inout) :: self
         call self%kill
@@ -65,7 +65,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> the device as label and value pairs, in the order a log prints them
+    ! the device as label and value pairs, in the order a log prints them
     subroutine describe( self, labels, values )
         use simple_string_utils, only: int2str, bytes2str
         class(gpu_device),         intent(in)  :: self
@@ -136,19 +136,19 @@ contains
 
     end subroutine describe
 
-    !> whether this process can use the GPU (it opens, takes an upload and evaluates)
+    ! whether this process can use the GPU (it opens, takes an upload and evaluates)
     logical function is_usable( self )
         class(gpu_device), intent(in) :: self
         is_usable = self%usable
     end function is_usable
 
-    !> whether the GPU's driver compiles and runs a custom kernel
+    ! whether the GPU's driver compiles and runs a custom kernel
     logical function has_kernels( self )
         class(gpu_device), intent(in) :: self
         has_kernels = self%kernels
     end function has_kernels
 
-    !> what the look found missing; empty when nothing
+    ! what the look found missing; empty when nothing
     function why_not( self ) result( why )
         class(gpu_device), intent(in) :: self
         character(len=:), allocatable :: why
@@ -156,8 +156,8 @@ contains
         if( allocated(self%why) ) why = self%why
     end function why_not
 
-    !> the kernel cache for a log: its directory, 'none: ' and why no directory is in effect, or empty on a
-    !! backend that keeps none
+    ! the kernel cache for a log: its directory, 'none: ' and why no directory is in effect, or empty on a
+    ! backend that keeps none
     function kernel_cache_line( self ) result( line )
         class(gpu_device), intent(in) :: self
         character(len=:), allocatable :: line
@@ -165,8 +165,8 @@ contains
         if( allocated(self%kernel_cache) ) line = self%kernel_cache
     end function kernel_cache_line
 
-    !> the memory a process may plan with on the device: the recommended working set where the device reports
-    !! one (unified memory), its memory otherwise; -1 when neither is known
+    ! the memory a process may plan with on the device: the recommended working set where the device reports
+    ! one (unified memory), its memory otherwise; -1 when neither is known
     integer(int64) function memory_bytes( self )
         class(gpu_device), intent(in) :: self
         memory_bytes = self%max_working_set
@@ -174,21 +174,21 @@ contains
         if( memory_bytes <= 0 ) memory_bytes = -1
     end function memory_bytes
 
-    !> the largest single buffer the device allocates (bytes); -1 unknown
+    ! the largest single buffer the device allocates (bytes); -1 unknown
     integer(int64) function largest_buffer_bytes( self )
         class(gpu_device), intent(in) :: self
         largest_buffer_bytes = self%max_buffer_length
         if( largest_buffer_bytes <= 0 ) largest_buffer_bytes = -1
     end function largest_buffer_bytes
 
-    !> whether the device's memory is the host's (unified memory: Metal), so the two are one budget
+    ! whether the device's memory is the host's (unified memory: Metal), so the two are one budget
     logical function shares_host_memory( self )
         class(gpu_device), intent(in) :: self
         shares_host_memory = .false.
         if( allocated(self%backend) ) shares_host_memory = self%backend == 'Metal'
     end function shares_host_memory
 
-    !> the calls into the library the look made (none in a build without MLX)
+    ! the calls into the library the look made (none in a build without MLX)
     integer function library_calls( self )
         class(gpu_device), intent(in) :: self
         library_calls = self%ncalls
@@ -216,7 +216,7 @@ contains
 
     ! THE LOOK AT THE NODE: the calls into mlx-fortran
 
-    !> whether this build has GPU support (USE_MLX)
+    ! whether this build has GPU support (USE_MLX)
     logical function gpu_support_built()
 #ifdef USE_MLX
         gpu_support_built = .true.
@@ -225,8 +225,8 @@ contains
 #endif
     end function gpu_support_built
 
-    !> after a part: the library's cache of freed buffers given back, then its active and cached bytes; -1 and -1
-    !! without a call into the library when this process never looked at the GPU
+    ! after a part: the library's cache of freed buffers given back, then its active and cached bytes; -1 and -1
+    ! without a call into the library when this process never looked at the GPU
     subroutine release_gpu_cache( active, cached )
         integer(int64), intent(out) :: active, cached
 #ifdef USE_MLX
@@ -243,7 +243,7 @@ contains
 #endif
     end subroutine release_gpu_cache
 
-    !> fills the device from the library's inquiries and the usability check
+    ! fills the device from the library's inquiries and the usability check
     subroutine probe( self )
         class(gpu_device), intent(inout) :: self
 #ifdef USE_MLX

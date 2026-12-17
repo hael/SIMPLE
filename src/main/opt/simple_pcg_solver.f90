@@ -17,11 +17,11 @@ character(len=*), parameter :: PCG_STOP_INDEFINITE  = 'indefinite'
 real,             parameter :: PCG_XTOL             = 1.5e-2
 integer,          parameter :: PCG_RESID_REPLACE    = 25
 real,             parameter :: PCG_RHO_FLOOR_FRAC   = 1.0e-2
-real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1   !< density below this fraction of its shell's measured mean is unmeasured
-integer,          parameter :: PCG_VEC_PAR_MIN      = 32768 !< vectors at least this long update with a team
+real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1   ! density below this fraction of its shell's measured mean is unmeasured
+integer,          parameter :: PCG_VEC_PAR_MIN      = 32768 ! vectors at least this long update with a team
 
-!> A client exposes its natural operator through contiguous rank-1 views. The
-!! engine owns only Krylov vectors; it never copies the caller's solution.
+! A client exposes its natural operator through contiguous rank-1 views. The
+! engine owns only Krylov vectors; it never copies the caller's solution.
 type, abstract :: pcg_operator
   contains
     procedure(pcg_size_i),    deferred :: size
@@ -39,15 +39,15 @@ type :: pcg_solver_options
     logical           :: rescale_start                 = .false.
     logical           :: cold_restart                  = .false.
     logical           :: track_preconditioned_residual = .true.
-    logical           :: mres_at_exit                  = .true. !< .false.: the exit iteration skips its preconditioner
-    !! application, MRES is the iteration before's
+    logical           :: mres_at_exit                  = .true. ! .false.: the exit iteration skips its preconditioner
+    ! application, MRES is the iteration before's
     logical           :: record_history                = .true.
     integer           :: verbose                       = 0
     character(len=96) :: tag                           = 'PCG'
 end type pcg_solver_options
 
-!> Solver facts shared by reconstruction and coupled FLEX solves. The
-!! closed-form fields are populated by reconstruction after this engine returns.
+! Solver facts shared by reconstruction and coupled FLEX solves. The
+! closed-form fields are populated by reconstruction after this engine returns.
 type :: pcg_solver_outcome
     character(len=24) :: stop_reason                = 'not_started'
     integer           :: iteration_count            = 0
@@ -55,7 +55,7 @@ type :: pcg_solver_outcome
     real              :: initial_rel_residual       = 0.0
     real              :: final_rel_residual         = 0.0
     real              :: final_rel_residual_m       = -1.0
-    integer           :: final_rel_residual_m_iter  = 0 !< the iteration final_rel_residual_m belongs to
+    integer           :: final_rel_residual_m_iter  = 0 ! the iteration final_rel_residual_m belongs to
     real              :: final_rel_update           = 0.0
     real(dp)          :: failure_curvature          = 0.0_dp
     integer           :: failure_iteration          = 0
@@ -130,9 +130,9 @@ end interface
 
 contains
 
-    !> Solve H x = b. Client arrays are contiguous rank-1 views; only r, p, z
-    !! and Hp are allocated here. A cold retry, when requested, is permitted
-    !! only for an indefinite warm attempt.
+    ! Solve H x = b. Client arrays are contiguous rank-1 views; only r, p, z
+    ! and Hp are allocated here. A cold retry, when requested, is permitted
+    ! only for an indefinite warm attempt.
     subroutine pcg_solve( op, b, x, options, outcome )
         class(pcg_operator), target,             intent(inout) :: op
         real,                contiguous, target, intent(in)    :: b(:)
@@ -150,7 +150,7 @@ contains
         call pcg_iterate(work, options, outcome)
     end subroutine pcg_solve
 
-    !> The scalar recurrence, stopping tests and diagnostics for host and device workspaces.
+    ! The scalar recurrence, stopping tests and diagnostics for host and device workspaces.
     subroutine pcg_iterate(work, options, outcome)
         use simple_memory_monitor, only: mem_report
         class(pcg_workspace),     intent(inout) :: work
@@ -497,8 +497,8 @@ contains
         !$omp end parallel do
     end subroutine vec_bmh
 
-    !> the bytes of the host work vectors a solve of n unknowns holds (residual, direction, its image, the
-    !! preconditioned residual)
+    ! the bytes of the host work vectors a solve of n unknowns holds (residual, direction, its image, the
+    ! preconditioned residual)
     integer(int64) function pcg_host_bytes( n )
         integer, intent(in) :: n
         pcg_host_bytes = 4_int64 * 4_int64 * int(n, int64)

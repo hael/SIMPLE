@@ -61,7 +61,7 @@ contains
 
     ! ---- fixture ---------------------------------------------------------------
 
-    !> the asymmetric deterministic Gaussian-blob truth shared with test=rec3D_solve
+    ! the asymmetric deterministic Gaussian-blob truth shared with test=rec3D_solve
     subroutine build_truth_volume( volume )
         real, allocatable, intent(out) :: volume(:,:,:)
         real    :: ctr, dx, dy, dz
@@ -82,7 +82,7 @@ contains
         enddo
     end subroutine build_truth_volume
 
-    !> deterministic, non-overlapping even and odd orientation sets from one spiral
+    ! deterministic, non-overlapping even and odd orientation sets from one spiral
     subroutine build_disjoint_halves( nhalf, even_oris, odd_oris, even_ids, odd_ids )
         integer,              intent(in)    :: nhalf
         type(oris),           intent(inout) :: even_oris, odd_oris
@@ -108,8 +108,8 @@ contains
         call all_oris%kill()
     end subroutine build_disjoint_halves
 
-    !> clean projections through the simulate_particles path (padded projection, real-space
-    !! clip) and seeded white noise at the requested SNR; planes are native PCG observations
+    ! clean projections through the simulate_particles path (padded projection, real-space
+    ! clip) and seeded white noise at the requested SNR; planes are native PCG observations
     subroutine build_observations( sampler, orientations, seed, snr, planes, clean_planes, &
         &clean_images, noisy_images, noise, realized_snr )
         class(reconstructor), intent(in)    :: sampler
@@ -180,8 +180,8 @@ contains
 
     ! ---- solvers ---------------------------------------------------------------
 
-    !> one half with the matrix-free PCG operator: fixed lambda, optional support,
-    !! exactly maxits iterations (rtol=0 restarts at zero and never stops early)
+    ! one half with the matrix-free PCG operator: fixed lambda, optional support,
+    ! exactly maxits iterations (rtol=0 restarts at zero and never stops early)
     subroutine reconstruct_half( orientations, planes, lambda, maxits, mskrad, reconstruction, niters )
         type(oris),        intent(inout) :: orientations
         complex,           intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
@@ -199,7 +199,7 @@ contains
         call recop%kill()
     end subroutine reconstruct_half
 
-    !> the right-hand side and preconditioner of the planes, through the production accumulation
+    ! the right-hand side and preconditioner of the planes, through the production accumulation
     subroutine accumulate_planes( recop, planes )
         class(reconstructor), intent(inout) :: recop
         complex,              intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
@@ -208,7 +208,7 @@ contains
         call recop%end_accum(.false.)
     end subroutine accumulate_planes
 
-    !> matched clean and noisy solves of one half with one operator and residuals ||Ax-y||/||y||
+    ! matched clean and noisy solves of one half with one operator and residuals ||Ax-y||/||y||
     subroutine reconstruct_half_pair( orientations, clean_planes, noisy_planes, lambda, maxits, &
         &clean_rec, noisy_rec, niters, residuals )
         type(oris),        intent(inout) :: orientations
@@ -233,8 +233,8 @@ contains
         call recop%kill()
     end subroutine reconstruct_half_pair
 
-    !> ||A x - y|| / ||y|| over the lims2 disk with the operator's gather (A x: the lattice gather of
-    !! x's padded transform)
+    ! ||A x - y|| / ||y|| over the lims2 disk with the operator's gather (A x: the lattice gather of
+    ! x's padded transform)
     subroutine forward_residual( recop, orientations, planes, volume, rel_resid )
         class(reconstructor), intent(inout) :: recop
         type(oris),           intent(inout) :: orientations
@@ -270,7 +270,7 @@ contains
         call o%kill()
     end subroutine forward_residual
 
-    !> solutions of one operator at several fixed iteration counts
+    ! solutions of one operator at several fixed iteration counts
     subroutine reconstruct_half_trajectory( orientations, planes, its, mskrad, recs, niters )
         type(oris),           intent(inout) :: orientations
         complex,              intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
@@ -294,7 +294,7 @@ contains
 
     ! ---- measures --------------------------------------------------------------
 
-    !> P x with the soft spherical support the PCG operator applies (x = P u)
+    ! P x with the soft spherical support the PCG operator applies (x = P u)
     subroutine apply_support( volume )
         real, intent(inout) :: volume(:,:,:)
         type(image) :: img
@@ -321,7 +321,7 @@ contains
         call odd_img%kill()
     end subroutine calc_fsc
 
-    !> means of the lowest and highest shells of one FSC curve
+    ! means of the lowest and highest shells of one FSC curve
     subroutine fsc_low_high( fsc, low, high )
         real,     intent(in)  :: fsc(:)
         real(dp), intent(out) :: low, high
@@ -359,7 +359,7 @@ contains
 
     ! ---- tests -----------------------------------------------------------------
 
-    !> the fixture is reproducible and asymmetric (a symmetric phantom hides orientation bugs)
+    ! the fixture is reproducible and asymmetric (a symmetric phantom hides orientation bugs)
     subroutine test_truth_volume_fixture()
         real, allocatable :: phantom(:,:,:), again(:,:,:)
         real(dp) :: total, sumsq, den
@@ -381,8 +381,8 @@ contains
             &'phantom is asymmetric under a 180-degree z rotation')
     end subroutine test_truth_volume_fixture
 
-    !> the observation builder realises the requested SNR, draws independent noise per half
-    !! and leaves the other half's data untouched
+    ! the observation builder realises the requested SNR, draws independent noise per half
+    ! and leaves the other half's data untouched
     subroutine test_independent_observations()
         complex, allocatable :: even_planes(:,:,:), even_clean(:,:,:), even_snapshot(:,:,:)
         complex, allocatable :: odd_planes(:,:,:), odd_clean(:,:,:)
@@ -409,8 +409,8 @@ contains
         call odd_oris%kill()
     end subroutine test_independent_observations
 
-    !> 96 views per half, a well-determined system: the PCG halves, the FSC contract, noiseless recovery
-    !! (24 views left the solve under-determined: 0.82)
+    ! 96 views per half, a well-determined system: the PCG halves, the FSC contract, noiseless recovery
+    ! (24 views left the solve under-determined: 0.82)
     subroutine test_halfset_fsc_96()
         integer, parameter   :: NHALF       = 96
         integer, parameter   :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
@@ -475,8 +475,8 @@ contains
         call odd_oris%kill()
     end subroutine test_halfset_fsc_96
 
-    !> 48 views per half: iteration trajectories with and without support and the lambda sweep; the noisy
-    !! raw-L2 optimum must be interior to the sweep
+    ! 48 views per half: iteration trajectories with and without support and the lambda sweep; the noisy
+    ! raw-L2 optimum must be interior to the sweep
     subroutine test_halfset_matrix_48()
         integer, parameter :: NHALF       = 48
         integer, parameter :: TRAJ_ITS(6) = [1, 2, 4, 8, 16, 40]
@@ -579,9 +579,9 @@ contains
         call odd_oris%kill()
     end subroutine test_halfset_matrix_48
 
-    !> One accumulation call holds one half: the half's spectrum with a weight per particle
-    !! (sigma2_i = sigma2/w_i) accumulates what the particles, each holding its own spectrum
-    !! sigma2/w_i, accumulate one at a time (the per-particle noise matrix it replaces)
+    ! One accumulation call holds one half: the half's spectrum with a weight per particle
+    ! (sigma2_i = sigma2/w_i) accumulates what the particles, each holding its own spectrum
+    ! sigma2/w_i, accumulate one at a time (the per-particle noise matrix it replaces)
     subroutine test_half_spectrum_weights()
         integer, parameter :: NP = 6
         ! not derived

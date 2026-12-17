@@ -7,12 +7,12 @@ implicit none
 
 contains
 
-    !>  \brief  generates an array of projection images of volume vol in orientations o
+    ! generates an array of projection images of volume vol in orientations o
     function reproject( vol, o, top ) result( imgs )
-        class(image),      intent(inout) :: vol !< volume to project
-        class(oris),       intent(inout) :: o   !< orientations
-        integer, optional, intent(in)    :: top !< stop index
-        type(image), allocatable :: imgs(:) !< resulting images
+        class(image),      intent(inout) :: vol ! volume to project
+        class(oris),       intent(inout) :: o   ! orientations
+        integer, optional, intent(in)    :: top ! stop index
+        type(image), allocatable :: imgs(:) ! resulting images
         type(image), allocatable :: imgs_pad(:)
         logical,     allocatable :: use_proj(:)
         type(ori)       :: o2
@@ -78,11 +78,11 @@ contains
         call vol_pad%kill
     end function reproject
 
-    !>  \brief  rotates a volume by Euler angle o using Fourier gridding
+    ! rotates a volume by Euler angle o using Fourier gridding
     function rotvol( vol, o, shvec ) result( rovol )
-        class(image),   intent(inout) :: vol      !< volume to project
-        class(ori),     intent(inout) :: o        !< orientation
-        real, optional, intent(in)    :: shvec(3) !< 3D shift vector
+        class(image),   intent(inout) :: vol      ! volume to project
+        class(ori),     intent(inout) :: o        ! orientation
+        real, optional, intent(in)    :: shvec(3) ! 3D shift vector
         type(projector) :: vol_pad
         type(image)     :: rovol_pad, rovol
         integer         :: ldim(3), ldim_pd(3), boxpd
@@ -103,7 +103,7 @@ contains
         call rovol_pad%kill
     end function rotvol
 
-    !>  \brief  rotates a volume by Euler angle o using Fourier gridding
+    ! rotates a volume by Euler angle o using Fourier gridding
     subroutine rotvol_slim( vol_pad, rovol_pad, rovol, o, shvec )
         class(projector), intent(inout) :: vol_pad
         class(image),     intent(inout) :: rovol_pad, rovol

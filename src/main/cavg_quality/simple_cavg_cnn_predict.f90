@@ -22,7 +22,7 @@ private
 
 contains
 
-    !> project: reads the out and cls2D segments of params%projfile, writes none; the table goes to the working folder
+    ! project: reads the out and cls2D segments of params%projfile, writes none; the table goes to the working folder
     subroutine cavg_cnn_predict_exec( params )
         class(parameters), intent(inout) :: params
         real(dp), allocatable :: pclass(:,:)
@@ -69,7 +69,7 @@ contains
 
     contains
 
-        !> a number without blanks, for a key=value field
+        ! a number without blanks, for a key=value field
         function fmt_real( v, f ) result( str )
             real(dp),         intent(in) :: v
             character(len=*), intent(in) :: f
@@ -81,8 +81,8 @@ contains
 
     end subroutine cavg_cnn_predict_exec
 
-    !> The three probabilities (junk, secondary structure, likely protein) of each of the ncls class averages in stk at
-    !! smpd under the weights file, and whether it is empty (no particles: probabilities 0); smpd_net is the network's
+    ! The three probabilities (junk, secondary structure, likely protein) of each of the ncls class averages in stk at
+    ! smpd under the weights file, and whether it is empty (no particles: probabilities 0); smpd_net is the network's
     subroutine cavg_cnn_class_probs( weights, stk, ncls, smpd, pclass, empty, smpd_net )
         class(string),         intent(in)  :: weights, stk
         integer,               intent(in)  :: ncls

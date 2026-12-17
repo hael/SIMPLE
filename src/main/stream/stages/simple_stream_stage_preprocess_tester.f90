@@ -33,8 +33,8 @@ contains
         call test_finished()
     end subroutine run_all_stream_stage_preprocess_tests
 
-    !> parameter derivation resets split_mode to 'even'; the stage must restore 'stream', or the
-    !! queue gets one partition for ncunits computing units (out-of-bounds jobs_done)
+    ! parameter derivation resets split_mode to 'even'; the stage must restore 'stream', or the
+    ! queue gets one partition for ncunits computing units (out-of-bounds jobs_done)
     subroutine test_init_params_split_mode()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline) :: cline
@@ -55,9 +55,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_init_params_split_mode
 
-    !> two finished jobs: the accepted micrographs reach the global project, the others count as
-    !! failed, the thresholds are written back to the job project, and only a job with accepted
-    !! micrographs moves to the completed folder
+    ! two finished jobs: the accepted micrographs reach the global project, the others count as
+    ! failed, the thresholds are written back to the job project, and only a job with accepted
+    ! micrographs moves to the completed folder
     subroutine test_import_completed()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline)    :: cline
@@ -100,8 +100,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_import_completed
 
-    !> after an import the thresholds reject micrographs of the global project, and below 1000
-    !! micrographs the STAR file is written on every import
+    ! after an import the thresholds reject micrographs of the global project, and below 1000
+    ! micrographs the STAR file is written on every import
     subroutine test_process_imports()
         class(stream_stage_preprocess), allocatable :: stage
         real,                           parameter   :: CTFRES(5) = [4., 15., 4., 4., 4.]
@@ -129,9 +129,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_process_imports
 
-    !> restart: the set counter continues after the highest completed set even when that set has
-    !! no accepted micrograph; accepted micrographs come back; every movie processed, rejected ones
-    !! too, goes into the history, and import indices continue after the highest given
+    ! restart: the set counter continues after the highest completed set even when that set has
+    ! no accepted micrograph; accepted micrographs come back; every movie processed, rejected ones
+    ! too, goes into the history, and import indices continue after the highest given
     subroutine test_import_previous_projects()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline) :: cline
@@ -165,8 +165,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_import_previous_projects
 
-    !> one set of movies becomes a project in the job directory: consecutive import indices, the
-    !! XML metadata path without the _fractions suffix, and the worker command line pointed at it
+    ! one set of movies becomes a project in the job directory: consecutive import indices, the
+    ! XML metadata path without the _fractions suffix, and the worker command line pointed at it
     subroutine test_create_movies_set_project()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline)    :: cline
@@ -220,8 +220,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_create_movies_set_project
 
-    !> the worker command line runs preprocess on one set in the job directory, with the gain
-    !! reference as resolved and no further flipping
+    ! the worker command line runs preprocess on one set in the job directory, with the gain
+    ! reference as resolved and no further flipping
     subroutine test_build_worker_cline()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline) :: cline
@@ -248,8 +248,8 @@ contains
         call cline%kill
     end subroutine test_build_worker_cline
 
-    !> a static flip is applied once, by the stage: a flipped copy of the gain reference is
-    !! written and both the parameters and the command line point to it
+    ! a static flip is applied once, by the stage: a flipped copy of the gain reference is
+    ! written and both the parameters and the command line point to it
     subroutine test_resolve_gain_static_flip()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline) :: cline
@@ -275,8 +275,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_resolve_gain_static_flip
 
-    !> two threshold updates queued before one drain are both applied, to the parameters and to
-    !! the worker command line; a field left at 0 (unset) changes nothing
+    ! two threshold updates queued before one drain are both applied, to the parameters and to
+    ! the worker command line; a field left at 0 (unset) changes nothing
     subroutine test_apply_gui_updates()
         class(stream_stage_preprocess), allocatable :: stage
         character(len=:),               allocatable :: buffer
@@ -318,7 +318,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_apply_gui_updates
 
-    !> one status message per call, of the preprocessing status type
+    ! one status message per call, of the preprocessing status type
     subroutine test_send_status()
         class(stream_stage_preprocess), allocatable :: stage
         character(len=:),               allocatable :: buffer
@@ -355,7 +355,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_status
 
-    !> the stage finishes on the stream's termination file or once enough micrographs are imported
+    ! the stage finishes on the stream's termination file or once enough micrographs are imported
     subroutine test_finished()
         class(stream_stage_preprocess), allocatable :: stage
         type(cmdline) :: cline

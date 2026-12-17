@@ -22,9 +22,9 @@ contains
         call test_auc_eps_ties()
     end subroutine run_all_quality_logistic_tests
 
-    !> labels from the plane x1 - 2 x2 + 0.5 = 0 with every 20th label flipped: the fitted linear part points along
-    !! the plane's normal, and the fit classifies the clean rows, under both solvers; a comparison row per solver with
-    !! the median seconds of NTIME identical fits
+    ! labels from the plane x1 - 2 x2 + 0.5 = 0 with every 20th label flipped: the fitted linear part points along
+    ! the plane's normal, and the fit classifies the clean rows, under both solvers; a comparison row per solver with
+    ! the median seconds of NTIME identical fits
     subroutine test_toy_plane_recovered()
         use simple_stat, only: median
         integer,      parameter   :: NTIME = 20
@@ -65,8 +65,8 @@ contains
         end do
     end subroutine test_toy_plane_recovered
 
-    !> the curvature is the exact Hessian: the central difference of the analytic gradient within 1e-6 of
-    !! max(1, max|C|) (guessed), at the start and at a point away from it, and positive definite
+    ! the curvature is the exact Hessian: the central difference of the analytic gradient within 1e-6 of
+    ! max(1, max|C|) (guessed), at the start and at a point away from it, and positive definite
     subroutine test_fisher_is_hessian()
         real(kind=8), allocatable :: vec(:), gp(:), gm(:), curv(:,:), hfd(:,:), chol(:,:)
         real(kind=8), parameter   :: STEP = 1.d-5
@@ -101,7 +101,7 @@ contains
         call prob%kill
     end subroutine test_fisher_is_hessian
 
-    !> the same problem fitted twice gives the same solution, bit for bit
+    ! the same problem fitted twice gives the same solution, bit for bit
     subroutine test_fit_repeatable()
         real(kind=8), allocatable :: sol1(:), sol2(:)
         type(quality_logistic_problem) :: prob
@@ -131,8 +131,8 @@ contains
         call assert_real(0.45, robust_macro_score([0.9, 0.3, 0.6, 0.6]), 1.e-6, 'robust macro score')
     end subroutine test_roles_weights_macro
 
-    !> perfect separation at the size of the first trajectory (5,336 good, 7,635 bad: 40.7 million pairs, beyond a
-    !! single-precision counter) is 1, its reverse 0, a constant score 1/2
+    ! perfect separation at the size of the first trajectory (5,336 good, 7,635 bad: 40.7 million pairs, beyond a
+    ! single-precision counter) is 1, its reverse 0, a constant score 1/2
     subroutine test_auc_trajectory_scale()
         integer, parameter :: NG = 5336, NB = 7635
         real    :: v(NG+NB)
@@ -153,7 +153,7 @@ contains
         call assert_real(0.5, auc_for_values(v, st), 0.0, 'constant score is 1/2')
     end subroutine test_auc_trajectory_scale
 
-    !> on a small sample with ties the rank count equals the pairwise count of the class-average definition
+    ! on a small sample with ties the rank count equals the pairwise count of the class-average definition
     subroutine test_auc_matches_pairwise()
         integer, parameter :: N = 301
         real    :: v(N), wins
@@ -182,7 +182,7 @@ contains
         call assert_real(wins / real(ngood * (N - ngood)), auc_for_values(v, st), 0.0, 'equals the pairwise count')
     end subroutine test_auc_matches_pairwise
 
-    !> a bad value at most EPS above a good one counts 1/2, one further above counts 0, one below counts 1
+    ! a bad value at most EPS above a good one counts 1/2, one further above counts 0, one below counts 1
     subroutine test_auc_eps_ties()
         write(*,'(A)') 'test_auc_eps_ties'
         call assert_real(0.5, auc_for_values([1.0, 1.0 + 5.e-7], [1, 0]), 0.0, 'within EPS above: 1/2')

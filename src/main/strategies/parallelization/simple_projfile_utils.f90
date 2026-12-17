@@ -1262,16 +1262,16 @@ contains
         call projdir%kill
     end subroutine absolutize_project_stack_paths
 
-    !> fix_projfile: bring a project written before release 4 to the current
-    !! stack-index contract. Stack
-    !! ranges and particle stkind are repaired from the project rows. The physical
-    !! indices (nptcls_stk, indstk) are only repaired where they can be proven: a
-    !! stack row without nptcls_stk gets the image count from its file header, and
-    !! its particles get indstk = row - fromp + 1 only when the stack holds exactly
-    !! one image per project row. Anything else is reported, and the fixed project is
-    !! replaced only when no errors remain. Reading and rewriting also brings
-    !! the particle records to the current width. With nerrors_out present, an
-    !! unfixable project returns its error count instead of stopping.
+    ! fix_projfile: bring a project written before release 4 to the current
+    ! stack-index contract. Stack
+    ! ranges and particle stkind are repaired from the project rows. The physical
+    ! indices (nptcls_stk, indstk) are only repaired where they can be proven: a
+    ! stack row without nptcls_stk gets the image count from its file header, and
+    ! its particles get indstk = row - fromp + 1 only when the stack holds exactly
+    ! one image per project row. Anything else is reported, and the fixed project is
+    ! replaced only when no errors remain. Reading and rewriting also brings
+    ! the particle records to the current width. With nerrors_out present, an
+    ! unfixable project returns its error count instead of stopping.
     subroutine fix_project_file( projfile_in, projfile_out, nerrors_out )
         class(string),     intent(in)  :: projfile_in
         type(string),      intent(out) :: projfile_out
@@ -1488,10 +1488,10 @@ contains
             deallocate(stkind_counts)
         end subroutine repair_stack_ranges
 
-        !> nptcls_stk is the physical image count. A stack row without it (a
-        !! project from before the stack-index fix) gets it from the file header;
-        !! its stored indstk values are not trusted, and they are re-derived from
-        !! the project rows only when the stack holds one image per row.
+        ! nptcls_stk is the physical image count. A stack row without it (a
+        ! project from before the stack-index fix) gets it from the file header;
+        ! its stored indstk values are not trusted, and they are re-derived from
+        ! the project rows only when the stack holds one image per row.
         subroutine fix_stack_nptcls_stk
             type(string) :: stkname
             integer      :: istk, nptcls_stk, ldim(3)
@@ -1528,10 +1528,10 @@ contains
             call stkname%kill
         end subroutine fix_stack_nptcls_stk
 
-        !> indstk is the physical image index. Rows of a stack flagged by
-        !! fix_stack_nptcls_stk get row - fromp + 1; every other row must
-        !! already carry a valid index. Repairs and failures are reported per
-        !! segment, with the first offending row.
+        ! indstk is the physical image index. Rows of a stack flagged by
+        ! fix_stack_nptcls_stk get row - fromp + 1; every other row must
+        ! already carry a valid index. Repairs and failures are reported per
+        ! segment, with the first offending row.
         subroutine fix_particle_indstk( os, segment )
             class(oris),      intent(inout) :: os
             character(len=*), intent(in)    :: segment
@@ -1574,10 +1574,10 @@ contains
                 &'out-of-range indstk (first: row '//int2str(first_bad)//')')
         end subroutine fix_particle_indstk
 
-        !> The stack that owns a project row is the one whose fromp..top range
-        !! contains it (the ranges were repaired from the reference segment). A
-        !! stored stkind is kept only when that stack owns the row; otherwise the
-        !! owner replaces it, and a row no stack owns is an error.
+        ! The stack that owns a project row is the one whose fromp..top range
+        ! contains it (the ranges were repaired from the reference segment). A
+        ! stored stkind is kept only when that stack owns the row; otherwise the
+        ! owner replaces it, and a row no stack owns is an error.
         integer function stkind_for_project_row( os, segment, iptcl, istk_hint ) result(stkind)
             class(oris),      intent(inout) :: os
             character(len=*), intent(in)    :: segment
@@ -1620,10 +1620,10 @@ contains
 
     end subroutine fix_project_file
 
-    !> Remap supported dataset paths from one root directory to another.
-    !>
-    !> The routine validates every target in the selected scope before changing
-    !> any project field. Paths must match old_root on a path-component boundary.
+    ! Remap supported dataset paths from one root directory to another.
+    !
+    ! The routine validates every target in the selected scope before changing
+    ! any project field. Paths must match old_root on a path-component boundary.
     subroutine remap_project_paths( proj, old_root, new_root, nremapped, scope, require_match )
         class(sp_project),          intent(inout) :: proj
         class(string),              intent(in)    :: old_root, new_root

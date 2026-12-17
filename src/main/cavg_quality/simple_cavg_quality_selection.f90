@@ -39,13 +39,13 @@ private
 
 contains
 
-    !> Reads the class averages of @p spproj into @p cavg_imgs and scores them into @p quality
-    !! with @p model. With @p hard_gate_context only the hard gates of that context are applied.
-    !! @p smpd is the class averages' pixel size for the relation parameters, which turn
-    !! @p mskdiam into the mask radius (pixels) of the relational feature's signal statistics, as
-    !! the model_cavgs_rejection commander (whose tables train the models) has it from the
-    !! project. Without it they take the parameters default pixel size; that is harmless only
-    !! with @p mskdiam = 0, where the radius falls back to the box default (the sieve).
+    ! Reads the class averages of spproj into cavg_imgs and scores them into `quality`
+    ! with `model`. With hard_gate_context only the hard gates of that context are applied.
+    ! smpd is the class averages' pixel size for the relation parameters, which turn
+    ! mskdiam into the mask radius (pixels) of the relational feature's signal statistics, as
+    ! the model_cavgs_rejection commander (whose tables train the models) has it from the
+    ! project. Without it they take the parameters default pixel size; that is harmless only
+    ! with mskdiam = 0, where the radius falls back to the box default (the sieve).
     subroutine score_project_cavgs( spproj, model, mskdiam, cavg_imgs, quality, hard_gate_context, smpd )
         class(sp_project),             intent(inout) :: spproj
         type(cavg_quality_model),      intent(in)    :: model
@@ -97,8 +97,8 @@ contains
         call relation_cline%kill
     end subroutine score_project_cavgs
 
-    !> Writes the class averages with @p states > 0 to @p selected_fname and the others to
-    !! @p rejected_fname, in class order, replacing existing files.
+    ! Writes the class averages with `states` > 0 to selected_fname and the others to
+    ! rejected_fname, in class order, replacing existing files.
     subroutine write_cavg_selection_stacks( cavg_imgs, states, selected_fname, rejected_fname )
         class(image),  intent(inout) :: cavg_imgs(:)
         integer,       intent(in)    :: states(:)
@@ -108,7 +108,7 @@ contains
         call write_cavg_stack(cavg_imgs, .not. (states > 0), rejected_fname)
     end subroutine write_cavg_selection_stacks
 
-    !> Writes the class averages with @p mask set to @p fname, in class order, replacing an existing file.
+    ! Writes the class averages with `mask` set to fname, in class order, replacing an existing file.
     subroutine write_cavg_stack( cavg_imgs, mask, fname )
         class(image),  intent(inout) :: cavg_imgs(:)
         logical,       intent(in)    :: mask(:)

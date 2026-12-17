@@ -63,7 +63,7 @@ contains
         call add_ui_program('solve3D', solve3D, prgtab, UI_CATEGORY)
     end subroutine new_solve3D
 
-    !> solve3D's inputs; nsample is the class-balanced training sample, solve3D running on all of it every iteration
+    ! solve3D's inputs; nsample is the class-balanced training sample, solve3D running on all of it every iteration
     subroutine new_validate_pose_student( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
@@ -104,9 +104,9 @@ contains
         call add_ui_program('validate_pose_student', validate_pose_student, prgtab, UI_CATEGORY)
     end subroutine new_validate_pose_student
 
-    !> The solve3D inputs shared by solve3D and the stream-compatible workflows. l_stream_compatible leaves out the
-    !! inputs a stream base run does not have; l_include_nsample and l_include_rec expose the public sample size
-    !! and the reconstruction backend with its PCG controls.
+    ! The solve3D inputs shared by solve3D and the stream-compatible workflows. l_stream_compatible leaves out the
+    ! inputs a stream base run does not have; l_include_nsample and l_include_rec expose the public sample size
+    ! and the reconstruction backend with its PCG controls.
     subroutine add_solve3D_base_inputs( prg, l_stream_compatible, l_include_nsample, l_include_rec )
         type(ui_program), intent(inout) :: prg
         logical,          intent(in)    :: l_stream_compatible
@@ -253,12 +253,12 @@ contains
         &logical threads in a socket.', '# shared-memory CPU threads', .false., 0., group="compute", visibility=UI_VIS_STANDARD)
     end subroutine add_solve3D_base_inputs
 
-    !> Grow a completed solve3D solution with the particles a superset
-    !! project adds: the frozen particles contribute their signal, unsearched,
-    !! to every reconstruction; the others are searched against the union in one
-    !! registration pass and the base run's last stage. Every setting that describes the
-    !! solution comes from the frozen project's run manifest; the command line
-    !! carries only compute effort, convergence and diagnostics.
+    ! Grow a completed solve3D solution with the particles a superset
+    ! project adds: the frozen particles contribute their signal, unsearched,
+    ! to every reconstruction; the others are searched against the union in one
+    ! registration pass and the base run's last stage. Every setting that describes the
+    ! solution comes from the frozen project's run manifest; the command line
+    ! carries only compute effort, convergence and diagnostics.
     subroutine new_solve3D_addon( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION

@@ -127,8 +127,8 @@ contains
 
     contains
 
-        !> the sheet's section spectra sj(h,k,j) (native DFT units, volts) and its cube spectrum, centred z0
-        !! sections downstream of the midplane
+        ! the sheet's section spectra sj(h,k,j) (native DFT units, volts) and its cube spectrum, centred z0
+        ! sections downstream of the midplane
         subroutine sheet( z0, sj, cube )
             real,                 intent(in)  :: z0
             complex, allocatable, intent(out) :: sj(:,:,:), cube(:,:,:)
@@ -178,7 +178,7 @@ contains
             end do
         end subroutine sheet
 
-        !> max_x |(1/N^2) sum_(h,k) s(h,k) exp(2 pi i (h x + k y) / N)|
+        ! max_x |(1/N^2) sum_(h,k) s(h,k) exp(2 pi i (h x + k y) / N)|
         real function peak_of( s )
             complex, intent(in) :: s(-R:R,-R:R)
             complex :: v
@@ -197,7 +197,7 @@ contains
             end do
         end function peak_of
 
-        !> the first-order image of the sections sj, each at defocus df + side z_j a: -2 sigma a sum_j CTF_j s_j
+        ! the first-order image of the sections sj, each at defocus df + side z_j a: -2 sigma a sum_j CTF_j s_j
         function weak_phase( sj, side ) result( dihat )
             complex, intent(in) :: sj(-R:R,-R:R,N)
             real,    intent(in) :: side
@@ -225,7 +225,7 @@ contains
             end do
         end function weak_phase
 
-        !> the image's departure from the vacuum (all but the origin) against the first-order model
+        ! the image's departure from the vacuum (all but the origin) against the first-order model
         real function rel_err( ihat, dexp )
             complex, intent(in) :: ihat(-R:R,-R:R), dexp(-R:R,-R:R)
             complex :: d(-R:R,-R:R)
@@ -262,7 +262,7 @@ contains
 
     contains
 
-        !> the largest departure from a flat intensity i0: |ihat(0,0)/N^2 - i0| and |ihat|/N^2 elsewhere
+        ! the largest departure from a flat intensity i0: |ihat(0,0)/N^2 - i0| and |ihat|/N^2 elsewhere
         real function vacuum_dev( ihat, i0 )
             complex, intent(in) :: ihat(-R:R,-R:R)
             real,    intent(in) :: i0

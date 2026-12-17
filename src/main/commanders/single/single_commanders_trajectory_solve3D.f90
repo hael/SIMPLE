@@ -14,18 +14,18 @@ end type commander_trajectory_solve3D
 
 contains
 
-    !> trajectory_solve3D: the graphene-subtracted frames of a tracked particle to its time-integrated map, one stage
-    !! per numbered subdirectory of the execution directory, in this order: the raw frames imported and centred
-    !! (center2D_nano, ten chunk averages), the
-    !! one diameter estimate on the centred averages, the start model, refine2D_nano on the raw frames from the
-    !! centering's shifts, the two coupled gates on its class averages (the lattice gate at LAT_PEAK_MIN_RAW, the model
-    !! gate against the start model; a class is kept when both keep it), the prune, then only the kept frames denoised
-    !! (extracted, flex, swapped into the project) and autorefine3D_nano. Nothing is rejected on evidence the denoiser
-    !! has touched. Every stage reads the project file of the stage before and writes its own copy; the stages'
-    !! records (wall time, frames in and out, numbers, done flag) are trajectory_solve3D.txt, which a rerun with
-    !! mkdir=no in the same directory reads to skip the stages already done.
-    !! Project: reads the stage before's file, writes the stage's own copy (the model gate in this routine: cls2D,
-    !! cls3D, ptcl2D, ptcl3D through map_cavgs_selection, the prune and the 2D shifts mapped to ptcl3D)
+    ! trajectory_solve3D: the graphene-subtracted frames of a tracked particle to its time-integrated map, one stage
+    ! per numbered subdirectory of the execution directory, in this order: the raw frames imported and centred
+    ! (center2D_nano, ten chunk averages), the
+    ! one diameter estimate on the centred averages, the start model, refine2D_nano on the raw frames from the
+    ! centering's shifts, the two coupled gates on its class averages (the lattice gate at LAT_PEAK_MIN_RAW, the model
+    ! gate against the start model; a class is kept when both keep it), the prune, then only the kept frames denoised
+    ! (extracted, flex, swapped into the project) and autorefine3D_nano. Nothing is rejected on evidence the denoiser
+    ! has touched. Every stage reads the project file of the stage before and writes its own copy; the stages'
+    ! records (wall time, frames in and out, numbers, done flag) are trajectory_solve3D.txt, which a rerun with
+    ! mkdir=no in the same directory reads to skip the stages already done.
+    ! Project: reads the stage before's file, writes the stage's own copy (the model gate in this routine: cls2D,
+    ! cls3D, ptcl2D, ptcl3D through map_cavgs_selection, the prune and the 2D shifts mapped to ptcl3D)
     subroutine exec_trajectory_solve3D( self, cline )
         use single_commanders_trajectory, only: commander_trajectory_denoise, commander_trajectory_import, &
             &commander_trajectory_extract_substk, commander_trajectory_swap_stack
@@ -53,10 +53,10 @@ contains
         character(len=*), parameter :: GATE_REJ    = 'model_gate_rejected_pairs.mrc'
         character(len=*), parameter :: GATE_KEPT   = 'model_gate_kept_pairs.mrc'
         character(len=*), parameter :: GATE_REPROJ = 'reprojs_startvol.mrc'
-        integer,          parameter :: NCHUNKS     = 10  !< the centering's time-chunk averages
-        integer,          parameter :: NKEPT_PAIRS = 20  !< kept classes shown beside the rejected ones
-        real,             parameter :: LP_EST_DIAM = 3.  !< as analysis2D_nano
-        real,             parameter :: MSK_FAC     = 1.5 !< mskdiam = MSK_FAC x the largest diameter
+        integer,          parameter :: NCHUNKS     = 10  ! the centering's time-chunk averages
+        integer,          parameter :: NKEPT_PAIRS = 20  ! kept classes shown beside the rejected ones
+        real,             parameter :: LP_EST_DIAM = 3.  ! as analysis2D_nano
+        real,             parameter :: MSK_FAC     = 1.5 ! mskdiam = MSK_FAC x the largest diameter
         type(commander_trajectory_import)         :: ximport
         type(commander_center2D_nano)             :: xcenter2D_nano
         type(commander_estimate_diam)             :: xest_diam
@@ -280,7 +280,7 @@ contains
 
     contains
 
-        !> the records of an earlier run in this directory (mkdir=no), or fresh ones
+        ! the records of an earlier run in this directory (mkdir=no), or fresh ones
         subroutine read_records
             integer :: i
             call recs%new(NSTAGES + 1, is_ptcl=.false.)
@@ -294,9 +294,9 @@ contains
             enddo
         end subroutine read_records
 
-        !> .true. when the stage is to run: an earlier attempt's directory removed, the stage directory made (with a
-        !! copy of from_proj when it reads a project) and entered, and every later stage marked as not done; .false.
-        !! when its record says it is done
+        ! .true. when the stage is to run: an earlier attempt's directory removed, the stage directory made (with a
+        ! copy of from_proj when it reads a project) and entered, and every later stage marked as not done; .false.
+        ! when its record says it is done
         logical function begin_stage( istg, l_proj, from_proj )
             integer,                 intent(in) :: istg
             logical,                 intent(in) :: l_proj
@@ -320,7 +320,7 @@ contains
             t0 = tic()
         end function begin_stage
 
-        !> the stage's wall time and done flag in the records, rewritten; back to the execution directory
+        ! the stage's wall time and done flag in the records, rewritten; back to the execution directory
         subroutine end_stage( istg )
             integer, intent(in) :: istg
             call chdir_checked(exec_dir)
@@ -345,8 +345,8 @@ contains
             THROW_HARD(errmsg%to_char())
         end subroutine require_file
 
-        !> estimate_diam on a stack of class averages (low-pass 3 A, as analysis2D_nano), taken at the 0.1 A it reports:
-        !! mskdiam = MSK_FAC x the largest diameter, moldiam the smallest; given keys win
+        ! estimate_diam on a stack of class averages (low-pass 3 A, as analysis2D_nano), taken at the 0.1 A it reports:
+        ! mskdiam = MSK_FAC x the largest diameter, moldiam the smallest; given keys win
         subroutine estimate_diameters( istg, cavgs )
             integer,       intent(in) :: istg
             class(string), intent(in) :: cavgs
@@ -399,7 +399,7 @@ contains
             call require_file(istg, filepath(stage_dirs(istg), STARTVOL))
         end subroutine simulate_startvol
 
-        !> the 2D classes: their number with frames and the fraction of consecutive frames that share a class
+        ! the 2D classes: their number with frames and the fraction of consecutive frames that share a class
         subroutine record_2D( istg )
             integer, intent(in) :: istg
             integer, allocatable :: cls(:), pops(:)
@@ -415,7 +415,7 @@ contains
             call spproj%kill
         end subroutine record_2D
 
-        !> gate 1: classes accepted and rejected, frames kept
+        ! gate 1: classes accepted and rejected, frames kept
         subroutine record_gate1( istg )
             integer, intent(in) :: istg
             integer, allocatable :: cstates(:), pstates(:)
@@ -431,7 +431,7 @@ contains
             call spproj%kill
         end subroutine record_gate1
 
-        !> the frames a stage takes (the last earlier stage's output, the trajectory for the first) and gives on
+        ! the frames a stage takes (the last earlier stage's output, the trajectory for the first) and gives on
         subroutine record_frames( istg, nout )
             integer, intent(in) :: istg, nout
             integer :: j, nin
@@ -446,7 +446,7 @@ contains
             call recs%set(istg, 'frames_out', nout)
         end subroutine record_frames
 
-        !> the frames' in-plane shifts of a field (pixels): median and largest magnitude
+        ! the frames' in-plane shifts of a field (pixels): median and largest magnitude
         subroutine record_shifts( istg, field )
             integer,          intent(in) :: istg
             character(len=*), intent(in) :: field
@@ -465,11 +465,11 @@ contains
             call spproj%kill
         end subroutine record_shifts
 
-        !> gate 2 (this stage's directory): refine3D_nano oritype=cls3D maxits=1 against the start model, as
-        !! autorefine3D_nano's own final pass, aligns gate 1's survivors (the classes gate 1 rejected carry state 0 in
-        !! cls3D and are not searched); model_gate_states cuts them on their correlation; the states go to the classes
-        !! and the particles (map_cavgs_selection) and the project is pruned. Products: the class table, the class
-        !! average / reprojection pairs of the rejected classes and of NKEPT_PAIRS kept ones
+        ! gate 2 (this stage's directory): refine3D_nano oritype=cls3D maxits=1 against the start model, as
+        ! autorefine3D_nano's own final pass, aligns gate 1's survivors (the classes gate 1 rejected carry state 0 in
+        ! cls3D and are not searched); model_gate_states cuts them on their correlation; the states go to the classes
+        ! and the particles (map_cavgs_selection) and the project is pruned. Products: the class table, the class
+        ! average / reprojection pairs of the rejected classes and of NKEPT_PAIRS kept ones
         subroutine model_gate
             real,    allocatable :: corrs(:), peaks(:)
             integer, allocatable :: states1(:), states2(:), pops(:), pstates(:)
@@ -561,8 +561,8 @@ contains
             call cavgs%kill
         end subroutine model_gate
 
-        !> the class average / reprojection pairs for the maintainer's eye: every class gate 2 rejected, and
-        !! NKEPT_PAIRS of the ones it kept spread over their correlation rank, lowest first
+        ! the class average / reprojection pairs for the maintainer's eye: every class gate 2 rejected, and
+        ! NKEPT_PAIRS of the ones it kept spread over their correlation rank, lowest first
         subroutine write_gate_pairs( spproj, cavgs, ncls, states1, states2, corrs )
             class(sp_project), intent(inout) :: spproj
             class(string),     intent(in)    :: cavgs
@@ -601,7 +601,7 @@ contains
             call del_file('cavgs_oris.txt')
         end subroutine write_gate_pairs
 
-        !> one class average and its reprojection, each normalised, appended to fname
+        ! one class average and its reprojection, each normalised, appended to fname
         subroutine write_pair( img, cavgs, fname, icls, cnt )
             class(image),     intent(inout) :: img
             class(string),    intent(in)    :: cavgs
@@ -618,7 +618,7 @@ contains
             call img%write(string(fname), cnt)
         end subroutine write_pair
 
-        !> the final map of autorefine3D_nano: final_results/<fbody>_iter<NNN>.mrc of its last round
+        ! the final map of autorefine3D_nano: final_results/<fbody>_iter<NNN>.mrc of its last round
         type(string) function final_map() result( fname )
             type(string), allocatable :: maps(:)
             type(string) :: fbody, pattern

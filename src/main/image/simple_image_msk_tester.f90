@@ -83,8 +83,8 @@ contains
         call cleanup_nano_mask_files
     end subroutine run_all_nano_mask_tests
 
-    !> the particle diameter that detect_atoms turns into its mask, on a sphere off the box centre along all three
-    !! axes: low-passed at 5 A it reads about 1 A wider than drawn (13.3 A for 12 A in a numpy check)
+    ! the particle diameter that detect_atoms turns into its mask, on a sphere off the box centre along all three
+    ! axes: low-passed at 5 A it reads about 1 A wider than drawn (13.3 A for 12 A in a numpy check)
     subroutine test_estimate_spher_mask_diam()
         integer,           parameter   :: BOX  = 64, OFFSET(3) = [4, -3, 5]
         real,              parameter   :: SMPD = 0.5, RAD = 6.0
@@ -135,18 +135,18 @@ contains
         call unmemoize_mask_coords ! leave no module state behind
     end subroutine run_all_mask_tests
 
-    !> the density support of the PCG solve (build_rec_density_support: automask3D, not tight, low-passed at
-    !! envmsklp) on two Gaussian blobs off the centre of a 144 A box. The support reaches (binwidth + edge) *
-    !! smpd = 10.5 A beyond its binary core, 4.2 sigma of the wider blob, beyond which a 3D Gaussian keeps less
-    !! than 5e-4 of its mass: with the blob centres in the core it holds at least 0.999 of the phantom's mass.
-    !! Voxels beyond 4 sigma + envmsklp + 10.5 A of both centres are solvent. Negative control: built from the
-    !! phantom shifted by 60 A, 49 A clear of it, the support covers less than half of the unshifted phantom.
+    ! the density support of the PCG solve (build_rec_density_support: automask3D, not tight, low-passed at
+    ! envmsklp) on two Gaussian blobs off the centre of a 144 A box. The support reaches (binwidth + edge) *
+    ! smpd = 10.5 A beyond its binary core, 4.2 sigma of the wider blob, beyond which a 3D Gaussian keeps less
+    ! than 5e-4 of its mass: with the blob centres in the core it holds at least 0.999 of the phantom's mass.
+    ! Voxels beyond 4 sigma + envmsklp + 10.5 A of both centres are solvent. Negative control: built from the
+    ! phantom shifted by 60 A, 49 A clear of it, the support covers less than half of the unshifted phantom.
     subroutine test_density_support_envelope()
         integer,           parameter   :: BOX        = 96, NB = 2
         real,              parameter   :: SMPD       = 1.5
-        real,              parameter   :: CTRS(3,NB) = reshape([-5., 3., 2., 6., -4., -3.], [3,NB]) !< A from the box centre
+        real,              parameter   :: CTRS(3,NB) = reshape([-5., 3., 2., 6., -4., -3.], [3,NB]) ! A from the box centre
         real,              parameter   :: SIGS(NB)   = [2.5, 2.0], AMPS(NB) = [1.0, 0.7]
-        real,              parameter   :: SHIFT_X    = 60.                                          !< A, the negative control's displacement
+        real,              parameter   :: SHIFT_X    = 60.                                          ! A, the negative control's displacement
         real,              parameter   :: MASS_FLOOR = 0.999, CONTROL_CEIL = 0.5
         class(parameters), allocatable :: params
         real,              allocatable :: rho(:,:,:), sup(:,:,:), cor(:,:,:)
@@ -201,7 +201,7 @@ contains
 
     contains
 
-        !> the phantom displaced by dx A along x
+        ! the phantom displaced by dx A along x
         function blobs( dx ) result( r )
             real, intent(in) :: dx
             real    :: r(BOX,BOX,BOX), p(3)
@@ -224,11 +224,11 @@ contains
 
     !---------------- the threaded path ----------------
 
-    !> the real-space mask routines inside an OpenMP loop give the serial result. The mask
-    !! coordinates are memoised in module variables keyed on the box and the routines stop inside
-    !! a parallel region when the memo does not match, so the threaded path (memoise once outside,
-    !! mask many inside) is a contract of its own. A team of three threads, whatever
-    !! OMP_NUM_THREADS says (was the msk_routines test program, which needed the environment)
+    ! the real-space mask routines inside an OpenMP loop give the serial result. The mask
+    ! coordinates are memoised in module variables keyed on the box and the routines stop inside
+    ! a parallel region when the memo does not match, so the threaded path (memoise once outside,
+    ! mask many inside) is a contract of its own. A team of three threads, whatever
+    ! OMP_NUM_THREADS says (was the msk_routines test program, which needed the environment)
     subroutine test_masks_parallel_equals_serial()
         integer, parameter :: NIMGS = 8, BOX2 = 128, BOX3 = 48, NTEAM = 3
         real,    parameter :: SMPD = 1.0
@@ -975,7 +975,7 @@ contains
 
     !---------------- diameter of a component in 3D ----------------
 
-    !> twice the farthest voxel from the component's own centre of mass, for a block well off the first plane
+    ! twice the farthest voxel from the component's own centre of mass, for a block well off the first plane
     subroutine test_diameter_cc_3D()
         integer, parameter   :: N    = 40
         real,    parameter   :: SMPD = 2.0

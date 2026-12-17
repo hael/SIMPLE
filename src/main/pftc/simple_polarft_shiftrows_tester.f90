@@ -19,8 +19,8 @@ contains
         call test_rows_setup_reuse()
     end subroutine run_all_polarft_shiftrows_tests
 
-    !> a Euclidean calculator on random references and CTF-weighted particles of both halves (box 64, 48 ring
-    !! positions), its noise spectra, and the polar data it holds
+    ! a Euclidean calculator on random references and CTF-weighted particles of both halves (box 64, 48 ring
+    ! positions), its noise spectra, and the polar data it holds
     subroutine make_rows_calc( p, pftc, nthr, nrefs, nptcls, sigma2, refs, ptcls, ctfs, kfromto )
         class(parameters), target,              intent(inout) :: p
         class(polarft_calc),                    intent(inout) :: pftc
@@ -82,9 +82,9 @@ contains
         call pftc%assign_sigma2_noise(sigma2)
     end subroutine make_rows_calc
 
-    !> At the rotations that are whole direction steps every cell of the map is one copy's row: within 1e-4 of the loss,
-    !! for a window-like lattice (12 directions of a 96-rotation ring, 12 such rotations) and a
-    !! disk-like one (8 directions, every twelfth rotation), both halves
+    ! At the rotations that are whole direction steps every cell of the map is one copy's row: within 1e-4 of the loss,
+    ! for a window-like lattice (12 directions of a 96-rotation ring, 12 such rotations) and a
+    ! disk-like one (8 directions, every twelfth rotation), both halves
     subroutine test_rows_agree_with_map()
         real(dp),            parameter           :: RHOS_W(3) = [0.d0, 1.5d0, 3.5d0], RHOS_D(5) = [0.d0, 2.d0, 4.d0, 6.d0, 8.d0]
         class(parameters),   allocatable, target :: p
@@ -131,10 +131,10 @@ contains
         deallocate(pftc, p)
     end subroutine test_rows_agree_with_map
 
-    !> The joint in-plane screen against every (copy, rotation) loss over the map's band in double precision from the polar data: the
-    !! same mode (copy and rotation, the shift in the reference's frame), its loss within 1e-5 and the physical width
-    !! within 1e-3 relative, with and without the prior, at a broad and a sharp temperature, on the lattice as
-    !! built and moved to a centre
+    ! The joint in-plane screen against every (copy, rotation) loss over the map's band in double precision from the polar data: the
+    ! same mode (copy and rotation, the shift in the reference's frame), its loss within 1e-5 and the physical width
+    ! within 1e-3 relative, with and without the prior, at a broad and a sharp temperature, on the lattice as
+    ! built and moved to a centre
     subroutine test_rows_oracle()
         real(dp),            parameter           :: RHOS(4) = [0.d0, 1.d0, 2.5d0, 4.d0]
         real(dp),            parameter           :: TPHYS(2) = [4.d0, 60.d0], PRIORS(2) = [0.d0, 0.1d0]
@@ -264,9 +264,9 @@ contains
         deallocate(pftc, p)
     end subroutine test_rows_oracle
 
-    !> A pair's values do not depend on its neighbours: a candidate pool of 45 references (a full and a short tile, copies short
-    !! of whole product rows) against the same candidate pool with every other one replaced, bit for bit in its column; alone (in
-    !! another column, which the BLAS rounds otherwise) the same mode and the values within rounding
+    ! A pair's values do not depend on its neighbours: a candidate pool of 45 references (a full and a short tile, copies short
+    ! of whole product rows) against the same candidate pool with every other one replaced, bit for bit in its column; alone (in
+    ! another column, which the BLAS rounds otherwise) the same mode and the values within rounding
     subroutine test_rows_tiles()
         real(dp),            parameter           :: RHOS(3) = [0.d0, 1.5d0, 3.d0]
         integer,             parameter           :: NREFS   = 45
@@ -312,7 +312,7 @@ contains
         deallocate(pftc, p)
     end subroutine test_rows_tiles
 
-    !> The joint in-plane screen of every particle's candidate pool at one thread and on a forced team (four in the gate) is the same bit for bit
+    ! The joint in-plane screen of every particle's candidate pool at one thread and on a forced team (four in the gate) is the same bit for bit
     subroutine test_rows_threads()
         real(dp),            parameter           :: RHOS(4) = [0.d0, 1.5d0, 3.d0, 4.5d0]
         integer,             parameter           :: NREFS   = 40
@@ -370,8 +370,8 @@ contains
         deallocate(pftc, p)
     end subroutine test_rows_threads
 
-    !> The rows are kept while no map is built anew (a second set-up of the same maps reuses them and the joint in-plane screen
-    !! gives the same values) and taken anew after a map is rebuilt with another lattice
+    ! The rows are kept while no map is built anew (a second set-up of the same maps reuses them and the joint in-plane screen
+    ! gives the same values) and taken anew after a map is rebuilt with another lattice
     subroutine test_rows_setup_reuse()
         real(dp),            parameter           :: RHOS_A(3) = [0.d0, 1.5d0, 3.d0], RHOS_B(4) = [0.d0, 1.d0, 2.d0, 3.d0]
         class(parameters),   allocatable, target :: p

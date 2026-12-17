@@ -256,10 +256,10 @@ contains
         end do
     end subroutine write_selected_cavgs
 
-    !> The class averages of @p stk (sampling @p smpd) written to @p outstk in the order of @p flag
-    !! ('res' and 'pop' ascending, 'corr' descending), with the ranks of the selected classes
-    !! (state > 0) in @p classdoc_fname. Nothing is done unless @p os_cls holds one row per class
-    !! average. The core of commander_rank_cavgs, which the stream pool calls directly.
+    ! The class averages of stk (sampling smpd) written to outstk in the order of `flag`
+    ! ('res' and 'pop' ascending, 'corr' descending), with the ranks of the selected classes
+    ! (state > 0) in classdoc_fname. Nothing is done unless os_cls holds one row per class
+    ! average. The core of commander_rank_cavgs, which the stream pool calls directly.
     subroutine rank_cavgs_stk( os_cls, stk, smpd, flag, outstk, classdoc_fname )
         class(oris),      intent(in) :: os_cls
         class(string),    intent(in) :: stk, outstk, classdoc_fname

@@ -40,8 +40,8 @@ contains
         call test_window_fsc()
     end subroutine run_all_dose_series_tests
 
-    !> The FSC between windows follows a_w a_v P / sqrt((a_w^2 P + s_w^2)(a_v^2 P + s_v^2)) for windows with
-    !! independent noise; it is symmetric, its diagonal is each window's own FSC, and the table holds every pair
+    ! The FSC between windows follows a_w a_v P / sqrt((a_w^2 P + s_w^2)(a_v^2 P + s_v^2)) for windows with
+    ! independent noise; it is symmetric, its diagonal is each window's own FSC, and the table holds every pair
     subroutine test_window_fsc()
         integer,          parameter :: NW    = 3
         character(len=*), parameter :: FNAME = 'tmp_dose_series_tester_window_fsc.txt'
@@ -99,8 +99,8 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_window_fsc
 
-    !> A window sharper than window 1 becomes the reference of the model table: it reads c = 1 and B = 0, window 1
-    !! reads the positive difference, no B is negative, and the dose slope is the fit's
+    ! A window sharper than window 1 becomes the reference of the model table: it reads c = 1 and B = 0, window 1
+    ! reads the positive difference, no B is negative, and the dose slope is the fit's
     subroutine test_reports_against_the_sharpest()
         integer,          parameter   :: NW    = 5
         character(len=*), parameter   :: FNAME = 'tmp_dose_series_tester_sharpest.txt'
@@ -151,9 +151,9 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_reports_against_the_sharpest
 
-    !> With B rising as the square of dose the fading is not exponential in dose: the critical exposure between
-    !! neighbouring windows falls along the series as 2/(b2 k^2 (D_w + D_{w+1} - 2 D_1)). The per-window model
-    !! read by the measured estimator still matches the measured critical exposure; the lines' slope does not.
+    ! With B rising as the square of dose the fading is not exponential in dose: the critical exposure between
+    ! neighbouring windows falls along the series as 2/(b2 k^2 (D_w + D_{w+1} - 2 D_1)). The per-window model
+    ! read by the measured estimator still matches the measured critical exposure; the lines' slope does not.
     subroutine test_step_exposure()
         integer,          parameter   :: NW          = 5
         character(len=*), parameter   :: STEPS_FNAME = 'tmp_dose_series_tester_steps.txt'
@@ -229,9 +229,9 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_step_exposure
 
-    !> The exported curve holds each window's contrast and B-factor, and past the last window the lines of both
-    !! in dose: read back per movie fraction from the file reextract reads. The decay table's model critical
-    !! exposure fades by both lines, 1/(2 gamma + beta k^2/2).
+    ! The exported curve holds each window's contrast and B-factor, and past the last window the lines of both
+    ! in dose: read back per movie fraction from the file reextract reads. The decay table's model critical
+    ! exposure fades by both lines, 1/(2 gamma + beta k^2/2).
     subroutine test_exports_the_dose_curve()
         integer,          parameter   :: NW          = 5, NFRAC = 14
         character(len=*), parameter   :: FNAME       = 'tmp_dose_series_tester_curve.txt'
@@ -319,8 +319,8 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_exports_the_dose_curve
 
-    !> The per-shell critical exposure assumes no model: on a series faded by Grant and Grigorieff's curve, which
-    !! is not one B-factor, it recovers their Ne(k), read back from the decay table the program writes
+    ! The per-shell critical exposure assumes no model: on a series faded by Grant and Grigorieff's curve, which
+    ! is not one B-factor, it recovers their Ne(k), read back from the decay table the program writes
     subroutine test_shell_exposure()
         integer,          parameter   :: NW    = 5
         character(len=*), parameter   :: FNAME = 'tmp_dose_series_tester_decay.txt'
@@ -374,8 +374,8 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_shell_exposure
 
-    !> The excess scatter about a weighted line counts the fitted slope in its trace as well as in its degrees of
-    !! freedom: an intercept-only trace would give 2.5 for the first case, not 5
+    ! The excess scatter about a weighted line counts the fitted slope in its trace as well as in its degrees of
+    ! freedom: an intercept-only trace would give 2.5 for the first case, not 5
     subroutine test_line_tau2()
         real(dp) :: d3(3), b3(3), se3(3), d5(5), b5(5), se5(5), x(5,2), wm(5,5), xtwx(2,2), inv(2,2), pm(5,5), trp, q
         integer  :: i
@@ -411,9 +411,9 @@ contains
             &'unequal weights match the matrix form of the moment estimate')
     end subroutine test_line_tau2
 
-    !> Under bfac_model=free a window carrying no signal must not take the weight: its Guinier fit used to
-    !! diverge (B near -2000) and hand it the whole band edge. A window that is genuinely sharper than
-    !! window 1 is a good fit and keeps its weight.
+    ! Under bfac_model=free a window carrying no signal must not take the weight: its Guinier fit used to
+    ! diverge (B near -2000) and hand it the whole band edge. A window that is genuinely sharper than
+    ! window 1 is a good fit and keeps its weight.
     subroutine test_failed_fits_are_rejected()
         integer,     parameter   :: NREP = 10
         complex(sp), allocatable :: em(:,:), om(:,:)
@@ -469,9 +469,9 @@ contains
         deallocate(em, om, shell, kfreq, w)
     end subroutine test_failed_fits_are_rejected
 
-    !> The reported error of a_w(s) matches its spread over noise seeds, at high and low SNR. The spread of
-    !! the cross products would add the structure's own power fluctuation (errors too large by about the
-    !! amplitude SNR); weights alone would miss the noise every pair of a window shares (too small).
+    ! The reported error of a_w(s) matches its spread over noise seeds, at high and low SNR. The spread of
+    ! the cross products would add the structure's own power fluctuation (errors too large by about the
+    ! amplitude SNR); weights alone would miss the noise every pair of a window shares (too small).
     subroutine test_errors_are_calibrated()
         integer,     parameter   :: NREP       = 24, NW = 4, KB = 20, NSIG = 2
         real(dp),    parameter   :: SIGS(NSIG) = [0.02_dp, 0.3_dp]
@@ -521,8 +521,8 @@ contains
         deallocate(em, om, shell, kfreq, a, se, grms)
     end subroutine test_errors_are_calibrated
 
-    !> the independent fraction of a shell under a mask: one without a mask, and 3/(1 + 2N/t) for a slab of
-    !! thickness t, whose projections are a constant along its normal and a slab across it
+    ! the independent fraction of a shell under a mask: one without a mask, and 3/(1 + 2N/t) for a slab of
+    ! thickness t, whose projections are a constant along its normal and a slab across it
     subroutine test_shell_independence()
         integer, parameter :: N = 16, T = 4
         real     :: m(N,N,N)
@@ -560,7 +560,7 @@ contains
             &'a slab correlates shells along its thin axis alone')
     end subroutine test_shell_independence
 
-    !> A weak reference correlates every relative attenuation: exposure errors must match independent seeds.
+    ! A weak reference correlates every relative attenuation: exposure errors must match independent seeds.
     subroutine test_exposure_errors_share_the_reference()
         use simple_syslib, only: del_file
         integer,          parameter   :: NW    = 10, NREP = 64, KSHELL = 18
@@ -622,7 +622,7 @@ contains
         call del_file(STEPS)
     end subroutine test_exposure_errors_share_the_reference
 
-    !> Differences of free B-factors cancel the common reference noise; compare with independent realizations.
+    ! Differences of free B-factors cancel the common reference noise; compare with independent realizations.
     subroutine test_relative_b_errors_share_the_reference()
         use simple_syslib, only: del_file
         integer,          parameter   :: NW    = 5, NREP = 48
@@ -668,7 +668,7 @@ contains
         call del_file(FNAME)
     end subroutine test_relative_b_errors_share_the_reference
 
-    !> Comparison tables expose paired error differences without an uncalibrated significance claim.
+    ! Comparison tables expose paired error differences without an uncalibrated significance claim.
     subroutine check_descriptive_cv_table( ds )
         use simple_syslib, only: del_file
         class(dose_series), intent(in) :: ds
@@ -704,14 +704,14 @@ contains
         m = y((size(y)+1)/2)
     end function median
 
-    !> a deterministic generator, so the suite never depends on global RNG state
+    ! a deterministic generator, so the suite never depends on global RNG state
     real(dp) function next_u( state ) result( u )
         integer(kind=8), intent(inout) :: state
         state = modulo(1103515245_8 * state + 12345_8, 2147483648_8)
         u     = real(state, dp) / 2147483648._dp
     end function next_u
 
-    !> one standard complex Gaussian, unit total power
+    ! one standard complex Gaussian, unit total power
     complex(dp) function next_z( state ) result( z )
         integer(kind=8), intent(inout) :: state
         real(dp) :: u1, u2, r
@@ -738,13 +738,13 @@ contains
         enddo
     end subroutine shell_grid
 
-    !> Grant & Grigorieff attenuation of a window at dose d against one at dose d1, at frequency k
+    ! Grant & Grigorieff attenuation of a window at dose d against one at dose d1, at frequency k
     real(dp) function gg_atten( d, d1, k ) result( a )
         real(dp), intent(in) :: d, d1, k
         a = exp(-(d - d1) / (2._dp * (0.245_dp * k**(-1.665_dp) + 2.81_dp)))
     end function gg_atten
 
-    !> generate a series under the B-factor model, with independent half noise
+    ! generate a series under the B-factor model, with independent half noise
     subroutine synth( nwin, cw, bw, sigma, kfreq, shell, seed, em, om )
         integer,                  intent(in)    :: nwin
         real(dp),                 intent(in)    :: cw(:), bw(:), sigma(:), kfreq(:)
@@ -761,7 +761,7 @@ contains
         call synth_atten(nwin, atten, sigma, shell, seed, em, om)
     end subroutine synth
 
-    !> generate a series under any attenuation, with independent half noise
+    ! generate a series under any attenuation, with independent half noise
     subroutine synth_atten( nwin, atten, sigma, shell, seed, em, om )
         integer,                  intent(in)    :: nwin
         real(dp),                 intent(in)    :: atten(:,:), sigma(:)
@@ -786,8 +786,8 @@ contains
         enddo
     end subroutine synth_atten
 
-    !> with equal, vanishing noise the weights follow the attenuation alone; exact zero noise is
-    !! read as a dead shell, the safe convention on real data, so the limit is taken from above
+    ! with equal, vanishing noise the weights follow the attenuation alone; exact zero noise is
+    ! read as a dead shell, the safe convention on real data, so the limit is taken from above
     subroutine test_noise_free_attenuation()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -824,7 +824,7 @@ contains
         deallocate(em, om, shell, kfreq, w)
     end subroutine test_noise_free_attenuation
 
-    !> beta is recovered from a series built on a line in dose
+    ! beta is recovered from a series built on a line in dose
     subroutine test_recovers_the_dose_curve()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -856,7 +856,7 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_recovers_the_dose_curve
 
-    !> with no damage the matched filter is the precision-weighted mean
+    ! with no damage the matched filter is the precision-weighted mean
     subroutine test_no_damage_gives_precision_weights()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -893,7 +893,7 @@ contains
         deallocate(em, om, shell, kfreq, w)
     end subroutine test_no_damage_gives_precision_weights
 
-    !> two windows are the smallest identifiable series
+    ! two windows are the smallest identifiable series
     subroutine test_two_windows_are_identifiable()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -920,7 +920,7 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_two_windows_are_identifiable
 
-    !> the accumulation is exactly the weighted mean of the inputs, coefficient by coefficient
+    ! the accumulation is exactly the weighted mean of the inputs, coefficient by coefficient
     subroutine test_accumulation_is_a_weighted_mean()
         complex(sp), allocatable :: em(:,:), om(:,:), ae(:), ao(:)
         integer,     allocatable :: shell(:)
@@ -960,7 +960,7 @@ contains
         deallocate(em, om, ae, ao, shell, kfreq, w)
     end subroutine test_accumulation_is_a_weighted_mean
 
-    !> the band reaches as far as the best window, not as far as the flat sum
+    ! the band reaches as far as the best window, not as far as the flat sum
     subroutine test_band_follows_the_best_window()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -998,7 +998,7 @@ contains
         deallocate(em, om, shell, kfreq)
     end subroutine test_band_follows_the_best_window
 
-    !> a global scale on the coefficients, such as an FFT normalisation, changes nothing
+    ! a global scale on the coefficients, such as an FFT normalisation, changes nothing
     subroutine test_statistics_are_scale_free()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -1040,8 +1040,8 @@ contains
         deallocate(em, om, shell, kfreq, w1, w2)
     end subroutine test_statistics_are_scale_free
 
-    !> the control's weights are the matched filter under Grant & Grigorieff and the flat mean's under
-    !! a = 1, so their ratio is the GG attenuation whatever precisions the data gave
+    ! the control's weights are the matched filter under Grant & Grigorieff and the flat mean's under
+    ! a = 1, so their ratio is the GG attenuation whatever precisions the data gave
     subroutine test_control_and_flat_weights()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -1081,8 +1081,8 @@ contains
         deallocate(em, om, shell, kfreq, wc, wf)
     end subroutine test_control_and_flat_weights
 
-    !> the zero-dose map is one real factor per shell, the band edge's factor held past the band,
-    !! and about one where nothing was damaged
+    ! the zero-dose map is one real factor per shell, the band edge's factor held past the band,
+    ! and about one where nothing was damaged
     subroutine test_zerodose_rescaling()
         complex(sp), allocatable :: em(:,:), om(:,:), s0(:)
         integer,     allocatable :: shell(:)
@@ -1136,8 +1136,8 @@ contains
         deallocate(em, om, s0, shell, kfreq)
     end subroutine test_zerodose_rescaling
 
-    !> an undamaged series makes the Grant & Grigorieff control mispredict its late windows, so the
-    !! paired mean difference must be negative where the control's attenuation bites
+    ! an undamaged series makes the Grant & Grigorieff control mispredict its late windows, so the
+    ! paired mean difference must be negative where the control's attenuation bites
     subroutine test_paired_cv_rejects_a_wrong_control()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -1180,7 +1180,7 @@ contains
         deallocate(em, om, shell, kfreq, cv, delta)
     end subroutine test_paired_cv_rejects_a_wrong_control
 
-    !> damage of the Grant & Grigorieff shape cannot be predicted better by one B-factor per window
+    ! damage of the Grant & Grigorieff shape cannot be predicted better by one B-factor per window
     subroutine test_paired_cv_keeps_a_true_control()
         complex(sp), allocatable :: em(:,:), om(:,:)
         integer,     allocatable :: shell(:)
@@ -1219,7 +1219,7 @@ contains
         deallocate(em, om, shell, kfreq, cv, delta)
     end subroutine test_paired_cv_keeps_a_true_control
 
-    !> every parallel loop sums each shell in one fixed order, so a team reproduces one thread exactly
+    ! every parallel loop sums each shell in one fixed order, so a team reproduces one thread exactly
     subroutine test_parallel_matches_serial()
         complex(sp), allocatable :: em(:,:), om(:,:), ae1(:), ao1(:), ae2(:), ao2(:), s01(:), s02(:)
         integer,     allocatable :: shell(:)

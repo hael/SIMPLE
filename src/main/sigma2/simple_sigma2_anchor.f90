@@ -15,7 +15,7 @@ integer(int64),    parameter :: HEADER_BYTES = 56_int64
 
 contains
 
-    !> The stage's log-blend weight: a one-iteration stage uses its endpoint; coverage extensions hold it.
+    ! The stage's log-blend weight: a one-iteration stage uses its endpoint; coverage extensions hold it.
     pure real function sigma2_stage_weight( iteration, nits, first, last ) result( weight )
         integer, intent(in) :: iteration, nits
         real,    intent(in) :: first, last
@@ -26,7 +26,7 @@ contains
         weight = first + fraction * (last-first)
     end function sigma2_stage_weight
 
-    !> Geometric interpolation of positive variances, with exact endpoints and no added floor.
+    ! Geometric interpolation of positive variances, with exact endpoints and no added floor.
     subroutine blend_sigma2( anchor, measured, weight, blended, status )
         real(real32), intent(in)  :: anchor(:,:), measured(:,:)
         real,         intent(in)  :: weight
@@ -49,7 +49,7 @@ contains
         status = 0
     end subroutine blend_sigma2
 
-    !> The white start of scoring-noise annealing: each half's largest anchor variance over the matching band, on every shell.
+    ! The white start of scoring-noise annealing: each half's largest anchor variance over the matching band, on every shell.
     subroutine sigma2_flat_ceiling( anchor_band, flat, status )
         real(real32), intent(in)  :: anchor_band(:,:)
         real(real32), intent(out) :: flat(:,:)
@@ -64,7 +64,7 @@ contains
         status = 0
     end subroutine sigma2_flat_ceiling
 
-    !> Unweighted shell means of log(measured/anchor), the low-pass edge and counts above the anchor.
+    ! Unweighted shell means of log(measured/anchor), the low-pass edge and counts above the anchor.
     subroutine sigma2_anchor_band_stats( committed, band, mean_log, edge_log, nabove, status, message )
         character(len=*), intent(in)  :: committed
         integer,          intent(in)  :: band(2)
@@ -97,8 +97,8 @@ contains
         message = ''
     end subroutine sigma2_anchor_band_stats
 
-    !> The owner saves a bootstrap once; later stages and restarts verify the same companion.
-    !! from_current (a refinement controller's start): smooth the committed spectra of any provenance, replacing a companion.
+    ! The owner saves a bootstrap once; later stages and restarts verify the same companion.
+    ! from_current (a refinement controller's start): smooth the committed spectra of any provenance, replacing a companion.
     subroutine prepare_sigma2_anchor( committed, status, message, from_current )
         character(len=*),  intent(in)  :: committed
         integer,           intent(out) :: status
@@ -160,7 +160,7 @@ contains
         if( status /= 0 ) message = 'cannot publish sigma2 anchor companion'
     end subroutine prepare_sigma2_anchor
 
-    !> Read-only consumer: check provenance metadata and length before allocating the native-grid curves.
+    ! Read-only consumer: check provenance metadata and length before allocating the native-grid curves.
     subroutine read_sigma2_anchor( committed, spectra, status, message )
         character(len=*),          intent(in)  :: committed
         real(real32), allocatable, intent(out) :: spectra(:,:)
@@ -218,7 +218,7 @@ contains
         if( status /= 0 ) message = 'sigma2 anchor spectrum must be finite and positive'
     end subroutine read_sigma2_anchor
 
-    !> Quadratic least squares on seven consecutive shells, evaluated at each shell including the endpoints.
+    ! Quadratic least squares on seven consecutive shells, evaluated at each shell including the endpoints.
     subroutine smooth_log_spectrum( input, output, status, message )
         real(real32),     intent(in)  :: input(:)
         real(real32),     intent(out) :: output(:)

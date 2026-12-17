@@ -21,7 +21,7 @@ end type commander_estimate_diam
 
 contains
 
-    !> for applying CTF to stacked images
+    ! for applying CTF to stacked images
     subroutine exec_ctfops( self, cline )
         use simple_procimgstk, only: apply_ctf_imgfile
         class(commander_ctfops), intent(inout) :: self

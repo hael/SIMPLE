@@ -22,7 +22,7 @@ end type
 ! local version of throw_hard to enable public feature
 #define THROW_ERROR(msg) call simple_exception(msg, __FILENAME__ , __LINE__)
 
-!> glibc interface CONFORMING TO POSIX.1-2001, POSIX.1-2008, SVr4, 4.3BSD.
+! glibc interface CONFORMING TO POSIX.1-2001, POSIX.1-2008, SVr4, 4.3BSD.
 interface
 
     function c_sync_file_path(path) bind(c, name="simple_sync_file_path")
@@ -50,8 +50,8 @@ interface
     end function rmdir
 
 #if !defined(_WIN32)
-    !! unlink() deletes a name from the filesystem. On success, zero is
-    !! returned. On error, -1 is returned and errno is set.
+    ! unlink() deletes a name from the filesystem. On success, zero is
+    ! returned. On error, -1 is returned and errno is set.
     function unlink(pathname) bind(C, name="unlink")
         use, intrinsic :: iso_c_binding
         character(c_char), dimension(*), intent(in) :: pathname
@@ -59,11 +59,11 @@ interface
     end function unlink
 #endif
 
-    !! mkdir() attempts to create a directory named pathname. mkdir returns zero
-    !! on success, or -1 if an error occurred (in which case, errno is set
-    !! appropriately). If errno equals EEXIST pathname already exists (not
-    !! necessarily as a directory). This includes the case where pathname is a
-    !! symbolic link, dangling or not.
+    ! mkdir() attempts to create a directory named pathname. mkdir returns zero
+    ! on success, or -1 if an error occurred (in which case, errno is set
+    ! appropriately). If errno equals EEXIST pathname already exists (not
+    ! necessarily as a directory). This includes the case where pathname is a
+    ! symbolic link, dangling or not.
     function mkdir(path,mode) bind(c,name="mkdir")
         use, intrinsic :: iso_c_binding
         character(kind=c_char,len=1), dimension(*), intent(in) :: path
@@ -71,9 +71,9 @@ interface
         integer(c_int) :: mkdir
     end function mkdir
 
-    !! symlink() creates a symbolic link named linkpath to target. On success,
-    !! zero is returned. On error, -1 is returned, and errno is set
-    !! appropriately.
+    ! symlink() creates a symbolic link named linkpath to target. On success,
+    ! zero is returned. On error, -1 is returned, and errno is set
+    ! appropriately.
     function symlink(target_path, link_path) bind(c,name="symlink")
         use, intrinsic :: iso_c_binding
         character(kind=c_char,len=1), dimension(*), intent(in) :: target_path
@@ -99,7 +99,7 @@ interface
 
 end interface
 
-!> SIMPLE_POSIX.c commands
+! SIMPLE_POSIX.c commands
 interface
 
     function isdir(dirname, str_len) bind(C, name="isdir")
@@ -128,19 +128,19 @@ interface
     function list_dirs(path, str_len, list_fout, str_len_fout, count) bind(c,name="list_dirs")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: path         !> input pathname
-        integer(c_int),                             intent(in)    :: str_len      !> input pathname string length
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: list_fout    !> output list string file name
-        integer(c_int),                             intent(in)    :: str_len_fout !> output list file name string length
-        integer(c_int),                             intent(inout) :: count        !> return number of elements in results
-        integer(c_int) :: list_dirs !> return success
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: path         ! input pathname
+        integer(c_int),                             intent(in)    :: str_len      ! input pathname string length
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: list_fout    ! output list string file name
+        integer(c_int),                             intent(in)    :: str_len_fout ! output list file name string length
+        integer(c_int),                             intent(inout) :: count        ! return number of elements in results
+        integer(c_int) :: list_dirs ! return success
     end function list_dirs
 
     function wait_pid(pid) bind(c,name="wait_pid")
         use, intrinsic :: iso_c_binding
         implicit none
         integer(c_int), intent(in) :: pid
-        integer(c_int) :: wait_pid !> return PID of forked process
+        integer(c_int) :: wait_pid ! return PID of forked process
     end function wait_pid
 
     function touch(filename, len) bind(c,name="touch")
@@ -148,44 +148,44 @@ interface
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: filename
         integer(c_int),                             intent(in) :: len
-        integer(c_int) :: touch !> return success of touch
+        integer(c_int) :: touch ! return success of touch
     end function touch
 
     function get_absolute_pathname(infile, inlen, outfile, outlen) bind(c,name="get_absolute_pathname")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: infile  !> input pathname
-        integer(c_int),                             intent(in)    :: inlen   !> input pathname string length
-        character(kind=c_char,len=1), dimension(*), intent(inout) :: outfile !> output pathname
-        integer(c_int),                             intent(out)   :: outlen  !> output pathname string length
-        integer(c_int) :: get_absolute_pathname !> return status
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: infile  ! input pathname
+        integer(c_int),                             intent(in)    :: inlen   ! input pathname string length
+        character(kind=c_char,len=1), dimension(*), intent(inout) :: outfile ! output pathname
+        integer(c_int),                             intent(out)   :: outlen  ! output pathname string length
+        integer(c_int) :: get_absolute_pathname ! return status
     end function get_absolute_pathname
 
     function get_sysinfo(HWM, totRAM, shRAM, bufRAM, peakBuf) bind(c,name="get_sysinfo")
         use, intrinsic :: iso_c_binding
         implicit none
-        integer(c_long), intent(inout) :: HWM     !> high-water mark
-        integer(c_long), intent(inout) :: totRAM  !> total RAM usage
-        integer(c_long), intent(inout) :: shRAM   !> shared RAM usage
-        integer(c_long), intent(inout) :: bufRAM  !> this process's buffered RAM
-        integer(c_long), intent(inout) :: peakBuf !> this process's peak RAM usage
+        integer(c_long), intent(inout) :: HWM     ! high-water mark
+        integer(c_long), intent(inout) :: totRAM  ! total RAM usage
+        integer(c_long), intent(inout) :: shRAM   ! shared RAM usage
+        integer(c_long), intent(inout) :: bufRAM  ! this process's buffered RAM
+        integer(c_long), intent(inout) :: peakBuf ! this process's peak RAM usage
         integer(c_int) :: get_sysinfo
     end function get_sysinfo
 
     function fs_is_rotational_c(path, len) bind(c,name="simple_fs_is_rotational")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in) :: path !> path on the filesystem of interest
-        integer(c_int),                             intent(in) :: len  !> path string length
-        integer(c_int) :: fs_is_rotational_c !> 1 rotational, 0 solid state, -1 unknown
+        character(kind=c_char,len=1), dimension(*), intent(in) :: path ! path on the filesystem of interest
+        integer(c_int),                             intent(in) :: len  ! path string length
+        integer(c_int) :: fs_is_rotational_c ! 1 rotational, 0 solid state, -1 unknown
     end function fs_is_rotational_c
 
     function fs_avail_bytes_c(path, len) bind(c,name="simple_fs_avail_bytes")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in) :: path !> path on the filesystem of interest
-        integer(c_int),                             intent(in) :: len  !> path string length
-        integer(c_long_long) :: fs_avail_bytes_c !> available bytes, -1 unknown
+        character(kind=c_char,len=1), dimension(*), intent(in) :: path ! path on the filesystem of interest
+        integer(c_int),                             intent(in) :: len  ! path string length
+        integer(c_long_long) :: fs_avail_bytes_c ! available bytes, -1 unknown
     end function fs_avail_bytes_c
 
     function get_peak_rss_bytes() bind(c,name="simple_peak_rss_bytes")
@@ -250,7 +250,7 @@ interface
         integer(c_int) :: ro_close
     end function ro_close
 
-    !> all n bytes at offset off into buf: bytes read (fewer only at end of file) or -errno
+    ! all n bytes at offset off into buf: bytes read (fewer only at end of file) or -errno
     function pread_full(fd, buf, n, off) bind(c,name="simple_pread_full")
         import :: c_int, c_ptr, c_int64_t
         integer(c_int),     value :: fd
@@ -259,7 +259,7 @@ interface
         integer(c_int64_t) :: pread_full
     end function pread_full
 
-    !> readahead hint: 0 given, 1 not available on the platform, -errno
+    ! readahead hint: 0 given, 1 not available on the platform, -errno
     function fadvise_willneed(fd, off, len) bind(c,name="simple_fadvise_willneed")
         import :: c_int, c_int64_t
         integer(c_int),     value :: fd
@@ -278,7 +278,7 @@ interface
         integer(c_int) :: set_open_files_limit
     end function set_open_files_limit
 
-    !> unit-test hooks: at most max_chunk bytes per read call, an EINTR every eintr_every calls, no advice
+    ! unit-test hooks: at most max_chunk bytes per read call, an EINTR every eintr_every calls, no advice
     subroutine io_set_faults(max_chunk, eintr_every, no_advice) bind(c,name="simple_io_set_faults")
         import :: c_int, c_int64_t
         integer(c_int64_t), value :: max_chunk
@@ -291,7 +291,7 @@ interface
         type(c_ptr) :: prefetch_new
     end function prefetch_new
 
-    !> the prefetcher's window buffer, at least nbytes long (only with no job pending); null when unavailable
+    ! the prefetcher's window buffer, at least nbytes long (only with no job pending); null when unavailable
     function prefetch_window(h, nbytes) bind(c,name="simple_prefetch_window")
         import :: c_ptr, c_int64_t
         type(c_ptr),        value :: h
@@ -325,21 +325,21 @@ interface
     end subroutine prefetch_free
 
     ! resident lanes: pipes, a lane's start, SIGPIPE-safe writes, reaping, the clock, the parent watchdog
-    !> a pipe whose ends close on exec, fds(1) reads and fds(2) writes: 0 or -errno
+    ! a pipe whose ends close on exec, fds(1) reads and fds(2) writes: 0 or -errno
     function pipe_cloexec(fds) bind(c,name="simple_pipe_cloexec")
         import :: c_int
         integer(c_int), intent(out) :: fds(2)
         integer(c_int) :: pipe_cloexec
     end function pipe_cloexec
 
-    !> sets (on /= 0) or clears O_NONBLOCK: 0 or -errno
+    ! sets (on /= 0) or clears O_NONBLOCK: 0 or -errno
     function fd_set_nonblock(fd, on) bind(c,name="simple_fd_set_nonblock")
         import :: c_int
         integer(c_int), value :: fd, on
         integer(c_int) :: fd_set_nonblock
     end function fd_set_nonblock
 
-    !> makes fd close on exec: 0 or -errno
+    ! makes fd close on exec: 0 or -errno
     function fd_set_cloexec(fd) bind(c,name="simple_fd_set_cloexec")
         import :: c_int
         integer(c_int), value :: fd
@@ -353,8 +353,8 @@ interface
         integer(c_int) :: spawn_lane_c
     end function spawn_lane_c
 
-    !> n bytes of buf to fd with SIGPIPE held back: bytes written (fewer only when a non-blocking fd would
-    !! block) or -errno, -EPIPE for a reader that is gone
+    ! n bytes of buf to fd with SIGPIPE held back: bytes written (fewer only when a non-blocking fd would
+    ! block) or -errno, -EPIPE for a reader that is gone
     function write_nosigpipe(fd, buf, n) bind(c,name="simple_write_nosigpipe")
         import :: c_int, c_long, c_ptr
         integer(c_int),  value :: fd
@@ -363,7 +363,7 @@ interface
         integer(c_long) :: write_nosigpipe
     end function write_nosigpipe
 
-    !> pid once the child has ended (state 1: exited with code, 2: killed by signal code), 0 while it runs, -errno
+    ! pid once the child has ended (state 1: exited with code, 2: killed by signal code), 0 while it runs, -errno
     function reap_child(pid, nohang, state, code) bind(c,name="simple_reap_child")
         import :: c_int
         integer(c_int), value :: pid, nohang
@@ -371,19 +371,19 @@ interface
         integer(c_int) :: reap_child
     end function reap_child
 
-    !> the heap's free memory back to the system where the C library can; 1 when memory was released
+    ! the heap's free memory back to the system where the C library can; 1 when memory was released
     function release_free_heap() bind(c,name="simple_release_free_heap")
         import :: c_int
         integer(c_int) :: release_free_heap
     end function release_free_heap
 
-    !> nanoseconds on the monotonic clock, -1 where there is none
+    ! nanoseconds on the monotonic clock, -1 where there is none
     function monotonic_ns() bind(c,name="simple_monotonic_ns")
         import :: c_int64_t
         integer(c_int64_t) :: monotonic_ns
     end function monotonic_ns
 
-    !> ends the process with exit_code once its parent is no longer parent_pid (checked every period_ms)
+    ! ends the process with exit_code once its parent is no longer parent_pid (checked every period_ms)
     function parent_watchdog_start(parent_pid, period_ms, exit_code) bind(c,name="simple_parent_watchdog_start")
         import :: c_int
         integer(c_int), value :: parent_pid, period_ms, exit_code
@@ -458,9 +458,9 @@ interface
     function regexp_match(source,src_len, regex,rgx_len) bind(C,name="regexp_match")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in) :: source !> input string
+        character(kind=c_char,len=1), dimension(*), intent(in) :: source ! input string
         integer(c_int),                             intent(in) :: src_len
-        character(kind=c_char,len=1), dimension(*), intent(in) :: regex  !> input RE string
+        character(kind=c_char,len=1), dimension(*), intent(in) :: regex  ! input RE string
         integer(c_int),                             intent(in) :: rgx_len
         integer(c_int) :: regexp_match
     end function
@@ -519,7 +519,7 @@ contains
 
     contains
 
-        !>  Handles error from system call
+        !  Handles error from system call
         subroutine raise_sys_error( cmd, exit_status, cmdstat, cmdmsg )
             integer,          intent(in) :: exit_status, cmdstat
             character(len=*), intent(in) :: cmd
@@ -571,8 +571,8 @@ contains
         if( status /= 0 ) THROW_ERROR('failed to restore stdout/stderr; status='//int2str(status))
     end subroutine restore_stdout_stderr
 
-    !> starts argv(1) (looked up on PATH without a slash) with arguments argv(2:) and fd_in, fd_out as its
-    !! descriptors 3 and 4; the child's pid, or -errno (the program not started included)
+    ! starts argv(1) (looked up on PATH without a slash) with arguments argv(2:) and fd_in, fd_out as its
+    ! descriptors 3 and 4; the child's pid, or -errno (the program not started included)
     integer function spawn_lane( argv, fd_in, fd_out ) result( pid )
         class(string), intent(in) :: argv(:)
         integer,       intent(in) :: fd_in, fd_out
@@ -591,7 +591,7 @@ contains
             &int(fd_out, c_int)))
     end function spawn_lane
 
-    !> the running program's path; blank where the platform cannot tell
+    ! the running program's path; blank where the platform cannot tell
     function self_exe_path() result( path )
         type(string)               :: path
         character(kind=c_char)     :: buf(XLONGSTRLEN)
@@ -607,8 +607,8 @@ contains
         path = tmp(1:n)
     end function self_exe_path
 
-    !> the CPUs this process may run on, or with threads those any of its threads may, in increasing order; empty
-    !! where the platform has no mask
+    ! the CPUs this process may run on, or with threads those any of its threads may, in increasing order; empty
+    ! where the platform has no mask
     function allowed_cpus( threads ) result( cpus )
         logical, optional, intent(in) :: threads
         integer,        allocatable :: cpus(:)
@@ -633,9 +633,9 @@ contains
         if( opened ) flush(unit)
     end subroutine safe_flush
 
-    !> the value of an environment variable, status as get_environment_variable (1: not defined). A
-    !! variable that may be absent (a partition, an e-mail address with a default) is read with
-    !! silent=.true., so that its absence is not reported as if it were missing
+    ! the value of an environment variable, status as get_environment_variable (1: not defined). A
+    ! variable that may be absent (a partition, an e-mail address with a default) is read with
+    ! silent=.true., so that its absence is not reported as if it were missing
     function simple_getenv( name , status, silent )  result( envval )
         character(len=*),  intent(in)  :: name
         integer,           intent(out) :: status
@@ -662,7 +662,7 @@ contains
         envval = trim(adjustl(retval))
     end function simple_getenv
 
-    !> \brief Is the storage backing fname a spinning disk? 1 yes, 0 no, -1 unknown
+    ! Is the storage backing fname a spinning disk? 1 yes, 0 no, -1 unknown
     function fs_is_rotational( fname ) result( rotational )
         class(*), intent(in) :: fname
         integer :: rotational
@@ -676,15 +676,15 @@ contains
         end select
     end function fs_is_rotational
 
-    !> Opens a file read-only on a plain descriptor: the descriptor, or -errno
+    ! Opens a file read-only on a plain descriptor: the descriptor, or -errno
     integer function ro_open( fname ) result( fd )
         class(string), intent(in) :: fname
         fd = int(ro_open_c(fname%to_char(), int(fname%strlen_trim(), c_int)))
     end function ro_open
 
-    !> \brief Bytes available to an unprivileged writer on the filesystem holding fname.
-    !!  Returns -1 when unknown (e.g. statvfs failure); callers must treat that as
-    !!  unknown rather than as zero.
+    ! Bytes available to an unprivileged writer on the filesystem holding fname.
+    !  Returns -1 when unknown (e.g. statvfs failure); callers must treat that as
+    !  unknown rather than as zero.
     function fs_avail_bytes( fname ) result( avail )
         class(*), intent(in) :: fname
         integer(kind=8) :: avail
@@ -698,9 +698,9 @@ contains
         end select
     end function fs_avail_bytes
 
-    !> \brief How many files to read from concurrently, given nreq are available.
-    !!  A property of the storage, not the CPU, so never nthr_glob: concurrent readers thrash a
-    !!  spinning disk. The cap is memoized per device; SIMPLE_IO_NSTREAMS overrides every device.
+    ! How many files to read from concurrently, given nreq are available.
+    !  A property of the storage, not the CPU, so never nthr_glob: concurrent readers thrash a
+    !  spinning disk. The cap is memoized per device; SIMPLE_IO_NSTREAMS overrides every device.
     function io_read_nstreams( fname, nreq, report ) result( nstreams )
         class(*),          intent(in) :: fname
         integer,           intent(in) :: nreq
@@ -712,7 +712,7 @@ contains
         nstreams = max(1, min(nreq, io_nstreams_for_device(fname, l_report)))
     end function io_read_nstreams
 
-    !> \brief Concurrency cap for the device backing fname, probed once per device.
+    ! Concurrency cap for the device backing fname, probed once per device.
     function io_nstreams_for_device( fname, report ) result( cap )
         class(*), intent(in) :: fname
         logical,  intent(in) :: report
@@ -782,7 +782,7 @@ contains
         end select
     end function io_name_of
 
-    !> \brief Touch file, create file if necessary
+    ! Touch file, create file if necessary
     subroutine simple_touch( fname )
         class(*), intent(in) :: fname
         integer :: iostat
@@ -799,7 +799,7 @@ contains
         endif
     end subroutine simple_touch
 
-    !> \brief Soft link file
+    ! Soft link file
     subroutine syslib_symlink( f1, f2 )
         class(*), intent(in) :: f1, f2
         integer :: iostat
@@ -830,11 +830,11 @@ contains
         endif
     end subroutine syslib_symlink
 
-    !> \brief  Rename or move file; an existing fileout is replaced atomically (rename(2)), never absent
+    ! Rename or move file; an existing fileout is replaced atomically (rename(2)), never absent
     subroutine simple_rename( filein, fileout, overwrite )
-        class(*),          intent(in) :: filein, fileout !< input filename
-        logical, optional, intent(in) :: overwrite       !< ignored: the replacement is always atomic (one caller
-        !! in simple_commanders_solve3D.f90 still passes it)
+        class(*),          intent(in) :: filein, fileout ! input filename
+        logical, optional, intent(in) :: overwrite       ! ignored: the replacement is always atomic (one caller
+        ! in simple_commanders_solve3D.f90 still passes it)
         character(kind=c_char, len=:), allocatable :: f1, f2
         character(len=:),              allocatable :: msg
         integer :: file_status
@@ -864,7 +864,7 @@ contains
         deallocate(f1,f2)
     end subroutine simple_rename
 
-    !> Flush a named file through the operating system. The file must already exist.
+    ! Flush a named file through the operating system. The file must already exist.
     subroutine simple_sync_file( file, status )
         class(*),          intent(in)  :: file
         integer, optional, intent(out) :: status
@@ -879,7 +879,7 @@ contains
         endif
     end subroutine simple_sync_file
 
-    !> Flush directory metadata after an atomic publication.
+    ! Flush directory metadata after an atomic publication.
     subroutine simple_sync_dir( directory, status )
         class(*),          intent(in)  :: directory
         integer, optional, intent(out) :: status
@@ -894,7 +894,7 @@ contains
         endif
     end subroutine simple_sync_dir
 
-    !> Atomically replace destination with source without deleting destination first.
+    ! Atomically replace destination with source without deleting destination first.
     subroutine simple_atomic_replace( source, destination, status )
         class(*),          intent(in)  :: source, destination
         integer, optional, intent(out) :: status
@@ -936,21 +936,21 @@ contains
         integer :: status
         select type(pathname)
             type is(string)
-                status = chmod(pathname%to_char(), mode) !! intrinsic GNU
+                status = chmod(pathname%to_char(), mode) ! intrinsic GNU
                 if( status/=0 ) call simple_error_check(status,"simple_syslib::simple_chmod chmod failed "//pathname%to_char())
             type is(character(*))
-                status = chmod(trim(adjustl(pathname)), mode) !! intrinsic GNU
+                status = chmod(trim(adjustl(pathname)), mode) ! intrinsic GNU
                 if( status/=0 ) call simple_error_check(status,"simple_syslib::simple_chmod chmod failed "//trim(adjustl(pathname)))
             class default
                 call simple_exception('Unsupported type', __FILENAME__ , __LINE__)
         end select
     end function simple_chmod
 
-    !>  Wrapper for POSIX system call stat
+    !  Wrapper for POSIX system call stat
     subroutine simple_file_stat( filename, status, buffer)
         class(*),             intent(in)    :: filename
         integer,              intent(inout) :: status
-        integer, allocatable, intent(inout) :: buffer(:) !< POSIX stat struct
+        integer, allocatable, intent(inout) :: buffer(:) ! POSIX stat struct
         if( allocated(buffer) ) deallocate(buffer)
         allocate(buffer(13), source=0)
         select type(filename)
@@ -969,7 +969,7 @@ contains
         if (unit == ERROR_UNIT .or. unit == OUTPUT_UNIT .or. unit == INPUT_UNIT) is_io= .true.
     end function is_io
 
-    !>  \brief  check whether a IO unit is currently opened
+    ! check whether a IO unit is currently opened
     logical function is_open( unit_number )
         integer, intent(in) :: unit_number
         integer               :: io_status
@@ -984,8 +984,8 @@ contains
         endif
     end function is_open
 
-    !>  \brief  check if a file exists on disk
-    !! return logical true=dir exists, false=dir does not exist
+    ! check if a file exists on disk
+    ! return logical true=dir exists, false=dir does not exist
     logical function dir_exists( dname )
         class(*), intent(in) :: dname
         dir_exists=.false.
@@ -999,8 +999,8 @@ contains
         end select
     end function dir_exists
 
-    !>  \brief  check if a file exists on disk
-    !! return logical true=FILE exists, false=FILE does not exist
+    ! check if a file exists on disk
+    ! return logical true=FILE exists, false=FILE does not exist
     logical function file_exists( fname )
         class(*), intent(in) :: fname
         select type(fname)
@@ -1013,7 +1013,7 @@ contains
         end select
     end function file_exists
 
-    !>  \brief  check whether a file is currently opened
+    ! check whether a file is currently opened
     logical function is_file_open( fname )
         class(string), intent(in) :: fname
         integer               :: io_status
@@ -1025,7 +1025,7 @@ contains
         endif
     end function is_file_open
 
-    !> \brief  Get current working directory
+    ! Get current working directory
     subroutine simple_getcwd( cwd )
         class(string), intent(inout) :: cwd
         character(len=XLONGSTRLEN) :: cwd_tmp
@@ -1038,10 +1038,10 @@ contains
         endif
     end subroutine simple_getcwd
 
-    !> \brief  Change working directory
-    !! return optional status 0=success
+    ! Change working directory
+    ! return optional status 0=success
     subroutine simple_chdir( newd, status )
-        class(*),          intent(in)  :: newd !< target pathname
+        class(*),          intent(in)  :: newd ! target pathname
         integer, optional, intent(out) :: status
         type(string) :: targetdir
         integer      :: io_status
@@ -1070,7 +1070,7 @@ contains
         call targetdir%kill
     end subroutine simple_chdir
 
-    !> \brief  Make directory
+    ! Make directory
     subroutine simple_mkdir( dir, verbose )
         class(*),          intent(in) :: dir
         logical, optional, intent(in) :: verbose
@@ -1116,7 +1116,7 @@ contains
         end if
     end subroutine simple_mkdir
 
-    !> Remove a directory tree or root symlink without following links; a missing root is a successful no-op.
+    ! Remove a directory tree or root symlink without following links; a missing root is a successful no-op.
     subroutine simple_rmdir( d, status )
         class(*),          intent(in)  :: d
         integer, optional, intent(out) :: status
@@ -1139,9 +1139,9 @@ contains
         if(present(status)) status = io_status
     end subroutine simple_rmdir
 
-    !> \brief Remove a file using POSIX unlink(2).
-    !! return optional status 0=success for removed file or file not present;
-    !! return non-zero status for unlink errors.
+    ! Remove a file using POSIX unlink(2).
+    ! return optional status 0=success for removed file or file not present;
+    ! return non-zero status for unlink errors.
     subroutine simple_rmfile( f, status )
         class(*),          intent(in)  :: f
         integer, optional, intent(out) :: status
@@ -1177,7 +1177,7 @@ contains
 #endif
     end subroutine simple_rmfile
 
-    !> ensure C-strings get converted to fortran-style strings
+    ! ensure C-strings get converted to fortran-style strings
     subroutine syslib_c2fortran_string( str, len )
         character(len=*), intent(inout)         :: str
         integer,          intent(out), optional :: len
@@ -1231,7 +1231,7 @@ contains
         endif
     end function find_next_int_dir_prefix
 
-    !> whether a folder name has the <digits>_<name> form of the run folders that SIMPLE and NICE make
+    ! whether a folder name has the <digits>_<name> form of the run folders that SIMPLE and NICE make
     pure logical function is_run_dir_name( dirname )
         character(len=*), intent(in) :: dirname
         integer :: i
@@ -1387,9 +1387,9 @@ contains
         endif
     end subroutine simple_list_files_regexp
 
-    !> \brief  is for deleting a file
+    ! is for deleting a file
     subroutine del_file( file )
-        class(*), intent(in) :: file !< input filename
+        class(*), intent(in) :: file ! input filename
         integer :: fnr, file_status
         if( file_exists(file) )then
             select type(file)
@@ -1497,8 +1497,8 @@ contains
         deallocate(env_vars)
     end subroutine print_slurm_env
 
-    !> the node's processor: its model, logical and physical cores and packages (-1 where unknown), and its core
-    !> types (macOS performance levels; none elsewhere) with their physical cores
+    ! the node's processor: its model, logical and physical cores and packages (-1 where unknown), and its core
+    ! types (macOS performance levels; none elsewhere) with their physical cores
     subroutine get_cpu_info( model, nlogical, nphysical, npackages, level_names, level_cores )
         character(len=:), allocatable, intent(out) :: model
         integer,                       intent(out) :: nlogical, nphysical, npackages
@@ -1534,8 +1534,8 @@ contains
 
     end subroutine get_cpu_info
 
-    !> the cores this process may run on (threads=.false.) or that its threads may (threads=.true.), as ranges
-    !! such as 0-9,20-29; empty where the system does not say (macOS)
+    ! the cores this process may run on (threads=.false.) or that its threads may (threads=.true.), as ranges
+    ! such as 0-9,20-29; empty where the system does not say (macOS)
     function cpu_list( threads ) result( list )
         logical, intent(in) :: threads
         character(len=:), allocatable :: list

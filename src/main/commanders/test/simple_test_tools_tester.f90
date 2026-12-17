@@ -34,7 +34,7 @@ contains
         call test_registry()
     end subroutine run_all_test_tools_tests
 
-    !> s = 1.4826 MAD, or the range over 4 when the MAD is zero
+    ! s = 1.4826 MAD, or the range over 4 when the MAD is zero
     subroutine test_robust_spread()
         write(*,'(A)') 'test_robust_spread'
         ! median 3, absolute deviations 2 1 0 1 97: MAD 1
@@ -45,7 +45,7 @@ contains
         call assert_real(0.0, robust_spread([7.]), 0., 'one run has no spread')
     end subroutine test_robust_spread
 
-    !> worst in the sense of the floor; failure rate over all executions, the missing ones failing
+    ! worst in the sense of the floor; failure rate over all executions, the missing ones failing
     subroutine test_summarize_metric()
         type(metric_dist) :: d
         real              :: nan
@@ -73,7 +73,7 @@ contains
         call assert_true(meets_success_floor(d), 'a metric of another sense has no success floor')
     end subroutine test_summarize_metric
 
-    !> gate tables as test_gate writes them, aggregated over executions
+    ! gate tables as test_gate writes them, aggregated over executions
     subroutine test_gate_tables()
         character(len=*),  parameter   :: F1       = 'tmp_test_tools_1.tsv', F2 = 'tmp_test_tools_2.tsv'
         character(len=*),  parameter   :: FMISSING = 'tmp_test_tools_missing.tsv'
@@ -121,8 +121,8 @@ contains
         call del_file(F2)
     end subroutine test_gate_tables
 
-    !> the largest queued reservation starts first, when its cores, memory and disk fit; smaller ones
-    !! wait for it; one too large runs alone
+    ! the largest queued reservation starts first, when its cores, memory and disk fit; smaller ones
+    ! wait for it; one too large runs alone
     subroutine test_packing()
         real, parameter :: M0(4) = 0., BIG = 1.e6
         write(*,'(A)') 'test_packing'
@@ -146,7 +146,7 @@ contains
             &'nothing queued, nothing to start')
     end subroutine test_packing
 
-    !> the run-specific manifest lines go, artifact lines lose their path
+    ! the run-specific manifest lines go, artifact lines lose their path
     subroutine test_manifest_rules()
         character(len=*), parameter :: M1 = 'tmp_test_tools_m1.txt', M2 = 'tmp_test_tools_m2.txt'
         character(len=*), parameter :: M3 = 'tmp_test_tools_m3.txt'
@@ -171,7 +171,7 @@ contains
         call del_file(M3)
     end subroutine test_manifest_rules
 
-    !> a byte range excepted from the comparison, and only that range
+    ! a byte range excepted from the comparison, and only that range
     subroutine test_masked_bytes()
         character(len=*), parameter :: B1 = 'tmp_test_tools_b1.bin', B2 = 'tmp_test_tools_b2.bin'
         character(len=*), parameter :: B3 = 'tmp_test_tools_b3.bin'
@@ -191,7 +191,7 @@ contains
         call del_file(B3)
     end subroutine test_masked_bytes
 
-    !> the declared patterns select the files; a missing file counts as a difference
+    ! the declared patterns select the files; a missing file counts as a difference
     subroutine test_run_dir_identity()
         character(len=*), parameter :: D1     = 'tmp_test_tools_d1', D2 = 'tmp_test_tools_d2'
         character(len=*), parameter :: REPORT = 'tmp_test_tools_report.txt'
@@ -217,7 +217,7 @@ contains
         call del_file(REPORT)
     end subroutine test_run_dir_identity
 
-    !> two stores as the sigma2 owner writes them: the layout digest is excepted, the spectra are not
+    ! two stores as the sigma2 owner writes them: the layout digest is excepted, the spectra are not
     subroutine test_sigma2_store_identity()
         character(len=*), parameter :: D1     = 'tmp_test_tools_s1', D2 = 'tmp_test_tools_s2'
         character(len=*), parameter :: REPORT = 'tmp_test_tools_sreport.txt'
@@ -244,7 +244,7 @@ contains
         call del_file(REPORT)
     end subroutine test_sigma2_store_identity
 
-    !> one row per CTest entry: unique names, a deadline, a reservation, outputs for the one-thread ones
+    ! one row per CTest entry: unique names, a deadline, a reservation, outputs for the one-thread ones
     subroutine test_registry()
         type(test_entry), allocatable :: entries(:)
         integer :: i

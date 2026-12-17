@@ -27,21 +27,21 @@ private
 
 type, extends(pftc_tile) :: pftc_tile_mlx
     private
-    type(pftc_refs_mlx),              pointer     :: refs              => null()            !< the device's resident references
-    type(pftc_rows_mlx),              pointer     :: rows              => null()            !< the device's engine of the dense rows
-    type(pftc_joint_inpl_screen_mlx), pointer     :: joint_inpl_screen => null()            !< and of the joint in-plane screen
-    type(gpu_traffic),                pointer     :: traffic           => null()            !< the pass's counters
-    type(mlx_array),                  allocatable :: dists(:,:), irots(:,:), dmins(:,:)     !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
-    integer,                          allocatable :: irefs(:)                               !< the references asked for
-    logical,                          allocatable :: needed(:)                              !< the reference tiles that hold one of them: the others are not scored
-    type(mlx_array),                  allocatable :: smode(:), sirot(:), sloss(:), ssdev(:) !< the joint in-plane screen's results by chunk
-    integer,                          allocatable :: sorder(:)                              !< the screened pairs by chunk: each chunk's pairs of one map in turn
-    integer,                          allocatable :: sfirst(:), snp(:), smap(:)             !< a chunk's first place in sorder, its pairs and its map
-    real(real32),                     allocatable :: sxys(:,:,:,:)                          !< each map's copy shifts in the reference's frame at every rotation
-    integer(int64)                                :: room   = 0_int64                       !< the budget's tile: a joint in-plane screen chunk is cut to it
+    type(pftc_refs_mlx),              pointer     :: refs              => null()            ! the device's resident references
+    type(pftc_rows_mlx),              pointer     :: rows              => null()            ! the device's engine of the dense rows
+    type(pftc_joint_inpl_screen_mlx), pointer     :: joint_inpl_screen => null()            ! and of the joint in-plane screen
+    type(gpu_traffic),                pointer     :: traffic           => null()            ! the pass's counters
+    type(mlx_array),                  allocatable :: dists(:,:), irots(:,:), dmins(:,:)     ! the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
+    integer,                          allocatable :: irefs(:)                               ! the references asked for
+    logical,                          allocatable :: needed(:)                              ! the reference tiles that hold one of them: the others are not scored
+    type(mlx_array),                  allocatable :: smode(:), sirot(:), sloss(:), ssdev(:) ! the joint in-plane screen's results by chunk
+    integer,                          allocatable :: sorder(:)                              ! the screened pairs by chunk: each chunk's pairs of one map in turn
+    integer,                          allocatable :: sfirst(:), snp(:), smap(:)             ! a chunk's first place in sorder, its pairs and its map
+    real(real32),                     allocatable :: sxys(:,:,:,:)                          ! each map's copy shifts in the reference's frame at every rotation
+    integer(int64)                                :: room   = 0_int64                       ! the budget's tile: a joint in-plane screen chunk is cut to it
     integer                                       :: ihalf  = 1
     integer                                       :: nptcls = 0
-    integer                                       :: npairs = -1                            !< the screened pairs (-1: none submitted)
+    integer                                       :: npairs = -1                            ! the screened pairs (-1: none submitted)
     integer                                       :: rpad   = 0, bpad = 0
   contains
     procedure :: new
@@ -59,7 +59,7 @@ end type pftc_tile_mlx
 
 contains
 
-    !> a tile of one half against the device's references and engines; room is the budget's tile in bytes
+    ! a tile of one half against the device's references and engines; room is the budget's tile in bytes
     subroutine new( self, refs, rows, joint_inpl_screen, traffic, l_even, room )
         class(pftc_tile_mlx),                      intent(inout) :: self
         type(pftc_refs_mlx),              pointer, intent(in)    :: refs
@@ -77,7 +77,7 @@ contains
         self%room    = room
     end subroutine new
 
-    !> whether the tile was opened against these resident references
+    ! whether the tile was opened against these resident references
     logical function scores_against( self, refs )
         class(pftc_tile_mlx),         intent(in) :: self
         type(pftc_refs_mlx), pointer, intent(in) :: refs
@@ -233,7 +233,7 @@ contains
         call self%release_results
     end subroutine collect_rows
 
-    !> the largest count not above n with at most four leading bits: chunk sizes that recur from tile to tile
+    ! the largest count not above n with at most four leading bits: chunk sizes that recur from tile to tile
     pure integer function recurring_count( n )
         integer, intent(in) :: n
         integer :: step
@@ -244,10 +244,10 @@ contains
         recurring_count = (n / step) * step
     end function recurring_count
 
-    !> The candidate pairs, a map at a time, in chunks that fit the budget's tile beside what the tile holds for all
-    !! of them: its particles' shared rows and transforms, the half's weights and each map's shift phases and measures,
-    !! uploaded once. A chunk uploads each pair's labels and parameters; its copies are made, summed, transformed and
-    !! reduced on the device, and the chunk is evaluated before the next one is made, which is what chunk_bytes counted
+    ! The candidate pairs, a map at a time, in chunks that fit the budget's tile beside what the tile holds for all
+    ! of them: its particles' shared rows and transforms, the half's weights and each map's shift phases and measures,
+    ! uploaded once. A chunk uploads each pair's labels and parameters; its copies are made, summed, transformed and
+    ! reduced on the device, and the chunk is evaluated before the next one is made, which is what chunk_bytes counted
     subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, centres, npairs, pair_ptcl, irefs, nkb, pftsz, shared,&
         &ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         class(pftc_tile_mlx), intent(inout) :: self
@@ -456,7 +456,7 @@ contains
 
     contains
 
-        !> whether the map's pairs jfirst to j, cut into chunks of n, each fit the room beside the results before it
+        ! whether the map's pairs jfirst to j, cut into chunks of n, each fit the room beside the results before it
         logical function chunks_fit( n )
             integer, intent(in) :: n
             integer :: q0, q1, qq, ngc, bp
@@ -516,16 +516,16 @@ contains
         call self%release_joint_inpl_screen
     end subroutine collect_joint_inpl_screen
 
-    !> A tile is the device's state of one submit and is never copied: the defined assignment the library's binding
-    !! contract asks of a type with allocatable handle components refuses (the port's state of the tile, its
-    !! generation and step, could not be copied with it)
+    ! A tile is the device's state of one submit and is never copied: the defined assignment the library's binding
+    ! contract asks of a type with allocatable handle components refuses (the port's state of the tile, its
+    ! generation and step, could not be copied with it)
     subroutine assign_tile( lhs, rhs )
         class(pftc_tile_mlx), intent(inout) :: lhs
         class(pftc_tile_mlx), intent(in)    :: rhs
         THROW_HARD('a tile is not copied; pftc_tile_mlx')
     end subroutine assign_tile
 
-    !> the results' arrays on the device
+    ! the results' arrays on the device
     subroutine release_results( self )
         class(pftc_tile_mlx), intent(inout) :: self
         integer :: t, j
@@ -540,7 +540,7 @@ contains
         deallocate(self%dists, self%irots, self%dmins)
     end subroutine release_results
 
-    !> the joint in-plane screen's results on the device and its bookkeeping
+    ! the joint in-plane screen's results on the device and its bookkeeping
     subroutine release_joint_inpl_screen( self )
         class(pftc_tile_mlx), intent(inout) :: self
         integer :: c

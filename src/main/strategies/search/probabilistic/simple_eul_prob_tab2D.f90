@@ -30,43 +30,43 @@ real, parameter :: NHOOD_FRAC = 0.1
 type :: eul_prob_tab2D
     class(builder),              pointer     :: b_ptr => null()
     class(parameters),           pointer     :: p_ptr => null()
-    type(prob_candidate_store)               :: candidate_store      !< sparse: the batch's candidates at the assignment
-    type(prob_candidate_buffer), allocatable :: candidate_buffers(:) !< per thread: the fill's candidates of the batch
-    type(ptcl_ref),              allocatable :: assgn_map(:)         !< assignment map (nptcls)
-    real,                        allocatable :: seed_shifts(:,:)     !< per-particle seeded shift (2,nptcls)
-    logical,                     allocatable :: seed_has_sh(:)       !< per-particle seeded shift flag
-    real,                        allocatable :: temps(:)             !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the worker's fill writes it, the master reads it and draws at prob_beta times it)
-    integer                                  :: seed_nrots = 0       !< rotation grid of the table (checked when the parts are read)
-    integer,                     allocatable :: pinds(:)             !< particle indices for processing
-    logical,                     allocatable :: class_exists(:)      !< class population filter
+    type(prob_candidate_store)               :: candidate_store      ! sparse: the batch's candidates at the assignment
+    type(prob_candidate_buffer), allocatable :: candidate_buffers(:) ! per thread: the fill's candidates of the batch
+    type(ptcl_ref),              allocatable :: assgn_map(:)         ! assignment map (nptcls)
+    real,                        allocatable :: seed_shifts(:,:)     ! per-particle seeded shift (2,nptcls)
+    logical,                     allocatable :: seed_has_sh(:)       ! per-particle seeded shift flag
+    real,                        allocatable :: temps(:)             ! per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the worker's fill writes it, the master reads it and draws at prob_beta times it)
+    integer                                  :: seed_nrots = 0       ! rotation grid of the table (checked when the parts are read)
+    integer,                     allocatable :: pinds(:)             ! particle indices for processing
+    logical,                     allocatable :: class_exists(:)      ! class population filter
     logical                                  :: l_sparse_snhc = .false.
-    type(class_candidates),      allocatable :: cands                !< sparse: the class student's candidates (predict_classes), when registered and current
-    logical                                  :: l_cands = .false.    !< a seeded particle scores its candidates alone
-    integer                                  :: nptcls               !< size of pinds array
-    integer                                  :: nclasses             !< number of classes
-    integer                                  :: nhood_sz = 1         !< classes around the best one whose shifts fill_tab_range refines
-    type(prob_fill_profile)                  :: fill_profile         !< cost record of the fills since new (bench file)
-    type(rnd_key)                            :: rnd_scope            !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
-    real                                     :: sigma2_prior_model = 0.      !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
-    logical                                  :: l_model_set        = .false. !< set_iteration_model called
+    type(class_candidates),      allocatable :: cands                ! sparse: the class student's candidates (predict_classes), when registered and current
+    logical                                  :: l_cands = .false.    ! a seeded particle scores its candidates alone
+    integer                                  :: nptcls               ! size of pinds array
+    integer                                  :: nclasses             ! number of classes
+    integer                                  :: nhood_sz = 1         ! classes around the best one whose shifts fill_tab_range refines
+    type(prob_fill_profile)                  :: fill_profile         ! cost record of the fills since new (bench file)
+    type(rnd_key)                            :: rnd_scope            ! the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
+    real                                     :: sigma2_prior_model = 0.      ! the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
+    logical                                  :: l_model_set        = .false. ! set_iteration_model called
     ! the batch's rows, kept in the thread buffers by the fill for the batch's own selection
-    type(prob_dense_entry),      allocatable :: batch_rows(:,:)              !< dense: (nclasses, i_first:i_last) the batch's rows
-    type(prob_refined_entry),    allocatable :: batch_refined(:,:)           !< dense: (maxref, i_first:i_last) their refined entries
-    integer,                     allocatable :: batch_nrefined(:)            !< dense: (i_first:i_last)
+    type(prob_dense_entry),      allocatable :: batch_rows(:,:)              ! dense: (nclasses, i_first:i_last) the batch's rows
+    type(prob_refined_entry),    allocatable :: batch_refined(:,:)           ! dense: (maxref, i_first:i_last) their refined entries
+    integer,                     allocatable :: batch_nrefined(:)            ! dense: (i_first:i_last)
     ! the assignment across the batches (open_assignment .. close_assignment): the readout and the counts
     type(prob_neff_readout)                  :: neff
-    integer,                     allocatable :: active_cls(:)                !< the active classes in class order
+    integer,                     allocatable :: active_cls(:)                ! the active classes in class order
     integer                                  :: nactive       = 0
     logical                                  :: l_assign_open = .false.
     integer                                  :: nassigned     = 0, nmode = 0, ntemp_missing = 0
-    integer                                  :: nkept         = 0            !< particles without a valid distance, nothing committed (class kept)
+    integer                                  :: nkept         = 0            ! particles without a valid distance, nothing committed (class kept)
     ! the in-plane insertion's counts of the pass, set by the matcher before close_assignment
     integer                                  :: inpl_kmax     = 1, inpl_mmax = 0
     integer(int64)                           :: inpl_nptcls   = 0_int64, inpl_npose = 0_int64, inpl_nsingle = 0_int64
     real(dp)                                 :: inpl_neff_sum = 0.d0
     ! the students' teacher (set_inpl_marginal): the batch's in-plane marginals beside its rows; off, the fill is the base's
     logical                                  :: l_marg        = .false.
-    integer                                  :: marg_kin      = 0            !< the heaviest classes whose in-plane rows are kept
+    integer                                  :: marg_kin      = 0            ! the heaviest classes whose in-plane rows are kept
     type(eul_prob_marginal),     allocatable :: marg
   contains
     ! CONSTRUCTOR
@@ -149,8 +149,8 @@ contains
 
     contains
 
-        !> the project's class candidates for its particles at this table's classes; a refused artifact is reported
-        !! and the table runs without it
+        ! the project's class candidates for its particles at this table's classes; a refused artifact is reported
+        ! and the table runs without it
         subroutine open_class_candidates
             character(len=:), allocatable :: msg
             integer :: status
@@ -181,16 +181,16 @@ contains
         !$omp end parallel do
     end subroutine initialize_storage
 
-    !> particle i's entry without an assignment: its particle index and the default record with the distance at
-    !! huge (no class, in-plane index or shift), so the search leaves the particle's class and pose as stored
+    ! particle i's entry without an assignment: its particle index and the default record with the distance at
+    ! huge (no class, in-plane index or shift), so the search leaves the particle's class and pose as stored
     subroutine unassign( self, i )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i
         self%assgn_map(i) = ptcl_ref(pind=self%pinds(i), dist=huge(1.))
     end subroutine unassign
 
-    !> the pipeline's table of a part (the shared-memory matcher): the assignment map and the thread buffers the fills
-    !! keep for the batch's own selection (assign_batch)
+    ! the pipeline's table of a part (the shared-memory matcher): the assignment map and the thread buffers the fills
+    ! keep for the batch's own selection (assign_batch)
     subroutine new_pipeline( self, params, build, pinds )
         class(eul_prob_tab2D),     intent(inout) :: self
         class(parameters), target, intent(in)    :: params
@@ -202,7 +202,7 @@ contains
         call self%initialize_storage
     end subroutine new_pipeline
 
-    !> the iteration's model from the complete incoming field: the shift prior's width (shift_prior=yes)
+    ! the iteration's model from the complete incoming field: the shift prior's width (shift_prior=yes)
     subroutine set_model_from_field( self )
         class(eul_prob_tab2D), intent(inout) :: self
         real :: sigma2_prior
@@ -211,9 +211,9 @@ contains
         call self%set_iteration_model(sigma2_prior)
     end subroutine set_model_from_field
 
-    !> The iteration's model the fills read instead of the particle field: the shift prior's variance per
-    !! axis (shift_prior_sigma2), computed once per iteration by the fill's caller from the complete incoming
-    !! field, so that a batch's rows never depend on what earlier batches committed
+    ! The iteration's model the fills read instead of the particle field: the shift prior's variance per
+    ! axis (shift_prior_sigma2), computed once per iteration by the fill's caller from the complete incoming
+    ! field, so that a batch's rows never depend on what earlier batches committed
     subroutine set_iteration_model( self, sigma2_prior )
         class(eul_prob_tab2D), intent(inout) :: self
         real,                  intent(in)    :: sigma2_prior
@@ -224,13 +224,13 @@ contains
     subroutine fill_tab_range( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
-        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)  !< shift search object, L-BFGS with gradient
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0): its limits bound the refinement box
+        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)  ! shift search object, L-BFGS with gradient
+        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) ! the disk's (shift_sigma > 0): its limits bound the refinement box
         type(pftc_shsrch_grad), pointer     :: gso => null()
         integer,                allocatable :: candidate_pool(:)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
-        integer,                allocatable :: marg_icls(:)                !< the students' teacher: the classes in order
-        real,                   allocatable :: marg_shifts(:,:,:)          !< per thread: the shift each entry was last scored at
+        complex(sp),            allocatable :: seed_bank(:,:,:)            ! per thread: the seed-shifted particle memo
+        integer,                allocatable :: marg_icls(:)                ! the students' teacher: the classes in order
+        real,                   allocatable :: marg_shifts(:,:,:)          ! per thread: the shift each entry was last scored at
         type(ori)      :: o_prev
         integer        :: i, icls, iptcl, ithr, irot, irot0, icls_prev, iref_n, nactive, nhood_sz_loc, ncandidates, imap
         integer        :: i_from, i_to
@@ -238,7 +238,7 @@ contains
         integer        :: loc(1)
         real           :: lims(2,2), lims_init(2,2), cxy(3), cxy_prob(3), xy0(2)
         real           :: cls_dists(self%nclasses), cls_dists_work(self%nclasses)
-        real           :: cls_dmins(self%nclasses) !< each class's least loss over the rotations
+        real           :: cls_dmins(self%nclasses) ! each class's least loss over the rotations
         real           :: inpl_dist, sigma2_prior, step_map(NSHIFTMAPS), shsig_loc
         logical        :: class_active(self%nclasses)
         real(dp)       :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region, t0
@@ -501,8 +501,8 @@ contains
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
         type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
+        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) ! the disk's (shift_sigma > 0)
+        complex(sp),            allocatable :: seed_bank(:,:,:)            ! per thread: the seed-shifted particle memo
         type(eval2D_sparse_ws) :: eval_work
         integer                :: ithr, i, iptcl, nrefs_bound, smpl_ncls, nrots
         integer                :: i_from, i_to
@@ -679,7 +679,7 @@ contains
             call o_prev_loc%kill
         end subroutine process_particle
 
-        !> one class scored at the seed, its row's least loss over the rotations in dmin_loc
+        ! one class scored at the seed, its row's least loss over the rotations in dmin_loc
         subroutine score_class(icls_loc, ithr_loc, iptcl_loc, sh_loc, dist_loc, irot_loc, dmin_loc)
             integer, intent(in)  :: icls_loc, ithr_loc, iptcl_loc
             real,    intent(in)  :: sh_loc(2)
@@ -690,10 +690,10 @@ contains
             if( irot_loc < 1 .or. irot_loc > nrots ) irot_loc = 1
         end subroutine score_class
 
-        !> the shifts of the best classes: the windowed refinement from the seed, or under the key the refinement in a box
-        !! about the coarse map's optimum (kept if it beat the origin, or the cell if it beats the class's row): the
-        !! window map at the best classes; for a particle on the disk, the joint in-plane screen of the classes holding
-        !! JOINT_INPL_SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior, the best of the joint in-plane screen refined
+        ! the shifts of the best classes: the windowed refinement from the seed, or under the key the refinement in a box
+        ! about the coarse map's optimum (kept if it beat the origin, or the cell if it beats the class's row): the
+        ! window map at the best classes; for a particle on the disk, the joint in-plane screen of the classes holding
+        ! JOINT_INPL_SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior, the best of the joint in-plane screen refined
         subroutine refine_best_classes(i_loc, ithr_loc, iptcl_loc, sh_loc, neval_loc, l_with_shift, l_disk_loc, l_prior_loc)
             integer, intent(in) :: i_loc, ithr_loc, iptcl_loc, neval_loc
             real,    intent(in) :: sh_loc(2)
@@ -803,9 +803,9 @@ contains
             enddo
         end subroutine refine_best_classes
 
-        !> the stored shift's best over the rotations of a scored class, from the row its scoring kept (under the map the
-        !! classes are scored unshifted: no seed): exp(-loss) as minimize_in_cell's scan gives it, a negative loss being
-        !! rounding
+        ! the stored shift's best over the rotations of a scored class, from the row its scoring kept (under the map the
+        ! classes are scored unshifted: no seed): exp(-loss) as minimize_in_cell's scan gives it, a negative loss being
+        ! rounding
         real function origin_best(slot_loc, ithr_loc)
             integer, intent(in) :: slot_loc, ithr_loc
             origin_best = eulprob_corr_switch(max(0., eval_work%eval_dmins(slot_loc,ithr_loc)), self%p_ptr%cc_objfun)
@@ -813,12 +813,12 @@ contains
 
     end subroutine fill_tab_prob_neigh_range
 
-    !> The polar shift maps of a fill (shift_sigma > 0, the centring stage), built on the calculator before the fill's
-    !! parallel region: the disk of three sigma about the stored shift bounded by the search range trs, in the pixels
-    !! of the shift matrices (the native box), magnitudes a quarter of the matching wavelength apart; prior_w is the
-    !! prior's weight 1 / (2 sigma^2). The fill uses the coarse map (SHIFTMAP_JOINT_INPL_SCREEN) alone
-    !> the coarse maps of a fill (shift_sigma > 0): the disk of three sigma (disk_radius_px) and the window of trs,
-    !! with each map's radial step, the box of the refinement about a cell
+    ! The polar shift maps of a fill (shift_sigma > 0, the centring stage), built on the calculator before the fill's
+    ! parallel region: the disk of three sigma about the stored shift bounded by the search range trs, in the pixels
+    ! of the shift matrices (the native box), magnitudes a quarter of the matching wavelength apart; prior_w is the
+    ! prior's weight 1 / (2 sigma^2). The fill uses the coarse map (SHIFTMAP_JOINT_INPL_SCREEN) alone
+    ! the coarse maps of a fill (shift_sigma > 0): the disk of three sigma (disk_radius_px) and the window of trs,
+    ! with each map's radial step, the box of the refinement about a cell
     subroutine setup_shiftmap2D( self, prior_w, k_joint_inpl_screen, step_map )
         class(eul_prob_tab2D), intent(inout) :: self
         real(dp),              intent(out)   :: prior_w
@@ -836,7 +836,7 @@ contains
             &self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 1, 1)))
     end subroutine setup_shiftmap2D
 
-    !> the disk's own search objects (shift_sigma > 0): the refinement box clamps to the object's limits
+    ! the disk's own search objects (shift_sigma > 0): the refinement box clamps to the object's limits
     subroutine new_disk_objects2D( self, objs, lims_init )
         class(eul_prob_tab2D),  intent(in)    :: self
         type(pftc_shsrch_grad), intent(inout) :: objs(:)
@@ -851,8 +851,8 @@ contains
         end do
     end subroutine new_disk_objects2D
 
-    !> the per-thread memo of the particle shifted by its particle-frame seed, which every class of the particle is
-    !! scored against (a seed below SHERRSQ scores against the plain particle memo)
+    ! the per-thread memo of the particle shifted by its particle-frame seed, which every class of the particle is
+    ! scored against (a seed below SHERRSQ scores against the plain particle memo)
     subroutine alloc_seed_bank2D( self, seed_bank )
         class(eul_prob_tab2D),    intent(in)    :: self
         complex(sp), allocatable, intent(inout) :: seed_bank(:,:,:)
@@ -861,7 +861,7 @@ contains
         allocate(seed_bank(2*(kfromto(2)-kfromto(1)+1), self%b_ptr%pftc%get_pftsz()+1, nthr_glob))
     end subroutine alloc_seed_bank2D
 
-    !> shifts the particle once by its seed (l_bank: the bank holds it) and counts the memos built
+    ! shifts the particle once by its seed (l_bank: the bank holds it) and counts the memos built
     subroutine memoize_seed_bank2D( self, iptcl, shift_xy, bank, l_bank, nbank )
         class(eul_prob_tab2D), intent(in)    :: self
         integer,               intent(in)    :: iptcl
@@ -875,9 +875,9 @@ contains
         nbank = nbank + 1_int64
     end subroutine memoize_seed_bank2D
 
-    !> one class scored against the particle shifted by shift_xy (particle frame): from the seed bank when it holds
-    !! the shifted particle, with the angular Nyquist bin, otherwise by the shifted-reference kernel. The in-plane
-    !! rotation is drawn from the row's tempered posterior at the particle's temperature over every grid rotation
+    ! one class scored against the particle shifted by shift_xy (particle frame): from the seed bank when it holds
+    ! the shifted particle, with the angular Nyquist bin, otherwise by the shifted-reference kernel. The in-plane
+    ! rotation is drawn from the row's tempered posterior at the particle's temperature over every grid rotation
     subroutine score_seeded_class( self, icls, iptcl, shift_xy, bank, l_bank, dist, irot, dmin )
         class(eul_prob_tab2D), intent(in)  :: self
         integer,               intent(in)  :: icls, iptcl
@@ -896,8 +896,8 @@ contains
         endif
     end subroutine score_seeded_class
 
-    !> the start of a class's shift refinement: the particle-frame seed as the shift of the class at the rotation it was
-    !! scored at, clamped into the search box
+    ! the start of a class's shift refinement: the particle-frame seed as the shift of the class at the rotation it was
+    ! scored at, clamped into the search box
     function seed_start( self, shift_xy, irot ) result( xy )
         class(eul_prob_tab2D), intent(in) :: self
         real,                  intent(in) :: shift_xy(2)
@@ -908,7 +908,7 @@ contains
         xy = max(-self%p_ptr%trs, min(self%p_ptr%trs, xy))
     end function seed_start
 
-    !> the cost record of the fills since new, read before kill
+    ! the cost record of the fills since new, read before kill
     function get_fill_profile( self ) result( profile )
         class(eul_prob_tab2D), intent(in) :: self
         type(prob_fill_profile) :: profile
@@ -918,10 +918,10 @@ contains
         endif
     end function get_fill_profile
 
-    !> adds one fill to the cost record (bench file): the wall time of the parallel region, thread-seconds of the seed,
-    !! the score loop and the refinement, classes scored (nrefs per particle in the plain fill, nscored in the
-    !! prob_neigh fill), the most classes refined per particle and their total, shifted particle memos built and the
-    !! search objects' counters
+    ! adds one fill to the cost record (bench file): the wall time of the parallel region, thread-seconds of the seed,
+    ! the score loop and the refinement, classes scored (nrefs per particle in the plain fill, nscored in the
+    ! prob_neigh fill), the most classes refined per particle and their total, shifted particle memos built and the
+    ! search objects' counters
     subroutine record_fill_profile2D( self, grad_obj, wall, ts_seed, ts_score, ts_refine, nscored, nbank, nrefined, &
         &ndisk, n_joint_inpl_screens, nfilled, nrefs, nrefine , grad_disk)
         class(eul_prob_tab2D),            intent(inout) :: self
@@ -994,8 +994,8 @@ contains
         call self%candidate_buffers(ithr)%append_or_replace(i, candidate)
     end subroutine record_sparse_eval
 
-    !> the entry of class icls of particle i's row, and the shift of its refined entry if it has one; from the batch
-    !! the fill kept
+    ! the entry of class icls of particle i's row, and the shift of its refined entry if it has one; from the batch
+    ! the fill kept
     function row_candidate( self, icls, i ) result( candidate )
         class(eul_prob_tab2D), intent(in) :: self
         integer,               intent(in) :: icls, i
@@ -1035,10 +1035,10 @@ contains
         self%assgn_map(iptcl_loc)%npeaks = npeaks
     end subroutine finalize_candidate_assignment
 
-    !> the assignment opened (the batches' assign_batch run between it and
-    !! close_assignment): the active classes (every class: a class must be able to recover), the n_eff readout over the rows of the global sample (nglob its size,
-    !! rank0 the rank before this table's first row: a part's offset), the draws' scope, the counts; by default the
-    !! table's own rows are the sample
+    ! the assignment opened (the batches' assign_batch run between it and
+    ! close_assignment): the active classes (every class: a class must be able to recover), the n_eff readout over the rows of the global sample (nglob its size,
+    ! rank0 the rank before this table's first row: a part's offset), the draws' scope, the counts; by default the
+    ! table's own rows are the sample
     subroutine open_assignment( self, nglob, rank0 )
         class(eul_prob_tab2D), intent(inout) :: self
         integer, optional,     intent(in)    :: nglob, rank0
@@ -1075,8 +1075,8 @@ contains
         self%l_assign_open = .true.
     end subroutine open_assignment
 
-    !> the batch's selection (the pipeline): the candidates the fill kept in its thread buffers become the batch's rows
-    !! (dense) or its candidate store (sparse), in their append order; assigned and released
+    ! the batch's selection (the pipeline): the candidates the fill kept in its thread buffers become the batch's rows
+    ! (dense) or its candidate store (sparse), in their append order; assigned and released
     subroutine assign_batch( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1097,8 +1097,8 @@ contains
         endif
     end subroutine assign_batch
 
-    !> the dense batch's rows collected from the fill's thread buffers before its assignment, for get_posterior_row
-    !! (the students' teacher rows); assign_batch then assigns from them
+    ! the dense batch's rows collected from the fill's thread buffers before its assignment, for get_posterior_row
+    ! (the students' teacher rows); assign_batch then assigns from them
     subroutine keep_batch_rows( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1106,12 +1106,12 @@ contains
         call self%batch_rows_from_buffers(i_first, i_last)
     end subroutine keep_batch_rows
 
-    !> The posterior of row i of the kept batch (between keep_batch_rows and assign_batch) at beta times the particle's
-    !! own temperature, the factor the table draws at, over the classes at their best in-plane rotations: the nkept
-    !! entries of largest mass, at most kmax, in descending mass with their classes, the tail's mass, the row's
-    !! statistics over every valid entry (posterior_row_stats), the mode's drawn in-plane rotation and the shift the
-    !! fill refined it at, when it did; the optional dists return the whole row's losses. A row without a temperature
-    !! is read at its argmin, as the assignment draws it (the 3D table's get_posterior_row)
+    ! The posterior of row i of the kept batch (between keep_batch_rows and assign_batch) at beta times the particle's
+    ! own temperature, the factor the table draws at, over the classes at their best in-plane rotations: the nkept
+    ! entries of largest mass, at most kmax, in descending mass with their classes, the tail's mass, the row's
+    ! statistics over every valid entry (posterior_row_stats), the mode's drawn in-plane rotation and the shift the
+    ! fill refined it at, when it did; the optional dists return the whole row's losses. A row without a temperature
+    ! is read at its argmin, as the assignment draws it (the 3D table's get_posterior_row)
     subroutine get_posterior_row( self, i, beta, kmax, rec, dists )
         class(eul_prob_tab2D), intent(in)    :: self
         integer,               intent(in)    :: i, kmax
@@ -1183,8 +1183,8 @@ contains
         deallocate(w, inds, drow)
     end subroutine get_posterior_row
 
-    !> the students' teacher: the dense fills that follow keep each row's in-plane marginals and the in-plane posteriors
-    !! of its kin heaviest classes (get_row_marginal), and get_posterior_row reads the marginals
+    ! the students' teacher: the dense fills that follow keep each row's in-plane marginals and the in-plane posteriors
+    ! of its kin heaviest classes (get_row_marginal), and get_posterior_row reads the marginals
     subroutine set_inpl_marginal( self, kin )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: kin
@@ -1194,7 +1194,7 @@ contains
         self%marg_kin = kin
     end subroutine set_inpl_marginal
 
-    !> row i's in-plane marginals of the kept batch (set_inpl_marginal first)
+    ! row i's in-plane marginals of the kept batch (set_inpl_marginal first)
     subroutine get_row_marginal( self, i, marg )
         class(eul_prob_tab2D),   intent(in)    :: self
         integer,                 intent(in)    :: i
@@ -1204,11 +1204,11 @@ contains
         call self%marg%get_marginal(i, marg)
     end subroutine get_row_marginal
 
-    !> The audit of the teacher's in-plane weighting on the kept rows i_first..i_last: every class
-    !! recomputed by the in-plane insertion's route (insert_inplane) at the shift it would take the class at, were it
-    !! committed (row_candidate, record_seed_shift; zero without shifts), against the teacher's marginal
-    !! (eul_prob_marginal%audit_entry), and each row's class marginals over its kept classes against its training
-    !! losses (audit_view_weights, no shift-prior term). rep as eul_prob_tab%audit_inpl_marginal's
+    ! The audit of the teacher's in-plane weighting on the kept rows i_first..i_last: every class
+    ! recomputed by the in-plane insertion's route (insert_inplane) at the shift it would take the class at, were it
+    ! committed (row_candidate, record_seed_shift; zero without shifts), against the teacher's marginal
+    ! (eul_prob_marginal%audit_entry), and each row's class marginals over its kept classes against its training
+    ! losses (audit_view_weights, no shift-prior term). rep as eul_prob_tab%audit_inpl_marginal's
     subroutine audit_inpl_marginal( self, i_first, i_last, rep )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1261,9 +1261,9 @@ contains
         deallocate(lnz_ins, pen_ins, devs, dmin_ins, drow)
     end subroutine audit_inpl_marginal
 
-    !> particle i's row complete (the students' teacher): its refined entries' in-plane rows at their shifts (the
-    !! thread's buffer holds the particle whole), then the heaviest classes' in-plane posteriors, each at the shift its
-    !! entry was last scored at (seed the unrefined ones'); shifts the thread's work
+    ! particle i's row complete (the students' teacher): its refined entries' in-plane rows at their shifts (the
+    ! thread's buffer holds the particle whole), then the heaviest classes' in-plane posteriors, each at the shift its
+    ! entry was last scored at (seed the unrefined ones'); shifts the thread's work
     subroutine finish_marginal2D( self, i, iptcl, ithr, seed, icls_of, shifts )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i, iptcl, ithr, icls_of(:)
@@ -1285,9 +1285,9 @@ contains
         call self%marg%finish_row(self%b_ptr%pftc, i, iptcl, icls_of, pens, ithr)
     end subroutine finish_marginal2D
 
-    !> the assignment closed: its readouts as a record, published by a distributed part (the master merges the parts'
-    !! records in part order and reports) or reported here by the project owner
-    !> the pass's in-plane insertion counts, which close_assignment reports with the assignment
+    ! the assignment closed: its readouts as a record, published by a distributed part (the master merges the parts'
+    ! records in part order and reports) or reported here by the project owner
+    ! the pass's in-plane insertion counts, which close_assignment reports with the assignment
     subroutine set_inpl_counts( self, kmax, mmax, nptcls, npose, nsingle, neff_sum )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: kmax, mmax
@@ -1331,8 +1331,8 @@ contains
         self%l_assign_open = .false.
     end subroutine close_assignment
 
-    !> the thread buffers of a dense batch as its rows and refined entries: every class of a particle's row once (its
-    !! thread's buffer holds the particle whole), the refined entries those with a shift
+    ! the thread buffers of a dense batch as its rows and refined entries: every class of a particle's row once (its
+    ! thread's buffer holds the particle whole), the refined entries those with a shift
     subroutine batch_rows_from_buffers( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1374,7 +1374,7 @@ contains
         deallocate(filled)
     end subroutine batch_rows_from_buffers
 
-    !> The current batch alone owns the sparse store; each particle keeps its thread's append order.
+    ! The current batch alone owns the sparse store; each particle keeps its thread's append order.
     subroutine batch_store_from_buffers( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1403,12 +1403,12 @@ contains
         deallocate(counts, filled)
     end subroutine batch_store_from_buffers
 
-    !> ptcl -> class over the rows i_first..i_last of the batch's dense rows by one
-    !! draw per particle from its tempered posterior over the active classes: p_c proportional to exp(-T_i (L_c -
-    !! L_min)) over the valid distances, T_i the particle's temperature from the fill (temps) scaled by prob_beta; no
-    !! class forced to be populated, the drawn class's entry committed (its in-plane, its refined shift when refined),
-    !! frac 100. A particle without a valid distance commits nothing (unassign); one without a temperature (none
-    !! expected) its argmin. The draws are keyed on the particle; the n_eff readout takes the rows it wants in order
+    ! ptcl -> class over the rows i_first..i_last of the batch's dense rows by one
+    ! draw per particle from its tempered posterior over the active classes: p_c proportional to exp(-T_i (L_c -
+    ! L_min)) over the valid distances, T_i the particle's temperature from the fill (temps) scaled by prob_beta; no
+    ! class forced to be populated, the drawn class's entry committed (its in-plane, its refined shift when refined),
+    ! frac 100. A particle without a valid distance commits nothing (unassign); one without a temperature (none
+    ! expected) its argmin. The draws are keyed on the particle; the n_eff readout takes the rows it wants in order
     subroutine assign_rows_dense( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1450,11 +1450,11 @@ contains
         deallocate(w, dists_act)
     end subroutine assign_rows_dense
 
-    !> ptcl -> class over the rows i_first..i_last of the batch's sparse candidate store (refine=prob_neigh) by one draw per particle from its tempered posterior over its evaluated candidates (an
-    !! active class, an in-plane index), the drawn candidate committed with its shift, the peak count the candidates
-    !! with an in-plane index and the fraction their share of the classes; a particle without a finite distance
-    !! commits nothing (unassign), one without a temperature (none expected) takes its best candidate. The draws
-    !! are keyed on the particle
+    ! ptcl -> class over the rows i_first..i_last of the batch's sparse candidate store (refine=prob_neigh) by one draw per particle from its tempered posterior over its evaluated candidates (an
+    ! active class, an in-plane index), the drawn candidate committed with its shift, the peak count the candidates
+    ! with an in-plane index and the fraction their share of the classes; a particle without a finite distance
+    ! commits nothing (unassign), one without a temperature (none expected) takes its best candidate. The draws
+    ! are keyed on the particle
     subroutine assign_rows_sparse( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
@@ -1501,7 +1501,7 @@ contains
 
     contains
 
-        !> the particle's valid candidates into dists_row/pos_row, with the position of the best (0 without a finite one)
+        ! the particle's valid candidates into dists_row/pos_row, with the position of the best (0 without a finite one)
         subroutine gather_row( i_row, dists_row, pos_row, n_row, ibest_row )
             integer, intent(in)    :: i_row
             real,    intent(inout) :: dists_row(:)
@@ -1536,7 +1536,7 @@ contains
             enddo
         end function count_npeaks
 
-        !> an active class and an in-plane index
+        ! an active class and an in-plane index
         logical function valid_sparse_candidate( candidate_pos ) result(l_valid)
             integer, intent(in) :: candidate_pos
             integer :: icls_loc, iact_loc

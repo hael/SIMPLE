@@ -12,7 +12,7 @@ character(len=STDLEN) :: stderrout
 
 type, extends(qsys_base) :: qsys_slurm
     private
-    type(chash) :: env !< defines the SLURM environment
+    type(chash) :: env ! defines the SLURM environment
   contains
     procedure :: new               => new_slurm_env
     procedure :: submit_cmd        => get_slurm_submit_cmd
@@ -23,7 +23,7 @@ end type qsys_slurm
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_slurm_env( self )
         class(qsys_slurm), intent(inout) :: self
         call self%env%new(MAXENVITEMS)
@@ -47,14 +47,14 @@ contains
         call simple_mkdir(trim(stderrout))
     end subroutine new_slurm_env
 
-    !> \brief  is a getter
+    ! is a getter
     function get_slurm_submit_cmd( self ) result( cmd )
         class(qsys_slurm), intent(in) :: self
         type(string) :: cmd
         cmd = self%env%get('qsys_submit_cmd')
     end function get_slurm_submit_cmd
 
-    !> \brief  writes the header instructions
+    ! writes the header instructions
     subroutine write_slurm_header( self, q_descr, fhandle )
         class(qsys_slurm), intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -92,7 +92,7 @@ contains
         endif
     end subroutine write_slurm_header
 
-    !> \brief  writes the array header instructions
+    ! writes the array header instructions
     subroutine write_slurm_array_header( self, q_descr, parts_fromto, fhandle, nactive )
         class(qsys_slurm), intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -147,7 +147,7 @@ contains
         endif
     end subroutine write_slurm_array_header
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_slurm_env( self )
         class(qsys_slurm), intent(inout) :: self
         call self%env%kill

@@ -19,8 +19,8 @@ contains
         call test_kcenter_edges()
     end subroutine run_all_kcenter_tests
 
-    !> 50 ring points at the origin (radius 0.5), the singleton (100,0) as point 51 and the triple
-    !! (0,100), (1,100), (0,101) as points 52-54
+    ! 50 ring points at the origin (radius 0.5), the singleton (100,0) as point 51 and the triple
+    ! (0,100), (1,100), (0,101) as points 52-54
     subroutine fixture( X )
         real(dp), intent(out) :: X(54,2)
         real(dp), parameter :: TWOPI = 6.283185307179586_dp

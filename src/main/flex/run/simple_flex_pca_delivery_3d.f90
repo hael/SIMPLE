@@ -1,8 +1,8 @@
 !@descr: flex_pca 3-D delivery of latent readouts, figures, covariance tables, eigenvolumes and manifest
-!!
-!! Everything the run publishes besides the state maps themselves: the UMAP readouts of the
-!! embedding (kept so the state stage can colour the same figure by delivered state), the
-!! coordinate/weight/target/prior tables, the eigenvalue table and the manifest.
+!
+! Everything the run publishes besides the state maps themselves: the UMAP readouts of the
+! embedding (kept so the state stage can colour the same figure by delivered state), the
+! coordinate/weight/target/prior tables, the eigenvalue table and the manifest.
 module simple_flex_pca_delivery_3d
 use simple_core_module_api,  only: del_file, dp, logfhandle, simple_exception
 use simple_flex_pca_records, only: flex_latent_readout, flex_selection, flex_fit_model, flex_latent, flex_state_set
@@ -17,21 +17,21 @@ private
 public :: deliver_latent_readouts, write_states_umap_figure
 public :: write_covariance_tables, write_covariance_eigenvolumes, write_covariance_manifest
 
-!> UMAP coordinates of the last delivery readout (and their particle indices), kept so the state
-!! stage can draw the same embedding coloured by the delivered states (flex_pca_umap_states.jpg)
+! UMAP coordinates of the last delivery readout (and their particle indices), kept so the state
+! stage can draw the same embedding coloured by the delivered states (flex_pca_umap_states.jpg)
 contains
 
-    !> Delivery readout on the all-N latents: UMAP plot coordinates of a bounded subsample
-    !! (flex_pca_umap.txt), opt-in through umap=yes. Dead axes (near-zero latent variance) are
-    !! excluded, since whitening explodes them into pure noise.
+    ! Delivery readout on the all-N latents: UMAP plot coordinates of a bounded subsample
+    ! (flex_pca_umap.txt), opt-in through umap=yes. Dead axes (near-zero latent variance) are
+    ! excluded, since whitening explodes them into pure noise.
     subroutine deliver_latent_readouts( readout, sel, model, latent, l_umap, tag, labels )
         type(flex_selection),       intent(in)    :: sel
         type(flex_fit_model),       intent(in)    :: model
         type(flex_latent),          intent(in)    :: latent
         type(flex_latent_readout),  intent(inout) :: readout
         logical,                    intent(in)    :: l_umap
-        character(len=*), optional, intent(in)    :: tag       !< suffix on the output names (e.g. '_deconv')
-        integer,          optional, intent(in)    :: labels(:) !< per-row labels (e.g. the deconvolution's mixture component) for the figure
+        character(len=*), optional, intent(in)    :: tag       ! suffix on the output names (e.g. '_deconv')
+        integer,          optional, intent(in)    :: labels(:) ! per-row labels (e.g. the deconvolution's mixture component) for the figure
         real,             allocatable :: pz1(:), pz2(:)
         integer,          allocatable :: plab(:)
         character(len=:), allocatable :: sfx
@@ -100,9 +100,9 @@ contains
         deallocate(hcols)
     end subroutine deliver_latent_readouts
 
-    !> The delivery UMAP coloured by the delivered states (argmax state weight; 0 = no weight), written
-    !! as flex_pca_umap_states.jpg next to the state tables. Needs the coordinates kept by the last
-    !! deliver_latent_readouts of this process; a states-only worker that never ran it writes nothing.
+    ! The delivery UMAP coloured by the delivered states (argmax state weight; 0 = no weight), written
+    ! as flex_pca_umap_states.jpg next to the state tables. Needs the coordinates kept by the last
+    ! deliver_latent_readouts of this process; a states-only worker that never ran it writes nothing.
     subroutine write_states_umap_figure( readout, pinds, z, weights )
         type(flex_latent_readout), intent(in) :: readout
         integer,                   intent(in) :: pinds(:)

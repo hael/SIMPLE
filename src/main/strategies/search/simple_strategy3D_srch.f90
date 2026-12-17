@@ -24,9 +24,9 @@ public :: strategy3D_srch, strategy3D_spec, view_solve
 private
 #include "simple_local_flags.inc"
 
-!> one view solve (cont_view): whether it was valid and improved its pose; its point x, the seed when it did not improve
-!! (shift in the reference frame, rotation index, tilts in rad); the drawn reference's rotation and state; the score
-!! exp(-cost) at x (the raw Euclidean loss with the shift prior, the matcher's corr)
+! one view solve (cont_view): whether it was valid and improved its pose; its point x, the seed when it did not improve
+! (shift in the reference frame, rotation index, tilts in rad); the drawn reference's rotation and state; the score
+! exp(-cost) at x (the raw Euclidean loss with the shift prior, the matcher's corr)
 type view_solve
     logical  :: evaluated = .false., committed = .false.
     real(dp) :: x(5)      = 0.d0, rref(3,3) = 0.d0
@@ -36,58 +36,58 @@ end type view_solve
 
 type strategy3D_spec
     class(eul_prob_tab),     pointer :: eulprob_obj_part => null()
-    type(prob_insert_poses), pointer :: extra_poses      => null() !< the weighted insertion's poses of the part (topk > 1), filled by the prob strategy
+    type(prob_insert_poses), pointer :: extra_poses      => null() ! the weighted insertion's poses of the part (topk > 1), filled by the prob strategy
     integer                          :: iptcl            = 0, iptcl_map=0
 end type strategy3D_spec
 
 type strategy3D_srch
-    character(len=:),    allocatable :: refine                !< 3D refinement flag
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj       !< origin shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj2      !<
-    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj !< origin shift search object, L-BFGS with gradient, used for initial shift search on previous ref
-    type(pftc_shsrch_grad)           :: joint_inpl_optimizer  !< selected-reference joint (sx,sy,rotind_frac) refinement
-    type(pftc_shsrch_grad)           :: view_optimizer        !< continuous solve of a candidate on its state's half-map
-    type(shiftmap_srch), allocatable :: smap                  !< the polar shift map under the key (l_map)
-    type(ori)                        :: o_prev                !< previous orientation
-    type(oris)                       :: opeaks                !< peak orientations to consider for refinement
-    class(parameters),   pointer     :: p_ptr                    => null() !< global parameters
-    class(builder),      pointer     :: b_ptr                    => null() !< build handle for access to spproj/eulspace/symmetry
-    integer                          :: iptcl                    = 0       !< global particle index
-    integer                          :: iptcl_map                = 0       !< map particle index
-    integer                          :: ithr                     = 0       !< thread index
-    integer                          :: nrefs                    = 0       !< total # references (nstates*nprojs)
-    integer                          :: nrefs_sub                = 0       !< total # references (nstates*nprojs), subspace
-    integer                          :: npeaks                   = 0       !< # peak subspace orientations to consider
-    integer                          :: npeaks_inpl              = 0       !< # # multi-neighborhood peaks to refine with L-BFGS
-    integer                          :: nstates                  = 0       !< # states
-    integer                          :: nprojs                   = 0       !< # projections
-    integer                          :: nprojs_sub               = 0       !< # projections, subspace
-    integer                          :: nrots                    = 0       !< # in-plane rotations
-    integer                          :: nsym                     = 0       !< symmetry order
-    integer                          :: nnn                      = 0       !< # nearest neighbors
-    integer                          :: nbetter                  = 0       !< # better orientations identified
-    integer                          :: nrefs_eval               = 0       !< # references evaluated
-    integer                          :: nsolns                   = 0       !< # distinct refs with a stored solution this search
-    integer                          :: ntrs_eval                = 0       !< # shifts evaluated
-    integer                          :: prev_roind               = 0       !< previous in-plane rotation index
-    integer                          :: prev_state               = 0       !< previous state index
-    integer                          :: prev_ref                 = 0       !< previous reference index
-    integer                          :: prev_proj                = 0       !< previous projection direction index
-    real                             :: prev_corr                = 1.      !< previous best correlation
-    real                             :: prev_shvec(2)            = 0.      !< previous origin shift vector
-    real                             :: xy_first(2)              = 0.      !< initial shifts identified by searching the previous best reference
-    real                             :: xy_first_rot(2)          = 0.      !< initial shifts identified by searching the previous best reference, rotated
-    logical                          :: l_neigh                  = .false. !< neighbourhood refinement flag
-    logical                          :: l_greedy                 = .false. !< greedy        refinement flag
-    logical                          :: l_sh_first               = .false. !< use previous-ref shift seed before orientation/state scoring
-    logical                          :: l_map                    = .false. !< the classic search centres with the polar shift map (shift_sigma)
-    logical                          :: continuous_active        = .false. !< selected candidates receive continuous in-plane refinement
-    integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< final selected-reference route outcome
-    logical                          :: view_active              = .false. !< candidate views are refined before the assignment
-    type(view_solve)                 :: view                               !< the committed pose's view solve
-    real                             :: tilt_bound = 0.                    !< the tilts' bound, two grid spacings
-    logical                          :: doshift    = .true.                !< 2 indicate whether 2 serch shifts
-    logical                          :: exists     = .false.               !< 2 indicate existence
+    character(len=:),    allocatable :: refine                ! 3D refinement flag
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj       ! origin shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj2      !
+    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj ! origin shift search object, L-BFGS with gradient, used for initial shift search on previous ref
+    type(pftc_shsrch_grad)           :: joint_inpl_optimizer  ! selected-reference joint (sx,sy,rotind_frac) refinement
+    type(pftc_shsrch_grad)           :: view_optimizer        ! continuous solve of a candidate on its state's half-map
+    type(shiftmap_srch), allocatable :: smap                  ! the polar shift map under the key (l_map)
+    type(ori)                        :: o_prev                ! previous orientation
+    type(oris)                       :: opeaks                ! peak orientations to consider for refinement
+    class(parameters),   pointer     :: p_ptr                    => null() ! global parameters
+    class(builder),      pointer     :: b_ptr                    => null() ! build handle for access to spproj/eulspace/symmetry
+    integer                          :: iptcl                    = 0       ! global particle index
+    integer                          :: iptcl_map                = 0       ! map particle index
+    integer                          :: ithr                     = 0       ! thread index
+    integer                          :: nrefs                    = 0       ! total # references (nstates*nprojs)
+    integer                          :: nrefs_sub                = 0       ! total # references (nstates*nprojs), subspace
+    integer                          :: npeaks                   = 0       ! # peak subspace orientations to consider
+    integer                          :: npeaks_inpl              = 0       ! # # multi-neighborhood peaks to refine with L-BFGS
+    integer                          :: nstates                  = 0       ! # states
+    integer                          :: nprojs                   = 0       ! # projections
+    integer                          :: nprojs_sub               = 0       ! # projections, subspace
+    integer                          :: nrots                    = 0       ! # in-plane rotations
+    integer                          :: nsym                     = 0       ! symmetry order
+    integer                          :: nnn                      = 0       ! # nearest neighbors
+    integer                          :: nbetter                  = 0       ! # better orientations identified
+    integer                          :: nrefs_eval               = 0       ! # references evaluated
+    integer                          :: nsolns                   = 0       ! # distinct refs with a stored solution this search
+    integer                          :: ntrs_eval                = 0       ! # shifts evaluated
+    integer                          :: prev_roind               = 0       ! previous in-plane rotation index
+    integer                          :: prev_state               = 0       ! previous state index
+    integer                          :: prev_ref                 = 0       ! previous reference index
+    integer                          :: prev_proj                = 0       ! previous projection direction index
+    real                             :: prev_corr                = 1.      ! previous best correlation
+    real                             :: prev_shvec(2)            = 0.      ! previous origin shift vector
+    real                             :: xy_first(2)              = 0.      ! initial shifts identified by searching the previous best reference
+    real                             :: xy_first_rot(2)          = 0.      ! initial shifts identified by searching the previous best reference, rotated
+    logical                          :: l_neigh                  = .false. ! neighbourhood refinement flag
+    logical                          :: l_greedy                 = .false. ! greedy        refinement flag
+    logical                          :: l_sh_first               = .false. ! use previous-ref shift seed before orientation/state scoring
+    logical                          :: l_map                    = .false. ! the classic search centres with the polar shift map (shift_sigma)
+    logical                          :: continuous_active        = .false. ! selected candidates receive continuous in-plane refinement
+    integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED ! final selected-reference route outcome
+    logical                          :: view_active              = .false. ! candidate views are refined before the assignment
+    type(view_solve)                 :: view                               ! the committed pose's view solve
+    real                             :: tilt_bound = 0.                    ! the tilts' bound, two grid spacings
+    logical                          :: doshift    = .true.                ! 2 indicate whether 2 serch shifts
+    logical                          :: exists     = .false.               ! 2 indicate existence
   contains
     procedure          :: new
     procedure          :: prep4srch
@@ -389,9 +389,9 @@ contains
         enddo
     end subroutine inpl_srch_peaks
 
-    !> The joint in-plane screen and the refinement of the polar shift map over the references scored at the stored shift,
-    !! across states: the reference ref alone when given, else every scored reference, npeaks refined. A refined
-    !! pose that beat its reference's stored-shift score replaces the reference's entry
+    ! The joint in-plane screen and the refinement of the polar shift map over the references scored at the stored shift,
+    ! across states: the reference ref alone when given, else every scored reference, npeaks refined. A refined
+    ! pose that beat its reference's stored-shift score replaces the reference's entry
     subroutine map_srch( self, npeaks, ref )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: npeaks
@@ -416,8 +416,8 @@ contains
         deallocate(refs, corrs0)
     end subroutine map_srch
 
-    !> the dynamic centring's state after the commit of reference ref with shift increment sh: the move and the prior
-    !! width of the next search (the committed reference's map width, none when it was not mapped)
+    ! the dynamic centring's state after the commit of reference ref with shift increment sh: the move and the prior
+    ! width of the next search (the committed reference's map width, none when it was not mapped)
     subroutine record_shift( self, ref, sh )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -455,9 +455,9 @@ contains
         s3D%proj_space_corrs(   ref,self%ithr) = corr
     end subroutine store_solution
 
-    !> under the map, the stored shift's best over the rotations of reference ref from a row the strategy scored
-    !! (row at shift: kept only at the stored shift, the origin the map's cell refinement compares with, which
-    !! shiftmap_srch passes as minimize_in_cell's origin_corr in place of its scan)
+    ! under the map, the stored shift's best over the rotations of reference ref from a row the strategy scored
+    ! (row at shift: kept only at the stored shift, the origin the map's cell refinement compares with, which
+    ! shiftmap_srch passes as minimize_in_cell's origin_corr in place of its scan)
     subroutine note_origin_best( self, ref, shift, row )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -467,12 +467,12 @@ contains
         s3D%proj_space_best0(ref,self%ithr) = max(s3D%proj_space_best0(ref,self%ithr), maxval(row))
     end subroutine note_origin_best
 
-    !> Jointly refine shifts and in-plane rotation for the selected 3D
-    !! reference. The state, projection direction, and incoming discrete
-    !! in-plane cell remain authoritative. The solve locally refines that cell
-    !! and its native-frame shift. A valid non-improving result retains the
-    !! discrete pose with a consistent re-scored objective; a numerically
-    !! invalid result leaves the selected candidate untouched.
+    ! Jointly refine shifts and in-plane rotation for the selected 3D
+    ! reference. The state, projection direction, and incoming discrete
+    ! in-plane cell remain authoritative. The solve locally refines that cell
+    ! and its native-frame shift. A valid non-improving result retains the
+    ! discrete pose with a consistent re-scored objective; a numerically
+    ! invalid result leaves the selected candidate untouched.
     subroutine refine_selected_continuously( self, ref )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -551,14 +551,14 @@ contains
         self%continuous_route_outcome = CONT_ROUTE_IMPROVED
     end subroutine refine_selected_continuously_impl
 
-    !> Run the durable joint refinement after a probabilistic assignment has
-    !! selected its state, projection, integer in-plane cell, and shift.  The
-    !! probability table deliberately carries no fractional angle. The incoming
-    !! assignment is authoritative: the solve refines LOCALLY around its in-plane
-    !! cell and shift (no global all-angle reselection -- that would hop between
-    !! degenerate in-plane branches under dihedral symmetry). An invalid solve
-    !! retains the incoming assignment untouched; a valid non-improving solve
-    !! retains the pose with its re-scored objective value.
+    ! Run the durable joint refinement after a probabilistic assignment has
+    ! selected its state, projection, integer in-plane cell, and shift.  The
+    ! probability table deliberately carries no fractional angle. The incoming
+    ! assignment is authoritative: the solve refines LOCALLY around its in-plane
+    ! cell and shift (no global all-angle reselection -- that would hop between
+    ! degenerate in-plane branches under dihedral symmetry). An invalid solve
+    ! retains the incoming assignment untouched; a valid non-improving solve
+    ! retains the pose with its re-scored objective value.
     subroutine refine_assignment_continuously( self, ref, inpl, corr, sh, inpl_coord, inpl_valid )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -571,8 +571,8 @@ contains
         call self%write_continuous_route_status
     end subroutine refine_assignment_continuously
 
-    !> Refine a candidate from its own cell and shift. With cont_view, vs carries the
-    !! B-spline section and solved pose through the subsequent draw and insertion.
+    ! Refine a candidate from its own cell and shift. With cont_view, vs carries the
+    ! B-spline section and solved pose through the subsequent draw and insertion.
     subroutine refine_extra_pose_continuously( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -585,10 +585,10 @@ contains
         call self%refine_assignment_continuously_impl(ref, inpl, corr, sh, inpl_coord, inpl_valid, self%view_active, vs, seed_coord)
     end subroutine refine_extra_pose_continuously
 
-    !> The local solve of a candidate from its cell, shift and rotation: the joint (sx, sy, rotind_frac) solve on
-    !! the bank reference or, with l_view (cont_view), the five-variable solve with the candidate reference's two tilts
-    !! on the B-spline sections of build%pcont, returned in vs: a valid view solve's point (the seed when it did not
-    !! improve) gives the sigma2 residual on its own section, an improving one the pose (view_pose, commit_view)
+    ! The local solve of a candidate from its cell, shift and rotation: the joint (sx, sy, rotind_frac) solve on
+    ! the bank reference or, with l_view (cont_view), the five-variable solve with the candidate reference's two tilts
+    ! on the B-spline sections of build%pcont, returned in vs: a valid view solve's point (the seed when it did not
+    ! improve) gives the sigma2 residual on its own section, an improving one the pose (view_pose, commit_view)
     subroutine refine_assignment_continuously_impl( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, l_view, vs, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -620,8 +620,8 @@ contains
             &inpl_coord, inpl_valid, vs, seed_coord)
     end subroutine refine_assignment_continuously_impl
 
-    !> refine_extra_pose_continuously's view solve as a lane, evaluated by a driver with those of other solves and
-    !! ended by finish_view_lane. started false: the candidate has no solve and the outputs are final.
+    ! refine_extra_pose_continuously's view solve as a lane, evaluated by a driver with those of other solves and
+    ! ended by finish_view_lane. started false: the candidate has no solve and the outputs are final.
     subroutine begin_view_lane( self, lane, ref, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord, started )
         class(strategy3D_srch), intent(inout) :: self
         type(pftc_view_lane),   intent(inout) :: lane
@@ -638,7 +638,7 @@ contains
         call self%view_optimizer%begin_view_lane(lane, xy_ref, inpl, seed_coord, rdisk, vs%state, vs%rref)
     end subroutine begin_view_lane
 
-    !> the result of a lane that ran to its end, as refine_extra_pose_continuously returns it
+    ! the result of a lane that ran to its end, as refine_extra_pose_continuously returns it
     subroutine finish_view_lane( self, lane, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
         type(pftc_view_lane),   intent(in)    :: lane
@@ -659,8 +659,8 @@ contains
             &inpl_coord, inpl_valid, vs, seed_coord)
     end subroutine finish_view_lane
 
-    !> A candidate's local solve, before the optimiser: whether it has one (started), its shift in the reference's
-    !! frame, its domain and disk and, with l_view, the drawn reference's state and rotation in vs
+    ! A candidate's local solve, before the optimiser: whether it has one (started), its shift in the reference's
+    ! frame, its domain and disk and, with l_view, the drawn reference's state and rotation in vs
     subroutine continuous_setup( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, l_view, vs, started, xy_ref, lims, rdisk, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref, inpl
@@ -739,8 +739,8 @@ contains
         started = .true.
     end subroutine continuous_setup
 
-    !> A candidate's local solve, after the optimiser: an invalid one keeps the incoming assignment, a non-improving
-    !! one the incoming cell re-scored at its own shift, an improving one the solution
+    ! A candidate's local solve, after the optimiser: an invalid one keeps the incoming assignment, a non-improving
+    ! one the incoming cell re-scored at its own shift, an improving one the solution
     subroutine continuous_outcome( self, cxy, refined_inpl, rotind_frac, evaluation_valid, improved, xsol, l_view, inpl, corr, sh, &
         &inpl_coord, inpl_valid, vs, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
@@ -793,8 +793,8 @@ contains
         self%continuous_route_outcome = CONT_ROUTE_IMPROVED
     end subroutine continuous_outcome
 
-    !> After assign_ori wrote the drawn cell's pose: an improving view solve's pose (view_pose) and proj the grid
-    !! direction nearest to it. Nothing without an improving view solve.
+    ! After assign_ori wrote the drawn cell's pose: an improving view solve's pose (view_pose) and proj the grid
+    ! direction nearest to it. Nothing without an improving view solve.
     subroutine commit_view( self )
         class(strategy3D_srch), intent(inout) :: self
         type(ori) :: o
@@ -806,8 +806,8 @@ contains
         call o%kill
     end subroutine commit_view
 
-    !> The pose of the view solve vs applied to the on-grid pose euler_grid of its cell (the cell's direction, the
-    !! solve's in-plane angle): R = Rz(psi) T(w) R_ref from matrices, Rz(psi) the turn of euler_grid about the cell
+    ! The pose of the view solve vs applied to the on-grid pose euler_grid of its cell (the cell's direction, the
+    ! solve's in-plane angle): R = Rz(psi) T(w) R_ref from matrices, Rz(psi) the turn of euler_grid about the cell
     function view_pose( self, euler_grid, vs ) result( euler )
         class(strategy3D_srch), intent(in) :: self
         real,                   intent(in) :: euler_grid(3)
@@ -820,23 +820,23 @@ contains
         euler = m2euler(real(rnew))
     end function view_pose
 
-    !> the committed pose's view solve: its point (the solution when it improved, else the seed) gives the particle's
-    !! sigma2 contribution on its own section when it was valid
+    ! the committed pose's view solve: its point (the solution when it improved, else the seed) gives the particle's
+    ! sigma2 contribution on its own section when it was valid
     subroutine get_view_solution( self, vs )
         class(strategy3D_srch), intent(in)  :: self
         type(view_solve),       intent(out) :: vs
         vs = self%view
     end subroutine get_view_solution
 
-    !> the committed pose's view solve replaced (strategy3D_prob: the drawn solution)
+    ! the committed pose's view solve replaced (strategy3D_prob: the drawn solution)
     subroutine set_view( self, vs )
         class(strategy3D_srch), intent(inout) :: self
         type(view_solve),       intent(in)    :: vs
         self%view = vs
     end subroutine set_view
 
-    !> Commit an already accepted joint result without changing its selected
-    !! state or projection reference.
+    ! Commit an already accepted joint result without changing its selected
+    ! state or projection reference.
     subroutine store_continuous_solution( self, ref, inpl_ind, inpl_coord, corr, sh )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref, inpl_ind
@@ -850,8 +850,8 @@ contains
         s3D%proj_space_corrs(ref,self%ithr)      = corr
     end subroutine store_continuous_solution
 
-    !> Commit the discrete seed returned when a valid joint solve does not
-    !! materially improve its starting pose.
+    ! Commit the discrete seed returned when a valid joint solve does not
+    ! materially improve its starting pose.
     subroutine store_discrete_seed_solution( self, ref, inpl_ind, corr, sh )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref, inpl_ind
@@ -875,9 +875,9 @@ contains
         joint_evaluation_invalid = self%continuous_active .and. .not. evaluation_valid
     end function joint_evaluation_invalid
 
-    !> The search object writes the outcome of the continuous in-plane route it ran into the
-    !! particle's record (cont_inpl_attempted, cont_inpl_improved) under inpl_cont=yes, where
-    !! the matcher clears both fields for every particle before the particle loop.
+    ! The search object writes the outcome of the continuous in-plane route it ran into the
+    ! particle's record (cont_inpl_attempted, cont_inpl_improved) under inpl_cont=yes, where
+    ! the matcher clears both fields for every particle before the particle loop.
     subroutine write_continuous_route_status( self )
         class(strategy3D_srch), intent(inout) :: self
         logical :: attempted, improved, no_improvement, invalid
@@ -897,7 +897,7 @@ contains
         invalid        = self%continuous_route_outcome == CONT_ROUTE_INVALID
     end subroutine get_continuous_route_status
 
-    !> the particle's continuous solves (committed pose and extras) that the disk bound demoted to their seed
+    ! the particle's continuous solves (committed pose and extras) that the disk bound demoted to their seed
     pure integer function get_disk_rejects( self )
         class(strategy3D_srch), intent(in) :: self
         get_disk_rejects = int(self%joint_inpl_optimizer%get_disk_rejects() + self%view_optimizer%get_disk_rejects())

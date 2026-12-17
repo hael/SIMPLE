@@ -13,8 +13,8 @@ public :: bspline3_stencil_envelope_1d
 
 contains
 
-    !> Center a cubic real array in a larger cubic array. The size difference
-    !! must be even so that the centered offset is an integer.
+    ! Center a cubic real array in a larger cubic array. The size difference
+    ! must be even so that the centered offset is an integer.
     function center_embed_real3d( native, padded_box ) result( padded )
         real,    intent(in) :: native(:,:,:)
         integer, intent(in) :: padded_box
@@ -31,7 +31,7 @@ contains
             &offset+1:offset+native_box) = native
     end function center_embed_real3d
 
-    !> Return the centered native cube from a larger cubic real array.
+    ! Return the centered native cube from a larger cubic real array.
     function center_crop_real3d( padded, native_box ) result( native )
         real,    intent(in) :: padded(:,:,:)
         integer, intent(in) :: native_box
@@ -48,7 +48,7 @@ contains
             &offset+1:offset+native_box))
     end function center_crop_real3d
 
-    !> Extract one full redundant native Fourier disk from an FFT image.
+    ! Extract one full redundant native Fourier disk from an FFT image.
     function extract_native_fourier_plane( img2d, lims2, sqlp ) result( plane )
         class(image), intent(in) :: img2d
         integer,      intent(in) :: lims2(2,2), sqlp
@@ -64,8 +64,8 @@ contains
         end do
     end function extract_native_fourier_plane
 
-    !> Gather one KB-weighted value from a packed half-complex Fourier array.
-    !! wrap_lower preserves the physical lower bound of the periodic wrap table.
+    ! Gather one KB-weighted value from a packed half-complex Fourier array.
+    ! wrap_lower preserves the physical lower bound of the periodic wrap table.
     pure function gather_packed_window( cmat, wrap_lower, wrap, i0, w ) result( value )
         complex, intent(in) :: cmat(:,:,:)
         integer, intent(in) :: wrap_lower
@@ -99,8 +99,8 @@ contains
         end do
     end function gather_packed_window
 
-    !> Gather one KB-weighted value and three fixed-cell derivatives in one
-    !! packed/Friedel traversal.
+    ! Gather one KB-weighted value and three fixed-cell derivatives in one
+    ! packed/Friedel traversal.
     pure subroutine gather_packed_window_grad( cmat, wrap_lower, wrap, i0, w, dw, value, dvalue_dloc )
         complex, intent(in)  :: cmat(:,:,:)
         integer, intent(in)  :: wrap_lower
@@ -138,10 +138,10 @@ contains
         end do
     end subroutine gather_packed_window_grad
 
-    !> Gather the values and the derivatives along x, y and z at the n locations (locx(j), locy(j), locz(j)) with the
-    !! separable quadratic B-spline on the three taps around the nearest grid point, whose weights and slopes vanish at
-    !! the taps that enter or leave as the nearest point changes (continuous value and derivatives). inside is false
-    !! when a location lies off the wrap table (its entries zero). A single point is n = 1
+    ! Gather the values and the derivatives along x, y and z at the n locations (locx(j), locy(j), locz(j)) with the
+    ! separable quadratic B-spline on the three taps around the nearest grid point, whose weights and slopes vanish at
+    ! the taps that enter or leave as the nearest point changes (continuous value and derivatives). inside is false
+    ! when a location lies off the wrap table (its entries zero). A single point is n = 1
     pure subroutine gather_packed_bspline3_window_grad_n( cmat, wrap_lower, wrap, n, locx, locy, locz, value, dx, dy, dz,&
         &inside )
         complex, intent(in)  :: cmat(:,:,:)
@@ -163,7 +163,7 @@ contains
         end do
     end subroutine gather_packed_bspline3_window_grad_n
 
-    !> The same gather at one point, for the per-pixel kernels (the double kernel, the testers' reference)
+    ! The same gather at one point, for the per-pixel kernels (the double kernel, the testers' reference)
     pure subroutine gather_packed_bspline3_window_grad( cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside )
         complex, intent(in)  :: cmat(:,:,:)
         integer, intent(in)  :: wrap_lower
@@ -174,8 +174,8 @@ contains
         call bspline3_gather(cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside)
     end subroutine gather_packed_bspline3_window_grad
 
-    !> The body of both gathers; private, so the compiler may inline it into their loops (a public one could be
-    !! interposed under -fPIC and stay a call per point)
+    ! The body of both gathers; private, so the compiler may inline it into their loops (a public one could be
+    ! interposed under -fPIC and stay a call per point)
     pure subroutine bspline3_gather( cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside )
         complex, intent(in)  :: cmat(:,:,:)
         integer, intent(in)  :: wrap_lower
@@ -253,8 +253,8 @@ contains
         dvalue_dloc(3) = dz(1)*fy(1)   + dz(2)*fy(2)   + dz(3)*fy(3)
     end subroutine bspline3_gather
 
-    !> Real-space response along one axis of a box of n of the quadratic B-spline stencil at
-    !! on-grid samples, weights 1/8, 3/4, 1/8: 3/4 + cos(2 pi (x-c)/n)/4, centre c = n/2+1.
+    ! Real-space response along one axis of a box of n of the quadratic B-spline stencil at
+    ! on-grid samples, weights 1/8, 3/4, 1/8: 3/4 + cos(2 pi (x-c)/n)/4, centre c = n/2+1.
     subroutine bspline3_stencil_envelope_1d( n, env1d )
         integer,           intent(in)  :: n
         real, allocatable, intent(out) :: env1d(:)

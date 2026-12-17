@@ -18,8 +18,8 @@ public :: ptcl_sieve2, sieve2_settings, run_all_ptcl_sieve2_tests
 private
 #include "simple_local_flags.inc"
 
-!> the workflow's numbers; nmics, ncls, nparts, mskdiam, lpstop and retrain_rounds are the command line's, the
-!! others its constants
+! the workflow's numbers; nmics, ncls, nparts, mskdiam, lpstop and retrain_rounds are the command line's, the
+! others its constants
 type :: sieve2_settings
     integer              :: nmics          = SIEVE2_NMICS
     integer              :: seed_nptcls    = SIEVE2_SEED_NPTCLS
@@ -30,48 +30,48 @@ type :: sieve2_settings
     integer              :: freeze_nrounds = SIEVE2_FREEZE_NROUNDS
     real(dp)             :: junk_thres     = SIEVE2_JUNK_THRES
     real                 :: round_old_frac = SIEVE2_ROUND_OLD_FRAC
-    real                 :: freeze_corr    = SIEVE2_FREEZE_CORR !< above 1 the references never freeze
-    integer              :: nparts         = 0                  !< the children's parts; 0 runs them in shared memory
-    real                 :: mskdiam        = 0.                 !< the mask diameter (A, mskdiam); 0: the seed's solve2D estimates it
-    real                 :: lpstop         = SIEVE2_LPSTOP      !< the alignment's finest low-pass limit (A, lpstop)
-    logical              :: final_restore  = .false.            !< restore_cavgs: a frozen last round restores the references
-    integer, allocatable :: retrain_rounds(:)                   !< greedy rounds after which the student is trained again (retrain)
+    real                 :: freeze_corr    = SIEVE2_FREEZE_CORR ! above 1 the references never freeze
+    integer              :: nparts         = 0                  ! the children's parts; 0 runs them in shared memory
+    real                 :: mskdiam        = 0.                 ! the mask diameter (A, mskdiam); 0: the seed's solve2D estimates it
+    real                 :: lpstop         = SIEVE2_LPSTOP      ! the alignment's finest low-pass limit (A, lpstop)
+    logical              :: final_restore  = .false.            ! restore_cavgs: a frozen last round restores the references
+    integer, allocatable :: retrain_rounds(:)                   ! greedy rounds after which the student is trained again (retrain)
 end type sieve2_settings
 
 type :: ptcl_sieve2
     private
     type(sieve2_settings)         :: s
-    type(sp_project), allocatable :: proj      !< the work project: the input's rows, owned here
-    type(string)                  :: edir      !< the execution directory
-    type(string)                  :: projfile  !< the work project's file
-    type(string)                  :: copy_name !< its name, the name of every step's copy
-    type(string)                  :: weights   !< the class-average CNN's weights
-    type(string)                  :: cavgs, frcs, sigma2, model !< the current artifacts, absolute
-    type(string)                  :: carried   !< the carried class sums at the full box, from round 1 on
+    type(sp_project), allocatable :: proj      ! the work project: the input's rows, owned here
+    type(string)                  :: edir      ! the execution directory
+    type(string)                  :: projfile  ! the work project's file
+    type(string)                  :: copy_name ! its name, the name of every step's copy
+    type(string)                  :: weights   ! the class-average CNN's weights
+    type(string)                  :: cavgs, frcs, sigma2, model ! the current artifacts, absolute
+    type(string)                  :: carried   ! the carried class sums at the full box, from round 1 on
     real                          :: mskdiam    = 0.
-    real                          :: smpd       = 0. !< the particles' and the class averages' sampling (A)
-    integer                       :: box        = 0  !< the full box of the class averages the rounds compare
+    real                          :: smpd       = 0. ! the particles' and the class averages' sampling (A)
+    integer                       :: box        = 0  ! the full box of the class averages the rounds compare
     integer                       :: nthr       = 1
     integer                       :: nptcls     = 0
     integer                       :: nbatches   = 0
     integer                       :: nrounds    = 0
-    integer                       :: n_new      = 0  !< particles ingested since the last greedy round
-    integer                       :: nnew_srch  = 0  !< new particles the rounds searched, for the student's agreement
-    integer                       :: nnew_kept  = 0  !< of them, those the search left in the student's class
-    integer                       :: nlab_srch  = 0  !< the new particles searched in rounds with labels
-    integer                       :: nlab_kept  = 0  !< of them, those the search left in the student's class
-    integer                       :: njunk_srch = 0  !< the new particles searched whose predicted class was junk
-    integer                       :: njunk_kept = 0  !< of them, those the search left in the student's class
+    integer                       :: n_new      = 0  ! particles ingested since the last greedy round
+    integer                       :: nnew_srch  = 0  ! new particles the rounds searched, for the student's agreement
+    integer                       :: nnew_kept  = 0  ! of them, those the search left in the student's class
+    integer                       :: nlab_srch  = 0  ! the new particles searched in rounds with labels
+    integer                       :: nlab_kept  = 0  ! of them, those the search left in the student's class
+    integer                       :: njunk_srch = 0  ! the new particles searched whose predicted class was junk
+    integer                       :: njunk_kept = 0  ! of them, those the search left in the student's class
     integer(timer_int_kind)       :: t_run      = 0
-    logical,          allocatable :: sel(:)          !< selected in the input
-    logical,          allocatable :: ingested(:)     !< classified by the seed or a batch
-    logical,          allocatable :: bad(:)          !< the classes the last labelling found junk
-    real(dp),         allocatable :: pjunk(:)        !< the last labelling's p_junk, by class
-    integer,          allocatable :: cls_pred(:)     !< new particles the student put in a class, over the rounds
-    integer,          allocatable :: cls_kept(:)     !< of them, those their first round left there
-    integer,          allocatable :: cls_into(:)     !< new particles their first round put in a class
-    integer,          allocatable :: lab_frame(:)    !< the labelling's frame by class: 1 junk, 2 junk the CNN's most probable group, 0 neither
-    integer,          allocatable :: ptcl_batch(:)   !< 0 the seed, b > 0 batch b, -1 not selected
+    logical,          allocatable :: sel(:)          ! selected in the input
+    logical,          allocatable :: ingested(:)     ! classified by the seed or a batch
+    logical,          allocatable :: bad(:)          ! the classes the last labelling found junk
+    real(dp),         allocatable :: pjunk(:)        ! the last labelling's p_junk, by class
+    integer,          allocatable :: cls_pred(:)     ! new particles the student put in a class, over the rounds
+    integer,          allocatable :: cls_kept(:)     ! of them, those their first round left there
+    integer,          allocatable :: cls_into(:)     ! new particles their first round put in a class
+    integer,          allocatable :: lab_frame(:)    ! the labelling's frame by class: 1 junk, 2 junk the CNN's most probable group, 0 neither
+    integer,          allocatable :: ptcl_batch(:)   ! 0 the seed, b > 0 batch b, -1 not selected
     logical                       :: exists = .false.
   contains
     procedure                  :: new
@@ -107,15 +107,15 @@ type :: ptcl_sieve2
 end type ptcl_sieve2
 
 interface
-    !> white-box tests (submodule simple_ptcl_sieve2_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_ptcl_sieve2_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_ptcl_sieve2_tests()
     end subroutine run_all_ptcl_sieve2_tests
 end interface
 
 contains
 
-    !> the work project read from params%projfile in the execution directory (the working directory), its selected
-    !! particles cut into the seed's stacks and the batches
+    ! the work project read from params%projfile in the execution directory (the working directory), its selected
+    ! particles cut into the seed's stacks and the batches
     subroutine new( self, params, settings )
         use simple_syslib, only: simple_getcwd, simple_abspath
         use simple_fileio, only: basename
@@ -200,11 +200,11 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> the seed and the student's training, then the batches, a greedy round every round_nbatches batches and after the
-    !! last, the student trained again after the rounds in retrain_rounds while batches remain; once freeze_nrounds
-    !! rounds running left the class averages at a weighted correlation of freeze_corr or more with the previous ones,
-    !! the class-average CNN labels them, once, and the rounds search the new particles only and keep the references
-    !! (the last restores them with final_restore); without a freeze the last round's averages are labelled; the result
+    ! the seed and the student's training, then the batches, a greedy round every round_nbatches batches and after the
+    ! last, the student trained again after the rounds in retrain_rounds while batches remain; once freeze_nrounds
+    ! rounds running left the class averages at a weighted correlation of freeze_corr or more with the previous ones,
+    ! the class-average CNN labels them, once, and the rounds search the new particles only and keep the references
+    ! (the last restores them with final_restore); without a freeze the last round's averages are labelled; the result
     subroutine run( self )
         class(ptcl_sieve2), intent(inout) :: self
         real    :: refcorr
@@ -282,9 +282,9 @@ contains
 
     ! ---- the steps -------------------------------------------------------------------------------------------------
 
-    !> the halves of every selected particle, then solve2D on the seed's particles, its stages marching to lpstop;
-    !! its particle fields, classes and artifacts become the work project's, and each seed particle counts one update,
-    !! so that the rounds count greedy searches
+    ! the halves of every selected particle, then solve2D on the seed's particles, its stages marching to lpstop;
+    ! its particle fields, classes and artifacts become the work project's, and each seed particle counts one update,
+    ! so that the rounds count greedy searches
     subroutine run_seed( self )
         use simple_cmdline,            only: cmdline
         use simple_commanders_solve2D, only: commander_solve2D
@@ -337,8 +337,8 @@ contains
         call self%report_step('seed', toc(t0))
     end subroutine run_seed
 
-    !> the CNN's probabilities of the current class averages; a populated class is junk when p_junk exceeds the
-    !! threshold. The table labels_<tag>.txt; stops when no populated class is left
+    ! the CNN's probabilities of the current class averages; a populated class is junk when p_junk exceeds the
+    ! threshold. The table labels_<tag>.txt; stops when no populated class is left
     subroutine label_classes( self, tag )
         use simple_cavg_cnn_predict, only: cavg_cnn_class_probs
         use simple_defs_sieve2,      only: SIEVE2_LABELS_FBODY
@@ -384,8 +384,8 @@ contains
         call self%report_step('labels_'//tag, toc(t0))
     end subroutine label_classes
 
-    !> learn_class_student on a random sample of the ingested particles (after the seed, the seed's), those of junk
-    !! classes included, against the current class averages: the model the next batches are predicted with
+    ! learn_class_student on a random sample of the ingested particles (after the seed, the seed's), those of junk
+    ! classes included, against the current class averages: the model the next batches are predicted with
     subroutine train_student( self )
         use simple_cmdline,                  only: cmdline
         use simple_commanders_class_student, only: commander_learn_class_student
@@ -431,8 +431,8 @@ contains
         call self%report_step(SIEVE2_LEARN_DIR//int2str_pad(self%nrounds, 2), toc(t0))
     end subroutine train_student
 
-    !> predict_classes on batch ib against the current class averages: the student's candidates and the alignment
-    !! over them give each particle its class, angle and shift (nothing else is searched)
+    ! predict_classes on batch ib against the current class averages: the student's candidates and the alignment
+    ! over them give each particle its class, angle and shift (nothing else is searched)
     subroutine predict_batch( self, ib )
         use simple_cmdline,                  only: cmdline
         use simple_commanders_class_student, only: commander_predict_classes
@@ -475,11 +475,11 @@ contains
         call self%report_step('batch_'//int2str_pad(ib, 3), toc(t0))
     end subroutine predict_batch
 
-    !> one greedy refine2D iteration at the full box on the ingested particles, junk classes included, at the class
-    !! FRCs' limit, never finer than lpstop: the particles since the last round and a share of the earlier ones, lowest
-    !! update count first, blended with the carried class sums (the first round, without any, a full update); frozen,
-    !! the new particles only, the references kept but in the last round with final_restore. refcorr: how much the
-    !! class averages moved
+    ! one greedy refine2D iteration at the full box on the ingested particles, junk classes included, at the class
+    ! FRCs' limit, never finer than lpstop: the particles since the last round and a share of the earlier ones, lowest
+    ! update count first, blended with the carried class sums (the first round, without any, a full update); frozen,
+    ! the new particles only, the references kept but in the last round with final_restore. refcorr: how much the
+    ! class averages moved
     subroutine greedy_round( self, l_frozen, l_last, refcorr )
         use simple_cmdline,             only: cmdline
         use simple_class_frcs,          only: class_frcs
@@ -614,8 +614,8 @@ contains
         if( l_frozen ) call self%round_cavgs(self%ingested .and. cnt1 > cnt0)
     end subroutine greedy_round
 
-    !> make_cavgs on the particles of mask (a frozen round's searched ones) in their current classes, in the round's
-    !! own folder: class averages for inspection only, which nothing reads back
+    ! make_cavgs on the particles of mask (a frozen round's searched ones) in their current classes, in the round's
+    ! own folder: class averages for inspection only, which nothing reads back
     subroutine round_cavgs( self, mask )
         use simple_cmdline,            only: cmdline
         use simple_commanders_mkcavgs, only: commander_make_cavgs
@@ -650,9 +650,9 @@ contains
         call self%report_step(dir, toc(t0))
     end subroutine round_cavgs
 
-    !> the states from the last labels (a particle is accepted when its class is not junk), the class states, the 2D
-    !! shifts in ptcl3D unless it holds a 3D alignment; no sigma2 store, as particle_sieving's result has none (a later
-    !! program rebuilds it); one write
+    ! the states from the last labels (a particle is accepted when its class is not junk), the class states, the 2D
+    ! shifts in ptcl3D unless it holds a 3D alignment; no sigma2 store, as particle_sieving's result has none (a later
+    ! program rebuilds it); one write
     subroutine write_result( self )
         use simple_defs_fname,  only: METADATA_EXT
         use simple_defs_sieve2, only: SIEVE2_REPORT
@@ -705,9 +705,9 @@ contains
 
     contains
 
-        !> the student's agreement by class, ranked by the share kept (classes without predictions last): rank, class,
-        !! new particles predicted there, kept, kept %, new particles the rounds put there, the final population, the
-        !! last p_junk and junk label
+        ! the student's agreement by class, ranked by the share kept (classes without predictions last): rank, class,
+        ! new particles predicted there, kept, kept %, new particles the rounds put there, the final population, the
+        ! last p_junk and junk label
         subroutine write_student_table
             use simple_defs_sieve2, only: SIEVE2_STUDENT_TABLE
             use simple_fileio,      only: fopen, fclose, fileiochk
@@ -734,7 +734,7 @@ contains
 
     ! ---- the steps' frame ------------------------------------------------------------------------------------------
 
-    !> the folder of a step, made in the execution directory and entered; the step returns to the execution directory
+    ! the folder of a step, made in the execution directory and entered; the step returns to the execution directory
     subroutine enter_step( self, dir )
         use simple_syslib, only: simple_chdir, simple_mkdir
         class(ptcl_sieve2), intent(inout) :: self
@@ -744,8 +744,8 @@ contains
         call simple_chdir(string(dir))
     end subroutine enter_step
 
-    !> the work project under its own file name in the working directory, the particles of mask selected in both fields
-    !! and the others not, with its own copy of the current sigma2 store (a child may commit to it)
+    ! the work project under its own file name in the working directory, the particles of mask selected in both fields
+    ! and the others not, with its own copy of the current sigma2 store (a child may commit to it)
     subroutine write_copy( self, mask )
         use simple_fileio, only: basename, simple_copy_file
         class(ptcl_sieve2), intent(inout) :: self
@@ -766,7 +766,7 @@ contains
         call self%proj%write(self%copy_name)
     end subroutine write_copy
 
-    !> the class averages, their FRCs and the sigma2 store a step registered, as absolute paths (in the step's folder)
+    ! the class averages, their FRCs and the sigma2 store a step registered, as absolute paths (in the step's folder)
     subroutine adopt_artifacts( self, res )
         use simple_syslib, only: simple_abspath
         class(ptcl_sieve2), intent(inout) :: self
@@ -785,10 +785,10 @@ contains
         self%sigma2 = simple_abspath(path)
     end subroutine adopt_artifacts
 
-    !> one line of the run's report: the step, its wall time, the particles ingested and accepted (class not junk by
-    !! the last labels), the junk classes and, for a round, kept (%): the new particles left in the student's class
-    !! (all, then by their predicted class not junk and junk) and the earlier ones searched again left in theirs, and
-    !! refcorr, the class averages' weighted correlation with the previous ones
+    ! one line of the run's report: the step, its wall time, the particles ingested and accepted (class not junk by
+    ! the last labels), the junk classes and, for a round, kept (%): the new particles left in the student's class
+    ! (all, then by their predicted class not junk and junk) and the earlier ones searched again left in theirs, and
+    ! refcorr, the class averages' weighted correlation with the previous ones
     subroutine report_step( self, step, wall, kept, refcorr )
         use simple_defs_sieve2, only: SIEVE2_REPORT
         use simple_fileio,      only: fopen, fclose, fileiochk, filepath
@@ -843,9 +843,9 @@ contains
         call fclose(funit)
     end subroutine report_step
 
-    !> the class averages' change over a round: each class populated before and after (rows of mask0 by cls0, of mask1
-    !! by cls1), its new average against its previous one inside the mask and up to lp, weighted by its new
-    !! population; -2 when no class compares
+    ! the class averages' change over a round: each class populated before and after (rows of mask0 by cls0, of mask1
+    ! by cls1), its new average against its previous one inside the mask and up to lp, weighted by its new
+    ! population; -2 when no class compares
     real function refs_change( self, stk0, stk1, mask0, cls0, mask1, cls1, lp )
         use simple_image, only: image
         class(ptcl_sieve2), intent(in) :: self
@@ -881,9 +881,9 @@ contains
 
     ! ---- the rules -------------------------------------------------------------------------------------------------
 
-    !> the seed (stk_batch 0): the first stacks with selected particles while it holds fewer than nmics stacks and
-    !! fewer than seed_nptcls particles; then batches of whole stacks in project order, each closed once it holds
-    !! batch_nptcls selected particles, the tail the last; -1 for a stack without selected particles
+    ! the seed (stk_batch 0): the first stacks with selected particles while it holds fewer than nmics stacks and
+    ! fewer than seed_nptcls particles; then batches of whole stacks in project order, each closed once it holds
+    ! batch_nptcls selected particles, the tail the last; -1 for a stack without selected particles
     subroutine plan_batches( stk_nsel, nmics, seed_nptcls, batch_nptcls, stk_batch, nbatches )
         integer,              intent(in)  :: stk_nsel(:), nmics, seed_nptcls, batch_nptcls
         integer, allocatable, intent(out) :: stk_batch(:)
@@ -909,7 +909,7 @@ contains
         enddo
     end subroutine plan_batches
 
-    !> whether the student is trained again after greedy round iround: it is one of rounds (none when unallocated)
+    ! whether the student is trained again after greedy round iround: it is one of rounds (none when unallocated)
     logical function retrains_after( rounds, iround )
         integer, allocatable, intent(in) :: rounds(:)
         integer,              intent(in) :: iround
@@ -917,7 +917,7 @@ contains
         if( allocated(rounds) ) retrains_after = any(rounds == iround)
     end function retrains_after
 
-    !> a class is junk when it is populated, not empty and the CNN's p_junk exceeds thres
+    ! a class is junk when it is populated, not empty and the CNN's p_junk exceeds thres
     subroutine class_labels( pjunk, empty, pops, thres, bad )
         real(dp),             intent(in)  :: pjunk(:)
         logical,              intent(in)  :: empty(:)
@@ -929,8 +929,8 @@ contains
         bad = pops > 0 .and. .not. empty .and. pjunk > thres
     end subroutine class_labels
 
-    !> the greedy round's update fraction: the new particles and old_frac of the earlier ones, at least as many
-    !! earlier ones as new, at most all; a share that grows with the set bounds how long an earlier particle waits
+    ! the greedy round's update fraction: the new particles and old_frac of the earlier ones, at least as many
+    ! earlier ones as new, at most all; a share that grows with the set bounds how long an earlier particle waits
     real function greedy_frac( n_new, n_active, old_frac )
         integer, intent(in) :: n_new, n_active
         real,    intent(in) :: old_frac
@@ -941,9 +941,9 @@ contains
         greedy_frac = min(1., (real(n_new) + max(real(n_new), old_frac * n_old)) / real(n_active))
     end function greedy_frac
 
-    !> a round's agreement counts: of the new particles it searched (no update before it) how many kept the class
-    !! they came with, the student's, and of those whose class bad marked junk how many; of the earlier particles it
-    !! searched again how many kept theirs
+    ! a round's agreement counts: of the new particles it searched (no update before it) how many kept the class
+    ! they came with, the student's, and of those whose class bad marked junk how many; of the earlier particles it
+    ! searched again how many kept theirs
     subroutine round_agreement( active, cls0, cls1, cnt0, cnt1, bad, nnew, nnew_kept, njunk, njunk_kept, nold, &
         &nold_kept )
         logical, intent(in)  :: active(:), bad(:)
@@ -966,8 +966,8 @@ contains
         nold_kept  = count(srch .and. .not. new .and. same)
     end subroutine round_agreement
 
-    !> adds a round's new particles (no update before it, searched by it) to the class counts: npred their predicted
-    !! class, nkept that class when the round left them there, ninto the class the round put them in
+    ! adds a round's new particles (no update before it, searched by it) to the class counts: npred their predicted
+    ! class, nkept that class when the round left them there, ninto the class the round put them in
     subroutine class_agreement( active, cls0, cls1, cnt0, cnt1, npred, nkept, ninto )
         logical, intent(in)    :: active(:)
         integer, intent(in)    :: cls0(:), cls1(:), cnt0(:), cnt1(:)
@@ -984,8 +984,8 @@ contains
         enddo
     end subroutine class_agreement
 
-    !> the classes by the share of their predictions kept, best first, ties in class order; classes without a
-    !! prediction last
+    ! the classes by the share of their predictions kept, best first, ties in class order; classes without a
+    ! prediction last
     function kept_order( npred, nkept ) result( order )
         use simple_srch_sort_loc, only: scores2order_stable
         integer, intent(in) :: npred(:), nkept(:)
@@ -999,7 +999,7 @@ contains
         order = scores2order_stable(share)
     end function kept_order
 
-    !> the classes' populations over the rows of mask (classes outside 1..ncls not counted)
+    ! the classes' populations over the rows of mask (classes outside 1..ncls not counted)
     subroutine class_pops( mask, classes, ncls, pops )
         logical,              intent(in)  :: mask(:)
         integer,              intent(in)  :: classes(:), ncls
@@ -1012,7 +1012,7 @@ contains
         enddo
     end subroutine class_pops
 
-    !> the rounds running that left the class averages at a weighted correlation of thres or more, after one with refcorr
+    ! the rounds running that left the class averages at a weighted correlation of thres or more, after one with refcorr
     integer function freeze_count( ncons, refcorr, thres )
         integer, intent(in) :: ncons
         real,    intent(in) :: refcorr, thres
@@ -1020,14 +1020,14 @@ contains
         if( refcorr >= thres ) freeze_count = ncons + 1
     end function freeze_count
 
-    !> a frozen round's update fraction: the new particles, which hold the lowest update count, alone
+    ! a frozen round's update fraction: the new particles, which hold the lowest update count, alone
     real function newonly_frac( n_new, n_active )
         integer, intent(in) :: n_new, n_active
         newonly_frac = 1.
         if( n_active > 0 ) newonly_frac = min(1., real(n_new) / real(n_active))
     end function newonly_frac
 
-    !> a share in percent as text, one decimal; - for none (negative)
+    ! a share in percent as text, one decimal; - for none (negative)
     function pct_str( p ) result( str )
         real, intent(in) :: p
         character(len=:), allocatable :: str
@@ -1040,15 +1040,15 @@ contains
         endif
     end function pct_str
 
-    !> the share n of ntot in percent; -1 for none
+    ! the share n of ntot in percent; -1 for none
     real function pct( n, ntot )
         integer, intent(in) :: n, ntot
         pct = -1.
         if( ntot > 0 ) pct = 100. * real(n) / real(ntot)
     end function pct
 
-    !> a class's frame in the montages: 1 junk by the threshold, 2 populated and not empty with junk the CNN's most
-    !! probable group (p_junk the largest of the three), 0 neither
+    ! a class's frame in the montages: 1 junk by the threshold, 2 populated and not empty with junk the CNN's most
+    ! probable group (p_junk the largest of the three), 0 neither
     subroutine frame_codes( pclass, empty, pops, bad, codes )
         real(dp),             intent(in)  :: pclass(:,:)
         logical,              intent(in)  :: empty(:), bad(:)
@@ -1065,13 +1065,13 @@ contains
         enddo
     end subroutine frame_codes
 
-    !> a greedy round's low-pass limit (A): the class FRCs' estimate, never finer than lpstop
+    ! a greedy round's low-pass limit (A): the class FRCs' estimate, never finer than lpstop
     real function round_lowpass( lp_frc, lpstop )
         real, intent(in) :: lp_frc, lpstop
         round_lowpass = max(lp_frc, lpstop)
     end function round_lowpass
 
-    !> state 1 for a selected, ingested particle whose class is not junk, 0 otherwise (a particle without a class too)
+    ! state 1 for a selected, ingested particle whose class is not junk, 0 otherwise (a particle without a class too)
     subroutine final_states( sel, ingested, classes, bad, states )
         logical,              intent(in)  :: sel(:), ingested(:), bad(:)
         integer,              intent(in)  :: classes(:)
@@ -1087,14 +1087,14 @@ contains
         enddo
     end subroutine final_states
 
-    !> stops when no populated class is left that is not junk
+    ! stops when no populated class is left that is not junk
     subroutine check_classes_left( bad, pops )
         logical, intent(in) :: bad(:)
         integer, intent(in) :: pops(:)
         if( count(pops > 0 .and. .not. bad) == 0 ) THROW_HARD('no class left: every populated class is junk; particle_sieving_2')
     end subroutine check_classes_left
 
-    !> stops when a selected particle was never classified
+    ! stops when a selected particle was never classified
     subroutine check_none_pending( sel, ingested )
         logical, intent(in) :: sel(:), ingested(:)
         if( any(sel .and. .not. ingested) ) THROW_HARD('a selected particle was never classified; particle_sieving_2')

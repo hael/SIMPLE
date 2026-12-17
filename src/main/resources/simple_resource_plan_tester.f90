@@ -21,7 +21,7 @@ contains
         call test_allocation_records
     end subroutine run_all_resource_plan_tests
 
-    !> the survey of this machine without the GPU, and the caps of its allowance
+    ! the survey of this machine without the GPU, and the caps of its allowance
     subroutine test_survey()
         type(node)      :: survey
         type(allowance) :: allowed
@@ -42,7 +42,7 @@ contains
         call survey%kill
     end subroutine test_survey
 
-    !> a demand adds its terms by their scaling; its largest term is named
+    ! a demand adds its terms by their scaling; its largest term is named
     subroutine test_demand()
         type(demand) :: d
         character(len=:), allocatable :: name
@@ -63,7 +63,7 @@ contains
         call d%kill
     end subroutine test_demand
 
-    !> the sizes whose allocations are locals or buffers of another language, against their allocation statements
+    ! the sizes whose allocations are locals or buffers of another language, against their allocation statements
     subroutine test_sizes()
         use simple_sigma2_state,       only: sigma2_commit_bytes
         use simple_pcg_solver,         only: pcg_host_bytes
@@ -83,10 +83,10 @@ contains
             &'rec_obs_batch_bytes, box 100')
     end subroutine test_sizes
 
-    !> the lanes, their threads and the GPU lanes among them on the three synthetic nodes, each also capped to eight
-    !! cores, without the GPU and with half its memory in use; expected values worked out by hand from the rule (a
-    !! part is charged 20 GB and 1 MB per particle of its batch of 50 per thread, 2 GB more on a GPU lane's device,
-    !! the master 4 GB, against the headroom less a tenth of the node)
+    ! the lanes, their threads and the GPU lanes among them on the three synthetic nodes, each also capped to eight
+    ! cores, without the GPU and with half its memory in use; expected values worked out by hand from the rule (a
+    ! part is charged 20 GB and 1 MB per particle of its batch of 50 per thread, 2 GB more on a GPU lane's device,
+    ! the master 4 GB, against the headroom less a tenth of the node)
     subroutine test_plan_table()
         integer(int64), parameter :: M5_MEM = 103079215104_int64, BW_MEM = 256_int64 * GB, LX_MEM = 64_int64 * GB
         integer(int64), parameter :: M5_GPU = 77800000000_int64, BW_GPU = 51324859187_int64
@@ -110,9 +110,9 @@ contains
         call check_case('LX half',     16, LX_MEM, LX_MEM / 2, 0, 0_int64, .false., 0, -1,  1, 16, 0)
     end subroutine test_plan_table
 
-    !> a plant of each kind of breach makes the checks fail: a wrong lane count, a team too large for the cores, a
-    !! GPU lane outside the lanes, a device share below its demand, a share above the headroom; the unplanted plan
-    !! passes
+    ! a plant of each kind of breach makes the checks fail: a wrong lane count, a team too large for the cores, a
+    ! GPU lane outside the lanes, a device share below its demand, a share above the headroom; the unplanted plan
+    ! passes
     subroutine test_mutations()
         type(resource_plan), allocatable :: plan, planted
         type(allowance) :: allowed
@@ -146,8 +146,8 @@ contains
         deallocate(plan, planted)
     end subroutine test_mutations
 
-    !> an iteration admits as many lanes as its headroom holds, the GPU lanes first, never more than at the start,
-    !! none below one part
+    ! an iteration admits as many lanes as its headroom holds, the GPU lanes first, never more than at the start,
+    ! none below one part
     subroutine test_admission()
         type(resource_plan) :: plan
         type(allowance)     :: allowed
@@ -201,7 +201,7 @@ contains
         call allowed%kill
     end subroutine test_admission
 
-    !> A synthetic plan fills the lane table and the records its lanes' JOBs carry.
+    ! A synthetic plan fills the lane table and the records its lanes' JOBs carry.
     subroutine test_allocation_records()
         use simple_qsys_lanes, only: qsys_lanes
         type(qsys_lanes)        :: lanes

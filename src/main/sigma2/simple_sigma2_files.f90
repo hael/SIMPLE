@@ -21,10 +21,10 @@ private
 
 contains
 
-    !> Can a euclid consumer at the given native grid load the project's canonical
-    !! sigma2 state: registered, file-valid in the current format, committed, same grid
-    !! and shell range, same ordered particle layout. The one identity check; the
-    !! rebuild entry is ensure_sigma2_for_iteration (simple_sigma2_bootstrap).
+    ! Can a euclid consumer at the given native grid load the project's canonical
+    ! sigma2 state: registered, file-valid in the current format, committed, same grid
+    ! and shell range, same ordered particle layout. The one identity check; the
+    ! rebuild entry is ensure_sigma2_for_iteration (simple_sigma2_bootstrap).
     logical function canonical_sigma2_consumable( project, os, box, smpd, message ) result( l_ok )
         class(sp_project),     intent(inout) :: project
         class(oris),           intent(inout) :: os
@@ -60,11 +60,11 @@ contains
         call state_path%kill
     end function canonical_sigma2_consumable
 
-    !>  \brief  Loads the two global sigma2 spectra from the validated project-registered state.
-    !!
-    !!          Only acts when objfun=euclid, mirroring the convention that
-    !!          objfun=cc needs no sigmas.
-    !!
+    ! Loads the two global sigma2 spectra from the validated project-registered state.
+    !
+    ! Only acts when objfun=euclid, mirroring the convention that
+    ! objfun=cc needs no sigmas.
+    !
     subroutine load_sigma2( params, pftc, esig, project, os, loaded )
         class(parameters),    intent(inout) :: params
         class(polarft_calc),  intent(inout) :: pftc

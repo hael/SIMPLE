@@ -9,10 +9,10 @@ contains
     ! Constructors / lifecycle
     !========================================
 
-    !> fft_measure: plans by measurement (FFTW_MEASURE under FFTW_MEASURE_TIME_LIMIT) instead of the
-    !! estimate heuristic; for large, repeated transforms. The trial transforms clobber the buffer,
-    !! which is zeroed again after planning, and the plan's wisdom serves every later plan of the
-    !! same problem (size, threads, alignment) in this process
+    ! fft_measure: plans by measurement (FFTW_MEASURE under FFTW_MEASURE_TIME_LIMIT) instead of the
+    ! estimate heuristic; for large, repeated transforms. The trial transforms clobber the buffer,
+    ! which is zeroed again after planning, and the plan's wisdom serves every later plan of the
+    ! same problem (size, threads, alignment) in this process
     module subroutine new( self, ldim, smpd, wthreads, fft_nthreads, fft_measure )
         class(image),      intent(inout) :: self
         integer,           intent(in)    :: ldim(3)

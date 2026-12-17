@@ -7,7 +7,7 @@ public :: draw_square
 
 contains
 
-    !> the image becomes, in real space, a centred square of side 2*sqrad (a cube in a volume) of ones on zero
+    ! the image becomes, in real space, a centred square of side 2*sqrad (a cube in a volume) of ones on zero
     subroutine draw_square( img, sqrad )
         class(image), intent(inout) :: img
         integer,      intent(in)    :: sqrad

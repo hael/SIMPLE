@@ -14,8 +14,8 @@ public :: cavgs_work_project
 
 type :: cavgs_work_project
     private
-    type(string) :: projfile     !< the work project file
-    type(string) :: sigma2_fname !< its transient canonical sigma2 state
+    type(string) :: projfile     ! the work project file
+    type(string) :: sigma2_fname ! its transient canonical sigma2 state
     integer      :: ncavgs = 0
   contains
     procedure :: new
@@ -33,8 +33,8 @@ end type cavgs_work_project
 
 contains
 
-    !> Builds and writes the work project from the class averages spproj registers (imgkind cavg) and their
-    !! _even/_odd companions; project info, compute environment and job processes are carried over
+    ! Builds and writes the work project from the class averages spproj registers (imgkind cavg) and their
+    ! _even/_odd companions; project info, compute environment and job processes are carried over
     subroutine new( self, spproj, projfile, sigma2_fname )
         use simple_fileio,     only: add2fbody, fname2ext
         use simple_ori,        only: ori
@@ -126,22 +126,22 @@ contains
         get_ncavgs = self%ncavgs
     end function get_ncavgs
 
-    !> the work-project row of the even average of class icls
+    ! the work-project row of the even average of class icls
     integer function even_row( self, icls )
         class(cavgs_work_project), intent(in) :: self
         integer,                   intent(in) :: icls
         even_row = icls
     end function even_row
 
-    !> the work-project row of the odd average of class icls
+    ! the work-project row of the odd average of class icls
     integer function odd_row( self, icls )
         class(cavgs_work_project), intent(in) :: self
         integer,                   intent(in) :: icls
         odd_row = self%ncavgs + icls
     end function odd_row
 
-    !> puts labels(icls) as the state of both rows of every class in os, the work project's ptcl3D rows; a
-    !! row that is inactive (a deselected class, or a half cls2D flags with state 0) stays inactive
+    ! puts labels(icls) as the state of both rows of every class in os, the work project's ptcl3D rows; a
+    ! row that is inactive (a deselected class, or a half cls2D flags with state 0) stays inactive
     subroutine label_rows( self, os, labels )
         class(cavgs_work_project), intent(in)    :: self
         class(oris),               intent(inout) :: os
@@ -155,7 +155,7 @@ contains
         enddo
     end subroutine label_rows
 
-    !> a distributed run gets at most one part per row
+    ! a distributed run gets at most one part per row
     subroutine cap_nparts( self, params, cline )
         use simple_cmdline,      only: cmdline
         use simple_defs,         only: logfhandle
@@ -178,8 +178,8 @@ contains
         call cline%set('numlen', params%numlen)
     end subroutine cap_nparts
 
-    !> the average angular distance (degrees) between the even and the odd orientation of the classes whose
-    !! even row is active, over the rows of os; 0 without such classes
+    ! the average angular distance (degrees) between the even and the odd orientation of the classes whose
+    ! even row is active, over the rows of os; 0 without such classes
     real function eo_angular_distance( self, os, pgrp ) result( avg_euldist )
         use simple_linalg, only: rad2deg
         use simple_ori,    only: ori
@@ -213,8 +213,8 @@ contains
         call se%kill
     end function eo_angular_distance
 
-    !> the percentage of classes with an active row whose even and odd rows carry the same state; 0 without
-    !! such classes
+    ! the percentage of classes with an active row whose even and odd rows carry the same state; 0 without
+    ! such classes
     real function eo_state_overlap( self, os ) result( score )
         class(cavgs_work_project), intent(in) :: self
         class(oris),               intent(in) :: os
@@ -232,7 +232,7 @@ contains
         if( ncls > 0 ) score = 100.0 * real(nsame_state) / real(ncls)
     end function eo_state_overlap
 
-    !> removes the work project file and its sigma2 state
+    ! removes the work project file and its sigma2 state
     subroutine delete_files( self )
         use simple_syslib, only: del_file
         class(cavgs_work_project), intent(in) :: self

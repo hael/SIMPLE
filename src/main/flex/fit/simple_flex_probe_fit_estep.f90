@@ -14,9 +14,9 @@ implicit none
 
 contains
 
-    !> Polar E-step bank for one fit: grid geometry + pose-fixed direction assignment (once per
-    !! stage), then the per-iteration shared-direction bank + ring Gram tables at the fit's
-    !! current rank, restricted to the directions the fit's current window touches.
+    ! Polar E-step bank for one fit: grid geometry + pose-fixed direction assignment (once per
+    ! stage), then the per-iteration shared-direction bank + ring Gram tables at the fit's
+    ! current rank, restricted to the directions the fit's current window touches.
     module subroutine fit_polar_bank_build( build, fit, mean_vol, fpl1, nthr )
         type(builder),             intent(inout) :: build
         type(flex_probe_fit),      intent(inout) :: fit
@@ -159,8 +159,8 @@ contains
         !$omp end parallel do
     end subroutine fit_polar_bank_build
 
-    !> Production polar shared-direction former for one particle: banded mean projection,
-    !! fused polar sampling, bank GEMVs, hybrid low-k exact statistics, contrast fit.
+    ! Production polar shared-direction former for one particle: banded mean projection,
+    ! fused polar sampling, bank GEMVs, hybrid low-k exact statistics, contrast fit.
     module subroutine fit_estep_former_polar( fit, mean_vol, o, fpl, row, ithr, a, e_mm, myv )
         type(flex_probe_fit),      intent(inout) :: fit
         type(flex_lattice_volume), intent(inout) :: mean_vol
@@ -212,9 +212,9 @@ contains
         a    = max(0.1d0, min(5.0d0, myv / max(e_mm, DTINY)))
     end subroutine fit_estep_former_polar
 
-    !> Shared per-particle tail of every CPU former: posterior solve (plain or mixture), latent
-    !! and density batch rows, Gamma/likelihood accumulation, and the in-place mean-subtracted
-    !! residual the M-step backprojects.
+    ! Shared per-particle tail of every CPU former: posterior solve (plain or mixture), latent
+    ! and density batch rows, Gamma/likelihood accumulation, and the in-place mean-subtracted
+    ! residual the M-step backprojects.
     module subroutine fit_estep_solve_stats( fit, fpl, i, row, ithr, a )
         type(flex_probe_fit), intent(inout) :: fit
         type(fplane_type),    intent(inout) :: fpl
@@ -266,10 +266,10 @@ contains
         fit%diag%sec_solve_thr(ithr) = fit%diag%sec_solve_thr(ithr) + (twp2 - twp1)
     end subroutine fit_estep_solve_stats
 
-    !> Per-iteration bank of a polar fit, built at the first prepped batch of the iteration
-    !! (basis_vols change every M-step, so the bank cannot be cached across iterations; the grid
-    !! and the pose-fixed direction assignment are built once per stage). A no-op for the
-    !! Cartesian formulation and once the iteration's bank exists.
+    ! Per-iteration bank of a polar fit, built at the first prepped batch of the iteration
+    ! (basis_vols change every M-step, so the bank cannot be cached across iterations; the grid
+    ! and the pose-fixed direction assignment are built once per stage). A no-op for the
+    ! Cartesian formulation and once the iteration's bank exists.
     module subroutine fit_estep_bank_prepare( fit, params, build, mean_vol, fpl1, nthr, it_eff, tag )
         class(flex_probe_fit),     intent(inout) :: fit
         class(parameters),         intent(inout) :: params
@@ -277,7 +277,7 @@ contains
         type(flex_lattice_volume), intent(inout) :: mean_vol
         type(fplane_type),         intent(in)    :: fpl1
         integer,                   intent(in)    :: nthr, it_eff
-        character(len=*),          intent(in)    :: tag !< ' ' single fit; '  fit=A' / '  fit=B' paired
+        character(len=*),          intent(in)    :: tag ! ' ' single fit; '  fit=A' / '  fit=B' paired
         integer(timer_int_kind) :: t_bank
         if( fit%estep%l_pol_bank_it ) return
         t_bank = tic()
@@ -290,7 +290,7 @@ contains
         call flush(logfhandle)
     end subroutine fit_estep_bank_prepare
 
-    !> Reset the batch rows before a batch is formed.
+    ! Reset the batch rows before a batch is formed.
     module subroutine fit_estep_batch_begin( fit, batchsz )
         class(flex_probe_fit), intent(inout) :: fit
         integer,               intent(in)    :: batchsz
@@ -299,9 +299,9 @@ contains
         fit%iter%dens(:,:,:batchsz) = 0.d0
     end subroutine fit_estep_batch_begin
 
-    !> One particle: the formulation's former (G, b, c, e_mm, myv and the contrast) then the shared
-    !! posterior tail (solve, batch rows, Gamma/likelihood accounting, the in-place residual).
-    !! Thread-safe over distinct (i, ithr); called from the batch loops.
+    ! One particle: the formulation's former (G, b, c, e_mm, myv and the contrast) then the shared
+    ! posterior tail (solve, batch rows, Gamma/likelihood accounting, the in-place residual).
+    ! Thread-safe over distinct (i, ithr); called from the batch loops.
     module subroutine fit_estep_particle( fit, mean_vol, o, fpl, row, i, ithr )
         class(flex_probe_fit),     intent(inout) :: fit
         type(flex_lattice_volume), intent(inout) :: mean_vol
@@ -313,7 +313,7 @@ contains
         call fit_estep_solve_stats(fit, fpl, i, row, ithr, a)
     end subroutine fit_estep_particle
 
-    !> Halfset masks + the CPU coupled M-step insertion for one batch of one fit.
+    ! Halfset masks + the CPU coupled M-step insertion for one batch of one fit.
     module subroutine fit_batch_insert( build, fit, orientations, fpls, eo, batchsz )
         type(builder),         intent(inout) :: build
         class(flex_probe_fit), intent(inout) :: fit
@@ -329,9 +329,9 @@ contains
             &fit%iter%valid_e, fit%iter%valid_o, batchsz)
     end subroutine fit_batch_insert
 
-    !> In-process end-of-iteration reductions (thread sums) and the MCFA mixture M-step or its
-    !! initialisation. Runs on the shared-memory master and inside workers; the distributed master
-    !! takes its sums from reduce_probe_parts.
+    ! In-process end-of-iteration reductions (thread sums) and the MCFA mixture M-step or its
+    ! initialisation. Runs on the shared-memory master and inside workers; the distributed master
+    ! takes its sums from reduce_probe_parts.
     module subroutine fit_iter_reduce( fit, it_eff, nthr , rounds)
         class(flex_pca_rounds), intent(inout) :: rounds
         class(flex_probe_fit),  intent(inout) :: fit
@@ -411,13 +411,13 @@ contains
         call fit%mstep%reduce_local
     end subroutine fit_iter_reduce
 
-    !> The E-step accumulate pass of one iteration over the fits' merged read list (sorted by
-    !! project row; each fit's ppinds is ascending -- hazard 1): the shared-memory master runs it
-    !! over the full selection, each distributed worker over its fromp/top shard. Every particle
-    !! is formed against exactly the basis of the fit that owns it (per-particle cost unchanged;
-    !! what the paired engine doubles is basis memory, the per-fit accumulators, the master's
-    !! per-voxel solves and the per-iteration bank build). Owns its read/prep buffers; the caller
-    !! owns the fits' accumulators (iter_begin / iter_reduce).
+    ! The E-step accumulate pass of one iteration over the fits' merged read list (sorted by
+    ! project row; each fit's ppinds is ascending -- hazard 1): the shared-memory master runs it
+    ! over the full selection, each distributed worker over its fromp/top shard. Every particle
+    ! is formed against exactly the basis of the fit that owns it (per-particle cost unchanged;
+    ! what the paired engine doubles is basis memory, the per-fit accumulators, the master's
+    ! per-voxel solves and the per-iteration bank build). Owns its read/prep buffers; the caller
+    ! owns the fits' accumulators (iter_begin / iter_reduce).
     module subroutine fit_estep_pass( params, build, plane_store, fits, means, nfits, it_eff, nthr )
         class(parameters),       intent(inout) :: params
         type(builder),           intent(inout) :: build
@@ -536,13 +536,13 @@ contains
         deallocate(orientations, eo, mrg_pinds, mrg_owner, mrg_row)
     end subroutine fit_estep_pass
 
-    !> Is the polar (shared-direction) E-step former requested? Always on.
+    ! Is the polar (shared-direction) E-step former requested? Always on.
     logical module function cov_polar_enabled()
         cov_polar_enabled = .true.
     end function cov_polar_enabled
 
-    !> Bank directions: ~40 particles per direction, clamped to [1000,4000] and even (build_refspiral).
-    !! The bank holds all ndir directions, so memory scales with ndir.
+    ! Bank directions: ~40 particles per direction, clamped to [1000,4000] and even (build_refspiral).
+    ! The bank holds all ndir directions, so memory scales with ndir.
     integer module function cov_polar_ndir( nptcls )
         integer, intent(in) :: nptcls
         integer :: v
@@ -551,13 +551,13 @@ contains
         cov_polar_ndir = v
     end function cov_polar_ndir
 
-    !> One ring's contribution to the Gram of the basis (columns 1..ncomp of Us) and to the mean
-    !! cross term (column 0). `Cout` is the full ncomp x ncomp block flattened column-major, `Mout`
-    !! the ncomp-vector <U_q, T mu>.
+    ! One ring's contribution to the Gram of the basis (columns 1..ncomp of Us) and to the mean
+    ! cross term (column 0). `Cout` is the full ncomp x ncomp block flattened column-major, `Mout`
+    ! the ncomp-vector <U_q, T mu>.
     module subroutine polar_ring_gram( Us, ldu, ncomp, row0, nrow, Csp, Cout, Mout )
         integer,  intent(in)    :: ldu, ncomp, row0, nrow
         real,     intent(in)    :: Us(ldu,0:ncomp)
-        real,     intent(inout) :: Csp(0:ncomp,0:ncomp) !< caller-owned scratch
+        real,     intent(inout) :: Csp(0:ncomp,0:ncomp) ! caller-owned scratch
         real(dp), intent(out)   :: Cout(ncomp*ncomp), Mout(ncomp)
         integer :: q, r, i0, n2
         i0 = 2*row0 - 1
@@ -586,9 +586,9 @@ contains
         end do
     end function polar_ring_selfpower
 
-    !> Exact Cartesian G/b/c/e_mm/myv increments over the hybrid E-step's low-k positions (hex,kex), equal
-    !! to what project_fplanes_mean_basis + cov_herm_inner add there, DC included; one KB window per position
-    !! serves all ncomp+1 volumes. Rings sample these few, steep shells worst and would bias the latent scale.
+    ! Exact Cartesian G/b/c/e_mm/myv increments over the hybrid E-step's low-k positions (hex,kex), equal
+    ! to what project_fplanes_mean_basis + cov_herm_inner add there, DC included; one KB window per position
+    ! serves all ncomp+1 volumes. Rings sample these few, steep shells worst and would bias the latent scale.
     module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, samples, hex, kex, npos, &
         &Gd, bd, cd, e_mm, myv )
         type(flex_lattice_volume), intent(in)    :: rec0
@@ -596,7 +596,7 @@ contains
         integer,                   intent(in)    :: ncomp, npos
         class(ori),                intent(inout) :: o
         type(fplane_type),         intent(in)    :: fpl
-        type(rec_samples),         intent(inout) :: samples !< the thread's set
+        type(rec_samples),         intent(inout) :: samples ! the thread's set
         integer,                   intent(in)    :: hex(npos), kex(npos)
         real(dp),                  intent(inout) :: Gd(ncomp,ncomp), bd(ncomp), cd(ncomp)
         real(dp),                  intent(inout) :: e_mm, myv
@@ -652,11 +652,11 @@ contains
         end do
     end subroutine polar_hybrid_exact_accum
 
-    !> Banded residual subtraction, fpl = fpl - a*mean over EXACTLY the disc the mean projection
-    !! (flex_lattice_volume project_plane) wrote. Everywhere outside that disc the mean plane is
-    !! identically zero, so a full-array statement would only rewrite unchanged values there.
-    !! The loop bounds are the same expressions as the plane sample set's (rec_samples new_plane),
-    !! so written and subtracted sample sets coincide by construction.
+    ! Banded residual subtraction, fpl = fpl - a*mean over EXACTLY the disc the mean projection
+    ! (flex_lattice_volume project_plane) wrote. Everywhere outside that disc the mean plane is
+    ! identically zero, so a full-array statement would only rewrite unchanged values there.
+    ! The loop bounds are the same expressions as the plane sample set's (rec_samples new_plane),
+    ! so written and subtracted sample sets coincide by construction.
     module subroutine subtract_mean_banded( fpl, mean_fpl, a, rec_nyq )
         type(fplane_type), intent(inout) :: fpl
         type(fplane_type), intent(in)    :: mean_fpl

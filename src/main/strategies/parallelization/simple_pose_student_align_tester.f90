@@ -24,15 +24,15 @@ private
 public :: run_all_pose_student_align_tests
 
 character(len=*), parameter :: PHANTOM     = 'tmp_pose_student_align_tester_phantom.mrc'
-integer,          parameter :: NREFS       = 4            !< the references: two mirror pairs
-integer,          parameter :: NPTCLS      = 12           !< the particles: three per reference
-integer,          parameter :: NTEAM       = 4            !< the team of the thread check
-integer,          parameter :: MIRR(NREFS) = [3, 4, 1, 2] !< each reference's mirror partner
-real,             parameter :: TRS         = 2.           !< the window (pixels): the planted shifts lie beyond it
-real,             parameter :: SHSIG       = 3.           !< the prior width (A): a disk of 9 A, 6 px at 1.5 A per pixel
-real,             parameter :: SH_TOL      = 0.25         !< the recovered shift's tolerance (pixels)
+integer,          parameter :: NREFS       = 4            ! the references: two mirror pairs
+integer,          parameter :: NPTCLS      = 12           ! the particles: three per reference
+integer,          parameter :: NTEAM       = 4            ! the team of the thread check
+integer,          parameter :: MIRR(NREFS) = [3, 4, 1, 2] ! each reference's mirror partner
+real,             parameter :: TRS         = 2.           ! the window (pixels): the planted shifts lie beyond it
+real,             parameter :: SHSIG       = 3.           ! the prior width (A): a disk of 9 A, 6 px at 1.5 A per pixel
+real,             parameter :: SH_TOL      = 0.25         ! the recovered shift's tolerance (pixels)
 
-real, allocatable, target :: sigma2_fix(:,:) !< the fixture's unit noise spectra: the calculator points at them
+real, allocatable, target :: sigma2_fix(:,:) ! the fixture's unit noise spectra: the calculator points at them
 
 contains
 
@@ -46,8 +46,8 @@ contains
         call test_origin_best_as_scan()
     end subroutine run_all_pose_student_align_tests
 
-    !> the planted reference alone: its rotation and the planted shift (5 px, beyond the 2 px window) as the increment;
-    !! its partner is searched beside it and loses
+    ! the planted reference alone: its rotation and the planted shift (5 px, beyond the 2 px window) as the increment;
+    ! its partner is searched beside it and loses
     subroutine test_planted_reference_recovers_pose()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -70,8 +70,8 @@ contains
         call kill_fixture(b, cline)
     end subroutine test_planted_reference_recovers_pose
 
-    !> a list naming only the planted reference's mirror partner (the cone names one direction of a pair) finds the
-    !! planted reference, its rotation and shift
+    ! a list naming only the planted reference's mirror partner (the cone names one direction of a pair) finds the
+    ! planted reference, its rotation and shift
     subroutine test_partner_of_a_direction_searched()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -94,8 +94,8 @@ contains
         call kill_fixture(b, cline)
     end subroutine test_partner_of_a_direction_searched
 
-    !> a list of every pair's direction (the cone) in either order keeps the planted reference; the other pair alone (a
-    !! wrong mode) stays in that pair at a lower score
+    ! a list of every pair's direction (the cone) in either order keeps the planted reference; the other pair alone (a
+    ! wrong mode) stays in that pair at a lower score
     subroutine test_cone_keeps_planted_direction()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -129,8 +129,8 @@ contains
         call kill_fixture(b, cline)
     end subroutine test_cone_keeps_planted_direction
 
-    !> a list that names a direction twice and both members of a pair searches each reference once: the result of the
-    !! pair named by one direction, bit for bit; a list beyond nmax references aligns to none (the caller's status)
+    ! a list that names a direction twice and both members of a pair searches each reference once: the result of the
+    ! pair named by one direction, bit for bit; a list beyond nmax references aligns to none (the caller's status)
     subroutine test_reference_searched_once()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -157,7 +157,7 @@ contains
         call kill_fixture(b, cline)
     end subroutine test_reference_searched_once
 
-    !> every particle aligned over the whole cone by a team of NTEAM, one object per thread, against one thread
+    ! every particle aligned over the whole cone by a team of NTEAM, one object per thread, against one thread
     subroutine test_team_as_one_thread()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -196,10 +196,10 @@ contains
         call kill_fixture(b, cline)
     end subroutine test_team_as_one_thread
 
-    !> the cell refinement's origin given as each candidate's best over the rotations at the stored shift (best0,
-    !! the row's maximum the strategies note, minimize_in_cell's origin_corr) in place of its scan: every refined
-    !! candidate as the scan gives it, bit for bit, on the disk under the prior (a particle not yet centred) and in the
-    !! window (a narrow prior); a candidate without one (-huge) scans
+    ! the cell refinement's origin given as each candidate's best over the rotations at the stored shift (best0,
+    ! the row's maximum the strategies note, minimize_in_cell's origin_corr) in place of its scan: every refined
+    ! candidate as the scan gives it, bit for bit, on the disk under the prior (a particle not yet centred) and in the
+    ! window (a narrow prior); a candidate without one (-huge) scans
     subroutine test_origin_best_as_scan()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -266,9 +266,9 @@ contains
 
     ! ===== the fixture =====
 
-    !> NREFS white references on the band and NPTCLS particles, particle i of reference 1 + mod(i-1, NREFS), rotated by
-    !! a grid rotation and shifted by a planted 5 px in a direction of its own, every particle not yet centred; the
-    !! search reports the planted shift as the increment (the optimizer's shift rotated into the particle's axes)
+    ! NREFS white references on the band and NPTCLS particles, particle i of reference 1 + mod(i-1, NREFS), rotated by
+    ! a grid rotation and shifted by a planted 5 px in a direction of its own, every particle not yet centred; the
+    ! search reports the planted shift as the increment (the optimizer's shift rotated into the particle's axes)
     subroutine make_fixture( b, p, cline, ref_true, inpl_true, sh_true )
         type(builder),    target,      intent(inout) :: b
         type(parameters), target,      intent(inout) :: p
@@ -334,7 +334,7 @@ contains
 
     contains
 
-        !> a half ring shifted by s with the calculator's phase, as a particle at shift s
+        ! a half ring shifted by s with the calculator's phase, as a particle at shift s
         subroutine shift_ptcl( s_here, pft )
             real,        intent(in)    :: s_here(2)
             complex(sp), intent(inout) :: pft(pftsz,kfromto(1):kfromto(2))
@@ -356,7 +356,7 @@ contains
         if( allocated(sigma2_fix) ) deallocate(sigma2_fix)
     end subroutine kill_fixture
 
-    !> a 32^3 two-blob phantom: the builder's volume (the alignment reads only the calculator)
+    ! a 32^3 two-blob phantom: the builder's volume (the alignment reads only the calculator)
     subroutine write_phantom
         integer, parameter   :: BOX = 32
         real,    allocatable :: rmat(:,:,:)

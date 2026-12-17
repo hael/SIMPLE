@@ -16,13 +16,13 @@ public :: compare_volpair
 private
 #include "simple_local_flags.inc"
 
-real, parameter :: SMPD_TOL = 1.e-3 !< sampling agreement required of the two maps (A)
+real, parameter :: SMPD_TOL = 1.e-3 ! sampling agreement required of the two maps (A)
 
 contains
 
-    !> FSC and band correlation of the maps in fname1 and fname2, both
-    !! soft-masked at mskdiam (A); the band runs from hp (A, default the second
-    !! Fourier shell) to lp (A; lp <= 0 means Nyquist)
+    ! FSC and band correlation of the maps in fname1 and fname2, both
+    ! soft-masked at mskdiam (A); the band runs from hp (A, default the second
+    ! Fourier shell) to lp (A; lp <= 0 means Nyquist)
     subroutine compare_volpair( fname1, fname2, mskdiam, lp, corr, fsc, res, ok, hp )
         class(string),     intent(in)  :: fname1, fname2
         real,              intent(in)  :: mskdiam, lp

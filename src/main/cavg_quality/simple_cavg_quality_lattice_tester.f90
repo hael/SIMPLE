@@ -21,11 +21,11 @@ implicit none
 
 integer, parameter :: BOX  = 120
 real,    parameter :: SMPD = 0.358
-integer, parameter :: FH         = 18, FK = 12 !< the fringe wave vector (shell 22, 1.99 A at this box)
+integer, parameter :: FH         = 18, FK = 12 ! the fringe wave vector (shell 22, 1.99 A at this box)
 integer, parameter :: KIND_NOISE = 0, KIND_LATTICE = 1, KIND_LOWPASS = 2
 integer(kind=8) :: rng_state = 20261028_8
 
-!> a model read from fname, which must stop (a list one value short of the bank)
+! a model read from fname, which must stop (a list one value short of the bank)
 type, extends(forked_process) :: model_reader
     type(string) :: fname
   contains
@@ -50,7 +50,7 @@ contains
         call test_table_round_trip_learn()
     end subroutine run_all_cavg_quality_lattice_tests
 
-    !> the cryo-EM contexts keep their fourteen features; nano has the six lattice features
+    ! the cryo-EM contexts keep their fourteen features; nano has the six lattice features
     subroutine test_bank_by_context()
         character(len=16), parameter :: NANO_NAMES(LAT_NFEATS) = [character(len=16) :: 'lattice_peak', &
             'spot_count', 'spot_arc', 'spot_diam', 'spot_snr', 'band_presence']
@@ -68,7 +68,7 @@ contains
         end do
     end subroutine test_bank_by_context
 
-    !> a lattice disc stands far above noise; the same lattice low-passed (its envelope only) falls to the noise level
+    ! a lattice disc stands far above noise; the same lattice low-passed (its envelope only) falls to the noise level
     subroutine test_lattice_against_noise()
         type(cavg_quality_lattice) :: lat
         type(image)                :: imgs(3)
@@ -87,9 +87,9 @@ contains
         call kill_imgs(imgs)
     end subroutine test_lattice_against_noise
 
-    !> the nano normalization: lattice_peak enters raw (lattice classes above LAT_PEAK_MIN, empty ones below, in a
-    !! mixed project as in an all-lattice or an all-empty one, where a floor would not exist), the other features by
-    !! median and MAD over the valid classes, hard-rejected rows at -CLIP_Z
+    ! the nano normalization: lattice_peak enters raw (lattice classes above LAT_PEAK_MIN, empty ones below, in a
+    ! mixed project as in an all-lattice or an all-empty one, where a floor would not exist), the other features by
+    ! median and MAD over the valid classes, hard-rejected rows at -CLIP_Z
     subroutine test_normalization()
         type(image), allocatable :: imgs(:)
         integer,     parameter   :: N = 16, NU = 8
@@ -153,9 +153,9 @@ contains
 
     end subroutine test_normalization
 
-    !> the nano preset is the lattice gate: context nano, no relational term, a threshold on lattice_peak at
-    !! LAT_PEAK_MIN (probability 1/2 there), movable by set_nano_threshold; on a mixed project it keeps the lattice
-    !! classes and rejects the empty ones, and it decides the same on an all-lattice and an all-empty project
+    ! the nano preset is the lattice gate: context nano, no relational term, a threshold on lattice_peak at
+    ! LAT_PEAK_MIN (probability 1/2 there), movable by set_nano_threshold; on a mixed project it keeps the lattice
+    ! classes and rejects the empty ones, and it decides the same on an all-lattice and an all-empty project
     subroutine test_nano_preset()
         type(image), allocatable :: imgs(:)
         integer,     parameter   :: N = 16, NU = 8
@@ -214,7 +214,7 @@ contains
 
     contains
 
-        !> the probability the preset gives one class with bank values xc (lattice_peak raw)
+        ! the probability the preset gives one class with bank values xc (lattice_peak raw)
         real function m_probability( model, xc )
             type(cavg_quality_model), intent(in) :: model
             real,                     intent(in) :: xc(:)
@@ -229,7 +229,7 @@ contains
             call one%kill
         end function m_probability
 
-        !> every class is accepted exactly when it passes the validity gates and its lattice_peak >= thr_c
+        ! every class is accepted exactly when it passes the validity gates and its lattice_peak >= thr_c
         logical function gate_is_decision( qc, thr_c )
             type(cavg_quality_result), intent(in) :: qc
             real,                      intent(in) :: thr_c
@@ -248,8 +248,8 @@ contains
 
     end subroutine test_nano_preset
 
-    !> nano keeps the validity gates only: an empty class and a flat class are rejected, a lattice class whose
-    !! foreground geometry would fail the cryo-EM gates is not
+    ! nano keeps the validity gates only: an empty class and a flat class are rejected, a lattice class whose
+    ! foreground geometry would fail the cryo-EM gates is not
     subroutine test_nano_gates()
         type(image), allocatable :: imgs(:)
         type(cavg_quality_result) :: q
@@ -282,10 +282,10 @@ contains
         call kill_imgs(imgs)
     end subroutine test_nano_gates
 
-    !> the model gate in closed form. Survivors' correlations 0.1, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0: median 0.7, absolute
-    !! deviations 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.3, MAD 0.2, robust spread 0.29652. At 1 spread the cut is 0.40348 and
-    !! removes the class at 0.1; at K_MODEL (3) it is -0.18956 and removes nothing. Classes gate 1 rejected (state 0)
-    !! stay rejected whatever their correlation, a survivor's state is returned as given, no survivor changes nothing
+    ! the model gate in closed form. Survivors' correlations 0.1, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0: median 0.7, absolute
+    ! deviations 0.6, 0.2, 0.1, 0, 0.1, 0.2, 0.3, MAD 0.2, robust spread 0.29652. At 1 spread the cut is 0.40348 and
+    ! removes the class at 0.1; at K_MODEL (3) it is -0.18956 and removes nothing. Classes gate 1 rejected (state 0)
+    ! stay rejected whatever their correlation, a survivor's state is returned as given, no survivor changes nothing
     subroutine test_model_gate()
         real,    parameter :: CORRS(9)  = [0.1, 0.05, 0.5, 0.6, 0.7, 0.95, 0.8, 0.9, 1.0]
         integer, parameter :: STATES(9) = [1,   0,    1,   2,   1,   0,    1,   1,   1]
@@ -304,8 +304,8 @@ contains
         call assert_true(all(sout == 0) .and. med == 0. .and. cut == 0., 'model gate: no survivor, nothing changes')
     end subroutine test_model_gate
 
-    !> the projected-sphere fit of the strongest spot recovers the diameter of a lattice-filled sphere and,
-    !! less closely, of a lattice-filled disc (25 A)
+    ! the projected-sphere fit of the strongest spot recovers the diameter of a lattice-filled sphere and,
+    ! less closely, of a lattice-filled disc (25 A)
     subroutine test_diameter_calibration()
         type(cavg_quality_lattice) :: lat
         type(image)                :: imgs(2)
@@ -323,7 +323,7 @@ contains
         call kill_imgs(imgs)
     end subroutine test_diameter_calibration
 
-    !> straight fringes give a round spot; fringes bent about a centre outside the particle smear it along the ring
+    ! straight fringes give a round spot; fringes bent about a centre outside the particle smear it along the ring
     subroutine test_spot_arc_straight_bent()
         type(cavg_quality_lattice) :: lat
         type(image)                :: imgs(2)
@@ -340,8 +340,8 @@ contains
         call kill_imgs(imgs)
     end subroutine test_spot_arc_straight_bent
 
-    !> band presence is measured on the unmasked image: a lattice at the centre is positive, a lattice ring between
-    !! a quarter and a half of the box negative
+    ! band presence is measured on the unmasked image: a lattice at the centre is positive, a lattice ring between
+    ! a quarter and a half of the box negative
     subroutine test_band_presence_unmasked()
         type(cavg_quality_lattice) :: lat
         type(image)                :: imgs(2)
@@ -358,7 +358,7 @@ contains
         call kill_imgs(imgs)
     end subroutine test_band_presence_unmasked
 
-    !> the parallel extraction gives the same bits with a team as with one thread
+    ! the parallel extraction gives the same bits with a team as with one thread
     subroutine test_team_identity()
         type(image), allocatable :: imgs(:)
         real,        allocatable :: raw1(:,:), rawn(:,:)
@@ -384,7 +384,7 @@ contains
         call kill_imgs(imgs)
     end subroutine test_team_identity
 
-    !> a nano model survives write and read; a file naming a preset without its interactions keeps the preset's
+    ! a nano model survives write and read; a file naming a preset without its interactions keeps the preset's
     subroutine test_model_file_round_trips()
         type(cavg_quality_model)      :: m, r, p
         type(cavg_quality_model_spec) :: spec
@@ -473,7 +473,7 @@ contains
         call r%read(self%fname%to_char())
     end subroutine read_short_model
 
-    !> the model file with the last value of key's list removed
+    ! the model file with the last value of key's list removed
     subroutine drop_last_value( fname, key )
         character(len=*), intent(in) :: fname, key
         character(len=4096), allocatable :: lines(:)
@@ -501,7 +501,7 @@ contains
         close(funit)
     end subroutine drop_last_value
 
-    !> analysis tables of both bank sizes go through learn: the model has the tables' context and bank
+    ! analysis tables of both bank sizes go through learn: the model has the tables' context and bank
     subroutine test_table_round_trip_learn()
         type(string)             :: tabs(2), fmodel
         type(cavg_quality_model) :: learned, r

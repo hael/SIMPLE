@@ -55,7 +55,7 @@ real,              parameter :: TEST_SMPD                   = 1.3
 real,              parameter :: TEST_MSKDIAM                = 120.
 real,              parameter :: TEST_MSKRAD                 = 46.
 real,              parameter :: TEST_SNR                    = 1.
-real,              parameter :: TEST_LPS(2)                 = [8., 4.]       !< the E25 band and its high-resolution case
+real,              parameter :: TEST_LPS(2)                 = [8., 4.]       ! the E25 band and its high-resolution case
 real,              parameter :: TEST_KV                     = 300.
 real,              parameter :: TEST_CS                     = 2.7
 real,              parameter :: TEST_FRACA                  = 0.1
@@ -81,9 +81,9 @@ integer,           parameter :: NOBJFUNS                = 2
 integer,           parameter :: TEST_OBJFUNS(NOBJFUNS)  = [OBJFUN_CC, OBJFUN_EUCLID]
 character(len=6),  parameter :: OBJFUN_NAMES(NOBJFUNS)  = ['cc    ', 'euclid']
 ! floors, declared before the first run of the code they judge
-real(dp),          parameter :: TRUTH_FACTOR            = 0.1_dp             !< median error / injected error
-real(dp),          parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] !< per band
-real(dp),          parameter :: MAP_CORR_MARGIN         = 0.01_dp            !< below the exact-pose map
+real(dp),          parameter :: TRUTH_FACTOR            = 0.1_dp             ! median error / injected error
+real(dp),          parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] ! per band
+real(dp),          parameter :: MAP_CORR_MARGIN         = 0.01_dp            ! below the exact-pose map
 
 contains
 
@@ -345,10 +345,10 @@ contains
             &' lp ', nint(TEST_LPS(iband)), ' A'
     end function case_label
 
-    !> Prepare particle iparticle into the calculator slot islot as production prepares it: the
-    !! observation centred on the stored (perturbed) shift, phase-flipped, masked and tapered
-    !! (prepimg4align_cart, O4 and O5 (a)), for objfun over [2, upper_shell]; a euclid slot whitens
-    !! by the even spectrum the calculator holds (set_sigma2), every particle being even.
+    ! Prepare particle iparticle into the calculator slot islot as production prepares it: the
+    ! observation centred on the stored (perturbed) shift, phase-flipped, masked and tapered
+    ! (prepimg4align_cart, O4 and O5 (a)), for objfun over [2, upper_shell]; a euclid slot whitens
+    ! by the even spectrum the calculator holds (set_sigma2), every particle being even.
     subroutine prepare_particle(calc, particle, ctf_parameters, noise_mask, taper, stored_shift, objfun, &
         &upper_shell, raw_work, fourier_work, islot)
         class(cartft_calc), intent(inout) :: calc
@@ -371,7 +371,7 @@ contains
         end if
     end subroutine prepare_particle
 
-    !> The soft-mask coordinates of a TEST_BOX image (process-global, memoized serially).
+    ! The soft-mask coordinates of a TEST_BOX image (process-global, memoized serially).
     subroutine memoize_mask_coords_of_box()
         type(image) :: mask_coords_image
         call mask_coords_image%new([TEST_BOX, TEST_BOX, 1], TEST_SMPD, wthreads=.false.)
@@ -379,11 +379,11 @@ contains
         call mask_coords_image%kill
     end subroutine memoize_mask_coords_of_box
 
-    !> The Euclidean fixture inputs at the truth poses (the state production reaches at
-    !! convergence): the least-squares gain g of the truth reference to the observations,
-    !! g = sum Re(X* C M)/sum |C M|^2 over the band, and the per-shell sigma2 of the residual
-    !! X - g C M, mean squared residual over two per sample. Uses the calculator's unwhitened
-    !! per-shell accounting (sigma_contribution) of a unit-sigma2 Euclidean slot.
+    ! The Euclidean fixture inputs at the truth poses (the state production reaches at
+    ! convergence): the least-squares gain g of the truth reference to the observations,
+    ! g = sum Re(X* C M)/sum |C M|^2 over the band, and the per-shell sigma2 of the residual
+    ! X - g C M, mean squared residual over two per sample. Uses the calculator's unwhitened
+    ! per-shell accounting (sigma_contribution) of a unit-sigma2 Euclidean slot.
     subroutine estimate_noise_model(calc, particles, ctf_parameters, noise_mask, taper, truth_rotations, &
         &truth_shifts, initial_shifts, upper_shell, nworkers, gain, sigma2)
         class(cartft_calc), intent(inout) :: calc
@@ -453,12 +453,12 @@ contains
             &THROW_HARD('1JYX Euclidean noise model is not positive')
     end subroutine estimate_noise_model
 
-    !> Refine every particle from its seed through strategy3D_cont, as the matcher runs a
-    !! Cartesian pass: the seeds in the ptcl3D field, every observation centred on its stored
-    !! shift in its slot, one strategy per particle committing the pose when its solve is
-    !! accepted. The objectives before and after are re-evaluated on the slot at the seed and
-    !! at the committed pose (relative to the stored shift); the status is CARTFT_ACCEPTED for
-    !! an improved particle and CARTFT_NO_IMPROVEMENT for a kept seed (the improved flag).
+    ! Refine every particle from its seed through strategy3D_cont, as the matcher runs a
+    ! Cartesian pass: the seeds in the ptcl3D field, every observation centred on its stored
+    ! shift in its slot, one strategy per particle committing the pose when its solve is
+    ! accepted. The objectives before and after are re-evaluated on the slot at the seed and
+    ! at the committed pose (relative to the stored shift); the status is CARTFT_ACCEPTED for
+    ! an improved particle and CARTFT_NO_IMPROVEMENT for a kept seed (the improved flag).
     subroutine refine_all_particles(b, p, particles, ctf_parameters, noise_mask, taper, objfun, sigma2, &
         &upper_shell, nworkers, truth_rotations, truth_shifts, initial_rotations, initial_shifts, terminal_rotations, &
         &terminal_shifts, objectives_before, objectives_after, objectives_truth, statuses)
@@ -558,8 +558,8 @@ contains
         call b%pgrpsyms%kill
     end subroutine refine_all_particles
 
-    !> One raw and one Fourier work image per OpenMP worker, created serially (image%new
-    !! makes FFTW plans, which is not thread-safe).
+    ! One raw and one Fourier work image per OpenMP worker, created serially (image%new
+    ! makes FFTW plans, which is not thread-safe).
     subroutine new_work_images(nworkers, raw_work, fourier_work)
         integer,                  intent(in)  :: nworkers
         type(image), allocatable, intent(out) :: raw_work(:), fourier_work(:)
@@ -591,11 +591,11 @@ contains
         distance = acos(max(-1._dp, min(1._dp, cosine)))
     end function rotation_distance
 
-    !> Reconstruct the exact, perturbed and (per objective) refined pose sets of band iband
-    !! with matched PCG solves (one plane set, the poses differ), compare every map with the same masked truth by
-    !! correlation and FSC, and apply the map gates: the exact-pose control is valid, each
-    !! refined map beats the perturbed one and lies within MAP_CORR_MARGIN of the exact-pose map
-    !! (F4).
+    ! Reconstruct the exact, perturbed and (per objective) refined pose sets of band iband
+    ! with matched PCG solves (one plane set, the poses differ), compare every map with the same masked truth by
+    ! correlation and FSC, and apply the map gates: the exact-pose control is valid, each
+    ! refined map beats the perturbed one and lies within MAP_CORR_MARGIN of the exact-pose map
+    ! (F4).
     subroutine reconstruct_and_score(iroute, iband, particles, ctf_parameters, truth_image, noise_mask, &
         &truth_rotations, truth_shifts, initial_rotations, initial_shifts, terminal_rotations, terminal_shifts)
         integer,         intent(in) :: iroute, iband
@@ -606,8 +606,8 @@ contains
         real(dp),        intent(in) :: truth_rotations(:, :, :), truth_shifts(:, :)
         real(dp),        intent(in) :: initial_rotations(:, :, :), initial_shifts(:, :)
         real(dp),        intent(in) :: terminal_rotations(:, :, :, :), terminal_shifts(:, :, :)
-        integer, parameter   :: NMAPS      = 2 + NOBJFUNS !< exact, perturbed, refined per objective
-        integer, parameter   :: REC_MAXITS = 2            !< the production budget
+        integer, parameter   :: NMAPS      = 2 + NOBJFUNS ! exact, perturbed, refined per objective
+        integer, parameter   :: REC_MAXITS = 2            ! the production budget
         complex, allocatable :: planes(:, :, :)
         real,    allocatable :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:), vol(:, :, :)
         type(image)       :: particle, maps(NMAPS), truth_metric, metric
@@ -693,7 +693,7 @@ contains
 
     contains
 
-        !> map imap: the planes at the pose set (rotations, shifts) with each particle's CTF, solved from zero
+        ! map imap: the planes at the pose set (rotations, shifts) with each particle's CTF, solved from zero
         subroutine solve_arm( imap_solve, rotations, shifts )
             integer,  intent(in) :: imap_solve
             real(dp), intent(in) :: rotations(:, :, :), shifts(:, :)
@@ -732,10 +732,10 @@ contains
         call del_file(TRUTH_ORIENTATION_FILE)
     end subroutine cleanup_1jyx_fixture
 
-    !> Print the metrics of one case and apply its pose gates: the existing ones (an accepted
-    !! particle; the mean objective, the RMS rotation and the RMS shift error fall) and the
-    !! floors (F1 truth, F2 analytic). Returns the
-    !! median terminal rotation error for F5.
+    ! Print the metrics of one case and apply its pose gates: the existing ones (an accepted
+    ! particle; the mean objective, the RMS rotation and the RMS shift error fall) and the
+    ! floors (F1 truth, F2 analytic). Returns the
+    ! median terminal rotation error for F5.
     subroutine assert_pose_improvement(label, iband, objfun, statuses, objectives_before, objectives_after, &
         &rotation_before, rotation_after, shift_before, shift_after, rotation_median)
         character(len=*), intent(in)  :: label

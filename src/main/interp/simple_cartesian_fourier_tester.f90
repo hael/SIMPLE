@@ -46,9 +46,9 @@ contains
         call run_neutral_extract()
     end subroutine run_all_cartesian_fourier_tests
 
-    !> The fused B-spline gather against the generic gather given the B-spline stencil, built here
-    !! from the spline's piecewise form; then its value and derivatives across half-grid stencil
-    !! switches, which the KB stencil jumps at (test_stencil_switch)
+    ! The fused B-spline gather against the generic gather given the B-spline stencil, built here
+    ! from the spline's piecewise form; then its value and derivatives across half-grid stencil
+    ! switches, which the KB stencil jumps at (test_stencil_switch)
     subroutine test_fused_bspline3_gather_oracle()
         integer,  parameter :: NCASES = 9, NSWITCH = 4
         real(sp), parameter :: OFFSET = 1.e-4_sp
@@ -169,9 +169,9 @@ contains
             &'the B-spline gather is discontinuous across a stencil switch')
     end subroutine test_fused_bspline3_gather_oracle
 
-    !> The B-spline gather over many points in one call against the same gather one point at a time, value for value:
-    !! signs, periodic edges, both sides of stencil switches, an integer location, a dense run of locations, and the
-    !! support decision with one point off the wrap table
+    ! The B-spline gather over many points in one call against the same gather one point at a time, value for value:
+    ! signs, periodic edges, both sides of stencil switches, an integer location, a dense run of locations, and the
+    ! support decision with one point off the wrap table
     subroutine test_array_bspline3_gather()
         integer,  parameter :: NFIX = 8, NRUN = 40, N = NFIX + NRUN
         real(sp), parameter :: OFFSET = 1.e-4_sp
@@ -226,7 +226,7 @@ contains
             &'the array B-spline gather gives zeros off the wrap table')
     end subroutine test_array_bspline3_gather
 
-    !> A constant has zero derivative; adding a representable real offset preserves every stencil difference.
+    ! A constant has zero derivative; adding a representable real offset preserves every stencil difference.
     subroutine test_bspline3_constant_offset()
         integer,  parameter :: NLOCS = 7
         real(sp), parameter :: LEVELS(3) = [3.1e-6_sp, 1._sp, 2.7e5_sp], BACKGROUND = 1048576._sp
@@ -274,19 +274,19 @@ contains
         enddo
     end subroutine test_bspline3_constant_offset
 
-    !> Report whether all real and imaginary vector components are finite.
+    ! Report whether all real and imaginary vector components are finite.
     pure logical function complex_vector_is_finite(values) result(finite)
         complex, intent(in) :: values(:)
         finite = all(ieee_is_finite(real(values))) .and. all(ieee_is_finite(aimag(values)))
     end function complex_vector_is_finite
 
-    !> Report whether both components of one complex value are finite.
+    ! Report whether both components of one complex value are finite.
     pure logical function complex_is_finite(value) result(finite)
         complex, intent(in) :: value
         finite = ieee_is_finite(real(value)) .and. ieee_is_finite(aimag(value))
     end function complex_is_finite
 
-    !> Verify the executed fast KB polynomial and its derivative, and the stencil switch.
+    ! Verify the executed fast KB polynomial and its derivative, and the stencil switch.
     subroutine run_kb_derivative()
         type(kbinterpol) :: kbwin
         integer          :: iwinsz, wdim
@@ -300,7 +300,7 @@ contains
         call test_stencil_switch(kbwin, iwinsz, wdim)
     end subroutine run_kb_derivative
 
-    !> Compare the fast polynomial derivative with fixed-cell finite differences.
+    ! Compare the fast polynomial derivative with fixed-cell finite differences.
     subroutine test_fast_polynomial(kbwin)
         type(kbinterpol), intent(in) :: kbwin
         real(dp) :: ideal_deriv, ideal_value, max_ideal_deriv_error
@@ -359,7 +359,7 @@ contains
             &real(value,dp), real(derivative,dp), real(outside_value,dp)
     end subroutine test_fast_polynomial
 
-    !> Measure the discontinuity when nearest-grid stencil ownership changes.
+    ! Measure the discontinuity when nearest-grid stencil ownership changes.
     subroutine test_stencil_switch(kbwin, iwinsz, wdim)
         type(kbinterpol), intent(in) :: kbwin
         integer,          intent(in) :: iwinsz, wdim
@@ -391,7 +391,7 @@ contains
             &value_left, value_right, jump
     end subroutine test_stencil_switch
 
-    !> Evaluate the ideal Bessel KB value and derivative only as an accuracy reference.
+    ! Evaluate the ideal Bessel KB value and derivative only as an accuracy reference.
     pure subroutine ideal_kb_reference(x, value, derivative)
         real(dp), intent(in)  :: x
         real(dp), intent(out) :: value, derivative
@@ -418,7 +418,7 @@ contains
         derivative = dpdu * (-8._dp*x/width**2) / width
     end subroutine ideal_kb_reference
 
-    !> Gather the analytic synthetic field with one normalized KB stencil.
+    ! Gather the analytic synthetic field with one normalized KB stencil.
     pure real(dp) function gather_synthetic_field(weights, i0) result(value)
         real(sp), intent(in) :: weights(:,:,:)
         integer,  intent(in) :: i0(3)
@@ -440,10 +440,10 @@ contains
         enddo
     end function gather_synthetic_field
 
-    !> Compare each neutral operation with the pre-extraction algorithm.
-    !! The hypothesis is behavioral parity after moving state-independent Cartesian
-    !! operations out of PCG. Exact index operations must match bit for bit; the
-    !! separable envelope may differ only by declared single-precision roundoff.
+    ! Compare each neutral operation with the pre-extraction algorithm.
+    ! The hypothesis is behavioral parity after moving state-independent Cartesian
+    ! operations out of PCG. Exact index operations must match bit for bit; the
+    ! separable envelope may differ only by declared single-precision roundoff.
     subroutine run_neutral_extract()
         call test_centered_embed_crop()
         call test_centered_crop_envelope()
@@ -452,7 +452,7 @@ contains
         write (*, '(a)') 'CONTINUOUS_3D_NEUTRAL_EXTRACT: PASS'
     end subroutine run_neutral_extract
 
-    !> Verify exact centered indices and the embed/crop adjoint pair.
+    ! Verify exact centered indices and the embed/crop adjoint pair.
     subroutine test_centered_embed_crop()
         real, allocatable :: legacy_crop(:, :, :), legacy_embed(:, :, :)
         real, allocatable :: neutral_crop(:, :, :), neutral_embed(:, :, :)
@@ -489,8 +489,8 @@ contains
         write (*, '(a)') 'CONTINUOUS_3D_NEUTRAL centered embed/crop: exact'
     end subroutine test_centered_embed_crop
 
-    !> Verify padded-period native factors and the PCG 3-D envelope (build_env's: the lattice's
-    !! deposition envelope normalised at the centre, its inverse the product of the inverse factors).
+    ! Verify padded-period native factors and the PCG 3-D envelope (build_env's: the lattice's
+    ! deposition envelope normalised at the centre, its inverse the product of the inverse factors).
     subroutine test_centered_crop_envelope()
         class(rec_lattice), allocatable :: lat
         real,               allocatable :: env_padded(:), inv1d(:), legacy_inv1d(:)
@@ -557,7 +557,7 @@ contains
         deallocate(lat)
     end subroutine test_centered_crop_envelope
 
-    !> Verify the 27-tap order, packed/Friedel map, and negative wrap-table bound.
+    ! Verify the 27-tap order, packed/Friedel map, and negative wrap-table bound.
     subroutine test_packed_gathers()
         complex :: cmat(BOXPD/2 + 1, BOXPD, BOXPD)
         complex :: legacy_gradient(3), legacy_value, neutral_gradient(3), neutral_value
@@ -602,7 +602,7 @@ contains
             &lbound(wrap, 1), ':', ubound(wrap, 1)
     end subroutine test_packed_gathers
 
-    !> Verify the neutral extraction against old code.
+    ! Verify the neutral extraction against old code.
     subroutine test_native_plane_extraction()
         complex, allocatable :: legacy_plane(:, :), neutral_plane(:, :)
         type(image) :: img2d
@@ -630,7 +630,7 @@ contains
         call img2d%kill
     end subroutine test_native_plane_extraction
 
-    !> Pre-extraction centered embedding retained as a direct comparison oracle.
+    ! Pre-extraction centered embedding retained as a direct comparison oracle.
     function legacy_center_embed(native, padded_box) result(padded)
         real,    intent(in) :: native(:, :, :)
         integer, intent(in) :: padded_box
@@ -643,7 +643,7 @@ contains
             &offset + 1:offset + native_box) = native
     end function legacy_center_embed
 
-    !> Pre-extraction centered crop retained as a direct comparison oracle.
+    ! Pre-extraction centered crop retained as a direct comparison oracle.
     function legacy_center_crop(padded, native_box) result(native)
         real,    intent(in) :: padded(:, :, :)
         integer, intent(in) :: native_box
@@ -655,7 +655,7 @@ contains
             &offset + 1:offset + native_box))
     end function legacy_center_crop
 
-    !> Pre-extraction packed gather retained as a direct comparison oracle.
+    ! Pre-extraction packed gather retained as a direct comparison oracle.
     pure subroutine legacy_packed_gather(cmat, wrap_lower, wrap, i0, w, dw, value, gradient)
         complex, intent(in)  :: cmat(:, :, :)
         integer, intent(in)  :: wrap_lower, wrap(wrap_lower:), i0(3)
@@ -691,7 +691,7 @@ contains
         end do
     end subroutine legacy_packed_gather
 
-    !> Pre-extraction native-plane loop retained as a direct comparison oracle.
+    ! Pre-extraction native-plane loop retained as a direct comparison oracle.
     function legacy_native_plane(img2d, lims2, sqlp) result(plane)
         class(image), intent(in) :: img2d
         integer,      intent(in) :: lims2(2, 2), sqlp

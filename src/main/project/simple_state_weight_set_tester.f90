@@ -27,7 +27,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_all_state_weight_set_tests
 
-    !> rows 1..NP-2 selected; PARTITION responsibilities, label the argmax
+    ! rows 1..NP-2 selected; PARTITION responsibilities, label the argmax
     subroutine partition_table( pinds, weights, labels )
         integer, allocatable, intent(out) :: pinds(:), labels(:)
         real,    allocatable, intent(out) :: weights(:,:)
@@ -174,7 +174,7 @@ contains
         deallocate(project, other)
     end subroutine test_refusals
 
-    !> files of a new generation published without their manifest leave the previous generation selected
+    ! files of a new generation published without their manifest leave the previous generation selected
     subroutine test_crash_between_files_and_manifest()
         class(sp_project), allocatable :: project
         integer,           allocatable :: pinds(:), labels(:)
@@ -220,8 +220,8 @@ contains
         deallocate(project)
     end subroutine test_crash_between_files_and_manifest
 
-    !> a project whose out segment carries flex_weights entries of an earlier release loads; the entries are ignored
-    !> a withdrawn set leaves the project (in memory and on disk) and its manifest and state files are deleted
+    ! a project whose out segment carries flex_weights entries of an earlier release loads; the entries are ignored
+    ! a withdrawn set leaves the project (in memory and on disk) and its manifest and state files are deleted
     subroutine test_discard()
         class(sp_project), allocatable :: project
         integer,           allocatable :: pinds(:), labels(:)
@@ -279,9 +279,9 @@ contains
         deallocate(project)
     end subroutine test_earlier_release_entries
 
-    !> The membership rule, decided by the set for every consumer: a row is a member of the states holding its
-    !! largest weights, in decreasing order, until they carry 95% of its energy (the sum of its squared
-    !! weights); a tie with the last state taken is a member too; no weight at or below the floor is
+    ! The membership rule, decided by the set for every consumer: a row is a member of the states holding its
+    ! largest weights, in decreasing order, until they carry 95% of its energy (the sum of its squared
+    ! weights); a tie with the last state taken is a member too; no weight at or below the floor is
     subroutine test_membership()
         integer, parameter :: NROWS = 8, NST = 3
         ! one row per case: weights of the three states, then whether each state is a member
@@ -355,8 +355,8 @@ contains
         deallocate(project)
     end subroutine test_membership
 
-    !> One state of a PARTITION parent published for a work project of some of its rows (in its own
-    !! directory, as refine3D_auto state=X does): one column, rows remapped, kind and identity kept
+    ! One state of a PARTITION parent published for a work project of some of its rows (in its own
+    ! directory, as refine3D_auto state=X does): one column, rows remapped, kind and identity kept
     subroutine test_work_state()
         integer,           parameter   :: STATE = 2
         class(sp_project), allocatable :: parent, work
@@ -413,7 +413,7 @@ contains
         deallocate(parent, work)
     end subroutine test_work_state
 
-    !> an in-memory project of n particle rows over one stack, written to PROJ (whose name is the lineage)
+    ! an in-memory project of n particle rows over one stack, written to PROJ (whose name is the lineage)
     subroutine make_project( project, stkname, n )
         class(sp_project), intent(inout) :: project
         character(len=*),  intent(in)    :: stkname

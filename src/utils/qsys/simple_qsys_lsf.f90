@@ -12,7 +12,7 @@ character(len=STDLEN) :: stderrout
 
 type, extends(qsys_base) :: qsys_lsf
     private
-    type(chash) :: env !< defines the LSF environment
+    type(chash) :: env ! defines the LSF environment
   contains
     procedure :: new               => new_lsf_env
     procedure :: submit_cmd        => get_lsf_submit_cmd
@@ -23,7 +23,7 @@ end type qsys_lsf
 
 contains
 
-    !> constructor
+    ! constructor
     subroutine new_lsf_env( self )
         class(qsys_lsf), intent(inout) :: self
         call self%env%new(MAXENVITEMS)
@@ -40,14 +40,14 @@ contains
         call simple_mkdir(trim(stderrout))
     end subroutine new_lsf_env
 
-    !> getter
+    ! getter
     function get_lsf_submit_cmd( self ) result( cmd )
         class(qsys_lsf), intent(in) :: self
         type(string) :: cmd
         cmd = self%env%get('qsys_submit_cmd')
     end function get_lsf_submit_cmd
 
-    !> \brief  writes the header instructions
+    ! writes the header instructions
     subroutine write_lsf_header( self, q_descr, fhandle )
         class(qsys_lsf),   intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -108,7 +108,7 @@ contains
         integer, optional, intent(in) :: fhandle, nactive
     end subroutine write_lsf_array_header
 
-    !> destructor
+    ! destructor
     subroutine kill_lsf_env( self )
         class(qsys_lsf), intent(inout) :: self
         call self%env%kill

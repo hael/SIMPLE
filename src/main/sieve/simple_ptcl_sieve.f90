@@ -248,7 +248,7 @@ type :: ptcl_sieve
 end type ptcl_sieve
 
 interface
-    !> white-box tests (submodule simple_ptcl_sieve_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_ptcl_sieve_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_ptcl_sieve_tests()
     end subroutine run_all_ptcl_sieve_tests
 end interface
@@ -259,7 +259,7 @@ contains
     ! LIFECYCLE
     ! --------------------------------------------------------------------------
 
-    ! Initializes from @p settings (concurrency, mask, threads, per-tier overrides); @p params gives
+    ! Initializes from `settings` (concurrency, mask, threads, per-tier overrides); `params` gives
     ! the queue environment only. Re-imports chunks from a previous run, then creates the two chunk
     ! directories under the CWD; starts the queue environment and pretrains the compatibility
     ! models when settings%refs exists.
@@ -1148,7 +1148,7 @@ contains
 
     contains
 
-        ! .true. when every coarse chunk is complete or failed, or among @p merged (the ones the fine
+        ! .true. when every coarse chunk is complete or failed, or among merged (the ones the fine
         ! chunk being made consumes, marked complete once it exists)
         logical function all_done_but( merged )
             integer, intent(in) :: merged(:)
@@ -2308,7 +2308,7 @@ contains
     ! output directory, updates projinfo and compenv from cline, kills stale 2D
     ! orientation sets and output oris, and removes intermediate files (FRCs,
     ! class-average stacks, sigma2 star file) carried over from the merge.
-    ! Sets the chunk jobs' queue partition @p partition when one is given.
+    ! Sets the chunk jobs' queue partition `partition` when one is given.
     subroutine merge_and_clear( projfiles, outdir, chunk_project, cline, partition )
         type(string),     intent(in)    :: projfiles(:)
         type(string),     intent(in)    :: outdir
@@ -2446,15 +2446,15 @@ contains
         call simple_copy_file(input, chunk%folder//'/'//CHUNK_INPUT_PROJFILE)
     end subroutine renew_unfinished_chunk
 
-    ! What a chunk took (CHUNK_MICS, CONSUMED_COARSE), from the folder @p from it was made in to the
-    ! folder @p to it is made again in.
+    ! What a chunk took (CHUNK_MICS, CONSUMED_COARSE), from the folder `from` it was made in to the
+    ! folder `to` it is made again in.
     subroutine carry_chunk_lists( from, to )
         class(string), intent(in) :: from, to
         if( file_exists(from//'/'//CHUNK_MICS)      ) call simple_copy_file(from//'/'//CHUNK_MICS,      to//'/'//CHUNK_MICS)
         if( file_exists(from//'/'//CONSUMED_COARSE) ) call simple_copy_file(from//'/'//CONSUMED_COARSE, to//'/'//CONSUMED_COARSE)
     end subroutine carry_chunk_lists
 
-    ! The micrographs of @p chunk_list (a chunk's records), in CHUNKED_MICS' format, to @p fname.
+    ! The micrographs of chunk_list (a chunk's records), in CHUNKED_MICS' format, to fname.
     subroutine write_chunk_mics( fname, chunk_list )
         class(string),  intent(in)    :: fname
         type(rec_list), intent(inout) :: chunk_list
@@ -2529,7 +2529,7 @@ contains
 
     end subroutine rebuild_chunked_mics
 
-    ! The coarse chunk ids @p ids, one per line, to @p fname.
+    ! The coarse chunk ids `ids`, one per line, to fname.
     subroutine write_consumed_coarse( fname, ids )
         class(string), intent(in) :: fname
         integer,       intent(in) :: ids(:)
@@ -2545,7 +2545,7 @@ contains
         close(funit)
     end subroutine write_consumed_coarse
 
-    ! The coarse chunk ids in @p fname (a CONSUMED_COARSE); none when it is missing.
+    ! The coarse chunk ids in fname (a CONSUMED_COARSE); none when it is missing.
     subroutine read_consumed_coarse( fname, ids )
         class(string),        intent(in)  :: fname
         integer, allocatable, intent(out) :: ids(:)
@@ -2608,7 +2608,7 @@ contains
         ids = ids(:n)
     end function chunk_folder_ids
 
-    ! The reason a class was rejected, @p tier then the reason's text, with no blank: the orientation
+    ! The reason a class was rejected, `tier` then the reason's text, with no blank: the orientation
     ! reader splits values at blanks.
     function reason_token( tier, reason_code ) result( token )
         character(len=*), intent(in) :: tier
@@ -2642,7 +2642,7 @@ contains
         token = buf
     end function blanks_for_underscores
 
-    ! Rewrites CHUNKED_MICS from the records of @p project_list put in a chunk, by temporary and
+    ! Rewrites CHUNKED_MICS from the records of project_list put in a chunk, by temporary and
     ! rename, so a restart never reads a half-written list.
     subroutine write_chunked_mics( project_list )
         type(rec_list), intent(in) :: project_list
@@ -2665,7 +2665,7 @@ contains
         call simple_rename(CHUNKED_MICS//'.tmp', CHUNKED_MICS)
     end subroutine write_chunked_mics
 
-    !> stops unless the records marked included are a prefix of @p project_list
+    ! stops unless the records marked included are a prefix of project_list
     subroutine check_included_prefix( project_list )
         type(rec_list), intent(in) :: project_list
         logical, allocatable :: included(:)
@@ -2679,7 +2679,7 @@ contains
         THROW_HARD(msg%to_char())
     end subroutine check_included_prefix
 
-    ! The micrographs a previous run put in a chunk, from @p fname (a CHUNKED_MICS): their project
+    ! The micrographs a previous run put in a chunk, from fname (a CHUNKED_MICS): their project
     ! files and micrograph indices, in the order they were chunked. Unallocated when the file is
     ! missing.
     subroutine read_chunked_mics( fname, projnames, micinds )
@@ -2734,7 +2734,7 @@ contains
         chunk_job_failed = .true.
     end function chunk_job_failed
 
-    ! .true. when @p spproj holds class averages scoring can read: an output stack on disk with at
+    ! .true. when spproj holds class averages scoring can read: an output stack on disk with at
     ! least as many images as classes, and a class row per class average.
     logical function chunk_has_cavgs( spproj )
         use simple_imghead, only: find_ldim_nptcls

@@ -42,8 +42,8 @@ contains
         deallocate(wk, xc)
     end subroutine make_student
 
-    !> The candidates: the mode first, then the classes in descending mass until CAND_MASS, capped at KMAX_CLASS; a
-    !! peaked posterior gives few, a flat one the cap
+    ! The candidates: the mode first, then the classes in descending mass until CAND_MASS, capped at KMAX_CLASS; a
+    ! peaked posterior gives few, a flat one the cap
     subroutine test_cands()
         type(class_student) :: student
         type(class_pred)    :: pred
@@ -65,8 +65,8 @@ contains
         call student%kill
     end subroutine test_cands
 
-    !> The model file: the classes, their states and the class averages' hash travel, and the read model predicts as
-    !! the written one, bit for bit; the read-out angle of every class lies in [0, 360)
+    ! The model file: the classes, their states and the class averages' hash travel, and the read model predicts as
+    ! the written one, bit for bit; the read-out angle of every class lies in [0, 360)
     subroutine test_file_roundtrip()
         type(class_student) :: student, back
         type(string)        :: cwd_saved, fixture_root

@@ -11,22 +11,22 @@ public :: compare_raw, rec_bench_phantom, rec_bench_views, rec_bench_planes
 
 ! the synthetic systems: Gaussian atoms of strong Nyquist content on a jittered grid (as the sparse-sampling
 ! tester's atoms), and five CTF groups at 300 kV
-real,     parameter :: ATOM_SIGMA   = 0.55 !< px
-real,     parameter :: ATOM_SPACING = 2.6  !< px, the grid the atoms are jittered about
-real,     parameter :: ATOM_JITTER  = 0.3  !< px, the largest jitter per coordinate
-real,     parameter :: ATOM_RADFRAC = 0.3  !< atoms lie within this fraction of the box from the centre
-integer,  parameter :: ATOM_REACH   = 2    !< voxels about an atom's nearest voxel it is rendered on (3.6 sigma)
+real,     parameter :: ATOM_SIGMA   = 0.55 ! px
+real,     parameter :: ATOM_SPACING = 2.6  ! px, the grid the atoms are jittered about
+real,     parameter :: ATOM_JITTER  = 0.3  ! px, the largest jitter per coordinate
+real,     parameter :: ATOM_RADFRAC = 0.3  ! atoms lie within this fraction of the box from the centre
+integer,  parameter :: ATOM_REACH   = 2    ! voxels about an atom's nearest voxel it is rendered on (3.6 sigma)
 integer,  parameter :: NCTF         = 5
 real,     parameter :: CTF_KV       = 300., CTF_CS = 2.7, CTF_FRACA = 0.1
 real,     parameter :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
 real,     parameter :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]
 real,     parameter :: ANGAST_VALS(NCTF) = [0., 20., 40., 60., 80.]
-real(dp), parameter :: RECURRENCE_G      = 1.2207440846057595_dp !< the root of x**4 = x + 1: a 3-D additive recurrence
+real(dp), parameter :: RECURRENCE_G      = 1.2207440846057595_dp ! the root of x**4 = x + 1: a 3-D additive recurrence
 
 contains
 
-    !> relative L2 differences of two open raw accumulators over the rows the fold reads (h >= 0 and the
-    !! wrapped Nyquist mate at the lower h bound), the rows a persisted accumulator carries
+    ! relative L2 differences of two open raw accumulators over the rows the fold reads (h >= 0 and the
+    ! wrapped Nyquist mate at the lower h bound), the rows a persisted accumulator carries
     subroutine compare_raw( op, other, b_relerr, d_relerr )
         class(reconstructor), intent(in)  :: op, other
         real,                 intent(out) :: b_relerr, d_relerr
@@ -49,8 +49,8 @@ contains
         d_relerr = real(sqrt(dnum / max(1.0_dp, dden)))
     end subroutine compare_raw
 
-    !> a deterministic phantom, origin at voxel box/2+1: 'blobs', two Gaussian blobs (scaled with the box from
-    !! 2.5 and 2.0 px at box 32), or 'atoms', Gaussian atoms on a jittered grid within ATOM_RADFRAC of the box
+    ! a deterministic phantom, origin at voxel box/2+1: 'blobs', two Gaussian blobs (scaled with the box from
+    ! 2.5 and 2.0 px at box 32), or 'atoms', Gaussian atoms on a jittered grid within ATOM_RADFRAC of the box
     subroutine rec_bench_phantom( kind, box, vol )
         character(len=*),  intent(in)  :: kind
         integer,           intent(in)  :: box
@@ -112,9 +112,9 @@ contains
 
     end subroutine rec_bench_phantom
 
-    !> five CTF groups, no shifts: 'control', 4 box normals on a golden-angle hemisphere spiral; 'dense', 'cone'
-    !! (20 degrees), 'tilt' (-65 to +64 degrees), the sparse-sampling tester's 400, 200, 34 views at box 32 scaled
-    !! with the box. ihalf 1 or 2 keeps the odd or even members, 0 all
+    ! five CTF groups, no shifts: 'control', 4 box normals on a golden-angle hemisphere spiral; 'dense', 'cone'
+    ! (20 degrees), 'tilt' (-65 to +64 degrees), the sparse-sampling tester's 400, 200, 34 views at box 32 scaled
+    ! with the box. ihalf 1 or 2 keeps the odd or even members, 0 all
     subroutine rec_bench_views( kind, box, smpd, ihalf, os )
         use simple_ori,       only: ori
         use simple_type_defs, only: ctfparams
@@ -185,9 +185,9 @@ contains
         call allviews%kill
     end subroutine rec_bench_views
 
-    !> the planes of vol under op's own forward model, its KB envelope divided out so that the deapodized
-    !! solve targets vol: the gather of the padded transform times each view's transfer (CTF and shift), plus
-    !! complex Gaussian noise at the signal-to-noise power ratio snr over the plane disk (none for snr <= 0)
+    ! the planes of vol under op's own forward model, its KB envelope divided out so that the deapodized
+    ! solve targets vol: the gather of the padded transform times each view's transfer (CTF and shift), plus
+    ! complex Gaussian noise at the signal-to-noise power ratio snr over the plane disk (none for snr <= 0)
     subroutine rec_bench_planes( op, vol, os, snr, planes )
         use simple_ori,               only: ori
         use simple_image,             only: image

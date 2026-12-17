@@ -1,6 +1,6 @@
 !@descr: flex_pca latent figures rendered from the delivered embedding and UMAP coordinates
-!! the log-density UMAP core, the UMAP coloured by label, and the latent z1 vs z2 plane coloured by
-!! label. Axis limits are the 0.5-99.5 percentiles of the points, so outliers never set the scale.
+! the log-density UMAP core, the UMAP coloured by label, and the latent z1 vs z2 plane coloured by
+! label. Axis limits are the 0.5-99.5 percentiles of the points, so outliers never set the scale.
 module simple_flex_pca_plot
 use simple_core_module_api, only: simple_exception
 use simple_math,            only: gcd
@@ -11,13 +11,13 @@ private
 #include "simple_local_flags.inc"
 public :: flex_plot_latent_jpg
 
-integer, parameter :: PANEL  = 640 !< panel edge in pixels
-integer, parameter :: GUTTER = 24  !< white margin around panels
-integer, parameter :: NBINS  = 160 !< density histogram bins per axis
-integer, parameter :: DOT    = 2   !< scatter dot edge in pixels
-integer, parameter :: LEGEND = 14  !< legend square edge
-real,    parameter :: PCT    = 0.5 !< percentile clipped at each end
-!> matplotlib tab10
+integer, parameter :: PANEL  = 640 ! panel edge in pixels
+integer, parameter :: GUTTER = 24  ! white margin around panels
+integer, parameter :: NBINS  = 160 ! density histogram bins per axis
+integer, parameter :: DOT    = 2   ! scatter dot edge in pixels
+integer, parameter :: LEGEND = 14  ! legend square edge
+real,    parameter :: PCT    = 0.5 ! percentile clipped at each end
+! matplotlib tab10
 real,    parameter :: TAB10(3,10)  = reshape([ &
     &0.122,0.467,0.706,  1.000,0.498,0.055,  0.173,0.627,0.173,  0.839,0.153,0.157,  0.580,0.404,0.741, &
     &0.549,0.337,0.294,  0.890,0.467,0.761,  0.498,0.498,0.498,  0.737,0.741,0.133,  0.090,0.745,0.812 ], [3,10])
@@ -25,9 +25,9 @@ real,    parameter :: GREY_NONE(3) = [0.83, 0.83, 0.83]
 
 contains
 
-    !> fname: output .jpg; (x,y): UMAP coordinates; (z1,z2): latent plane; labels: 0 = unlabelled,
-    !! 1..nlab coloured. All arrays are over the same n points. Points with a non-finite coordinate
-    !! are skipped in that panel.
+    ! fname: output .jpg; (x,y): UMAP coordinates; (z1,z2): latent plane; labels: 0 = unlabelled,
+    ! 1..nlab coloured. All arrays are over the same n points. Points with a non-finite coordinate
+    ! are skipped in that panel.
     subroutine flex_plot_latent_jpg( fname, x, y, z1, z2, n, labels, nlab )
         character(len=*),  intent(in) :: fname
         real,              intent(in) :: x(:), y(:), z1(:), z2(:)
@@ -151,7 +151,7 @@ contains
         call fill(rgb, px-1, px-1, py-1, py+PANEL, dark); call fill(rgb, px+PANEL, px+PANEL, py-1, py+PANEL, dark)
     end subroutine frame
 
-    !> [PCT, 100-PCT] percentile limits of the finite values, widened slightly; degenerate -> +-1
+    ! [PCT, 100-PCT] percentile limits of the finite values, widened slightly; degenerate -> +-1
     subroutine limits( v, n, lo, hi )
         real,    intent(in)  :: v(:)
         integer, intent(in)  :: n

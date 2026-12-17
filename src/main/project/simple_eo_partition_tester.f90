@@ -9,7 +9,7 @@ implicit none
 integer,          parameter :: REFUSE_WORKER_MISSING = 1, REFUSE_MASTER_INCONSISTENT = 2
 character(len=*), parameter :: EO_PROJ = 'eo_partition_test.simple'
 
-!> a process that must stop: the project's halves are refused
+! a process that must stop: the project's halves are refused
 type, extends(forked_process) :: refusing_partition
     integer :: what = REFUSE_WORKER_MISSING
   contains
@@ -90,7 +90,7 @@ contains
         call project%kill
     end subroutine test_selected_score_pairs
 
-    !> stacks of the given sizes, one per micrograph when l_mics; every seventh particle inactive
+    ! stacks of the given sizes, one per micrograph when l_mics; every seventh particle inactive
     subroutine make_groups_project( proj, sizes, l_mics, tag )
         class(sp_project), intent(inout) :: proj
         integer,           intent(in)    :: sizes(:)
@@ -154,7 +154,7 @@ contains
         call os%set_ogid(i, 1)
     end subroutine fill_particle_row
 
-    !> active particles in the halves
+    ! active particles in the halves
     subroutine active_halves( proj, pops )
         class(sp_project), intent(inout) :: proj
         integer,           intent(out)   :: pops(2)
@@ -167,7 +167,7 @@ contains
         end do
     end subroutine active_halves
 
-    !> every row of every stack (inactive rows included) carries its stack's label, in both fields
+    ! every row of every stack (inactive rows included) carries its stack's label, in both fields
     logical function groups_whole( proj )
         class(sp_project), intent(inout) :: proj
         integer :: i, s, label
@@ -224,7 +224,7 @@ contains
         call proj%kill
     end subroutine test_no_split_by_size
 
-    !> one micrograph group with active particles cannot give two halves; the run stops (checked in a child)
+    ! one micrograph group with active particles cannot give two halves; the run stops (checked in a child)
     subroutine test_too_few_groups_status()
         class(sp_project), allocatable :: proj
         character(len=STDLEN) :: msg
@@ -262,7 +262,7 @@ contains
         call proj%kill
     end subroutine test_per_index_route
 
-    !> class-average fields keep the per-index routine, the project's particle partition is not involved
+    ! class-average fields keep the per-index routine, the project's particle partition is not involved
     subroutine test_class_average_route()
         class(sp_project), allocatable :: proj
         type(oris) :: ref
@@ -292,7 +292,7 @@ contains
         call proj%kill
     end subroutine test_class_average_route
 
-    !> stacks appended to a partitioned project get labels by the same rule; existing labels stay
+    ! stacks appended to a partitioned project get labels by the same rule; existing labels stay
     subroutine test_appended_stacks()
         class(sp_project), allocatable :: proj, more
         integer,           allocatable :: sizes(:), more_sizes(:), before(:)
@@ -328,7 +328,7 @@ contains
         call proj%kill
     end subroutine test_appended_stacks
 
-    !> the rows of more appended to proj, the stack and particle indices shifted
+    ! the rows of more appended to proj, the stack and particle indices shifted
     subroutine append_rows( proj, more, n0 )
         class(sp_project), intent(inout) :: proj, more
         integer,           intent(in)    :: n0
@@ -348,7 +348,7 @@ contains
         call proj%os_ptcl3D%append(more%os_ptcl3D)
     end subroutine append_rows
 
-    !> a project of an earlier release: labels (in one field), no provenance; the labels are kept
+    ! a project of an earlier release: labels (in one field), no provenance; the labels are kept
     subroutine test_earlier_release()
         class(sp_project), allocatable :: proj
         integer,           allocatable :: before(:)
@@ -398,7 +398,7 @@ contains
         call proj%kill
     end subroutine test_inconsistent
 
-    !> a worker without halves and a master with an inconsistent partition stop rather than make one
+    ! a worker without halves and a master with an inconsistent partition stop rather than make one
     subroutine test_refusals()
         class(sp_project), allocatable :: proj
         type(refusing_partition) :: child
@@ -452,7 +452,7 @@ contains
         call proj%kill
     end subroutine refuse_partition
 
-    !> the transaction through the project file, a field loaded alone, and the labels after a merge
+    ! the transaction through the project file, a field loaded alone, and the labels after a merge
     subroutine test_project_file_and_merge()
         class(sp_project), allocatable :: proj, part2D, reread, merged
         type(string),      allocatable :: files(:)
@@ -518,7 +518,7 @@ contains
         call merged%kill
     end subroutine test_project_file_and_merge
 
-    !> making the split draws nothing from the process-wide stream; a fixed seed gives the same split
+    ! making the split draws nothing from the process-wide stream; a fixed seed gives the same split
     subroutine test_isolated_stream_and_seed()
         class(sp_project), allocatable :: proj
         integer,           allocatable :: sizes(:), eo_a(:), eo_b(:), eo_c(:)

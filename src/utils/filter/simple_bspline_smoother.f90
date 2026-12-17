@@ -25,7 +25,7 @@ end type bspline_smoother
 
 contains
 
-    !> the kernels are made on the first smooth call, for its box
+    ! the kernels are made on the first smooth call, for its box
     subroutine new_bspline_smoother( self )
         class(bspline_smoother), intent(inout) :: self
         call self%kill
@@ -354,7 +354,7 @@ contains
         end do
     end subroutine fill_r_3d
 
-    !>  DESTRUCTOR
+    !  DESTRUCTOR
     subroutine kill_bspline_smoother( self )
         class(bspline_smoother), intent(inout) :: self
         call self%r_img%kill()

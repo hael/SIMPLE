@@ -1,8 +1,8 @@
 !@descr: flex_pca latent deconvolution: calibrated per-particle noise + an empirical-Bayes mixture prior fitted through it
-!! MAP latents z_i = A_i^-1(D_i x_i + e_i), D_i = A_i - P: E[z|x] = R_i x, R_i = A_i^-1 D_i, noise a*A_i^-1 D_i A_i^-1,
-!! with the scalar a calibrated from even/odd half solutions. The prior is a K-Gaussian mixture fitted by extreme
-!! deconvolution (simple_xd_gmm). K is chosen by particle-half held-out log-likelihood on a strided
-!! subsample of ~XD_CV_MAX particles; the final fit uses all. z/precision become posterior means/precisions.
+! MAP latents z_i = A_i^-1(D_i x_i + e_i), D_i = A_i - P: E[z|x] = R_i x, R_i = A_i^-1 D_i, noise a*A_i^-1 D_i A_i^-1,
+! with the scalar a calibrated from even/odd half solutions. The prior is a K-Gaussian mixture fitted by extreme
+! deconvolution (simple_xd_gmm). K is chosen by particle-half held-out log-likelihood on a strided
+! subsample of ~XD_CV_MAX particles; the final fit uses all. z/precision become posterior means/precisions.
 module simple_flex_pca_deconv
 use simple_core_module_api, only: dp, dtiny, logfhandle, tic, timer_int_kind, toc
 use simple_linalg,          only: spd_inverse
@@ -14,8 +14,8 @@ private
 public :: calibrate_noise_scale, deconvolve_latent
 
 integer,  parameter :: XD_MAXIT  = 150
-real(dp), parameter :: XD_TOL    = 1.d-6 !< relative log-likelihood change
-integer,  parameter :: XD_CV_MAX = 20000 !< particles in the K-selection ladder (both halves together)
+real(dp), parameter :: XD_TOL    = 1.d-6 ! relative log-likelihood change
+integer,  parameter :: XD_CV_MAX = 20000 ! particles in the K-selection ladder (both halves together)
 real(dp), parameter :: XD_PI_MIN = 1.d-4
 integer,  parameter :: XD_KMAX   = 16
 
@@ -23,7 +23,7 @@ contains
 
     ! ======================================================================= calibration
 
-    !> a = sum_i |z_i^even - z_i^odd|^2 / sum_i tr( A_h^-1 D_i A_h^-1 ),  A_h = P + D_i/2, D_i = A_i - P
+    ! a = sum_i |z_i^even - z_i^odd|^2 / sum_i tr( A_h^-1 D_i A_h^-1 ),  A_h = P + D_i/2, D_i = A_i - P
     subroutine calibrate_noise_scale( zhalf, precision, prior, nptcls, ncomp, a, a_comp )
         integer,  intent(in)  :: nptcls, ncomp
         real(dp), intent(in)  :: zhalf(nptcls,ncomp,2)
@@ -75,8 +75,8 @@ contains
 
     ! ======================================================================= deconvolution
 
-    !> Fit the mixture prior through the calibrated noise, choose K by particle-half cross-validation,
-    !! and replace z by the posterior means and precision by the posterior precisions.
+    ! Fit the mixture prior through the calibrated noise, choose K by particle-half cross-validation,
+    ! and replace z by the posterior means and precision by the posterior precisions.
     subroutine deconvolve_latent( z, precision, prior, nptcls, ncomp, a, kmax_in, k_out, prior_fname, labels_fname, pinds, labels_out, resp_out )
         integer,                                 intent(in)    :: nptcls, ncomp
         real(dp),                                intent(inout) :: z(nptcls,ncomp)
@@ -85,10 +85,10 @@ contains
         integer,                                 intent(in)    :: kmax_in
         integer,                                 intent(out)   :: k_out
         character(len=*), optional,              intent(in)    :: prior_fname
-        character(len=*), optional,              intent(in)    :: labels_fname  !< per-particle argmax component + its responsibility
-        integer,          optional,              intent(in)    :: pinds(:)      !< project rows for that file
-        integer,          allocatable, optional, intent(out)   :: labels_out(:) !< argmax component per particle
-        real(dp),         allocatable, optional, intent(out)   :: resp_out(:,:) !< responsibility of every component per particle
+        character(len=*), optional,              intent(in)    :: labels_fname  ! per-particle argmax component + its responsibility
+        integer,          optional,              intent(in)    :: pinds(:)      ! project rows for that file
+        integer,          allocatable, optional, intent(out)   :: labels_out(:) ! argmax component per particle
+        real(dp),         allocatable, optional, intent(out)   :: resp_out(:,:) ! responsibility of every component per particle
         real(dp), allocatable :: R(:,:,:), Nz(:,:,:), mu(:,:), Sig(:,:,:), pik(:), xhat(:,:), xcov(:,:,:)
         real(dp), allocatable :: score(:), resp(:,:)
         type(xd_gmm)            :: xd
@@ -191,7 +191,7 @@ contains
         deallocate(R, Nz, mu, Sig, pik, xhat, xcov, score, resp)
     end subroutine deconvolve_latent
 
-    !> R_i = A_i^-1 D_i and N_i = a A_i^-1 D_i A_i^-1 from the posterior precision A_i and the prior P
+    ! R_i = A_i^-1 D_i and N_i = a A_i^-1 D_i A_i^-1 from the posterior precision A_i and the prior P
     subroutine noise_and_projection( precision, prior, nptcls, ncomp, a, R, N )
         integer,  intent(in)  :: nptcls, ncomp
         real(dp), intent(in)  :: precision(ncomp,ncomp,nptcls), prior(ncomp), a
@@ -224,7 +224,7 @@ contains
 
     ! ======================================================================= small dense algebra
 
-    !> spd_inverse (simple_linalg) with the deconvolution's fallback: the inverse diagonal when A is not SPD
+    ! spd_inverse (simple_linalg) with the deconvolution's fallback: the inverse diagonal when A is not SPD
     subroutine spd_inverse_or_diag( A, Ainv, d, ok )
         integer,           intent(in)  :: d
         real(dp),          intent(in)  :: A(d,d)

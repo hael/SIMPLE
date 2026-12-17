@@ -14,7 +14,7 @@ public :: run_cavgassemble, cavgassemble_exec
 
 contains
 
-    !> class-average assembly on its own parameters and builder, built from cline
+    ! class-average assembly on its own parameters and builder, built from cline
     subroutine run_cavgassemble( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters)        :: params
@@ -38,12 +38,12 @@ contains
         call simple_touch('CAVGASSEMBLE_FINISHED')
     end subroutine run_cavgassemble
 
-    !> class-average assembly on the caller's parameters and builder at nthr threads (the caller restores its own): the
-    !! class averages named by which_iter (or the start references) reduced from the workers' partial sums, restored and
-    !! written, the class document and the cls2D star file; the segments it changes (cls2D, cls3D, out and the particles'
-    !! res) updated in the caller's project in memory, for the caller to write; rt_init: the caller's set-up time, for
-    !! the bench record; prev_frcs: restoration starts from the previous iteration's class FRCs (params%frcs) when the
-    !! file exists, as shared-memory refine2D does, instead of from none
+    ! class-average assembly on the caller's parameters and builder at nthr threads (the caller restores its own): the
+    ! class averages named by which_iter (or the start references) reduced from the workers' partial sums, restored and
+    ! written, the class document and the cls2D star file; the segments it changes (cls2D, cls3D, out and the particles'
+    ! res) updated in the caller's project in memory, for the caller to write; rt_init: the caller's set-up time, for
+    ! the bench record; prev_frcs: restoration starts from the previous iteration's class FRCs (params%frcs) when the
+    ! file exists, as shared-memory refine2D does, instead of from none
     subroutine cavgassemble_exec( params, build, cline, rt_init, nthr, prev_frcs )
         use simple_bench_io,     only: open_bench_report
         use simple_starproject,  only: starproject

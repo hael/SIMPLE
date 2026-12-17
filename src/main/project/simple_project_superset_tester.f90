@@ -11,8 +11,8 @@ implicit none
 private
 public :: run_all_project_superset_tests
 
-integer, parameter :: NPTCLS     = 20 !< rows of the current project
-integer, parameter :: NPTCLS_FRZ = 14 !< rows of the frozen project: the current project's first stack
+integer, parameter :: NPTCLS     = 20 ! rows of the current project
+integer, parameter :: NPTCLS_FRZ = 14 ! rows of the frozen project: the current project's first stack
 
 contains
 
@@ -27,8 +27,8 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> NPTCLS rows in two stacks, every row active, with CTF parameters: stack 1
-    !! holds rows 1-NPTCLS_FRZ, stack 2 the rows appended after the base run
+    ! NPTCLS rows in two stacks, every row active, with CTF parameters: stack 1
+    ! holds rows 1-NPTCLS_FRZ, stack 2 the rows appended after the base run
     subroutine make_current( spproj )
         type(sp_project), intent(inout) :: spproj
         integer :: i, istk
@@ -61,9 +61,9 @@ contains
         spproj%os_ptcl2D = spproj%os_ptcl3D
     end subroutine make_current
 
-    !> the frozen project: the current project's first stack, rows
-    !! 1-NPTCLS_FRZ; rows 1-12 selected (2D and 3D), 3D-aligned with state
-    !! labels 1/2; rows 1-10 were updated, rows 11-12 never were (sampled run)
+    ! the frozen project: the current project's first stack, rows
+    ! 1-NPTCLS_FRZ; rows 1-12 selected (2D and 3D), 3D-aligned with state
+    ! labels 1/2; rows 1-10 were updated, rows 11-12 never were (sampled run)
     subroutine make_frozen( cur, frozen, nstates )
         type(sp_project), intent(in)    :: cur
         type(sp_project), intent(inout) :: frozen
@@ -94,7 +94,7 @@ contains
         enddo
     end subroutine make_frozen
 
-    !> an identity refusal of the two-state fixture that names the particle
+    ! an identity refusal of the two-state fixture that names the particle
     subroutine expect_refusal( cur, frozen, what, expected_first )
         type(sp_project), intent(inout) :: cur, frozen
         character(len=*), intent(in)    :: what
@@ -108,7 +108,7 @@ contains
         call assert_int(0, superset%get_nfrozen(), what//': a refused relation is left empty')
     end subroutine expect_refusal
 
-    !> the refusal ends by naming particle iptcl
+    ! the refusal ends by naming particle iptcl
     logical function names_particle( msg, iptcl ) result( l_names )
         character(len=*), intent(in) :: msg
         integer,          intent(in) :: iptcl
@@ -277,9 +277,9 @@ contains
         call work%kill
     end subroutine test_membership
 
-    !> A frozen run with carried sums: a row inside the sums that the frozen project no longer selects
-    !! (retired by an earlier add-on) and the current project selects again stays out of the cohort,
-    !! counted as retired; a frozen row outside the sums, or a membership of another size, is refused
+    ! A frozen run with carried sums: a row inside the sums that the frozen project no longer selects
+    ! (retired by an earlier add-on) and the current project selects again stays out of the cohort,
+    ! counted as retired; a frozen row outside the sums, or a membership of another size, is refused
     subroutine test_carried_membership()
         logical, allocatable :: l_frz(:), l_coh(:), l_ret(:)
         integer, allocatable :: carried(:)
@@ -312,7 +312,7 @@ contains
         call frozen%kill
     end subroutine test_carried_membership
 
-    !> one inherited state, so that a deselected row leaves the cohort above its floor
+    ! one inherited state, so that a deselected row leaves the cohort above its floor
     subroutine test_mask_and_restore()
         type(sp_project)       :: cur, frozen, work
         type(project_superset) :: superset

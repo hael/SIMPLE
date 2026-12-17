@@ -13,23 +13,23 @@ implicit none
 public :: test_entry, get_test_registry, find_test_entry, ENTRY_GATE, ENTRY_PROFILE
 private
 
-integer, parameter :: ENTRY_GATE    = 1 !< a correctness gate, run by test=nightly
-integer, parameter :: ENTRY_PROFILE = 2 !< a robustness profile only, run by test=profile
+integer, parameter :: ENTRY_GATE    = 1 ! a correctness gate, run by test=nightly
+integer, parameter :: ENTRY_PROFILE = 2 ! a robustness profile only, run by test=profile
 
 type :: test_entry
-    character(len=32)   :: name     = ''     !< the CTest name
-    character(len=32)   :: prg      = ''     !< simple_test_exec test=<prg>
-    character(len=64)   :: args     = ''     !< the other keys of its command line
-    integer             :: nthr     = 1      !< OMP_NUM_THREADS of the entry
-    integer             :: nworkers = 0      !< worker processes it starts at its busiest
-    integer             :: wthr     = 0      !< OpenMP threads of each worker
-    integer             :: ncpu     = 1      !< peak CPU reservation
-    integer             :: deadline = 0      !< seconds, the CTest TIMEOUT
+    character(len=32)   :: name     = ''     ! the CTest name
+    character(len=32)   :: prg      = ''     ! simple_test_exec test=<prg>
+    character(len=64)   :: args     = ''     ! the other keys of its command line
+    integer             :: nthr     = 1      ! OMP_NUM_THREADS of the entry
+    integer             :: nworkers = 0      ! worker processes it starts at its busiest
+    integer             :: wthr     = 0      ! OpenMP threads of each worker
+    integer             :: ncpu     = 1      ! peak CPU reservation
+    integer             :: deadline = 0      ! seconds, the CTest TIMEOUT
     integer             :: kind     = ENTRY_GATE
-    character(len=1024) :: outputs  = ''     !< blank-separated patterns relative to the run directory
-    real                :: mem_gb   = 0.     !< peak resident memory (GiB), master and workers
-    real                :: disk_gb  = 0.     !< what its run directory grows to (GiB)
-    logical             :: scales   = .true. !< its master threads follow nthr (a profile's thread count)
+    character(len=1024) :: outputs  = ''     ! blank-separated patterns relative to the run directory
+    real                :: mem_gb   = 0.     ! peak resident memory (GiB), master and workers
+    real                :: disk_gb  = 0.     ! what its run directory grows to (GiB)
+    logical             :: scales   = .true. ! its master threads follow nthr (a profile's thread count)
 end type test_entry
 
 ! the declared outputs of the one-thread workflows, below their workflow directory: maps, stacks, picked
@@ -70,7 +70,7 @@ character(len=48), parameter :: SINGLEWF_FCC_OUT(6) = [character(len=48) :: &
 
 contains
 
-    !> every high-level entry, in the order of production/CMakeLists.txt
+    ! every high-level entry, in the order of production/CMakeLists.txt
     function get_test_registry() result( entries )
         type(test_entry), allocatable :: entries(:)
         entries = [ &
@@ -138,7 +138,7 @@ contains
             &test_entry('flex_pca_blobs', 'flex_pca_blobs', 'nthr=4', 8, 2, 4, 9, 7200, ENTRY_GATE, '', mem_gb=9.0, disk_gb=6.0) ]
     end function get_test_registry
 
-    !> the registry index of the entry called name, 0 if there is none
+    ! the registry index of the entry called name, 0 if there is none
     integer function find_test_entry( entries, name )
         type(test_entry), intent(in) :: entries(:)
         character(len=*), intent(in) :: name
@@ -152,7 +152,7 @@ contains
         enddo
     end function find_test_entry
 
-    !> the blank-separated patterns of a workflow directory root
+    ! the blank-separated patterns of a workflow directory root
     function outputs_of( root, patterns ) result( outputs )
         character(len=*), intent(in) :: root, patterns(:)
         character(len=:), allocatable :: joined

@@ -19,8 +19,8 @@ contains
         call test_two_volumes()
     end subroutine run_all_cavgs_state_match_tests
 
-    !> per class the best state and reference, the best correlation, and the margin over the best
-    !! of another state; 0 margin with one state
+    ! per class the best state and reference, the best correlation, and the margin over the best
+    ! of another state; 0 margin with one state
     subroutine test_reduce_state_matches()
         integer, parameter :: NSTATES = 2, NSPACE = 3, NCLS = 2
         real    :: corr(NSTATES*NSPACE,NCLS), best_corr(NCLS), margin(NCLS)
@@ -44,7 +44,7 @@ contains
         call assert_true(all(margin == 0.), 'one state: no margin')
     end subroutine test_reduce_state_matches
 
-    !> the direction's first two angles, and 360 less the alignment's rotation (refine3D's convention)
+    ! the direction's first two angles, and 360 less the alignment's rotation (refine3D's convention)
     subroutine test_matched_pose()
         real :: euls(3)
         write(*,'(A)') 'test_matched_pose'
@@ -56,8 +56,8 @@ contains
         call assert_real(0.,   euls(3), 1.e-4, 'no rotation: 0, not 360')
     end subroutine test_matched_pose
 
-    !> projections of two volumes, each matched to its own at its own pose; a mirrored one to the
-    !! opposite view
+    ! projections of two volumes, each matched to its own at its own pose; a mirrored one to the
+    ! opposite view
     subroutine test_two_volumes()
         integer,     parameter   :: BOX             = 40, NSPACE = 500, NTARG = 6
         real,        parameter   :: SMPD            = 3., LP = 9., TRS = 3., MSKDIAM = 84.
@@ -127,8 +127,8 @@ contains
         call dealloc_imgarr(vols)
     end subroutine test_two_volumes
 
-    !> a volume of Gaussian blobs at @p centres (voxels from the centre), amplitudes @p amps and
-    !! variances @p vars (voxels squared)
+    ! a volume of Gaussian blobs at centres (voxels from the centre), amplitudes `amps` and
+    ! variances vars (voxels squared)
     subroutine blob_volume( vol, box, smpd, centres, amps, vars )
         class(image), intent(inout) :: vol
         integer,      intent(in)    :: box

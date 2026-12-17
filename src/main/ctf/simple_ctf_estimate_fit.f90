@@ -108,14 +108,14 @@ contains
 
     subroutine new( self, micrograph, box, parms, dfrange, resrange, astigtol_in, phshift_lims, phshift_step)
         class(ctf_estimate_fit), intent(inout) :: self
-        class(image), target,    intent(inout) :: micrograph      !< all micrograph powerspec
+        class(image), target,    intent(inout) :: micrograph      ! all micrograph powerspec
         integer,                 intent(in)    :: box
         class(ctfparams),        intent(in)    :: parms
-        real,                    intent(in)    :: dfrange(2)      !< defocus range, [30.0,5.0] default
-        real,                    intent(in)    :: resrange(2)     !< resolution range, [30.0,5.0] default
-        real,                    intent(in)    :: astigtol_in     !< tolerated astigmatism, 0.05 microns default
-        real,                    intent(in)    :: phshift_lims(2) !< phase-shift range (radians)
-        real,                    intent(in)    :: phshift_step    !< phase-shift grid step (radians)
+        real,                    intent(in)    :: dfrange(2)      ! defocus range, [30.0,5.0] default
+        real,                    intent(in)    :: resrange(2)     ! resolution range, [30.0,5.0] default
+        real,                    intent(in)    :: astigtol_in     ! tolerated astigmatism, 0.05 microns default
+        real,                    intent(in)    :: phshift_lims(2) ! phase-shift range (radians)
+        real,                    intent(in)    :: phshift_step    ! phase-shift grid step (radians)
         integer :: i,j,sh
         call self%kill
         if( BENCH ) self%t_tot = tic()
@@ -342,7 +342,7 @@ contains
 
     ! DOERS
 
-    !>  Performs initial grid search & 2D refinement, calculate stats
+    !  Performs initial grid search & 2D refinement, calculate stats
     subroutine fit( self, parms, ctfresthreshold, nano)
         class(ctf_estimate_fit), intent(inout) :: self
         type(ctfparams),         intent(inout) :: parms
@@ -390,7 +390,7 @@ contains
         if( BENCH )self%rt_tot = self%rt_tot+toc(self%t_tot)
     end subroutine fit
 
-    !>  Performs patch based refinement
+    !  Performs patch based refinement
     subroutine fit_patches( self )
         class(ctf_estimate_fit), intent(inout) :: self
         type(ctf_estimate_cost4Dcont) :: costcont_patch(self%npatches(1),self%npatches(2))
@@ -456,8 +456,8 @@ contains
         endif
     end subroutine fit_patches
 
-    !> mic2spec calculates the average powerspectrum over a micrograph
-    !!          the resulting spectrum has dampened central cross and subtracted background
+    ! mic2spec calculates the average powerspectrum over a micrograph
+    !          the resulting spectrum has dampened central cross and subtracted background
     subroutine mic2spec( self, spec )
         class(ctf_estimate_fit), intent(inout) :: self
         class(image),            intent(inout) :: spec
@@ -501,8 +501,8 @@ contains
         end do
     end subroutine dampen_pspec4srch
 
-    !>  \brief  Normalize to zero mean and unit variance the reference power spectrum
-    !>  within the relevent resolution range
+    ! Normalize to zero mean and unit variance the reference power spectrum
+    ! within the relevent resolution range
     subroutine norm_pspec( self, img )
         class(ctf_estimate_fit), intent(inout) :: self
         class(image),            intent(inout) :: img
@@ -517,7 +517,7 @@ contains
         prmat(1:self%box,1:self%box,1) = prmat(1:self%box,1:self%box,1)/real(sdev)
     end subroutine norm_pspec
 
-    !>  \brief  Generates and normalize 1D rotational average spectrum
+    ! Generates and normalize 1D rotational average spectrum
     subroutine gen_roavspec1d( self, center )
         class(ctf_estimate_fit), intent(inout) :: self
         logical, optional,       intent(in)    :: center
@@ -808,14 +808,14 @@ contains
         deallocate(sat)
     end subroutine subtr_backgr
 
-    !>  \brief  is for making a |CTF| spectrum image
+    ! is for making a |CTF| spectrum image
     subroutine ctf2pspecimg( self, img, dfx, dfy, angast, phshift )
         class(ctf_estimate_fit), intent(inout) :: self
-        class(image),            intent(inout) :: img     !< image (output)
-        real,                    intent(in)    :: dfx     !< defocus x-axis
-        real,                    intent(in)    :: dfy     !< defocus y-axis
-        real,                    intent(in)    :: angast  !< angle of astigmatism
-        real,                    intent(in)    :: phshift !< additive phase shift (radians)
+        class(image),            intent(inout) :: img     ! image (output)
+        real,                    intent(in)    :: dfx     ! defocus x-axis
+        real,                    intent(in)    :: dfy     ! defocus y-axis
+        real,                    intent(in)    :: angast  ! angle of astigmatism
+        real,                    intent(in)    :: phshift ! additive phase shift (radians)
         real    :: ang, tval, spaFreqSq, hinv, kinv, inv_ldim(3), canonical_phase
         integer :: lims(3,2),h,mh,k,mk,ldim(3), i,j
         ! initialize
@@ -845,7 +845,7 @@ contains
         !$omp end parallel do
     end subroutine ctf2pspecimg
 
-    !> \brief ft2img  generates images for visualization of a Fourier transform
+    ! ft2img  generates images for visualization of a Fourier transform
     subroutine ft2img( self, img, img_out )
         class(ctf_estimate_fit), intent(inout) :: self
         class(image),            intent(inout) :: img, img_out

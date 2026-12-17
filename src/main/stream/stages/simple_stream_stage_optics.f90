@@ -105,7 +105,7 @@ type :: stream_stage_optics
 end type stream_stage_optics
 
 interface
-    !> white-box tests (submodule simple_stream_stage_optics_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_optics_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_optics_tests()
     end subroutine run_all_stream_stage_optics_tests
 end interface
@@ -114,7 +114,7 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline and prepares an empty micrograph segment.
+    ! Builds the parameters from the normalised cline and prepares an empty micrograph segment.
     subroutine new( self, cline )
         class(stream_stage_optics), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -156,7 +156,7 @@ contains
         self%l_exists = .true.
     end subroutine new
 
-    !> One pass: attach to the upstream folder until it exists, then import, group, publish, report.
+    ! One pass: attach to the upstream folder until it exists, then import, group, publish, report.
     subroutine iterate( self )
         class(stream_stage_optics), intent(inout) :: self
         integer :: nimported
@@ -197,13 +197,13 @@ contains
         call flush(logfhandle)
     end subroutine iterate
 
-    !> .true. once the stream is told to stop or the requested number of micrographs is imported.
+    ! .true. once the stream is told to stop or the requested number of micrographs is imported.
     logical function finished( self )
         class(stream_stage_optics), intent(in) :: self
         finished = self%l_nmics_reached .or. file_exists(TERM_STREAM)
     end function finished
 
-    !> Writes the project with every micrograph and its optics group.
+    ! Writes the project with every micrograph and its optics group.
     subroutine finalize( self )
         class(stream_stage_optics), intent(inout) :: self
         call self%spproj%write(self%params%projfile)

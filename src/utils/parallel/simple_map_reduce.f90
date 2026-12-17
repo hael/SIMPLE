@@ -11,7 +11,7 @@ implicit none
 
 contains
 
-    !>  \brief  for generating balanced partitions of nobjs objects
+    ! for generating balanced partitions of nobjs objects
     function split_nobjs_even( nobjs, nparts, szmax ) result( parts )
         integer,           intent(in)  :: nobjs, nparts
         integer, optional, intent(out) :: szmax
@@ -44,12 +44,12 @@ contains
         if( present(szmax) ) szmax = sszmax
     end function split_nobjs_even
 
-    !>  \brief  contiguous partitions of size(l_active) objects that balance the active ones: part k
-    !!          ends on the last active object of the k-th share of split_nobjs_even(count(l_active),
-    !!          nparts), so inactive objects join the part of the next active object (trailing ones
-    !!          the last part) and every part keeps at least one object. With every object active the
-    !!          result is split_nobjs_even; with none active, or fewer objects than parts, it falls back
-    !!          to it. szmax returns the largest number of active objects in a part.
+    ! contiguous partitions of size(l_active) objects that balance the active ones: part k
+    ! ends on the last active object of the k-th share of split_nobjs_even(count(l_active),
+    ! nparts), so inactive objects join the part of the next active object (trailing ones
+    ! the last part) and every part keeps at least one object. With every object active the
+    ! result is split_nobjs_even; with none active, or fewer objects than parts, it falls back
+    ! to it. szmax returns the largest number of active objects in a part.
     function split_nobjs_active( l_active, nparts, szmax ) result( parts )
         logical,           intent(in)  :: l_active(:)
         integer,           intent(in)  :: nparts
@@ -85,10 +85,10 @@ contains
         endif
     end function split_nobjs_active
 
-    !>  \brief  for generating balanced partitions for pairwise calculations on nobjs ojects
+    ! for generating balanced partitions for pairwise calculations on nobjs ojects
     subroutine split_pairs_in_parts( nobjs, nparts )
-        integer, intent(in) :: nobjs  !< number objects to analyse in pairs
-        integer, intent(in) :: nparts !< number of partitions (nodes) for parallel execution
+        integer, intent(in) :: nobjs  ! number objects to analyse in pairs
+        integer, intent(in) :: nparts ! number of partitions (nodes) for parallel execution
         integer, allocatable :: pairs(:,:), parts(:,:)
         integer      :: npairs, cnt, funit, i, j
         integer      :: ipart, io_stat, numlen

@@ -228,11 +228,11 @@ contains
         call build%spproj_field%set_all2single('lp',lplim)
     end subroutine set_bp_range2D
 
-    !> Fractional-update selection by balance: none takes the global lowest-updatecnt tiers, class and cavg
-    !! the nested quota over the sampling units of CLASS_SAMPLING_FILE. Under sticky_sampling=yes a stage
-    !! draws at its first iteration and rescores that sticky subset at the others; keep rescores at every iteration.
-    !! best draws as yes but takes the particles with the best 2D objective values, whatever their update counts,
-    !! within the same quotas in each balance mode; the rescoring and the later free draws use no score.
+    ! Fractional-update selection by balance: none takes the global lowest-updatecnt tiers, class and cavg
+    ! the nested quota over the sampling units of CLASS_SAMPLING_FILE. Under sticky_sampling=yes a stage
+    ! draws at its first iteration and rescores that sticky subset at the others; keep rescores at every iteration.
+    ! best draws as yes but takes the particles with the best 2D objective values, whatever their update counts,
+    ! within the same quotas in each balance mode; the rescoring and the later free draws use no score.
     subroutine sample_ptcls4update3D( params, build, pfromto, l_incr_sampl, nptcls2update, pinds, allow_empty )
         class(parameters),    intent(in)    :: params
         class(builder),       intent(inout) :: build
@@ -240,7 +240,7 @@ contains
         logical,              intent(in)    :: l_incr_sampl
         integer,              intent(inout) :: nptcls2update
         integer, allocatable, intent(inout) :: pinds(:)
-        logical, optional,    intent(in)    :: allow_empty !< a distributed partition may sample nothing
+        logical, optional,    intent(in)    :: allow_empty ! a distributed partition may sample nothing
         type(class_sample), allocatable :: clssmp(:)
         type(rnd_key),      allocatable :: key
         real,               allocatable :: scores(:)
@@ -286,9 +286,9 @@ contains
         end select
     end subroutine sample_ptcls4update3D
 
-    !> The 2D objective value of every particle (ptcl2D corr, in the row order of the 3D field) for the sticky
-    !! subset's best-first draw. Without 2D scores for these particles (no 2D solution) the subset is drawn at
-    !! random, and the log says so.
+    ! The 2D objective value of every particle (ptcl2D corr, in the row order of the 3D field) for the sticky
+    ! subset's best-first draw. Without 2D scores for these particles (no 2D solution) the subset is drawn at
+    ! random, and the log says so.
     subroutine sticky_draw_scores( build, scores, l_have )
         class(builder),    intent(inout) :: build
         real, allocatable, intent(inout) :: scores(:)
@@ -303,10 +303,10 @@ contains
         endif
     end subroutine sticky_draw_scores
 
-    !> The project owner's seed at the start of a refine3D or refine2D run, before any part is scheduled: a run
-    !! that continues (continue=yes) reuses the seed the project records (a SIMPLE_SEED set to another value is
-    !! inconsistent restart metadata and stops the run); any other run keeps a set SIMPLE_SEED or draws one and
-    !! exports it. The seed and the generator version are recorded in the project's info segment and written.
+    ! The project owner's seed at the start of a refine3D or refine2D run, before any part is scheduled: a run
+    ! that continues (continue=yes) reuses the seed the project records (a SIMPLE_SEED set to another value is
+    ! inconsistent restart metadata and stops the run); any other run keeps a set SIMPLE_SEED or draws one and
+    ! exports it. The seed and the generator version are recorded in the project's info segment and written.
     subroutine adopt_run_seed( params, build )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -329,9 +329,9 @@ contains
         call build%spproj%write_segment_inside('projinfo', params%projfile)
     end subroutine adopt_run_seed
 
-    !> the key of the probabilistic routes' sample draw (family SAMPLE, the project owner's particle 0): the
-    !! run's seed, the program, the discrete alignment pass and the iteration, so that the sample depends on
-    !! the run and the field alone
+    ! the key of the probabilistic routes' sample draw (family SAMPLE, the project owner's particle 0): the
+    ! run's seed, the program, the discrete alignment pass and the iteration, so that the sample depends on
+    ! the run and the field alone
     function sample_rnd_key( params, program ) result( key )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: program
@@ -339,15 +339,15 @@ contains
         key = rnd_draw_key(rnd_scope_key(rnd_run_seed(), program, RND_PASS_ALIGN, params%which_iter), 0, RND_FAM_SAMPLE)
     end function sample_rnd_key
 
-    !> The particle sample of one refine3D search iteration over pfromto, advancing sampled and updatecnt:
-    !! the missing-update pass or the fractional-update policy of sample_ptcls4update3D
+    ! The particle sample of one refine3D search iteration over pfromto, advancing sampled and updatecnt:
+    ! the missing-update pass or the fractional-update policy of sample_ptcls4update3D
     subroutine sample_ptcls4iter3D( params, build, pfromto, nptcls2update, pinds, allow_empty )
         class(parameters),    intent(in)    :: params
         class(builder),       intent(inout) :: build
         integer,              intent(in)    :: pfromto(2)
         integer,              intent(inout) :: nptcls2update
         integer, allocatable, intent(inout) :: pinds(:)
-        logical, optional,    intent(in)    :: allow_empty !< a distributed partition may sample nothing
+        logical, optional,    intent(in)    :: allow_empty ! a distributed partition may sample nothing
         if( params%l_update_missing )then
             call sample_ptcls4missing3D(build, pfromto, .true., nptcls2update, pinds)
         else
@@ -355,14 +355,14 @@ contains
         endif
     end subroutine sample_ptcls4iter3D
 
-    !> Whether the distributed refine3D master draws the iteration's sample once, over the whole project,
-    !! for the workers to reproduce. Each worker would otherwise draw its own sample over the whole project
-    !! with its own random seed and keep the part in its range, so the union is not one sample. The
-    !! probabilistic modes always do (their parts run the pipeline on the master's sample, whatever the
-    !! update fraction, so the field's sample stamps must be the master's); otherwise under a fractional
-    !! update, except that the continuous followup pass reproduces the discrete pass it follows, the missing-update
-    !! pass and full sampling are deterministic, and the eval and sigma passes keep their own selection.
-    !! Master and workers evaluate this on the same command line, so they agree.
+    ! Whether the distributed refine3D master draws the iteration's sample once, over the whole project,
+    ! for the workers to reproduce. Each worker would otherwise draw its own sample over the whole project
+    ! with its own random seed and keep the part in its range, so the union is not one sample. The
+    ! probabilistic modes always do (their parts run the pipeline on the master's sample, whatever the
+    ! update fraction, so the field's sample stamps must be the master's); otherwise under a fractional
+    ! update, except that the continuous followup pass reproduces the discrete pass it follows, the missing-update
+    ! pass and full sampling are deterministic, and the eval and sigma passes keep their own selection.
+    ! Master and workers evaluate this on the same command line, so they agree.
     logical function master_draws_sample3D( params ) result( l_master )
         class(parameters), intent(in) :: params
         l_master = .false.
@@ -379,11 +379,11 @@ contains
         l_master = .true.
     end function master_draws_sample3D
 
-    !> Whether the distributed refine2D master draws the iteration's sample once, over the whole project, for
-    !! the workers to reproduce, as master_draws_sample3D does: otherwise each worker draws within its own
-    !! particles, and the sample depends on the number of parts. The probabilistic modes always do (their parts
-    !! run the pipeline on the master's sample); the stream pool keeps its own sampling. Master and workers
-    !! evaluate this on the same command line, so they agree.
+    ! Whether the distributed refine2D master draws the iteration's sample once, over the whole project, for
+    ! the workers to reproduce, as master_draws_sample3D does: otherwise each worker draws within its own
+    ! particles, and the sample depends on the number of parts. The probabilistic modes always do (their parts
+    ! run the pipeline on the master's sample); the stream pool keeps its own sampling. Master and workers
+    ! evaluate this on the same command line, so they agree.
     logical function master_draws_sample2D( params ) result( l_master )
         class(parameters), intent(in) :: params
         l_master = .false.
@@ -396,10 +396,10 @@ contains
         l_master = .true.
     end function master_draws_sample2D
 
-    !> The probabilistic routes' sample draw of one refine3D iteration over the whole project, by the project
-    !! owner (the shared-memory matcher, or the distributed master whose parts reproduce it): the sampling
-    !! history is reset at the run's first iteration only, then the fractional-update draw and the disk-set
-    !! readout, whose inputs are the owner's
+    ! The probabilistic routes' sample draw of one refine3D iteration over the whole project, by the project
+    ! owner (the shared-memory matcher, or the distributed master whose parts reproduce it): the sampling
+    ! history is reset at the run's first iteration only, then the fractional-update draw and the disk-set
+    ! readout, whose inputs are the owner's
     subroutine sample_ptcls4prob3D( params, build, nptcls2update, pinds )
         use simple_eul_prob_tab_utils, only: print_disk_set
         class(parameters),    intent(in)    :: params
@@ -413,8 +413,8 @@ contains
         call print_disk_set(build%spproj_field, params%l_centring, params%trs, pinds, nptcls2update)
     end subroutine sample_ptcls4prob3D
 
-    !> The same for refine2D: the history reset at the run's first iteration, the draw of sample_ptcls4update2D
-    !! (l_updatefrac the strategy's rule: false on a full update), the disk-set readout
+    ! The same for refine2D: the history reset at the run's first iteration, the draw of sample_ptcls4update2D
+    ! (l_updatefrac the strategy's rule: false on a full update), the disk-set readout
     subroutine sample_ptcls4prob2D( params, build, l_updatefrac, nptcls2update, pinds )
         use simple_eul_prob_tab_utils, only: print_disk_set
         class(parameters),    intent(in)    :: params
@@ -470,10 +470,10 @@ contains
         endif
     end subroutine sample_ptcls4update2D
 
-    !> Whether a refine2D iteration blends carried class sums (fractional class-average
-    !! restoration): a fractional update past a fresh start, or, in streaming, any iteration
-    !! after the first with an update fraction below 0.99. Shared by the matcher and by the
-    !! masters that check the carried set before the iteration.
+    ! Whether a refine2D iteration blends carried class sums (fractional class-average
+    ! restoration): a fractional update past a fresh start, or, in streaming, any iteration
+    ! after the first with an update fraction below 0.99. Shared by the matcher and by the
+    ! masters that check the carried set before the iteration.
     logical function refine2D_blends_carryover( params, which_iter ) result( l_blend )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: which_iter
@@ -484,8 +484,8 @@ contains
         endif
     end function refine2D_blends_carryover
 
-    !> assign_all=yes (under fractional updates): refine2D converges only once every active particle has a class.
-    !! A coverage guard only.
+    ! assign_all=yes (under fractional updates): refine2D converges only once every active particle has a class.
+    ! A coverage guard only.
     logical function refine2D_requires_full_assignment( params ) result( l_required )
         class(parameters), intent(in) :: params
         l_required = params%l_assign_all

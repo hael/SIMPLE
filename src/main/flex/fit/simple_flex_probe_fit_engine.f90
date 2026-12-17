@@ -13,8 +13,8 @@ implicit none
 
 contains
 
-    !> Master-side reduce: fold every worker's paired part into both fits' accumulators,
-    !! streaming -- one part resident at a time, per-fit blocks in fit order, file deleted after.
+    ! Master-side reduce: fold every worker's paired part into both fits' accumulators,
+    ! streaming -- one part resident at a time, per-fit blocks in fit order, file deleted after.
     module subroutine paired_reduce_parts( params, fits, rounds )
         class(flex_pca_rounds), intent(inout) :: rounds
         class(parameters),      intent(in)    :: params
@@ -64,7 +64,7 @@ contains
         call flush(logfhandle)
     end subroutine paired_reduce_parts
 
-    !> Fold single-fit parts through the shared streaming codec.
+    ! Fold single-fit parts through the shared streaming codec.
     module subroutine reduce_probe_parts( params, rounds, part )
         class(parameters),      intent(in)    :: params
         class(flex_pca_rounds), intent(inout) :: rounds
@@ -85,10 +85,10 @@ contains
         call flush(logfhandle)
     end subroutine reduce_probe_parts
 
-    !> Open one part for writing and emit the file header. The caller then writes one
-    !! block per fit with write_probe_part_fit, in fit order, and closes with
-    !! close_probe_part_write (which renames the .tmp so the master only ever sees
-    !! complete files).
+    ! Open one part for writing and emit the file header. The caller then writes one
+    ! block per fit with write_probe_part_fit, in fit order, and closes with
+    ! close_probe_part_write (which renames the .tmp so the master only ever sees
+    ! complete files).
     module subroutine open_probe_part_write( fname, nfits, funit, tmp_fname )
         class(string), intent(in)  :: fname
         integer,       intent(in)  :: nfits
@@ -102,8 +102,8 @@ contains
         call fileiochk('open_probe_part_write; header', io_stat)
     end subroutine open_probe_part_write
 
-    !> One fit's block: sub-header (rank, pair count, valid count, mixture size), Gamma and likelihood
-    !! sums, the mixture statistics, the packed pair kernels and right-hand sides.
+    ! One fit's block: sub-header (rank, pair count, valid count, mixture size), Gamma and likelihood
+    ! sums, the mixture statistics, the packed pair kernels and right-hand sides.
     module subroutine write_probe_part_fit( funit, part )
         integer,               intent(in) :: funit
         type(flex_probe_part), intent(in) :: part
@@ -129,11 +129,11 @@ contains
         call write_probe_part_kernels(funit, part%kpk_e, part%kpk_o, part%rpk_e, part%rpk_o, 'write_probe_part_fit')
     end subroutine write_probe_part_fit
 
-    !> trailing PCG kernel block of one fit: the pair count (0 when the fit does not solve by PCG), then
-    !! the packed even and odd kernel sums
-    !> PCG kernel and rhs payload of a part: the packed arrays on the band list, slot for slot. Every
-    !! process derives the same list from (box, band, rank), so the reader adds by slot; the list
-    !! length travels in the shape and is checked.
+    ! trailing PCG kernel block of one fit: the pair count (0 when the fit does not solve by PCG), then
+    ! the packed even and odd kernel sums
+    ! PCG kernel and rhs payload of a part: the packed arrays on the band list, slot for slot. Every
+    ! process derives the same list from (box, band, rank), so the reader adds by slot; the list
+    ! length travels in the shape and is checked.
     subroutine write_probe_part_kernels( funit, kpk_e, kpk_o, rpk_e, rpk_o, who )
         integer,              intent(in) :: funit
         real,    allocatable, intent(in) :: kpk_e(:,:), kpk_o(:,:)
@@ -160,8 +160,8 @@ contains
         endif
     end subroutine write_probe_part_kernels
 
-    !> read one fit's trailing PCG kernel block and ADD it into the packed sums (a part written by a
-    !! non-PCG fit carries a zero count; a PCG part folded into a non-PCG reduce is a mismatch)
+    ! read one fit's trailing PCG kernel block and ADD it into the packed sums (a part written by a
+    ! non-PCG fit carries a zero count; a PCG part folded into a non-PCG reduce is a mismatch)
     subroutine fold_probe_part_kernels( funit, kpk_e, kpk_o, rpk_e, rpk_o, who )
         integer,              intent(in)    :: funit
         real,    allocatable, intent(inout) :: kpk_e(:,:), kpk_o(:,:)
@@ -219,7 +219,7 @@ contains
         call tmp_fname%kill
     end subroutine close_probe_part_write
 
-    !> Open one part for reduction and validate its fit count before streaming the fit blocks.
+    ! Open one part for reduction and validate its fit count before streaming the fit blocks.
     module subroutine open_probe_part_read( fname, nfits, funit )
         class(string), intent(in)  :: fname
         integer,       intent(in)  :: nfits
@@ -235,8 +235,8 @@ contains
         if( nfits_in /= nfits ) THROW_HARD('probe part nfits mismatch')
     end subroutine open_probe_part_read
 
-    !> Fold one fit's block from an open part into that fit's accumulators (borrowed inside
-    !! `part`); ncomp is checked against that fit's own expectation.
+    ! Fold one fit's block from an open part into that fit's accumulators (borrowed inside
+    ! `part`); ncomp is checked against that fit's own expectation.
     module subroutine fold_probe_part_fit( funit, part )
         integer,               intent(in)    :: funit
         type(flex_probe_part), intent(inout) :: part
@@ -298,14 +298,14 @@ contains
         call del_file(fname)
     end subroutine close_probe_part_read
 
-    !> Probe-based subspace iteration: alternate a Wiener E-step (per-particle latents in the current
-    !! basis) with a weighted-backprojection M-step (Y_q += sum_i z_iq * backproject(r_i)), then
-    !! orthonormalize the refined probe volumes into the next basis. The single-fit entry: the
-    !! caller's mean and basis handles are hoisted into one fit, iterated by the shared engine
-    !! (fit_engine_iterate), and handed back.
+    ! Probe-based subspace iteration: alternate a Wiener E-step (per-particle latents in the current
+    ! basis) with a weighted-backprojection M-step (Y_q += sum_i z_iq * backproject(r_i)), then
+    ! orthonormalize the refined probe volumes into the next basis. The single-fit entry: the
+    ! caller's mean and basis handles are hoisted into one fit, iterated by the shared engine
+    ! (fit_engine_iterate), and handed back.
     module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, rounds, &
         &it_glob, niters_glob, fprefix, meta_fname )
-        type(flex_fit_model),            intent(inout), target :: model !< mean in; basis, prior variances, rank refined in place
+        type(flex_fit_model),            intent(inout), target :: model ! mean in; basis, prior variances, rank refined in place
         type(flex_selection),            intent(in)            :: sel
         class(flex_pca_rounds),          intent(inout)         :: rounds
         class(parameters),               intent(inout)         :: params
@@ -313,10 +313,10 @@ contains
         class(flex_plane_store),         intent(inout)         :: plane_store
         class(flex_support_environment), intent(in)            :: rec_env
         integer,                         intent(in)            :: niters
-        !> master's global-iteration stamp, passed by a distributed probe worker whose own loop
-        !! runs once per relaunch; absent (or 0) in shared-memory runs and on the master itself
+        ! master's global-iteration stamp, passed by a distributed probe worker whose own loop
+        ! runs once per relaunch; absent (or 0) in shared-memory runs and on the master itself
         integer, optional, intent(in) :: it_glob, niters_glob
-        !> file namespace override (merge full-set pass: never clobber fit A's delivery)
+        ! file namespace override (merge full-set pass: never clobber fit A's delivery)
         character(len=*), optional, intent(in) :: fprefix, meta_fname
         type(flex_probe_fit), target      :: fits(1)
         character(len=:),     allocatable :: pfx_l, meta_l
@@ -350,22 +350,22 @@ contains
         call fits(1)%kill
     end subroutine probe_subspace_iteration
 
-    !> THE FIT ENGINE: one master loop advancing nfits resident fits -- 1 for the single-fit probe
-    !! and the joint full-set pass, 2 for the paired engine over the mod-4 halves (one
-    !! it_eff advances BOTH fits). Per iteration every fit begins its iteration, the E-step runs
-    !! ONCE over the fits' merged read list (fit_estep_pass; distributed: one qsys round per
-    !! iteration, because the basis the E-step projects changes every iteration, then the parts'
-    !! reduce; a worker writes its part and returns), then each fit's master tail runs: the
-    !! cross-fit-FSC prep, the optional merge stash and the coupled M-step solve. Everything below
-    !! the reduce is master-only, so the shared-memory result remains the reference. The loop
-    !! exits when every fit has converged.
-    !!
-    !! EFFECTIVE (GLOBAL) ITERATION NUMBERING: a distributed worker is relaunched once per master
-    !! EM iteration with niters=1, so its local counter is pinned at 1 in every round. Every
-    !! iteration-keyed schedule (mixture warm-up, one-time checks) and every iteration log keys
-    !! off it_eff/niters_eff, never it/niters (a schedule keyed off the local counter once left
-    !! ~24% of every shard out of the M-step under nparts>1). The master stamps the true iteration
-    !! through the stage request; shared memory reduces to it_eff == it.
+    ! THE FIT ENGINE: one master loop advancing nfits resident fits -- 1 for the single-fit probe
+    ! and the joint full-set pass, 2 for the paired engine over the mod-4 halves (one
+    ! it_eff advances BOTH fits). Per iteration every fit begins its iteration, the E-step runs
+    ! ONCE over the fits' merged read list (fit_estep_pass; distributed: one qsys round per
+    ! iteration, because the basis the E-step projects changes every iteration, then the parts'
+    ! reduce; a worker writes its part and returns), then each fit's master tail runs: the
+    ! cross-fit-FSC prep, the optional merge stash and the coupled M-step solve. Everything below
+    ! the reduce is master-only, so the shared-memory result remains the reference. The loop
+    ! exits when every fit has converged.
+    !
+    ! EFFECTIVE (GLOBAL) ITERATION NUMBERING: a distributed worker is relaunched once per master
+    ! EM iteration with niters=1, so its local counter is pinned at 1 in every round. Every
+    ! iteration-keyed schedule (mixture warm-up, one-time checks) and every iteration log keys
+    ! off it_eff/niters_eff, never it/niters (a schedule keyed off the local counter once left
+    ! ~24% of every shard out of the M-step under nparts>1). The master stamps the true iteration
+    ! through the stage request; shared memory reduces to it_eff == it.
     module subroutine fit_engine_iterate( params, build, plane_store, fits, means, nfits, niters, &
         &it_glob, niters_glob, l_merge_stash, rounds )
         class(flex_pca_rounds),  intent(inout) :: rounds
@@ -376,13 +376,13 @@ contains
         type(flex_probe_fit),    intent(inout) :: fits(nfits)
         type(flex_mean_ref),     intent(in)    :: means(nfits)
         integer,                 intent(in)    :: niters
-        !> the master's global-iteration stamp on a distributed worker; 0 elsewhere
+        ! the master's global-iteration stamp on a distributed worker; 0 elsewhere
         integer, intent(in) :: it_glob, niters_glob
-        !> paired final stage (merge, don't refit): snapshot each fit's raw M-step
-        !! sufficient statistics + entry frame every iteration, pre-ridge pre-solve
+        ! paired final stage (merge, don't refit): snapshot each fit's raw M-step
+        ! sufficient statistics + entry frame every iteration, pre-ridge pre-solve
         logical, intent(in) :: l_merge_stash
-        !> cross-fit-FSC driver context: the paired master writes paired=1 records every
-        !! iteration (the single-fit engine writes none); the ridge is their only consumer
+        ! cross-fit-FSC driver context: the paired master writes paired=1 records every
+        ! iteration (the single-fit engine writes none); the ridge is their only consumer
         character(len=:), allocatable :: xtag
         type(xfsc_ctx_t)        :: xfctx
         integer                 :: it, it_eff, niters_eff, f, nthr
@@ -499,12 +499,12 @@ contains
         call xfsc_teardown(xfctx)
     end subroutine fit_engine_iterate
 
-    !> One distributed E-step round on the master: stamp the probe-state file(s) a relaunched
-    !! worker loads (the basis volumes are already on disk under each fit's prefix from the
-    !! previous iter_finish / the data-free init), run ONE qsys round carrying the iteration, the
-    !! budget and the fit count in job_descr, then fold every worker's part into the fits'
-    !! accumulators. A single fit always stamps the default meta (the worker reads that one; the
-    !! FULLSET stage selects the full-set basis namespace); the paired fits stamp their own.
+    ! One distributed E-step round on the master: stamp the probe-state file(s) a relaunched
+    ! worker loads (the basis volumes are already on disk under each fit's prefix from the
+    ! previous iter_finish / the data-free init), run ONE qsys round carrying the iteration, the
+    ! budget and the fit count in job_descr, then fold every worker's part into the fits'
+    ! accumulators. A single fit always stamps the default meta (the worker reads that one; the
+    ! FULLSET stage selects the full-set basis namespace); the paired fits stamp their own.
     subroutine dispatch_round( params, fits, nfits, it_eff, niters_eff, rounds )
         class(flex_pca_rounds), intent(inout) :: rounds
         class(parameters),      intent(inout) :: params
@@ -533,9 +533,9 @@ contains
         endif
     end subroutine dispatch_round
 
-    !> Distributed master, single fit: fold every worker's part into the fit's accumulators
-    !! (the MCFA reduce buffers sized to the current rank first; the fit's own accumulators fold
-    !! in place -- borrowed into the payload value, never copied).
+    ! Distributed master, single fit: fold every worker's part into the fit's accumulators
+    ! (the MCFA reduce buffers sized to the current rank first; the fit's own accumulators fold
+    ! in place -- borrowed into the payload value, never copied).
     subroutine reduce_single_fit_parts( params, fit, rounds )
         class(parameters),      intent(in)    :: params
         type(flex_probe_fit),   intent(inout) :: fit
@@ -564,8 +564,8 @@ contains
         call part%kill
     end subroutine reduce_single_fit_parts
 
-    !> A worker's part for this iteration: one container holding one fit, or both fits'
-    !! accumulator blocks in fit order for the paired engine.
+    ! A worker's part for this iteration: one container holding one fit, or both fits'
+    ! accumulator blocks in fit order for the paired engine.
     subroutine write_worker_parts( params, fits, nfits, nthr, rounds )
         class(parameters),      intent(in)    :: params
         integer,                intent(in)    :: nfits, nthr
@@ -593,8 +593,8 @@ contains
         call pfname%kill
     end subroutine write_worker_parts
 
-    !> A worker's MCFA payload: the thread-summed additive statistics and a bounded deterministic
-    !! stride subsample of this part's latents (the master seeds mcfa_init from the pool).
+    ! A worker's MCFA payload: the thread-summed additive statistics and a bounded deterministic
+    ! stride subsample of this part's latents (the master seeds mcfa_init from the pool).
     subroutine probe_part_mixture_from_threads( part, fit, nthr, nzsub_max )
         type(flex_probe_part), intent(inout) :: part
         type(flex_probe_fit),  intent(in)    :: fit

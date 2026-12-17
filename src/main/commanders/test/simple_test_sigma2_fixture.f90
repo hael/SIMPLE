@@ -11,7 +11,7 @@ public :: write_test_sigma2_store, patch_sigma2_header_word
 
 contains
 
-    !> overwrite header word iword of the store fname (the header carries no checksum)
+    ! overwrite header word iword of the store fname (the header carries no checksum)
     subroutine patch_sigma2_header_word( fname, iword, value )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: iword
@@ -28,8 +28,8 @@ contains
         call assert_true(io_stat == 0, 'store header can be patched')
     end subroutine patch_sigma2_header_word
 
-    !> A committed unit store over nptcls particles and the shells 1..box/2 (fdim(box)-1): both halves' spectra 1,
-    !! the spectra fixture testers score with (read_global)
+    ! A committed unit store over nptcls particles and the shells 1..box/2 (fdim(box)-1): both halves' spectra 1,
+    ! the spectra fixture testers score with (read_global)
     subroutine write_test_sigma2_store( fname, nptcls, box )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: nptcls, box

@@ -63,7 +63,7 @@ type :: sigma2_state_header
     integer(int64) :: layout_digest = 0_int64
     integer(int64) :: global_offset = 0_int64
     integer(int64) :: file_bytes    = 0_int64
-    integer(int64) :: nrecords(2)   = 0_int64 !< the records of each half the spectra were last formed from
+    integer(int64) :: nrecords(2)   = 0_int64 ! the records of each half the spectra were last formed from
     real(real64)   :: smpd          = 0.0_real64
 end type sigma2_state_header
 
@@ -219,8 +219,8 @@ contains
         endif
     end subroutine validate_header_values
 
-    !> A fresh candidate at path: the header of the given identity and the two global spectra (shells, half: even,
-    !! odd), written whole and synced once; a candidate left at path is replaced
+    ! A fresh candidate at path: the header of the given identity and the two global spectra (shells, half: even,
+    ! odd), written whole and synced once; a candidate left at path is replaced
     subroutine sigma2_state_write_store(path, header, spectra, status, message)
         character(len=*),          intent(in)    :: path
         type(sigma2_state_header), intent(inout) :: header
@@ -266,7 +266,7 @@ contains
 
     subroutine sigma2_state_read_global(path, spectra, status, message)
         character(len=*),          intent(in)  :: path
-        real(real32), allocatable, intent(out) :: spectra(:,:) !< (shells, half): even, odd
+        real(real32), allocatable, intent(out) :: spectra(:,:) ! (shells, half): even, odd
         integer,                   intent(out) :: status
         character(len=*),          intent(out) :: message
         type(sigma2_state_header) :: header
@@ -347,9 +347,9 @@ contains
         if( status /= 0 ) message = 'cannot sync sigma2 state directory'
     end subroutine sigma2_state_publish
 
-    !> A part's record file at path (a new file): the residual records(kfrom:kto, i) of the particles rows(i), which
-    !! increase strictly within fromp:top, for the transaction of the given generation and layout; synced once.
-    !! An empty part writes no records.
+    ! A part's record file at path (a new file): the residual records(kfrom:kto, i) of the particles rows(i), which
+    ! increase strictly within fromp:top, for the transaction of the given generation and layout; synced once.
+    ! An empty part writes no records.
     subroutine sigma2_state_write_records(path, generation, layout_digest, kfrom, kto, fromp, top, rows, records, &
         &status, message)
         character(len=*), intent(in)  :: path
@@ -417,8 +417,8 @@ contains
         if( status /= 0 ) message = 'cannot sync sigma2 record file'
     end subroutine sigma2_state_write_records
 
-    !> The record file at path whole: its transaction (generation, layout), band kfrom:kto, part fromp:top, the rows
-    !! and records(kfrom:kto, i) of row(i); the layout and the rows' order are validated
+    ! The record file at path whole: its transaction (generation, layout), band kfrom:kto, part fromp:top, the rows
+    ! and records(kfrom:kto, i) of row(i); the layout and the rows' order are validated
     subroutine sigma2_state_read_records(path, generation, layout_digest, kfrom, kto, fromp, top, rows, records, &
         &status, message)
         character(len=*),          intent(in)  :: path
@@ -490,8 +490,8 @@ contains
         endif
     end subroutine sigma2_state_read_records
 
-    !> Generation of a structurally valid committed sigma2 artifact, 0 when invalid.
-    !! The manifest does not compare header or payload checksums.
+    ! Generation of a structurally valid committed sigma2 artifact, 0 when invalid.
+    ! The manifest does not compare header or payload checksums.
     integer(int64) function sigma2_state_artifact_signature( fname ) result( signature )
         class(string), intent(in) :: fname
         type(sigma2_state_header) :: header

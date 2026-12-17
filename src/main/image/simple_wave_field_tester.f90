@@ -71,7 +71,7 @@ contains
         call assert_int(0, f%get_n(), 'kill is idempotent and empties the field')
     end subroutine test_dft_and_round_trip
 
-    !> Re<F x, y> = Re<x, n^2 F^-1 y>
+    ! Re<F x, y> = Re<x, n^2 F^-1 y>
     subroutine test_transform_adjoints()
         complex, pointer :: p(:,:)
         type(wave_field) :: f
@@ -94,7 +94,7 @@ contains
         call f%kill
     end subroutine test_transform_adjoints
 
-    !> Re<embed S, u> = Re<S, embed_t u>, Re<crop u, S> = Re<u, crop_t S>, crop(embed(S)) = S
+    ! Re<embed S, u> = Re<S, embed_t u>, Re<crop u, S> = Re<u, crop_t S>, crop(embed(S)) = S
     subroutine test_disk_transposes()
         complex, pointer :: p(:,:)
         type(wave_field) :: f
@@ -125,8 +125,8 @@ contains
         call f%kill
     end subroutine test_disk_transposes
 
-    !> bwd(embed(S)) at the fine-grid points 2i-1 is the native image of S, the both-sign Nyquist
-    !! pair of the disk folding onto one native bin
+    ! bwd(embed(S)) at the fine-grid points 2i-1 is the native image of S, the both-sign Nyquist
+    ! pair of the disk folding onto one native bin
     subroutine test_embedded_amplitude()
         integer, parameter :: NAT = 2*RNAT
         complex, pointer   :: p(:,:)
@@ -160,8 +160,8 @@ contains
         call f%kill
     end subroutine test_embedded_amplitude
 
-    !> on a grid of the native box itself (n = nat) the disk's Nyquist pairs share a bin: embed adds them,
-    !! embed_t gives the bin to both, and the pairs stay transposes
+    ! on a grid of the native box itself (n = nat) the disk's Nyquist pairs share a bin: embed adds them,
+    ! embed_t gives the bin to both, and the pairs stay transposes
     subroutine test_native_grid()
         integer, parameter :: N = 2*RNAT
         complex, pointer   :: p(:,:)
@@ -187,8 +187,8 @@ contains
         call f%kill
     end subroutine test_native_grid
 
-    !> fwd_real_crop is crop(fwd) of the real field and crop_t_real is n^2 Re(bwd(crop_t)), on the grid of n
-    !! points (n = 2 RNAT: the native grid, the disk's Nyquist pairs sharing a bin)
+    ! fwd_real_crop is crop(fwd) of the real field and crop_t_real is n^2 Re(bwd(crop_t)), on the grid of n
+    ! points (n = 2 RNAT: the native grid, the disk's Nyquist pairs sharing a bin)
     subroutine test_real_transforms( n )
         integer, intent(in) :: n
         complex, pointer :: p(:,:)

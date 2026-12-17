@@ -5,14 +5,14 @@ implicit none
 
 contains
 
-    !> solve3D_addon end to end: solve3D on a seeded selection of a first
-    !! set of simulated particles, then a chain of two add-ons: the first on a
-    !! project that appends a second set (it reads the frozen particles once and
-    !! publishes the first carried sums), the second on the full project that
-    !! appends a third set (it adopts those sums and reads no frozen particle),
-    !! checked against the simulation truth and the base run. The
-    !! fixture directory (a few hundred MB) is removed on success and kept for
-    !! inspection on failure; metrics.tsv stays in the run directory; suite=nu_final runs the automsk=nu final only.
+    ! solve3D_addon end to end: solve3D on a seeded selection of a first
+    ! set of simulated particles, then a chain of two add-ons: the first on a
+    ! project that appends a second set (it reads the frozen particles once and
+    ! publishes the first carried sums), the second on the full project that
+    ! appends a third set (it adopts those sums and reads no frozen particle),
+    ! checked against the simulation truth and the base run. The
+    ! fixture directory (a few hundred MB) is removed on success and kept for
+    ! inspection on failure; metrics.tsv stays in the run directory; suite=nu_final runs the automsk=nu final only.
     module subroutine exec_test_solve3D_addon( self, cline )
         class(commander_test_solve3D_addon), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
@@ -54,7 +54,7 @@ contains
         endif
     end subroutine exec_test_solve3D_addon
 
-    !> Generates append-only cumulative projects for stream/add-on integration tests.
+    ! Generates append-only cumulative projects for stream/add-on integration tests.
     module subroutine exec_generate_solve3D_addon_snapshots( self, cline )
         class(commander_generate_solve3D_addon_snapshots), intent(inout) :: self
         class(cmdline),                                    intent(inout) :: cline
@@ -169,7 +169,7 @@ contains
         call source%kill
     end subroutine exec_generate_solve3D_addon_snapshots
 
-    !> solve3D_addon gate on symmetry-broken 6VXX particles: solve3D on a seeded selection of the
+    ! solve3D_addon gate on symmetry-broken 6VXX particles: solve3D on a seeded selection of the
     !  first NBASE rows, then the add-on on all NPTCLS rows (same project basename). Gates frozen-input
     !  integrity, manifests, cohort coverage and poses, union map vs truth and base; metrics.tsv.
     subroutine run_solve3D_addon_gate( nthr, metrics_file, all_ok )
@@ -196,14 +196,14 @@ contains
         character(len=*), parameter :: GATE_DIR     = 'solve3D_addon_gate'
         character(len=*), parameter :: TRUTH_VOL    = 'truth_6VXX_blob.mrc'
         character(len=*), parameter :: PTCL_STK     = 'simulated_particles.mrc'
-        character(len=*), parameter :: STK_BASE     = 'particles_base.mrc'  !< the base set: particles 1-NBASE
-        character(len=*), parameter :: STK_NEW1     = 'particles_new1.mrc'  !< the set the first add-on appends
-        character(len=*), parameter :: STK_NEW2     = 'particles_new2.mrc'  !< the set the second add-on appends
-        character(len=*), parameter :: MID_DIR      = 'mid'                 !< the first add-on's project and run
+        character(len=*), parameter :: STK_BASE     = 'particles_base.mrc'  ! the base set: particles 1-NBASE
+        character(len=*), parameter :: STK_NEW1     = 'particles_new1.mrc'  ! the set the first add-on appends
+        character(len=*), parameter :: STK_NEW2     = 'particles_new2.mrc'  ! the set the second add-on appends
+        character(len=*), parameter :: MID_DIR      = 'mid'                 ! the first add-on's project and run
         character(len=*), parameter :: TRUTH_ORIS   = 'simulated_oris.txt'
         character(len=*), parameter :: PROJNAME     = 'addon_gate'
         character(len=*), parameter :: STRICT_DIR   = 'strict'
-        character(len=*), parameter :: FRCS_2D      = 'frcs_2D_standin.bin' !< the stand-in's class FRCs
+        character(len=*), parameter :: FRCS_2D      = 'frcs_2D_standin.bin' ! the stand-in's class FRCs
         real,             parameter :: SMPD         = 2.2
         integer,          parameter :: BOX          = 112
         real,             parameter :: MSKDIAM      = 180.
@@ -241,15 +241,15 @@ contains
         ! 0.005, against the floor 0.9 (admissible to 0.933); its loss to the base map worst 0.005 and 0.002.
         ! The maintainer's Mac measured 6.00 deg at one thread on the absolute excess this gate replaced
         ! (2026-10-17, against 5.0); the relative gate has not been profiled there yet.
-        real, parameter :: MAX_POSE_ERR_EXCESS = 10.0 !< cohort-frozen above frozen-frozen
+        real, parameter :: MAX_POSE_ERR_EXCESS = 10.0 ! cohort-frozen above frozen-frozen
         ! coverage and loss floors from five runs of 2026-09-26 (coverage 1.00, a correlation loss of at most 0.001,
         ! the union FSC 4.83-5.03 A against the base 5.13-5.48 A), worst run plus a margin rather than the floor
         ! rule; MIN_REPORT_CORR is the report's own DOCK_CORR_FLOOR, below which the report docks
-        real,              parameter   :: MIN_COVERAGE    = 0.9  !< cohort particles with updatecnt > 0
-        real,              parameter   :: MIN_UNION_CORR  = 0.9  !< docked union map vs truth
-        real,              parameter   :: MAX_CORR_LOSS   = 0.03 !< union map correlation below the base map's
-        real,              parameter   :: MAX_FSC_LOSS    = 1.0  !< union FSC=0.143 above the base map's (A)
-        real,              parameter   :: MIN_REPORT_CORR = 0.9  !< report: union vs base map up to the base FSC=0.143 resolution
+        real,              parameter   :: MIN_COVERAGE    = 0.9  ! cohort particles with updatecnt > 0
+        real,              parameter   :: MIN_UNION_CORR  = 0.9  ! docked union map vs truth
+        real,              parameter   :: MAX_CORR_LOSS   = 0.03 ! union map correlation below the base map's
+        real,              parameter   :: MAX_FSC_LOSS    = 1.0  ! union FSC=0.143 above the base map's (A)
+        real,              parameter   :: MIN_REPORT_CORR = 0.9  ! report: union vs base map up to the base FSC=0.143 resolution
         class(cmdline),    allocatable :: cl
         class(sp_project), allocatable :: spproj, strict_proj, out_proj, frz_proj
         class(sp_project), allocatable :: pub_proj, mid_proj
@@ -614,8 +614,8 @@ contains
 
     contains
 
-        !> dock a map onto the truth in both hands and score it there; a missing
-        !! map scores correlation 0 and resolution -1 (fails its floors)
+        ! dock a map onto the truth in both hands and score it there; a missing
+        ! map scores correlation 0 and resolution -1 (fails its floors)
         subroutine dock_and_compare( fname, tag, corr, fsc0143 )
             class(string),    intent(in)  :: fname
             character(len=*), intent(in)  :: tag
@@ -629,8 +629,8 @@ contains
             call compare_to_truth(truth_abs, string('gate_'//tag//'_docked.mrc'), MSKDIAM, corr, fsc05, fsc0143)
         end subroutine dock_and_compare
 
-        !> the cohort-frozen pair pose error against a truth whose cohort rows are permuted among the
-        !! cohort (the frozen rows kept): the error of an add-on that posed its particles at random
+        ! the cohort-frozen pair pose error against a truth whose cohort rows are permuted among the
+        ! cohort (the frozen rows kept): the error of an add-on that posed its particles at random
         subroutine shuffled_cohort_control( err )
             use simple_rnd, only: shuffle
             real, intent(out) :: err
@@ -651,9 +651,9 @@ contains
 
     end subroutine run_solve3D_addon_gate
 
-    !> The add-on's particle final under automsk=nu: solve3D on a first set, then solve3D_addon appending a second;
-    !! the bootstrap map writes its own envelope at the native box and a carry at the stage box removes it, yet the
-    !! final measures its FSC in its last refinement iteration's envelope. With a cropped last stage and without one.
+    ! The add-on's particle final under automsk=nu: solve3D on a first set, then solve3D_addon appending a second;
+    ! the bootstrap map writes its own envelope at the native box and a carry at the stage box removes it, yet the
+    ! final measures its FSC in its last refinement iteration's envelope. With a cropped last stage and without one.
     subroutine run_solve3D_addon_nu_final( nthr, metrics_file, all_ok )
         use simple_test_gate, only: test_gate
         integer,       intent(in)    :: nthr

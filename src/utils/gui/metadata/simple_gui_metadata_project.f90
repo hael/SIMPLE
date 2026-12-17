@@ -94,7 +94,7 @@ contains
     end subroutine set_project
 
     ! Start an update: the movie, micrograph and particle lists are dropped, and so are the 2D and
-    ! 3D stages when @p stage is 1, the first of a new run. The counts and sizes are kept.
+    ! 3D stages when `stage` is 1, the first of a new run. The counts and sizes are kept.
     subroutine start_update( self, stage )
         class(gui_metadata_project), intent(inout) :: self
         integer,                     intent(in)    :: stage
@@ -146,7 +146,7 @@ contains
         self%smpd_mic         = smpd
     end subroutine set_micrographs
 
-    ! The particle sample: the montage @p ptcls_jpg and one entry per tile.
+    ! The particle sample: the montage ptcls_jpg and one entry per tile.
     subroutine set_particles( self, ptcls_jpg, ptcls )
         class(gui_metadata_project), intent(inout) :: self
         type(string),                intent(in)    :: ptcls_jpg
@@ -211,9 +211,9 @@ contains
         self%meta_vol3D(islot)%states   = vols
     end subroutine set_vols3D
 
-    ! The slot of @p stage in a stage array of @p nslots_have slots whose final slot is @p ifinal
+    ! The slot of `stage` in a stage array of nslots_have slots whose final slot is ifinal
     ! (0 if none): stage s >= 1 is slot s; stage 0 is the final slot, reused when there is one and
-    ! appended otherwise. @p nslots is the size the array needs. Scalars in, so that the callers'
+    ! appended otherwise. nslots is the size the array needs. Scalars in, so that the callers'
     ! strided is_final component is not copied to a temporary.
     subroutine stage_slot( nslots_have, ifinal, stage, islot, nslots )
         integer, intent(in)  :: nslots_have, ifinal, stage

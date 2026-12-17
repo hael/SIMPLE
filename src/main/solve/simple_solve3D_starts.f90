@@ -22,13 +22,13 @@ character(len=*), parameter :: TMP_ROT  = 'stage1_starts_tmp_rot'
 
 type :: solve3D_starts
     private
-    integer                    :: n    = 0    !< number of starts
-    integer                    :: iref = 0    !< the start whose state continues
-    real,          allocatable :: agree(:,:)  !< pair agreement, the better hand
-    logical,       allocatable :: l_mirr(:,:) !< the better hand of the pair is the mirrored one
-    real,          allocatable :: signal(:)   !< a start's signal fraction, from the pair agreements
-    real,          allocatable :: weights(:)  !< normalized weights of the average
-    type(cmdline), allocatable :: clines(:)   !< the stage command line: 0 before stage 1, k after start k
+    integer                    :: n    = 0    ! number of starts
+    integer                    :: iref = 0    ! the start whose state continues
+    real,          allocatable :: agree(:,:)  ! pair agreement, the better hand
+    logical,       allocatable :: l_mirr(:,:) ! the better hand of the pair is the mirrored one
+    real,          allocatable :: signal(:)   ! a start's signal fraction, from the pair agreements
+    real,          allocatable :: weights(:)  ! normalized weights of the average
+    type(cmdline), allocatable :: clines(:)   ! the stage command line: 0 before stage 1, k after start k
     logical                    :: l_scored = .false.
   contains
     procedure :: new
@@ -68,7 +68,7 @@ contains
         dir = STARTS_DIR_BODY//int2str(k)//'/'
     end function stash_dir
 
-    !> copy every regular file of the run directory to stash k
+    ! copy every regular file of the run directory to stash k
     subroutine stash( self, k )
         class(solve3D_starts), intent(in) :: self
         integer,               intent(in) :: k
@@ -86,8 +86,8 @@ contains
         if( allocated(files) ) deallocate(files)
     end subroutine stash
 
-    !> make the regular files of the run directory those of stash k: files the stash lacks are removed, files that
-    !! differ are copied back
+    ! make the regular files of the run directory those of stash k: files the stash lacks are removed, files that
+    ! differ are copied back
     subroutine restore( self, k )
         class(solve3D_starts), intent(in) :: self
         integer,               intent(in) :: k
@@ -126,10 +126,10 @@ contains
         cline = self%clines(k)
     end subroutine give_cline
 
-    !> Pair agreements of the starts' stage maps (the stage-1 state map in each stash), each start's signal fraction and
-    !! weight, and the start that continues. With maps of one signal and independent errors the agreement of a
-    !! pair is the product of the two signal amplitudes c: log agree(i,j) = log c(i) + log c(j), solved by least
-    !! squares (exact for three starts: signal(i) = agree(i,j)*agree(i,k)/agree(j,k)); two starts share theirs.
+    ! Pair agreements of the starts' stage maps (the stage-1 state map in each stash), each start's signal fraction and
+    ! weight, and the start that continues. With maps of one signal and independent errors the agreement of a
+    ! pair is the product of the two signal amplitudes c: log agree(i,j) = log c(i) + log c(j), solved by least
+    ! squares (exact for three starts: signal(i) = agree(i,j)*agree(i,k)/agree(j,k)); two starts share theirs.
     subroutine score( self, snapshot, smpd, lp, mskdiam )
         class(solve3D_starts), intent(inout) :: self
         class(string),         intent(in)    :: snapshot
@@ -168,8 +168,8 @@ contains
         call remove_tmp_files
     end subroutine score
 
-    !> Dock the map in tgt onto the one in ref, as it is and mirrored in x; agreement is the better hand's and
-    !! docker is left holding that hand's transform
+    ! Dock the map in tgt onto the one in ref, as it is and mirrored in x; agreement is the better hand's and
+    ! docker is left holding that hand's transform
     subroutine dock_pair( docker, ref, tgt, smpd, lp, mskdiam, agreement, l_mirrored )
         type(dock_vols), intent(inout) :: docker
         class(string),   intent(in)    :: ref, tgt
@@ -201,7 +201,7 @@ contains
         endif
     end subroutine dock_pair
 
-    !> mean FSC of two maps in one frame over the shells from STARTS_AGREE_HP to lp (A)
+    ! mean FSC of two maps in one frame over the shells from STARTS_AGREE_HP to lp (A)
     real function band_agreement( fname1, fname2, lp, mskdiam ) result( a )
         class(string), intent(in) :: fname1, fname2
         real,          intent(in) :: lp, mskdiam
@@ -243,8 +243,8 @@ contains
         call vol%kill
     end subroutine mirror_vol
 
-    !> Replace each volume of vols in the run directory, which holds the continuing start's state, by the
-    !! weighted average of the starts' volumes in that start's frame; a volume a stash lacks is left as it is
+    ! Replace each volume of vols in the run directory, which holds the continuing start's state, by the
+    ! weighted average of the starts' volumes in that start's frame; a volume a stash lacks is left as it is
     subroutine blend( self, snapshot, vols, smpd, lp, mskdiam )
         class(solve3D_starts), intent(inout) :: self
         class(string),         intent(in)    :: snapshot, vols(:)
@@ -316,7 +316,7 @@ contains
         get_ref = self%iref
     end function get_ref
 
-    !> the agreement matrix, signal fractions, weights and the continuing start, to the log and STARTS_REPORT_FNAME
+    ! the agreement matrix, signal fractions, weights and the continuing start, to the log and STARTS_REPORT_FNAME
     subroutine write_report( self )
         class(solve3D_starts), intent(in) :: self
         integer :: i, funit, io_stat

@@ -12,7 +12,7 @@ implicit none
 
 contains
 
-    ! The process's resident memory, logged at @p phase with the time, so a log shows both what a
+    ! The process's resident memory, logged at `phase` with the time, so a log shows both what a
     ! step holds and how long it took.
     subroutine log_rss( phase )
         use, intrinsic :: iso_c_binding, only: c_int64_t, c_double
@@ -50,8 +50,8 @@ contains
         call spproj%write()
     end subroutine create_stream_project
 
-    !> .true. when the stage in @p dir_upstream has gone idle or stopped (its STREAM_IDLE or
-    !! STREAM_FINISHED marker): it hands on nothing more until it removes its idle marker.
+    ! .true. when the stage in dir_upstream has gone idle or stopped (its STREAM_IDLE or
+    ! STREAM_FINISHED marker): it hands on nothing more until it removes its idle marker.
     logical function upstream_done( dir_upstream )
         class(string), intent(in) :: dir_upstream
         upstream_done = file_exists(dir_upstream//'/'//STREAM_IDLE_MARKER)

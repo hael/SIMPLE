@@ -5,8 +5,8 @@ implicit none
 
 contains
 
-    !> the rows of particles i_first:i_last, by the table's fill. The fill leaves the table for the call, so that the
-    !! table and its fill are not two arguments of one call; a fill that stops stops the program with it
+    ! the rows of particles i_first:i_last, by the table's fill. The fill leaves the table for the call, so that the
+    ! table and its fill are not two arguments of one call; a fill that stops stops the program with it
     module subroutine fill_tab_range( self, i_first, i_last )
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: i_first, i_last
@@ -16,7 +16,7 @@ contains
         call move_alloc(fill, self%fill)
     end subroutine fill_tab_range
 
-    !> the fill a new table has: the CPU route's blocks
+    ! the fill a new table has: the CPU route's blocks
     module subroutine set_default_fill( self )
         class(eul_prob_tab), intent(inout) :: self
         if( allocated(self%fill) )then

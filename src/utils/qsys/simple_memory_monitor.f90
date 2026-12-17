@@ -28,9 +28,9 @@ type(string),          save :: telemetry_path
 
 contains
 
-    !> Enable automatic process-memory telemetry for every SIMPLE commander.
-    !! memreport=yes starts a native POSIX sampler. memreport_interval is the
-    !! interval in seconds. Explicit mem_report calls add named phase samples.
+    ! Enable automatic process-memory telemetry for every SIMPLE commander.
+    ! memreport=yes starts a native POSIX sampler. memreport_interval is the
+    ! interval in seconds. Explicit mem_report calls add named phase samples.
     subroutine mem_monitor_init( cline, label )
         class(cmdline),   intent(in) :: cline
         character(len=*), intent(in) :: label
@@ -61,8 +61,8 @@ contains
         call start_monitor(trim(label), requested_interval)
     end subroutine mem_monitor_init
 
-    !> Emit a named memory sample immediately. Automatic periodic reporting
-    !! continues independently, so this is only needed for phase attribution.
+    ! Emit a named memory sample immediately. Automatic periodic reporting
+    ! continues independently, so this is only needed for phase attribution.
     subroutine mem_report( phase, boundary, sample )
         character(len=*),              intent(in)  :: phase
         logical,             optional, intent(in)  :: boundary
@@ -79,7 +79,7 @@ contains
         call log_sample(trim(phase), reading%elapsed, reading%current_rss, reading%peak_rss)
     end subroutine mem_report
 
-    !> Stop periodic sampling, emit the final sample, and close telemetry.
+    ! Stop periodic sampling, emit the final sample, and close telemetry.
     subroutine mem_monitor_finish
         type(memory_sample) :: reading
         integer(c_int)      :: rc

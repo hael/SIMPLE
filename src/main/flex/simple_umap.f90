@@ -8,24 +8,24 @@ private
 
 public :: umap_embed, umap_subsample
 
-integer, parameter :: NDIM    = 2      !< output dimensionality
-integer, parameter :: NNN     = 15     !< neighbourhood size
-integer, parameter :: SMALL_N = 10000  !< below this, more epochs (UMAP's own heuristic)
+integer, parameter :: NDIM    = 2      ! output dimensionality
+integer, parameter :: NNN     = 15     ! neighbourhood size
+integer, parameter :: SMALL_N = 10000  ! below this, more epochs (UMAP's own heuristic)
 integer, parameter :: NEPOCH_SMALL = 500, NEPOCH_LARGE = 200
-integer, parameter :: NBISECT    = 64  !< bandwidth bisection steps
-real,    parameter :: NEG_RATE   = 5.  !< negative samples per positive
-real,    parameter :: CLIP       = 4.  !< SGD displacement clamp; without it coincident pairs diverge
-real,    parameter :: INIT_SCALE = 10. !< coordinate spread of the initialisation
-!> a and b of the 1/(1 + a d^2b) output kernel, least-squares fitted to UMAP's defaults
-!! min_dist=0.1, spread=1.0. Constants because nothing here varies them.
+integer, parameter :: NBISECT    = 64  ! bandwidth bisection steps
+real,    parameter :: NEG_RATE   = 5.  ! negative samples per positive
+real,    parameter :: CLIP       = 4.  ! SGD displacement clamp; without it coincident pairs diverge
+real,    parameter :: INIT_SCALE = 10. ! coordinate spread of the initialisation
+! a and b of the 1/(1 + a d^2b) output kernel, least-squares fitted to UMAP's defaults
+! min_dist=0.1, spread=1.0. Constants because nothing here varies them.
 real,    parameter :: KERN_A = 1.577, KERN_B = 0.895
 
 contains
 
-    !>  UMAP of X(nsamples, ndims) into Y(nsamples, NDIM). Columns are z-scored first, so a
-    !!  direction's influence comes from its structure and not from its variance. The kNN is the
-    !!  repo's EXACT k-d tree, so only the SGD's negative samples carry randomness, and those come
-    !!  from a stream local to this call -- a plot never perturbs the global one.
+    !  UMAP of X(nsamples, ndims) into Y(nsamples, NDIM). Columns are z-scored first, so a
+    !  direction's influence comes from its structure and not from its variance. The kNN is the
+    !  repo's EXACT k-d tree, so only the SGD's negative samples carry randomness, and those come
+    !  from a stream local to this call -- a plot never perturbs the global one.
     subroutine umap_embed( X, seed, Y )
         real,              intent(in)    :: X(:,:)
         integer,           intent(in)    :: seed
@@ -116,7 +116,7 @@ contains
         deallocate(W, w_e, eps, next_smp, next_neg, head, tail)
     end subroutine umap_embed
 
-    !>  Deterministic size-capped row subset, ascending. Depends only on (n, nsub, seed).
+    !  Deterministic size-capped row subset, ascending. Depends only on (n, nsub, seed).
     subroutine umap_subsample( n, nsub, seed, inds )
         integer,              intent(in)  :: n, nsub, seed
         integer, allocatable, intent(out) :: inds(:)
@@ -141,9 +141,9 @@ contains
         deallocate(perm)
     end subroutine umap_subsample
 
-    !>  Local kernels, then the probabilistic union of each pair's two directed memberships. The
-    !!  reverse membership is looked up directly in the neighbour's own list -- O(k) with k a
-    !!  handful -- so the edge set needs no sort and no deduplication pass.
+    !  Local kernels, then the probabilistic union of each pair's two directed memberships. The
+    !  reverse membership is looked up directly in the neighbour's own list -- O(k) with k a
+    !  handful -- so the edge set needs no sort and no deduplication pass.
     subroutine fuzzy_graph( knn, n, head, tail, w_e, nedges )
         type(knn_table),      intent(in)  :: knn
         integer,              intent(in)  :: n
@@ -228,9 +228,9 @@ contains
         end do
     end function nbr_pos
 
-    !>  PCA initialisation, scaled so the widest axis has standard deviation INIT_SCALE. Better
-    !!  global arrangement than a random start, and reproducible. The d x d covariance route avoids
-    !!  ever forming the n x n matrix; d is the latent rank, so it is small.
+    !  PCA initialisation, scaled so the widest axis has standard deviation INIT_SCALE. Better
+    !  global arrangement than a random start, and reproducible. The d x d covariance route avoids
+    !  ever forming the n x n matrix; d is the latent rank, so it is small.
     subroutine pca_init( W, Y )
         real,              intent(in)    :: W(:,:)
         real, allocatable, intent(inout) :: Y(:,:)

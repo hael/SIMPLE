@@ -25,63 +25,63 @@ public :: run_all_cartft_pose_opt_tests
 #include "simple_local_flags.inc"
 
 ! the engine's outcomes (simple_lm_solver), one to one, and the transaction's own two
-integer, parameter :: CARTFT_NOT_ATTEMPTED       = 0                     !< stage or solve not run
-integer, parameter :: CARTFT_INVALID_PREPARATION = -1                    !< the particle slot holds no valid preparation
-integer, parameter :: CARTFT_ACCEPTED            = LM_ACCEPTED           !< an objective-reducing pose was committed
-integer, parameter :: CARTFT_NO_IMPROVEMENT      = LM_NO_IMPROVEMENT     !< finite, no reduction; seed kept
-integer, parameter :: CARTFT_NO_RELIABLE_UPDATE  = LM_NO_RELIABLE_UPDATE !< unobservable data system; seed kept
-integer, parameter :: CARTFT_BOUND_REJECTED      = LM_BOUND_REJECTED     !< every proposal left the step or cumulative bound; seed kept
-integer, parameter :: CARTFT_INVALID_NUMERICS    = LM_INVALID_NUMERICS   !< non-finite objective or step; seed kept
-integer, parameter :: CARTFT_ITERATION_LIMIT     = LM_ITERATION_LIMIT    !< iteration cap reached without a decision
+integer, parameter :: CARTFT_NOT_ATTEMPTED       = 0                     ! stage or solve not run
+integer, parameter :: CARTFT_INVALID_PREPARATION = -1                    ! the particle slot holds no valid preparation
+integer, parameter :: CARTFT_ACCEPTED            = LM_ACCEPTED           ! an objective-reducing pose was committed
+integer, parameter :: CARTFT_NO_IMPROVEMENT      = LM_NO_IMPROVEMENT     ! finite, no reduction; seed kept
+integer, parameter :: CARTFT_NO_RELIABLE_UPDATE  = LM_NO_RELIABLE_UPDATE ! unobservable data system; seed kept
+integer, parameter :: CARTFT_BOUND_REJECTED      = LM_BOUND_REJECTED     ! every proposal left the step or cumulative bound; seed kept
+integer, parameter :: CARTFT_INVALID_NUMERICS    = LM_INVALID_NUMERICS   ! non-finite objective or step; seed kept
+integer, parameter :: CARTFT_ITERATION_LIMIT     = LM_ITERATION_LIMIT    ! iteration cap reached without a decision
 integer, parameter :: CARTFT_STAGE_SHIFT         = 1, CARTFT_STAGE_JOINT = 2
 
 real(dp),         parameter :: SHIFT_RESIDUAL_FLOOR      = real(epsilon(1.), dp)**2
-real(dp),         parameter :: NEGLIGIBLE_STEP           = 1.e-8_dp !< radians or cropped pixels: an accepted step this small ends a solve
+real(dp),         parameter :: NEGLIGIBLE_STEP           = 1.e-8_dp ! radians or cropped pixels: an accepted step this small ends a solve
 ! default policy
 integer,          parameter :: DEFAULT_MAXITS            = 40
 real(dp),         parameter :: DEFAULT_ROTATION_SCALE    = 0.1_dp
-real(dp),         parameter :: DEFAULT_SHIFT_STEP_NATIVE = 1._dp    !< native pixels per proposal
+real(dp),         parameter :: DEFAULT_SHIFT_STEP_NATIVE = 1._dp    ! native pixels per proposal
 ! bench histogram of actual over predicted reduction at accepted steps (>= 0.25 by the acceptance rule)
 integer,          parameter :: NRATIO_BINS               = 5        ! bin edges: RATIO_EDGES in the _system submodule
 character(len=*), parameter :: RATIO_LABELS(NRATIO_BINS) = [character(len=9) :: '0.25-0.75', '0.75-1.25', &
     &'1.25-1.75', '1.75-2.5', '>= 2.5']
 
-!> Record of one LM stage; objectives include the configured prior penalty.
+! Record of one LM stage; objectives include the configured prior penalty.
 type :: cartft_stage
     integer  :: status              = CARTFT_NOT_ATTEMPTED
     integer  :: niter               = 0
-    integer  :: nattempted          = 0      !< trial poses proposed, bound-rejected ones included
-    integer  :: ntrials             = 0      !< trial poses evaluated
-    integer  :: naccepted           = 0      !< trial poses accepted
-    integer  :: nbound_hits         = 0      !< proposals capped or rejected by a bound
-    integer  :: nratio(NRATIO_BINS) = 0      !< accepted steps per bin of actual over predicted reduction
+    integer  :: nattempted          = 0      ! trial poses proposed, bound-rejected ones included
+    integer  :: ntrials             = 0      ! trial poses evaluated
+    integer  :: naccepted           = 0      ! trial poses accepted
+    integer  :: nbound_hits         = 0      ! proposals capped or rejected by a bound
+    integer  :: nratio(NRATIO_BINS) = 0      ! accepted steps per bin of actual over predicted reduction
     real(dp) :: max_rotation_step   = 0._dp
     real(dp) :: max_shift_step      = 0._dp
-    real(dp) :: objective_before    = -1._dp !< set by a transaction
-    real(dp) :: objective_after     = -1._dp !< set by a transaction
+    real(dp) :: objective_before    = -1._dp ! set by a transaction
+    real(dp) :: objective_after     = -1._dp ! set by a transaction
 end type cartft_stage
 
 type :: cartft_pose_opt
     private
     ! geometry
-    integer               :: box                   = 0              !< native box of the project shifts
-    integer               :: box_crop              = 0              !< box of the calculator
+    integer               :: box                   = 0              ! native box of the project shifts
+    integer               :: box_crop              = 0              ! box of the calculator
     ! policy
-    logical               :: refine_shifts         = .true.         !< false when trs = 0: shifts frozen
-    real(dp)              :: shift_prior_weight    = 0._dp          !< zero disables the Cartesian shift prior
-    real(dp)              :: rotation_prior_weight = 0._dp          !< fixed-width Matrix-Fisher prior
-    integer               :: maxits                = DEFAULT_MAXITS !< iteration cap of each stage
-    real(dp)              :: rotation_scale        = 0._dp          !< radians per joint proposal (scaling and cap)
-    real(dp)              :: max_total_rotation    = 0._dp          !< radians from the seed (athres_cont)
-    real(dp)              :: shift_step_bound      = 0._dp          !< cropped pixels per proposal
-    real(dp)              :: max_total_shift       = 0._dp          !< cropped pixels from the seed (trs)
+    logical               :: refine_shifts         = .true.         ! false when trs = 0: shifts frozen
+    real(dp)              :: shift_prior_weight    = 0._dp          ! zero disables the Cartesian shift prior
+    real(dp)              :: rotation_prior_weight = 0._dp          ! fixed-width Matrix-Fisher prior
+    integer               :: maxits                = DEFAULT_MAXITS ! iteration cap of each stage
+    real(dp)              :: rotation_scale        = 0._dp          ! radians per joint proposal (scaling and cap)
+    real(dp)              :: max_total_rotation    = 0._dp          ! radians from the seed (athres_cont)
+    real(dp)              :: shift_step_bound      = 0._dp          ! cropped pixels per proposal
+    real(dp)              :: max_total_shift       = 0._dp          ! cropped pixels from the seed (trs)
     ! record of the last solve
     integer               :: status                = CARTFT_NOT_ATTEMPTED
     real(dp)              :: objective_before    = -1._dp, objective_after = -1._dp
     real(dp)              :: cumulative_rotation = 0._dp, cumulative_shift = 0._dp
-    integer               :: npasses = 0                            !< calculator evaluations since the last solve began
+    integer               :: npasses = 0                            ! calculator evaluations since the last solve began
     type(cartft_stage)    :: stages(2)
-    real(dp), allocatable :: shell_residual(:)                      !< whitened |r|^2 per shell at the returned pose (euclid)
+    real(dp), allocatable :: shell_residual(:)                      ! whitened |r|^2 per shell at the returned pose (euclid)
     logical               :: exists = .false.
   contains
     ! lifecycle
@@ -105,14 +105,14 @@ type :: cartft_pose_opt
     procedure, private :: reset_record
 end type cartft_pose_opt
 
-!> Work of Cartesian solves summed for a bench record: solves by status, LM counts, calculator
-!! passes and pixel-evaluations (passes times the pixels of the particle's shells in the full disk).
+! Work of Cartesian solves summed for a bench record: solves by status, LM counts, calculator
+! passes and pixel-evaluations (passes times the pixels of the particle's shells in the full disk).
 type :: cartft_pose_work
     private
     integer(int64) :: nstatus(CARTFT_INVALID_PREPARATION:CARTFT_ITERATION_LIMIT) = 0_int64
     integer(int64) :: nsolved                                                    = 0_int64, npasses = 0_int64, npix_evals = 0_int64
     integer(int64) :: niter                                                      = 0_int64, ntrials = 0_int64, naccepted = 0_int64, nbound_hits = 0_int64
-    integer(int64) :: ncapped             = 0_int64 !< solves whose joint stage used every iteration
+    integer(int64) :: ncapped             = 0_int64 ! solves whose joint stage used every iteration
     integer(int64) :: nratio(NRATIO_BINS) = 0_int64
   contains
     procedure :: add_solve
@@ -120,8 +120,8 @@ type :: cartft_pose_work
     procedure :: write_bench
 end type cartft_pose_work
 
-!> refine_joint's solve for lm_solve: the current and trial pose, the anchor of the cumulative guard,
-!! the priors, and the stage statistics the engine does not keep (calc is valid during the solve only)
+! refine_joint's solve for lm_solve: the current and trial pose, the anchor of the cumulative guard,
+! the priors, and the stage statistics the engine does not keep (calc is valid during the solve only)
 type, extends(lm_problem) :: cartft_pose_problem
     class(cartft_calc), pointer     :: calc => null()
     integer                         :: state               = 0, iptcl = 0
@@ -132,7 +132,7 @@ type, extends(lm_problem) :: cartft_pose_problem
     real(dp)                        :: shift_prior_weight  = 0._dp, rotation_prior_weight = 0._dp
     real(dp)                        :: rotation_scale      = 0._dp, shift_step_bound = 0._dp
     real(dp)                        :: max_total_rotation  = 0._dp, max_total_shift = 0._dp
-    real(dp),           allocatable :: residual(:), trial_residual(:) !< whitened |r|^2 per shell (with residual_out)
+    real(dp),           allocatable :: residual(:), trial_residual(:) ! whitened |r|^2 per shell (with residual_out)
     integer                         :: npasses             = 0
     integer                         :: nratio(NRATIO_BINS) = 0
     real(dp)                        :: max_rotation_step   = 0._dp, max_shift_step = 0._dp
@@ -146,7 +146,7 @@ type, extends(lm_problem) :: cartft_pose_problem
     procedure :: negligible_step => pose_problem_negligible_step
 end type cartft_pose_problem
 
-!> refine_shift's solve for lm_solve: the shift at a fixed rotation, bounded from its start
+! refine_shift's solve for lm_solve: the shift at a fixed rotation, bounded from its start
 type, extends(lm_problem) :: cartft_shift_problem
     class(cartft_calc), pointer :: calc => null()
     integer                     :: state               = 0, iptcl = 0
@@ -181,7 +181,7 @@ interface
         real(dp), intent(out) :: penalty, gradient(2), hessian(2,2)
     end subroutine shift_prior_terms
 
-    !> The data-only observability test of the joint solve: the scaled, masked system factors
+    ! The data-only observability test of the joint solve: the scaled, masked system factors
     pure module function pose_data_observable( scaled_gradient, scaled_hessian ) result( observable )
         real(dp), intent(in) :: scaled_gradient(:), scaled_hessian(:,:)
         logical :: observable
@@ -258,7 +258,7 @@ interface
         logical :: negligible
     end function shift_problem_negligible_step
 
-    !> white-box tests (submodule simple_cartft_pose_opt_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_cartft_pose_opt_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cartft_pose_opt_tests()
     end subroutine run_all_cartft_pose_opt_tests
 end interface
@@ -267,8 +267,8 @@ contains
 
     ! LIFECYCLE
 
-    !> Geometry (box of the project shifts, box_crop of the calculator) and bounds (trs the total
-    !! shift in native pixels, 0 freezes shifts; rotation_bound the total rotation in degrees).
+    ! Geometry (box of the project shifts, box_crop of the calculator) and bounds (trs the total
+    ! shift in native pixels, 0 freezes shifts; rotation_bound the total rotation in degrees).
     subroutine new( self, box, box_crop, trs, rotation_bound, maxits, rotation_scale, shift_step_bound )
         class(cartft_pose_opt), intent(inout) :: self
         integer,                intent(in)    :: box, box_crop
@@ -299,7 +299,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> Reset policy and record.
+    ! Reset policy and record.
     subroutine kill( self )
         class(cartft_pose_opt), intent(inout) :: self
         self%box                   = 0
@@ -318,12 +318,12 @@ contains
 
     ! SOLVES
 
-    !> Refine the pose stored in o against particle slot iptcl and the reference of o's state
-    !! and half (eo 0 even, 1 odd). The slot holds the observation centred on o's stored shift
-    !! (O4), so the solve starts from o's rotation and a zero shift increment. On
-    !! CARTFT_ACCEPTED only the Euler angles and the native shift (the stored shift plus the
-    !! increment) of o change; state, half, proj and every other field stay as they are. On any
-    !! other status o is unchanged. THROW_HARD for a state below 1 or an eo outside 0/1.
+    ! Refine the pose stored in o against particle slot iptcl and the reference of o's state
+    ! and half (eo 0 even, 1 odd). The slot holds the observation centred on o's stored shift
+    ! (O4), so the solve starts from o's rotation and a zero shift increment. On
+    ! CARTFT_ACCEPTED only the Euler angles and the native shift (the stored shift plus the
+    ! increment) of o change; state, half, proj and every other field stay as they are. On any
+    ! other status o is unchanged. THROW_HARD for a state below 1 or an eo outside 0/1.
     subroutine refine( self, calc, iptcl, o )
         class(cartft_pose_opt), intent(inout) :: self
         class(cartft_calc),     intent(in)    :: calc
@@ -352,8 +352,8 @@ contains
         call o%set_shift(o%get_2Dshift() + real(shift_increment)*real(self%box)/real(self%box_crop))
     end subroutine refine
 
-    !> Configure the seed-centred shift prior using native-pixel variance and whitened power.
-    !! Gaussian negative-log penalty, scaled to cropped pixels and divided by the power.
+    ! Configure the seed-centred shift prior using native-pixel variance and whitened power.
+    ! Gaussian negative-log penalty, scaled to cropped pixels and divided by the power.
     subroutine set_shift_prior( self, variance, power )
         class(cartft_pose_opt), intent(inout) :: self
         real(dp),               intent(in)    :: variance, power
@@ -367,8 +367,8 @@ contains
         self%shift_prior_weight = weight
     end subroutine set_shift_prior
 
-    !> Configure a fixed per-axis rotation width in degrees, converted to physical radians.
-    !! Isotropic Matrix-Fisher model: Lee (2018), doi:10.1109/TAC.2018.2797162.
+    ! Configure a fixed per-axis rotation width in degrees, converted to physical radians.
+    ! Isotropic Matrix-Fisher model: Lee (2018), doi:10.1109/TAC.2018.2797162.
     subroutine set_rotation_prior( self, sigma_degrees, power )
         class(cartft_pose_opt), intent(inout) :: self
         real(dp),               intent(in)    :: sigma_degrees, power
@@ -382,17 +382,17 @@ contains
         self%rotation_prior_weight = weight
     end subroutine set_rotation_prior
 
-    !> Disable the prior when the optimizer is reused for a different particle.
+    ! Disable the prior when the optimizer is reused for a different particle.
     subroutine clear_priors( self )
         class(cartft_pose_opt), intent(inout) :: self
         self%shift_prior_weight    = 0._dp
         self%rotation_prior_weight = 0._dp
     end subroutine clear_priors
 
-    !> The transaction of refine in calculator coordinates: rotmat and shift (cropped pixels,
-    !! the model shift relative to the slot's observation) are the seed on entry and the
-    !! committed pose on return (the seed unless accepted). With trs = 0 only the rotation is
-    !! refined. Used by refine and the testers.
+    ! The transaction of refine in calculator coordinates: rotmat and shift (cropped pixels,
+    ! the model shift relative to the slot's observation) are the seed on entry and the
+    ! committed pose on return (the seed unless accepted). With trs = 0 only the rotation is
+    ! refined. Used by refine and the testers.
     subroutine refine_pose( self, calc, state, iseven, iptcl, rotmat, shift )
         class(cartft_pose_opt), intent(inout) :: self
         class(cartft_calc),     intent(in)    :: calc
@@ -495,9 +495,9 @@ contains
         self%shell_residual = joint_residual
     end subroutine refine_pose
 
-    !> The shift-only solve at a fixed rotation: lm_solve on a cartft_shift_problem, steps capped at
-    !! shift_step_bound and trials within trs of the input shift. shift is updated through accepted steps
-    !! only. Overwrites the CARTFT_STAGE_SHIFT record; an invalid particle slot gives CARTFT_INVALID_NUMERICS.
+    ! The shift-only solve at a fixed rotation: lm_solve on a cartft_shift_problem, steps capped at
+    ! shift_step_bound and trials within trs of the input shift. shift is updated through accepted steps
+    ! only. Overwrites the CARTFT_STAGE_SHIFT record; an invalid particle slot gives CARTFT_INVALID_NUMERICS.
     subroutine refine_shift( self, calc, state, iseven, iptcl, rotmat, shift )
         class(cartft_pose_opt),     intent(inout) :: self
         class(cartft_calc), target, intent(in)    :: calc
@@ -553,15 +553,15 @@ contains
         end associate
     end subroutine refine_shift
 
-    !> The joint five-parameter stage alone: lm_solve on a cartft_pose_problem, the rotation capped at
-    !! rotation_scale and the shift at shift_step_bound per step. active masks parameters (1:3 rotation,
-    !! 4:5 shift; default all). With anchor_rotmat and anchor_shift (both or neither) every trial pose must
-    !! stay within max_total_rotation and max_total_shift of the anchor. rotmat and shift are updated through
-    !! accepted steps only. The seed_* terms (all or none) are the caller's pose_normal_terms at the seed,
-    !! which then is not evaluated again; objective_out is the objective at the returned pose, and
-    !! residual_out its shell residual (seed_residual, the seed's, with the seed terms). Overwrites the
-    !! CARTFT_STAGE_JOINT record; an invalid particle slot gives CARTFT_INVALID_NUMERICS. THROW_HARD for no
-    !! active parameter, one anchor without the other, a non-finite anchor or a partial seed.
+    ! The joint five-parameter stage alone: lm_solve on a cartft_pose_problem, the rotation capped at
+    ! rotation_scale and the shift at shift_step_bound per step. active masks parameters (1:3 rotation,
+    ! 4:5 shift; default all). With anchor_rotmat and anchor_shift (both or neither) every trial pose must
+    ! stay within max_total_rotation and max_total_shift of the anchor. rotmat and shift are updated through
+    ! accepted steps only. The seed_* terms (all or none) are the caller's pose_normal_terms at the seed,
+    ! which then is not evaluated again; objective_out is the objective at the returned pose, and
+    ! residual_out its shell residual (seed_residual, the seed's, with the seed terms). Overwrites the
+    ! CARTFT_STAGE_JOINT record; an invalid particle slot gives CARTFT_INVALID_NUMERICS. THROW_HARD for no
+    ! active parameter, one anchor without the other, a non-finite anchor or a partial seed.
     subroutine refine_joint( self, calc, state, iseven, iptcl, rotmat, shift, active, anchor_rotmat, anchor_shift, &
         &seed_objective, seed_gradient, seed_hessian, objective_out, seed_residual, residual_out )
         class(cartft_pose_opt),       intent(inout) :: self
@@ -658,14 +658,14 @@ contains
 
     ! RECORD OF THE LAST SOLVE
 
-    !> Terminal status of the last transaction (CARTFT_* outcome).
+    ! Terminal status of the last transaction (CARTFT_* outcome).
     pure integer function get_status( self )
         class(cartft_pose_opt), intent(in) :: self
         get_status = self%status
     end function get_status
 
-    !> Objective at the seed and at the returned pose of the last transaction (the seed's
-    !! value when nothing was committed; -1 when the seed was never evaluated).
+    ! Objective at the seed and at the returned pose of the last transaction (the seed's
+    ! value when nothing was committed; -1 when the seed was never evaluated).
     pure subroutine get_objectives( self, objective_before, objective_after )
         class(cartft_pose_opt), intent(in)  :: self
         real(dp),               intent(out) :: objective_before, objective_after
@@ -673,8 +673,8 @@ contains
         objective_after  = self%objective_after
     end subroutine get_objectives
 
-    !> Seed-to-result pose update of the last transaction: geodesic rotation (radians) and shift
-    !! (cropped pixels); zero unless a pose was committed.
+    ! Seed-to-result pose update of the last transaction: geodesic rotation (radians) and shift
+    ! (cropped pixels); zero unless a pose was committed.
     pure subroutine get_pose_update( self, rotation, shift )
         class(cartft_pose_opt), intent(in)  :: self
         real(dp),               intent(out) :: rotation, shift
@@ -682,9 +682,9 @@ contains
         shift    = self%cumulative_shift
     end subroutine get_pose_update
 
-    !> Record of one stage (CARTFT_STAGE_SHIFT or CARTFT_STAGE_JOINT) of the last solve.
-    !! Objectives include the prior penalty; transaction getters retain data-only loss.
-    !! objective_before/after are set by a transaction (-1 after a stage-only call).
+    ! Record of one stage (CARTFT_STAGE_SHIFT or CARTFT_STAGE_JOINT) of the last solve.
+    ! Objectives include the prior penalty; transaction getters retain data-only loss.
+    ! objective_before/after are set by a transaction (-1 after a stage-only call).
     pure subroutine get_stage( self, istage, status, niter, nattempted, naccepted, nbound_hits, &
         &max_rotation_step, max_shift_step, objective_before, objective_after )
         class(cartft_pose_opt), intent(in)  :: self
@@ -705,9 +705,9 @@ contains
         objective_after   = st%objective_after
     end subroutine get_stage
 
-    !> The whitened |r|^2 per shell of the slot's band at the pose the last transaction returned,
-    !! from the evaluation that chose it (calc%sigma_from_shell_residual turns it into the sigma2
-    !! contribution); unallocated when the transaction evaluated nothing.
+    ! The whitened |r|^2 per shell of the slot's band at the pose the last transaction returned,
+    ! from the evaluation that chose it (calc%sigma_from_shell_residual turns it into the sigma2
+    ! contribution); unallocated when the transaction evaluated nothing.
     subroutine get_shell_residual( self, shell_residual )
         class(cartft_pose_opt), intent(in)  :: self
         real(dp), allocatable,  intent(out) :: shell_residual(:)
@@ -728,7 +728,7 @@ contains
 
     ! WORK RECORD
 
-    !> Add the last solve of opt: npix pixels per evaluation.
+    ! Add the last solve of opt: npix pixels per evaluation.
     subroutine add_solve( self, opt, npix )
         class(cartft_pose_work), intent(inout) :: self
         class(cartft_pose_opt),  intent(in)    :: opt
@@ -753,7 +753,7 @@ contains
         if( opt%stages(CARTFT_STAGE_JOINT)%niter >= opt%maxits ) self%ncapped = self%ncapped + 1_int64
     end subroutine add_solve
 
-    !> Add another record, as the threads' records are merged.
+    ! Add another record, as the threads' records are merged.
     subroutine add( self, other )
         class(cartft_pose_work), intent(inout) :: self
         class(cartft_pose_work), intent(in)    :: other
@@ -769,8 +769,8 @@ contains
         self%nratio      = self%nratio      + other%nratio
     end subroutine add
 
-    !> The record as a bench section, keys prefixed by label. ts_search is the search's thread-seconds,
-    !! so the time per pixel-evaluation covers the whole particle search, sigma2 residual included.
+    ! The record as a bench section, keys prefixed by label. ts_search is the search's thread-seconds,
+    ! so the time per pixel-evaluation covers the whole particle search, sigma2 residual included.
     subroutine write_bench( self, fnr, label, ts_search )
         class(cartft_pose_work), intent(in) :: self
         integer,                 intent(in) :: fnr
@@ -824,9 +824,9 @@ contains
 
     ! FREE PROCEDURE
 
-    !> R exp([omega]x): apply a tangent-space rotation increment omega (radians) on the right,
-    !! the convention of the rotation derivatives in the joint stage and of the fixtures that
-    !! perturb poses for it.
+    ! R exp([omega]x): apply a tangent-space rotation increment omega (radians) on the right,
+    ! the convention of the rotation derivatives in the joint stage and of the fixtures that
+    ! perturb poses for it.
     pure function right_increment_rotation( rotmat, omega ) result( updated_rotmat )
         real(dp), intent(in) :: rotmat(3,3), omega(3)
         real(dp) :: updated_rotmat(3,3), skew(3,3), exp_skew(3,3)
@@ -860,7 +860,7 @@ contains
         positive_finite = ieee_is_finite(val) .and. val > 0._dp
     end function positive_finite
 
-    !> A stage outcome other than an accepted or finite non-improving result ends the transaction.
+    ! A stage outcome other than an accepted or finite non-improving result ends the transaction.
     pure logical function aborts_route( status )
         integer, intent(in) :: status
         select case(status)
@@ -871,7 +871,7 @@ contains
         end select
     end function aborts_route
 
-    !> The engine's status and counters into a stage record.
+    ! The engine's status and counters into a stage record.
     pure subroutine copy_outcome( outcome, st )
         type(lm_outcome),   intent(in)    :: outcome
         type(cartft_stage), intent(inout) :: st

@@ -453,7 +453,7 @@ contains
 
     subroutine exec_prune_project_distr( self, cline )
         class(commander_prune_project_distr), intent(inout) :: self
-        class(cmdline),                       intent(inout) :: cline !< command line input
+        class(cmdline),                       intent(inout) :: cline ! command line input
         type(sp_project), allocatable :: spproj_part(:)
         type(chash),      allocatable :: part_params(:)
         integer,          allocatable :: parts(:,:), pinds(:)
@@ -798,8 +798,8 @@ contains
         call qsys_declare_part_finished(params, string('simple_commanders_project_ptcl :: exec_prune_project'))
     end subroutine exec_prune_project
 
-    !> Copies the active particles' images byte for byte into one MRC stack in project row order and points
-    !! every stack row at it (indstk = project row, nptcls_stk = particle count); rows keep their metadata.
+    ! Copies the active particles' images byte for byte into one MRC stack in project row order and points
+    ! every stack row at it (indstk = project row, nptcls_stk = particle count); rows keep their metadata.
     subroutine exec_consolidate_particles( self, cline )
         class(commander_consolidate_particles), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline

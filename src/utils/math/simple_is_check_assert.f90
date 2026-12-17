@@ -43,12 +43,12 @@ end interface assert_eq
 contains
 
     elemental logical function is_even_scalar( val )
-        integer, intent(in) :: val !< query val
+        integer, intent(in) :: val ! query val
         is_even_scalar = mod(val,2) == 0
     end function is_even_scalar
 
     pure function is_even_array( arr ) result( yep )
-        integer, intent(in) :: arr(:) !< query vector
+        integer, intent(in) :: arr(:) ! query vector
         logical :: yep
         logical :: test(size(arr))
         integer :: i
@@ -59,15 +59,15 @@ contains
         yep = all(test)
     end function is_even_array
 
-    !>  returns true if the argument is odd
+    !  returns true if the argument is odd
     elemental logical function is_odd(i)
-        integer, intent(in) :: i !< query value
+        integer, intent(in) :: i ! query value
         is_odd = btest(i,0)
     end function is_odd
 
-    !>   checking for is_a_number
+    !   checking for is_a_number
     elemental logical function is_a_number_real( number )
-        real, intent(in) :: number !< input variable for checking
+        real, intent(in) :: number ! input variable for checking
         is_a_number_real = .true.
         if( number > 0. )then
         else if( number <= 0. )then
@@ -76,15 +76,15 @@ contains
         endif
     end function is_a_number_real
 
-    !>   validity check of complex number (so that it is not nan)
+    !   validity check of complex number (so that it is not nan)
     elemental logical function is_a_number_cmplx( complex_number )
-        complex, intent(in) :: complex_number !< input variable for checking
+        complex, intent(in) :: complex_number ! input variable for checking
         is_a_number_cmplx = is_a_number_real(real(complex_number)) .and. is_a_number_real(aimag(complex_number))
     end function is_a_number_cmplx
 
-    !>   checking for is_a_number
+    !   checking for is_a_number
     elemental logical function is_a_number_dp( number )
-        real(dp), intent(in) :: number !< input variable for checking
+        real(dp), intent(in) :: number ! input variable for checking
         is_a_number_dp = .true.
         if( number > 0. )then
         else if( number <= 0. )then
@@ -93,106 +93,106 @@ contains
         endif
     end function is_a_number_dp
 
-    !>   validity check of complex number (so that it is not nan)
+    !   validity check of complex number (so that it is not nan)
     elemental logical function is_a_number_cmplx_dp( complex_number )
-        complex(dp), intent(in) :: complex_number !< input variable for checking
+        complex(dp), intent(in) :: complex_number ! input variable for checking
 
         is_a_number_cmplx_dp = is_a_number_dp(real(complex_number)) .and. is_a_number_dp(aimag(complex_number))
     end function is_a_number_cmplx_dp
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_zero_int( val )
-        integer, intent(in) :: val !< query val
+        integer, intent(in) :: val ! query val
         is_zero_int = abs(val) == 0
     end function is_zero_int
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_zero_real( val )
-        real, intent(in) :: val !< query val
+        real, intent(in) :: val ! query val
         is_zero_real = abs(val) < TINY
     end function is_zero_real
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_zero_dp( val )
-        real(8), intent(in) :: val !< query val
+        real(8), intent(in) :: val ! query val
         is_zero_dp = abs(val) < DTINY
     end function is_zero_dp
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_gt_zero_int( val )
-        integer, intent(in) :: val !< query val
+        integer, intent(in) :: val ! query val
         is_gt_zero_int = val > 0
     end function
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_gt_zero_real( val )
-        real, intent(in) :: val !< query val
+        real, intent(in) :: val ! query val
         is_gt_zero_real = val > TINY
     end function is_gt_zero_real
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_gt_zero_dp( val )
-        real(8), intent(in) :: val !< query val
+        real(8), intent(in) :: val ! query val
         is_gt_zero_dp = val > DTINY
     end function is_gt_zero_dp
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_equal_real( val1 , val2)
-        real, intent(in) :: val1, val2 !< query val
+        real, intent(in) :: val1, val2 ! query val
         is_equal_real = abs(val1-val2) < TINY
     end function
 
-    !>   to check if val is zero
+    !   to check if val is zero
     elemental logical function is_equal_dp( val1, val2 )
-        real(8), intent(in) :: val1, val2 !< query val
+        real(8), intent(in) :: val1, val2 ! query val
         is_equal_dp = abs(val1-val2) < DTINY
     end function is_equal_dp
 
-    !>   to check if magnitude of difference is zero
+    !   to check if magnitude of difference is zero
     elemental logical function is_equal_cmplx( val1, val2 )
-        complex(4), intent(in) :: val1, val2 !< query val
+        complex(4), intent(in) :: val1, val2 ! query val
         is_equal_cmplx = abs(val1-val2) < TINY
     end function is_equal_cmplx
 
-    !>    is for checking the numerical soundness of an vector
+    !    is for checking the numerical soundness of an vector
     subroutine check4nans3D_real( arr )
-        real, intent(in) :: arr(:,:,:) !< query vector
+        real, intent(in) :: arr(:,:,:) ! query vector
         real, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_real(arr1d)
         deallocate(arr1d)
     end subroutine check4nans3D_real
 
-    !>    is for checking the numerical soundness of an vector
+    !    is for checking the numerical soundness of an vector
     subroutine check4nans3D_cmplx( arr )
-        complex, intent(in) :: arr(:,:,:) !< query vector
+        complex, intent(in) :: arr(:,:,:) ! query vector
         complex, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_cmplx(arr1d)
         deallocate(arr1d)
     end subroutine check4nans3D_cmplx
 
-    !>    is for checking the numerical soundness of an vector
+    !    is for checking the numerical soundness of an vector
     subroutine check4nans2D_real( arr )
-        real, intent(in) :: arr(:,:) !< query vector
+        real, intent(in) :: arr(:,:) ! query vector
         real, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_real(arr1d)
         deallocate(arr1d)
     end subroutine check4nans2D_real
 
-    !>    is for checking the numerical soundness of an vector
+    !    is for checking the numerical soundness of an vector
     subroutine check4nans2D_cmplx( arr )
-        complex, intent(in) :: arr(:,:) !< query vector
+        complex, intent(in) :: arr(:,:) ! query vector
         complex, allocatable :: arr1d(:)
         arr1d = pack(arr, .true.)
         call check4nans_cmplx(arr1d)
         deallocate(arr1d)
     end subroutine check4nans2D_cmplx
 
-    !>    is for checking the numerical soundness of an vector
+    !    is for checking the numerical soundness of an vector
     subroutine check4nans_real( arr )
-        real, intent(in) :: arr(:) !< query vector
+        real, intent(in) :: arr(:) ! query vector
         integer :: i, n_nans
         n_nans = 0
         do i=1,size(arr)
@@ -207,9 +207,9 @@ contains
         endif
     end subroutine check4nans_real
 
-    !>    is for checking the numerical soundness of an vector
+    !    is for checking the numerical soundness of an vector
     subroutine check4nans_cmplx( arr )
-        complex, intent(in) :: arr(:) !< query vector
+        complex, intent(in) :: arr(:) ! query vector
         integer :: i, n_nans
         n_nans = 0
         do i=1,size(arr)

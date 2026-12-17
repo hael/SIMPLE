@@ -42,8 +42,8 @@ contains
 
     ! starfiles
 
-    ! The STAR file @p fname in @p outdir (the working directory when empty; an absolute @p fname
-    ! is taken as it is). Paths in it are relative to the folder above @p outdir, the project root.
+    ! The STAR file fname in outdir (the working directory when empty; an absolute fname
+    ! is taken as it is). Paths in it are relative to the folder above outdir, the project root.
     subroutine starfile_init( self, params, fname, outdir, verbose)
         class(starproject_stream), intent(inout) :: self
         class(parameters),         intent(in)    :: params

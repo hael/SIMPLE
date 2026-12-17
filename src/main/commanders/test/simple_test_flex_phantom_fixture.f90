@@ -44,19 +44,19 @@ integer,          parameter, public :: FLEX_PHANTOM_BOX                = BOX
 integer,          parameter, public :: FLEX_PHANTOM_NPTCLS             = DEFAULT_NPTCLS
 integer,          parameter, public :: FLEX_PHANTOM_NCOMP              = 2
 integer,          parameter, public :: FLEX_PHANTOM_MAX_STATES         = 3
-!> flex_pca's default min_neff (2000) is every phantom particle: the kernels would span the whole set
+! flex_pca's default min_neff (2000) is every phantom particle: the kernels would span the whole set
 integer,          parameter, public :: FLEX_PHANTOM_MIN_NEFF           = MIN_NEFF
 real,             parameter, public :: FLEX_PHANTOM_SMPD               = SMPD
 real,             parameter, public :: FLEX_PHANTOM_MSKDIAM            = MSKDIAM
 real,             parameter, public :: FLEX_PHANTOM_LABEL_ACCURACY_MIN = LABEL_ACCURACY_MIN
-!> file tags of the phantom states
+! file tags of the phantom states
 character(len=1), parameter         :: STATE_TAGS(3)                   = ['a', 'b', 'c']
 
 contains
 
-    !> Truth maps, shared poses and the interleaved stack (row nstates*(i-1)+s holds pose i in state s); the
-    !! defaults are the two-state library fixture. nstates=3 adds state C (truth_c); nviews > 0 repeats
-    !! nviews directions, each one pose, so a direction is an exact 2D class
+    ! Truth maps, shared poses and the interleaved stack (row nstates*(i-1)+s holds pose i in state s); the
+    ! defaults are the two-state library fixture. nstates=3 adds state C (truth_c); nviews > 0 repeats
+    ! nviews directions, each one pose, so a direction is an exact 2D class
     subroutine create_flex_pca_phantom_fixture( root, nthr, truth_a, truth_b, truth_mean, truth_diff, oritab, stack, &
         &nptcls, nstates, nviews, truth_c )
         class(string),          intent(in)  :: root
@@ -89,8 +89,8 @@ contains
         deallocate(truths, stks)
     end subroutine create_flex_pca_phantom_fixture
 
-    !> The state count, direction count and poses per state of the phantom, from the optional arguments of
-    !! the fixture routines; every state shares the nposes poses, every direction nposes/nviews of them
+    ! The state count, direction count and poses per state of the phantom, from the optional arguments of
+    ! the fixture routines; every state shares the nposes poses, every direction nposes/nviews of them
     subroutine phantom_layout( nst, nv, nposes, nptcls, nstates, nviews )
         integer,           intent(out) :: nst, nv, nposes
         integer, optional, intent(in)  :: nptcls, nstates, nviews
@@ -109,8 +109,8 @@ contains
         endif
     end subroutine phantom_layout
 
-    !> Common asymmetric body plus one narrow lobe: moved by exactly eight pixels between A and B, and in
-    !! state C at the third corner of a near-equilateral triangle with them
+    ! Common asymmetric body plus one narrow lobe: moved by exactly eight pixels between A and B, and in
+    ! state C at the third corner of a near-equilateral triangle with them
     subroutine write_phantom_truths( root, nst, truths, truth_mean, truth_diff )
         class(string), intent(in)  :: root
         integer,       intent(in)  :: nst
@@ -168,8 +168,8 @@ contains
         deallocate(base, a, mean)
     end subroutine write_phantom_truths
 
-    !> nposes uniform spiral poses; with nviews > 0, nviews spiral directions, each repeated as one pose
-    !! nposes/nviews times in a row
+    ! nposes uniform spiral poses; with nviews > 0, nviews spiral directions, each repeated as one pose
+    ! nposes/nviews times in a row
     subroutine write_uniform_orientations( fname, nposes, nviews )
         class(string), intent(in) :: fname
         integer,       intent(in) :: nposes, nviews
@@ -231,7 +231,7 @@ contains
         deallocate(simulate, cline)
     end function simulate_stack
 
-    !> image i of state stack s goes to row nstates*(i-1)+s
+    ! image i of state stack s goes to row nstates*(i-1)+s
     function interleave_stacks( stks, nposes, outstk ) result( stack )
         class(string), intent(in) :: stks(:), outstk
         integer,       intent(in) :: nposes
@@ -250,9 +250,9 @@ contains
         stack = simple_abspath(outstk)
     end function interleave_stacks
 
-    !> Every truth state occurs in both even/odd halfsets. The rows of one pose (2i-1 and 2i by default)
-    !! share it, so orientation coverage cannot become a state cue. With nviews > 0 the ptcl2D class of a
-    !! particle is its direction, an exact 2D class: one pose, no in-plane rotation and no shift.
+    ! Every truth state occurs in both even/odd halfsets. The rows of one pose (2i-1 and 2i by default)
+    ! share it, so orientation coverage cannot become a state cue. With nviews > 0 the ptcl2D class of a
+    ! particle is its direction, an exact 2D class: one pose, no in-plane rotation and no shift.
     subroutine build_flex_pca_phantom_project( projfile, stack, oritab, nptcls, nstates, nviews )
         class(string),     intent(in) :: projfile, stack, oritab
         integer, optional, intent(in) :: nptcls, nstates, nviews
@@ -296,7 +296,7 @@ contains
         deallocate(project, poses)
     end subroutine build_flex_pca_phantom_project
 
-    !> The project's state weight set as a table: weights(nstates,nptcls) and the hard labels(nptcls)
+    ! The project's state weight set as a table: weights(nstates,nptcls) and the hard labels(nptcls)
     subroutine read_state_weight_table( project, field, nstates, weights, labels, status, message )
         class(sp_project),         intent(in)  :: project
         class(oris),               intent(in)  :: field
@@ -321,8 +321,8 @@ contains
         call weight_set%kill
     end subroutine read_state_weight_table
 
-    !> The common production command line. nparts=1 selects shared memory; nparts>1 selects
-    !! the distributed master and its real worker processes through the local queue system.
+    ! The common production command line. nparts=1 selects shared memory; nparts>1 selects
+    ! the distributed master and its real worker processes through the local queue system.
     subroutine configure_flex_pca_phantom( cline, truth_mean, nparts, nthr, box_crop )
         class(cmdline),    intent(inout) :: cline
         class(string),     intent(in)    :: truth_mean

@@ -24,7 +24,7 @@ contains
         class(parameters),       intent(in)    :: params
         class(string),           intent(in)    :: micname
         class(string),           intent(out)   :: boxfile_out, thumb_den_out
-        real,                    intent(in)    :: smpd !< sampling distance in A
+        real,                    intent(in)    :: smpd ! sampling distance in A
         integer,                 intent(out)   :: nptcls
         class(image),            intent(inout) :: pickrefs(:)
         class(string), optional, intent(in)    :: dir_out
@@ -76,7 +76,7 @@ contains
         class(parameters),       intent(in)  :: params
         class(string),           intent(in)  :: micname
         class(string),           intent(out) :: boxfile_out, thumb_den_out
-        real,                    intent(in)  :: smpd !< sampling distance in A
+        real,                    intent(in)  :: smpd ! sampling distance in A
         integer,                 intent(out) :: nptcls
         real,                    intent(in)  :: moldiam_max
         class(string), optional, intent(in)  :: dir_out
@@ -105,7 +105,7 @@ contains
         class(parameters),       intent(inout) :: params
         class(string),           intent(in)    :: micname
         class(string),           intent(out)   :: boxfile_out
-        real,                    intent(in)    :: smpd !< sampling distance in A
+        real,                    intent(in)    :: smpd ! sampling distance in A
         integer,                 intent(out)   :: nptcls
         class(string), optional, intent(in)    :: dir_out
         integer,       optional, intent(in)    :: nboxes_max

@@ -211,7 +211,7 @@ contains
         endif
     end subroutine script_exec
 
-    !> appends the job description of a public program (simple_exec, single_exec, simple_stream) to its project
+    ! appends the job description of a public program (simple_exec, single_exec, simple_stream) to its project
     subroutine update_job_descriptions_in_project( name, cline )
         class(string),  intent(in)    :: name
         class(cmdline), intent(inout) :: cline

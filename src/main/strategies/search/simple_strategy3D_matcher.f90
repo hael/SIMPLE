@@ -58,15 +58,15 @@ type :: refine3D_ctrl
     logical                       :: do_write_oris
     logical                       :: do_bench
     logical                       :: do_buffer_records
-    logical                       :: do_pipeline !< the probabilistic pipeline: the fill and the selection per batch, in this process
+    logical                       :: do_pipeline ! the probabilistic pipeline: the fill and the selection per batch, in this process
   contains
     procedure :: print_flags
 end type refine3D_ctrl
 
 contains
 
-    !> readout: the probabilistic assignment's readout record (the caller stores the state readout for the statistics
-    !! file); empty in the other modes
+    ! readout: the probabilistic assignment's readout record (the caller stores the state readout for the statistics
+    ! file); empty in the other modes
     subroutine refine3D_exec( params, build, cline, which_iter, converged, l_write_partial_recs, readout )
         use simple_cartft_calc,    only: cartft_calc
         use simple_memory_monitor, only: mem_report
@@ -79,12 +79,12 @@ contains
         type(prob_readout), optional, intent(out)   :: readout
         class(parameters),         pointer             :: p_ptr
         class(builder),            pointer             :: b_ptr
-        class(eul_prob_tab),       allocatable, target :: eulprob_obj_part !< the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
-        class(eul_prob_fill_base), allocatable         :: tile_fill        !< the dense table's fill on the GPU route, handed to the table
-        type(prob_insert_poses),   target              :: extra_poses      !< the weighted insertion's poses of this part (topk > 1)
-        type(compute_route) :: route !< CPU or GPU for the pass's steps that have both
-        type(gpu_budget),  target :: gpu_share !< this part's share of the GPU (GPU route)
-        type(gpu_traffic), target :: gpu_work  !< what crossed to the GPU and back in this pass
+        class(eul_prob_tab),       allocatable, target :: eulprob_obj_part ! the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
+        class(eul_prob_fill_base), allocatable         :: tile_fill        ! the dense table's fill on the GPU route, handed to the table
+        type(prob_insert_poses),   target              :: extra_poses      ! the weighted insertion's poses of this part (topk > 1)
+        type(compute_route) :: route ! CPU or GPU for the pass's steps that have both
+        type(gpu_budget),  target :: gpu_share ! this part's share of the GPU (GPU route)
+        type(gpu_traffic), target :: gpu_work  ! what crossed to the GPU and back in this pass
         integer :: gpu_form
         type :: strategy3D_per_ptcl
             class(strategy3D), pointer :: ptr => null()
@@ -96,9 +96,9 @@ contains
         real,                      allocatable :: incr_shifts(:,:)
         ! the committed poses' view solves (cont_view): a valid solve's point gives the sigma2 residual on its own section;
         type(view_solve),  allocatable         :: view_sol(:)
-        integer,           allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
-        type(cartft_calc), allocatable, target :: cftc_view        !< the B-spline references of the view refinement (cont_view)
-        integer(int64)          :: view_counts(4) !< view solves, sections cut, cost evaluations, those on the device
+        integer,           allocatable         :: disk_njoint_b(:) ! per particle of the batch: continuous solves the disk demoted
+        type(cartft_calc), allocatable, target :: cftc_view        ! the B-spline references of the view refinement (cont_view)
+        integer(int64)          :: view_counts(4) ! view solves, sections cut, cost evaluations, those on the device
         integer(int64)          :: disk_njoint
         type(ori)               :: orientation
         type(refine3D_ctrl)     :: ctrl
@@ -106,11 +106,11 @@ contains
         integer                 :: nbatches, batchsz_max, batch_start, batch_end, batchsz
         integer                 :: iptcl, fnr, ithr, iptcl_batch, iptcl_map, ibatch, nptcls2update, alloc_status
         type(memory_sample)     :: rec_sample
-        type(allocation_record) :: alloc          !< a planned part's allocation
-        character(len=:), allocatable :: launch_cores !< the cores the process may run on before its first region
+        type(allocation_record) :: alloc          ! a planned part's allocation
+        character(len=:), allocatable :: launch_cores ! the cores the process may run on before its first region
         logical        :: l_alloc
         integer        :: band_used(2)
-        integer(int64) :: held_start !< the process's footprint when the pass starts
+        integer(int64) :: held_start ! the process's footprint when the pass starts
         logical        :: has_been_searched
         logical        :: l_map_classic
         ! benchmarking
@@ -125,7 +125,7 @@ contains
         type(ptcl_read_counts)  :: reads0, reads_srch, reads_rec, reads_fill
         type(ptcl_read_session) :: reads
         integer(int64)          :: buffer_budget, buffer_bytes
-        integer(int64)          :: gpu_resident !< the device's resident bytes once the references are loaded
+        integer(int64)          :: gpu_resident ! the device's resident bytes once the references are loaded
         integer                 :: buffer_status
         integer(timer_int_kind) :: t_fill, t_cart_refs
         real(timer_int_kind)    :: rt_fill, rt_cart_refs
@@ -448,7 +448,7 @@ contains
 
     contains
 
-        !> the part's RESOURCES record: its iteration's demand beside its process's peak, before the master may go on
+        ! the part's RESOURCES record: its iteration's demand beside its process's peak, before the master may go on
         subroutine write_part_resources
             use simple_refine3D_demand,  only: refine3D_part_demand
             use simple_resource_records, only: write_resources_record, measured_kind, write_resources_cores
@@ -616,13 +616,13 @@ contains
             ctrl%do_pipeline = ctrl%do_prob_align
         end subroutine init_ctrl
 
-        !> a worker stops without halves; shared memory makes the project's partition
+        ! a worker stops without halves; shared memory makes the project's partition
         subroutine ensure_even_odd_partition()
             call ensure_field_halves(b_ptr%spproj, p_ptr%oritype, p_ptr%projfile)
         end subroutine ensure_even_odd_partition
 
-        !> a part without a sampled particle publishes a zero readout record (the master merges every part's and takes
-        !! the reference count and topk from the parts that assigned)
+        ! a part without a sampled particle publishes a zero readout record (the master merges every part's and takes
+        ! the reference count and topk from the parts that assigned)
         subroutine write_empty_readout()
             type(prob_readout) :: rec
             rec%route = merge(PROB_READOUT_3D_NEIGH, PROB_READOUT_3D_DENSE, trim(ctrl%refine_mode) == 'prob_neigh')
@@ -667,9 +667,9 @@ contains
             endif
         end subroutine sample_particles_for_update
 
-        !> the batches; the pipeline's capacity is planned from the parameters as they are here: the band is the
-        !! command's (the model's, adopted in prepare_refs_sigmas_and_pftc, may differ) and the diagnostic's second
-        !! model is assumed whenever it could be read, so the estimate is conservative, not exact
+        ! the batches; the pipeline's capacity is planned from the parameters as they are here: the band is the
+        ! command's (the model's, adopted in prepare_refs_sigmas_and_pftc, may differ) and the diagnostic's second
+        ! model is assumed whenever it could be read, so the estimate is conservative, not exact
         subroutine prepare_particles_batches( nptcls )
             integer, intent(in) :: nptcls
             integer :: nrefs, nthreads, preferred
@@ -743,9 +743,9 @@ contains
             call build%vol2%kill
         end subroutine prepare_refs_sigmas_and_pftc
 
-        !> the alignment context of the probabilistic pipeline: the part's table (dense or neighbourhood), the
-        !! iteration's model from the complete incoming field, the weighted insertion's cone (topk > 1), the
-        !! assignment opened; the context's memory against the budget, reported in the bench file
+        ! the alignment context of the probabilistic pipeline: the part's table (dense or neighbourhood), the
+        ! iteration's model from the complete incoming field, the weighted insertion's cone (topk > 1), the
+        ! assignment opened; the context's memory against the budget, reported in the bench file
         subroutine begin_pipeline()
             if( trim(ctrl%refine_mode) == 'prob_neigh' )then
                 allocate(eul_prob_tab_neigh :: eulprob_obj_part)
@@ -772,8 +772,8 @@ contains
             endif
         end subroutine begin_pipeline
 
-        !> the batch's fill and selection: its rows filled on the prepared batch, each particle's pose drawn from its
-        !! row, the extras laid out for the search to resolve
+        ! the batch's fill and selection: its rows filled on the prepared batch, each particle's pose drawn from its
+        ! row, the extras laid out for the search to resolve
         subroutine pipeline_batch()
             if( ctrl%do_bench ) t_fill_tab = tic()
             call eulprob_obj_part%fill_tab_range(batch_start, batch_end)
@@ -917,15 +917,15 @@ contains
         write(logfhandle,*) 'do_buffer_records     : ', ctrl%do_buffer_records
     end subroutine print_flags
 
-    !> This part's partial reconstructions of the updated particles: by hard state labels, or with
-    !! m_estimator=flex by the frozen weights of the project's state weight set
+    ! This part's partial reconstructions of the updated particles: by hard state labels, or with
+    ! m_estimator=flex by the frozen weights of the project's state weight set
     subroutine write_partial_recs( params, build, cline, pinds, extra )
         use simple_state_weight_set, only: state_weight_set
         class(parameters),                 intent(inout) :: params
         class(builder),                    intent(inout) :: build
         class(cmdline),                    intent(inout) :: cline
         integer,                           intent(in)    :: pinds(:)
-        type(prob_insert_poses), optional, intent(in)    :: extra !< the weighted insertion's poses (topk > 1)
+        type(prob_insert_poses), optional, intent(in)    :: extra ! the weighted insertion's poses (topk > 1)
         type(state_weight_set) :: wset
         if( params%l_m_estimator_flex )then
             call wset%new(build%spproj, build%spproj_field)

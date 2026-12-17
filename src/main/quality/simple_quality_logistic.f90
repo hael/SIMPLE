@@ -19,7 +19,7 @@ public :: LEARN_BALANCED_GOOD_LOSS_WEIGHT, LEARN_BALANCED_BAD_LOSS_WEIGHT
 public :: run_all_quality_logistic_tests
 public :: stable_sigmoid_8
 
-integer,          parameter :: QUALITY_MAX_FEATS               = 16 !< the largest feature bank of any quality model
+integer,          parameter :: QUALITY_MAX_FEATS               = 16 ! the largest feature bank of any quality model
 integer,          parameter :: QUALITY_MAX_INTERACTIONS        = (QUALITY_MAX_FEATS * (QUALITY_MAX_FEATS - 1)) / 2
 integer,          parameter :: LEARN_ROLE_SKIP                 = 0
 integer,          parameter :: LEARN_ROLE_BALANCED             = 1
@@ -36,9 +36,9 @@ real,             parameter :: LOGISTIC_THRESHOLDS(20) = [0.02, 0.05, 0.075, 0.1
                                                              0.55, 0.60, 0.65, 0.70, 0.75, 0.80, &
                                                              0.85, 0.90]
 real,             parameter :: LOGISTIC_COEFF_ABS_BOUND = 20.0
-character(len=*), parameter :: LOGISTIC_SOLVER          = 'lm'      !< the fit's optimiser (R6); testers pass either to new
+character(len=*), parameter :: LOGISTIC_SOLVER          = 'lm'      ! the fit's optimiser (R6); testers pass either to new
 
-!> the design: intercept, the policy's features, their pairwise products, optionally one extra (relational) column
+! the design: intercept, the policy's features, their pairwise products, optionally one extra (relational) column
 type :: quality_logistic_problem
     private
     integer,      public      :: nobs                                          = 0
@@ -65,15 +65,15 @@ type :: quality_logistic_problem
 end type quality_logistic_problem
 
 interface
-    !> white-box tests (submodule simple_quality_logistic_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_quality_logistic_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_quality_logistic_tests()
     end subroutine run_all_quality_logistic_tests
 end interface
 
 contains
 
-    !> feature indices of the policy (into the caller's bank), the number of observations, the extra column, lambda;
-    !! solver ('lbfgsb' or 'lm') only from testers
+    ! feature indices of the policy (into the caller's bank), the number of observations, the extra column, lambda;
+    ! solver ('lbfgsb' or 'lm') only from testers
     subroutine new( self, linear_features, nobs, has_extra, lambda, solver )
         class(quality_logistic_problem), intent(inout) :: self
         integer,                         intent(in)    :: linear_features(:), nobs
@@ -104,7 +104,7 @@ contains
         allocate(self%weights(nobs), source=0.0d0)
     end subroutine new
 
-    !> row iobs from the full feature vector of the caller's bank (single precision, as the training tables hold it)
+    ! row iobs from the full feature vector of the caller's bank (single precision, as the training tables hold it)
     subroutine set_row( self, iobs, features, good, weight, extra )
         class(quality_logistic_problem), intent(inout) :: self
         integer,                         intent(in)    :: iobs
@@ -142,8 +142,8 @@ contains
         if( self%total_weight <= 0.0d0 ) THROW_HARD('nonpositive total weight; quality_logistic_problem%finalize')
     end subroutine finalize
 
-    !> LOGISTIC_SOLVER (or the solver new was given) from the weighted log-odds intercept, coefficients bounded by
-    !! LOGISTIC_COEFF_ABS_BOUND; nevals and niter (testers) are the optimiser's counts
+    ! LOGISTIC_SOLVER (or the solver new was given) from the weighted log-odds intercept, coefficients bounded by
+    ! LOGISTIC_COEFF_ABS_BOUND; nevals and niter (testers) are the optimiser's counts
     subroutine fit( self, solution, objective, nevals, niter )
         class(quality_logistic_problem), intent(inout) :: self
         real(kind=8), allocatable,       intent(inout) :: solution(:)
@@ -185,7 +185,7 @@ contains
         deallocate(limits)
     end subroutine fit
 
-    !> weighted mean log-loss plus the ridge on every coefficient but the intercept, and its gradient
+    ! weighted mean log-loss plus the ridge on every coefficient but the intercept, and its gradient
     subroutine fdf( self, vec, f, grad, D )
         class(quality_logistic_problem), intent(in)  :: self
         integer,                         intent(in)  :: D
@@ -219,7 +219,7 @@ contains
         end do
     end subroutine fdf
 
-    !> the Hessian of fdf's objective: the weighted Fisher matrix sum w p(1-p) x x^T / W plus the ridge
+    ! the Hessian of fdf's objective: the weighted Fisher matrix sum w p(1-p) x x^T / W plus the ridge
     subroutine curvature( self, vec, curv, D )
         class(quality_logistic_problem), intent(in)  :: self
         integer,                         intent(in)  :: D
@@ -334,7 +334,7 @@ contains
         endif
     end function stable_sigmoid_8
 
-    !> the role a dataset plays in learning, from its trainable counts and its hard-rejected good rows
+    ! the role a dataset plays in learning, from its trainable counts and its hard-rejected good rows
     integer function dataset_learn_role( ngood, nbad, nhard_good )
         integer, intent(in) :: ngood, nbad, nhard_good
         if( ngood > 0 .and. nbad > 0 )then
@@ -348,8 +348,8 @@ contains
         endif
     end function dataset_learn_role
 
-    !> per-row loss weights of a dataset's good and bad rows: each dataset weighs the same, a balanced one split
-    !! between its classes
+    ! per-row loss weights of a dataset's good and bad rows: each dataset weighs the same, a balanced one split
+    ! between its classes
     subroutine logistic_dataset_class_weights( role, ngood, nbad, good_weight, bad_weight )
         integer,      intent(in)  :: role, ngood, nbad
         real(kind=8), intent(out) :: good_weight, bad_weight
@@ -371,7 +371,7 @@ contains
         end select
     end subroutine logistic_dataset_class_weights
 
-    !> the mean of the per-dataset scores blended with the mean of their lower tail
+    ! the mean of the per-dataset scores blended with the mean of their lower tail
     real function robust_macro_score( scores )
         real, intent(in) :: scores(:)
         real    :: sorted(size(scores)), tmp, mean_score, tail_score

@@ -1,9 +1,9 @@
 !@descr: library-tier end-to-end tests of the flex_pca application on a deterministic two-state phantom
-!! The fixture exercises the production shared-memory commander path, and once more with a covariance box
-!! below the native one (the delivered maps stay at the native box).
-!! It uses a project-backed simulation because publication is part of the application contract: state maps,
-!! state weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
-!! state-count, chance-separation, same-frame map ordering and weight-set consistency are independent guards.
+! The fixture exercises the production shared-memory commander path, and once more with a covariance box
+! below the native one (the delivered maps stay at the native box).
+! It uses a project-backed simulation because publication is part of the application contract: state maps,
+! state weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
+! state-count, chance-separation, same-frame map ordering and weight-set consistency are independent guards.
 submodule (simple_flex_pca_application) simple_flex_pca_application_tester
 use, intrinsic :: ieee_arithmetic,    only: ieee_is_finite
 use, intrinsic :: iso_fortran_env,    only: real32
@@ -33,7 +33,7 @@ integer, parameter :: SEED_APP           = 202610063
 real,    parameter :: MAP_CORR_LP        = 8.0
 
 character(len=18), parameter :: ARM_TAG(NARMS)      = [character(len=18) :: 'basis', 'crop48']
-!> covariance box of each arm (box_crop)
+! covariance box of each arm (box_crop)
 integer,           parameter :: ARM_BOX_CROP(NARMS) = [BOX, 48]
 
 type :: arm_result
@@ -59,8 +59,8 @@ contains
         CWD_GLOB = cwd_saved%to_char()
     end subroutine run_all_flex_pca_application_tests
 
-    !> The same simulated particles and truth are used in every arm, so a setting cannot hide behind a changed
-    !! random draw. The application itself is re-seeded per arm.
+    ! The same simulated particles and truth are used in every arm, so a setting cannot hide behind a changed
+    ! random draw. The application itself is re-seeded per arm.
     subroutine test_two_state_arms( root )
         class(string), intent(in) :: root
         type(arm_result) :: result(NARMS)
@@ -208,13 +208,13 @@ contains
         deallocate(weights, labels, truth_counts, corr)
     end subroutine validate_arm
 
-    !> With SIMPLE_FLEX_AB_DIR set, the arm's embedding file and its published weights and hard labels
-    !! are kept there as <tag>_embedding.bin and <tag>_weights.txt (row: label, then one weight per
-    !! state), so two trees can be compared
+    ! With SIMPLE_FLEX_AB_DIR set, the arm's embedding file and its published weights and hard labels
+    ! are kept there as <tag>_embedding.bin and <tag>_weights.txt (row: label, then one weight per
+    ! state), so two trees can be compared
     subroutine ab_dump( tag, weights, labels )
         use simple_fileio, only: simple_copy_file
         character(len=*), intent(in) :: tag
-        real(real32),     intent(in) :: weights(:,:) !< (nstates, nptcls)
+        real(real32),     intent(in) :: weights(:,:) ! (nstates, nptcls)
         integer,          intent(in) :: labels(:)
         character(len=4096) :: dir
         integer             :: dirlen, status, u, i
@@ -228,7 +228,7 @@ contains
         close(u)
     end subroutine ab_dump
 
-    !> on the eigenvolume's box (the covariance box, box_crop), the truth Fourier-cropped to it
+    ! on the eigenvolume's box (the covariance box, box_crop), the truth Fourier-cropped to it
     real function leading_pc_correlation( tag, truth_diff ) result( corr )
         use simple_imghead, only: find_ldim_nptcls
         character(len=*), intent(in) :: tag

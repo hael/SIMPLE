@@ -13,9 +13,9 @@ private
 
 contains
 
-    !> The calculator's device on the GPU, counting on the pass's budget and traffic, which must outlive it.
-    !! status 0: device is allocated; otherwise it is not and message says why (a build without MLX, or the
-    !! library's refusal)
+    ! The calculator's device on the GPU, counting on the pass's budget and traffic, which must outlive it.
+    ! status 0: device is allocated; otherwise it is not and message says why (a build without MLX, or the
+    ! library's refusal)
     subroutine make_pftc_device( budget, traffic, device, status, message )
         type(gpu_budget),   target,      intent(inout) :: budget
         type(gpu_traffic),  target,      intent(inout) :: traffic

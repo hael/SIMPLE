@@ -1187,29 +1187,29 @@ contains
 
     module pure function comp_addr_phys1(self,logi) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: logi(3) !<  Logical address
-        integer :: phys(3) !<  Physical address
+        integer,      intent(in) :: logi(3) !  Logical address
+        integer :: phys(3) !  Physical address
         phys = self%fit%comp_addr_phys(logi(1),logi(2),logi(3))
     end function comp_addr_phys1
 
     module pure function comp_addr_phys2(self,h,k,m) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k,m !<  Logical address
-        integer :: phys(3) !<  Physical address
+        integer,      intent(in) :: h,k,m !  Logical address
+        integer :: phys(3) !  Physical address
         phys = self%fit%comp_addr_phys(h,k,m)
     end function comp_addr_phys2
 
     module pure function comp_addr_phys3(self,h,k) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k !<  Logical address
-        integer :: phys(2) !<  Physical address
+        integer,      intent(in) :: h,k !  Logical address
+        integer :: phys(2) !  Physical address
         phys = self%fit%comp_addr_phys(h,k)
     end function comp_addr_phys3
 
     module pure function comp_addr_logi(self,i,j,k) result(logi)
         class(image), intent(in) :: self
-        integer,      intent(in) :: i,j,k !<  Physical address
-        integer :: logi(3) !<  Logical address
+        integer,      intent(in) :: i,j,k !  Physical address
+        integer :: logi(3) !  Logical address
         logi = self%fit%comp_addr_logi(i,j,k)
     end function comp_addr_logi
 
@@ -1733,9 +1733,9 @@ contains
         endif
     end function sqeuclid
 
-    !> Global E/O noise level sigma_0: Gaussian-scaled MAD of even_raw - odd_raw over the observed
-    !! voxels of l_mask (exact zero/zero pairs are unobserved boundary conditions, not measurements).
-    !! A median over the whole support is not inflated by a minority of disagreeing density.
+    ! Global E/O noise level sigma_0: Gaussian-scaled MAD of even_raw - odd_raw over the observed
+    ! voxels of l_mask (exact zero/zero pairs are unobserved boundary conditions, not measurements).
+    ! A median over the whole support is not inflated by a minority of disagreeing density.
     module real function nu_objective_noise_scale( even_raw, odd_raw, l_mask )
         class(image), intent(in) :: even_raw, odd_raw
         logical,      intent(in) :: l_mask(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
@@ -1786,9 +1786,9 @@ contains
         deallocate(vals)
     end function nu_objective_noise_scale
 
-    !> Cross-half squared prediction error at one noise level sigma_0 (nu_objective_noise_scale):
-    !! C = (r1^2 + r2^2)/2, r1 = (E - O_c)/sigma_0, r2 = (E_c - O)/sigma_0. The level sets the balance
-    !! against the Potts prior only; the per-voxel ranking of candidates does not depend on it.
+    ! Cross-half squared prediction error at one noise level sigma_0 (nu_objective_noise_scale):
+    ! C = (r1^2 + r2^2)/2, r1 = (E - O_c)/sigma_0, r2 = (E_c - O)/sigma_0. The level sets the balance
+    ! against the Potts prior only; the per-voxel ranking of candidates does not depend on it.
     module subroutine nu_objective( even_raw, even_filt, odd_raw, odd_filt, diff, l_mask, noise_scale )
         class(image), intent(in)  :: even_raw, even_filt, odd_raw, odd_filt
         real,         intent(out) :: diff(even_raw%ldim(1),even_raw%ldim(2),even_raw%ldim(3))
@@ -1982,8 +1982,8 @@ contains
     ! cost / shift
     !===========================
 
-    !>  \brief  returns the real and imaginary parts of the phase shift at point
-    !!          logi in a Fourier transform caused by the origin shift in shvec
+    ! returns the real and imaginary parts of the phase shift at point
+    ! logi in a Fourier transform caused by the origin shift in shvec
     module pure function oshift_real( self, logi, shvec ) result( comp )
         class(image), intent(in) :: self
         real,         intent(in) :: logi(3)
@@ -1996,8 +1996,8 @@ contains
         comp = cmplx(cos(arg),sin(arg))
     end function oshift_real
 
-    !>  \brief  returns the real and imaginary parts of the phase shift at point
-    !!          logi in a Fourier transform caused by the origin shift in shvec
+    ! returns the real and imaginary parts of the phase shift at point
+    ! logi in a Fourier transform caused by the origin shift in shvec
     module pure function oshift_int( self, logi, shvec ) result( comp )
         class(image), intent(in) :: self
         integer,      intent(in) :: logi(3)
@@ -2006,7 +2006,7 @@ contains
         comp = self%oshift_real(real(logi), shvec)
     end function oshift_int
 
-    !>  \brief  returns the real argument transfer matrix components at point logi in a Fourier transform
+    ! returns the real argument transfer matrix components at point logi in a Fourier transform
     module function gen_argtransf_comp( self, logi, ldim ) result( arg )
         class(image), intent(in)           :: self
         real,         intent(in)           :: logi(3)

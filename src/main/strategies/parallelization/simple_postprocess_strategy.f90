@@ -61,7 +61,7 @@ contains
         call postprocess_volume_from_files(volume, fsc, box, smpd, params, cline, state)
     end subroutine run_postprocess
 
-    !> the project's class-average volume of the state: the vol_cavg entry, or a volume override naming its file
+    ! the project's class-average volume of the state: the vol_cavg entry, or a volume override naming its file
     logical function is_class_average_volume( project, kind, state, volume ) result( l_cavg )
         use simple_syslib, only: simple_abspath
         class(sp_project), intent(in) :: project
@@ -78,8 +78,8 @@ contains
         l_cavg = simple_abspath(cavg_volume) == simple_abspath(volume)
     end function is_class_average_volume
 
-    !> A class-average volume is filtered, not postprocessed: the volume
-    !! low-passed at lp= or else at the FSC=0.143 resolution of its FSC, written as <volume>_lp. No weight, B or mask.
+    ! A class-average volume is filtered, not postprocessed: the volume
+    ! low-passed at lp= or else at the FSC=0.143 resolution of its FSC, written as <volume>_lp. No weight, B or mask.
     subroutine lowpass_class_average( volume, fsc_file, box, smpd, params, cline )
         use simple_vol_pproc_policy, only: write_lowpass_volume
         use simple_string_utils,     only: fmt_dec, log_item
@@ -108,9 +108,9 @@ contains
             &fmt_dec(max(lp, 2.*smpd), 2)//' A, no postprocessing: '//vol_out%to_char())
     end subroutine lowpass_class_average
 
-    !> A volume bound by a valid final record in its directory (its average or working map by voxel digest) takes
-    !! the final's display recipe on the record's set, written in the execution directory under the requested state;
-    !! a final map beside its state's record that the record does not bind stops. False: the ordinary route follows.
+    ! A volume bound by a valid final record in its directory (its average or working map by voxel digest) takes
+    ! the final's display recipe on the record's set, written in the execution directory under the requested state;
+    ! a final map beside its state's record that the record does not bind stops. False: the ordinary route follows.
     logical function postprocess_final( volume, box, smpd, params, cline ) result( l_final )
         use simple_final_halfmaps,   only: find_final_record, read_final_record
         use simple_vol_pproc_policy, only: write_final_displays
@@ -164,9 +164,9 @@ contains
         call odd%kill
     end function postprocess_final
 
-    !> The ordinary route. A reference set is validated and displays its prior-free average on the sphere: the
-    !! recorded one beside a reference solved on another window, else the average of its prior-free pair. A map
-    !! without a record is filtered as it is given, a regularized one from the prior-free pair beside it.
+    ! The ordinary route. A reference set is validated and displays its prior-free average on the sphere: the
+    ! recorded one beside a reference solved on another window, else the average of its prior-free pair. A map
+    ! without a record is filtered as it is given, a regularized one from the prior-free pair beside it.
     subroutine postprocess_volume_from_files( volume, fsc_file, box, smpd, params, cline, state )
         use simple_refine3D_fnames,     only: refine3D_state_vol_fbody, refine3D_state_vol_fname, SPHERE_AVG_SUFFIX
         use simple_sigma2_state_file,   only: sigma2_state_digest_file
@@ -308,9 +308,9 @@ contains
         end subroutine pair_fsc
     end subroutine postprocess_volume_from_files
 
-    !> The classical display of a state's average under stem: FSC weight, B and low-pass at the FSC=0.143 resolution,
-    !! or at lp= without a curve. No mask: avg keeps the one window of its PCG solve. B is the command line's, else
-    !! the Guinier fit of a copy of avg inside its density envelope.
+    ! The classical display of a state's average under stem: FSC weight, B and low-pass at the FSC=0.143 resolution,
+    ! or at lp= without a curve. No mask: avg keeps the one window of its PCG solve. B is the command line's, else
+    ! the Guinier fit of a copy of avg inside its density envelope.
     subroutine write_state_display( stem, avg, params, cline, state, mirror, write_lp, ml_shrunk, fsc )
         use simple_string_utils, only: fmt_dec, log_item
         class(string),     intent(in) :: stem

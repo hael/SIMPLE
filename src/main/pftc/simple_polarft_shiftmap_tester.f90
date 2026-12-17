@@ -40,7 +40,7 @@ contains
         call test_narrow_offset_width()
     end subroutine run_all_polarft_shiftmap_tests
 
-    !> Full memo/FFT scores against direct residuals of planted polar observations, including ambiguous references.
+    ! Full memo/FFT scores against direct residuals of planted polar observations, including ambiguous references.
     subroutine test_residual_precision_oracle()
         use simple_eul_prob_tab_utils, only: draw_posterior_row
         integer,             parameter           :: NR = 3, NP = 2, NAL = 24
@@ -189,7 +189,7 @@ contains
         deallocate(joint_ds, joint_weights, joint_oracle, joint_post, joint_expected)
     end subroutine test_residual_precision_oracle
 
-    !> A shared reference-energy offset changes evidence but cannot change a shift posterior or its resolved mode.
+    ! A shared reference-energy offset changes evidence but cannot change a shift posterior or its resolved mode.
     subroutine test_shiftmap_energy_offset()
         integer,             parameter           :: NA = 8
         real(dp),            parameter           :: RHOS(1) = [1.d0], OFFSETS(3) = [0.d0, 1.d0, 8.d0]
@@ -283,7 +283,7 @@ contains
         deallocate(p, calc, sigma2, refs, ptcls, ctfs, expected, actual)
     end subroutine test_shiftmap_energy_offset
 
-    !> Two neighbouring radii have a known nonzero width even far from zero, where raw float32 moments cancel.
+    ! Two neighbouring radii have a known nonzero width even far from zero, where raw float32 moments cancel.
     subroutine test_narrow_offset_width()
         real(dp),            parameter           :: RHOS(2) = [16.d0, 16.d0+2.d0**(-10)], TEMP = 128.d0
         real(dp),            parameter           :: PRIOR_RHOS(3) = [0.d0, RHOS], PHYSICAL_TEMP = 1280.d0
@@ -340,10 +340,10 @@ contains
         deallocate(p, calc, sigma2, refs, ptcls, ctfs)
     end subroutine test_narrow_offset_width
 
-    !> The cell scoring of shiftmap_draw (single precision, the mode found in a second pass) against the double scoring
-    !! of the same grid: every pair of the fixture at the particle's temperature times 0.1, 1 and 10, on SCORE_SEEDS:
-    !! the largest difference of the log masses over the temperature (the loss's units) within SCORE_ABSTOL; the modes
-    !! that differ from the double scoring's are reported
+    ! The cell scoring of shiftmap_draw (single precision, the mode found in a second pass) against the double scoring
+    ! of the same grid: every pair of the fixture at the particle's temperature times 0.1, 1 and 10, on SCORE_SEEDS:
+    ! the largest difference of the log masses over the temperature (the loss's units) within SCORE_ABSTOL; the modes
+    ! that differ from the double scoring's are reported
     subroutine test_cell_scoring_single_precision()
         use simple_eul_prob_tab_utils, only: posterior_temperature
         integer, parameter :: NREFS = 4, NPTCLS = 6
@@ -425,9 +425,9 @@ contains
         call assert_true(errmax <= SCORE_ABSTOL, 'the single-precision log masses are the double ones within the tolerance')
     end subroutine test_cell_scoring_single_precision
 
-    !> The calculator's distance conversion (euclid_dists_from_crvec, single precision) against the double conversion
-    !! of the same inverse FFT row and norm, over every pair of the fixture at three shifts and on DISTS_SEEDS: the
-    !! largest absolute difference of the valid distances within DISTS_ABSTOL, the invalid marker where the double has it
+    ! The calculator's distance conversion (euclid_dists_from_crvec, single precision) against the double conversion
+    ! of the same inverse FFT row and norm, over every pair of the fixture at three shifts and on DISTS_SEEDS: the
+    ! largest absolute difference of the valid distances within DISTS_ABSTOL, the invalid marker where the double has it
     subroutine test_dists_single_precision()
         integer, parameter :: NREFS = 4, NPTCLS = 8
         ! the calibration seed, then the two judged seeds; the tolerance is four times the calibration's largest error
@@ -490,11 +490,11 @@ contains
         call assert_true(all(dsyn(3:4) == huge(dsyn)), 'a distance above the bound is the invalid marker')
     end subroutine test_dists_single_precision
 
-    !> The kernel's fixture: nrefs random band-limited references with distinct halves, nptcls particles alternating
-    !! odd and even (particle 1 odd), each with its own angularly varying |CTF| (set_ptcl_ctfmat), the memoised
-    !! spectra; for euclid two different shell-dependent sigma2 spectra, kept by the caller while the calculator
-    !! lives. pftsz_in 0 lets the parameters derive pftsz from the mask; seed draws the data from that seed (params%new
-    !! reseeds, so a seed set before the call does not reach the data)
+    ! The kernel's fixture: nrefs random band-limited references with distinct halves, nptcls particles alternating
+    ! odd and even (particle 1 odd), each with its own angularly varying |CTF| (set_ptcl_ctfmat), the memoised
+    ! spectra; for euclid two different shell-dependent sigma2 spectra, kept by the caller while the calculator
+    ! lives. pftsz_in 0 lets the parameters derive pftsz from the mask; seed draws the data from that seed (params%new
+    ! reseeds, so a seed set before the call does not reach the data)
     subroutine make_pftc_kernel( p, pftc, objfun, nthr, box, smpd, mskdiam, lp, pftsz_in, nrefs, nptcls, sigma2, refs,&
         &ptcls, ctfs, kfromto, seed )
         class(parameters), target,              intent(inout) :: p
@@ -562,14 +562,14 @@ contains
         endif
     end subroutine make_pftc_kernel
 
-    !> The kernel against the mechanics class and the calculator, particle 1 (odd, its own CTF) against reference 2's
-    !! odd half: at random grid poses, including the four rotations that exercise every branch of the rotation, the
-    !! cross term equals the mechanics class's with the objective's weights, and the grid's objective equals
-    !! gen_corr_for_rot_8 (euclid returns exp(-L)); the zero-magnitude row is the unshifted objective at every
-    !! rotation; a grid with fewer directions than orders is exact on its directions (the folding). The kernel's
-    !! spectra and transforms are single precision, so the agreement is 1e-6 of the Cauchy-Schwarz scale of the cross
-    !! term (the mechanics are exact in double precision); for euclid the error is also given in the sampler's
-    !! units, T |dL| at the particle's temperature.
+    ! The kernel against the mechanics class and the calculator, particle 1 (odd, its own CTF) against reference 2's
+    ! odd half: at random grid poses, including the four rotations that exercise every branch of the rotation, the
+    ! cross term equals the mechanics class's with the objective's weights, and the grid's objective equals
+    ! gen_corr_for_rot_8 (euclid returns exp(-L)); the zero-magnitude row is the unshifted objective at every
+    ! rotation; a grid with fewer directions than orders is exact on its directions (the folding). The kernel's
+    ! spectra and transforms are single precision, so the agreement is 1e-6 of the Cauchy-Schwarz scale of the cross
+    ! term (the mechanics are exact in double precision); for euclid the error is also given in the sampler's
+    ! units, T |dL| at the particle's temperature.
     subroutine test_kernel_identity( objfun )
         use simple_eul_prob_tab_utils, only: posterior_temperature
         character(len=*), intent(in) :: objfun
@@ -720,11 +720,11 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_kernel_identity
 
-    !> the polar measure: the cells of a grid sum to the disk out to the outer edge, and the origin's cells to the
-    !! central disk; an unsorted magnitude list gives the same areas
-    !> M3: a disk wide against a short ring needs Bessel orders beyond the ring's length, whose spectral
-    !! index wraps modulo the ring; the grid's objective is still the calculator's shifted, rotated objective (cc, a
-    !! ring of 2 x 16 samples, magnitudes out to 20 px at shell 21)
+    ! the polar measure: the cells of a grid sum to the disk out to the outer edge, and the origin's cells to the
+    ! central disk; an unsorted magnitude list gives the same areas
+    ! M3: a disk wide against a short ring needs Bessel orders beyond the ring's length, whose spectral
+    ! index wraps modulo the ring; the grid's objective is still the calculator's shifted, rotated objective (cc, a
+    ! ring of 2 x 16 samples, magnitudes out to 20 px at shell 21)
     subroutine test_orders_beyond_ring()
         integer,             parameter           :: NALPHA     = 24, NRHO = 4, NTRIALS = 40
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 6.d0, 13.d0, 20.d0]
@@ -766,10 +766,10 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_orders_beyond_ring
 
-    !> M1: every Euclidean objective carries the angular Nyquist bin. On the fixture's random spectra the
-    !! score row (gen_objfun_vals, exp(-L)) is the direct residual (gen_corr_for_rot_8) at every rotation, unshifted and
-    !! shifted, and the continuous evaluator is the row at the grid angles; with reference and particle the alternating
-    !! half ring (-1)^(p-1), unit CTF, the loss is 0 at rotation 1 and 4 at rotation 2 in all four, the map included
+    ! M1: every Euclidean objective carries the angular Nyquist bin. On the fixture's random spectra the
+    ! score row (gen_objfun_vals, exp(-L)) is the direct residual (gen_corr_for_rot_8) at every rotation, unshifted and
+    ! shifted, and the continuous evaluator is the row at the grid angles; with reference and particle the alternating
+    ! half ring (-1)^(p-1), unit CTF, the loss is 0 at rotation 1 and 4 at rotation 2 in all four, the map included
     subroutine test_angular_nyquist()
         integer,             parameter           :: NALPHA     = 8, NRHO = 2
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 2.d0], TOL = 1.d-5
@@ -838,7 +838,7 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_angular_nyquist
 
-    !> A forced team must give the serial grids bit for bit with per-thread work and one shared plan.
+    ! A forced team must give the serial grids bit for bit with per-thread work and one shared plan.
     subroutine test_kernel_threads()
         integer,             parameter           :: NALPHA     = 16, NRHO = 4
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 2.d0, 5.d0, 9.d0]
@@ -906,8 +906,8 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_kernel_threads
 
-    !> Magnitudes in any order: where the magnitudes that keep an order do not trail, the kernel sums the shells per
-    !! magnitude instead of in one product; the grids equal the sorted list's at the permuted magnitudes (cc)
+    ! Magnitudes in any order: where the magnitudes that keep an order do not trail, the kernel sums the shells per
+    ! magnitude instead of in one product; the grids equal the sorted list's at the permuted magnitudes (cc)
     subroutine test_unsorted_magnitudes()
         integer,             parameter           :: NALPHA     = 20, NRHO = 5
         integer,             parameter           :: PERM(NRHO) = [4, 1, 5, 2, 3]
@@ -944,9 +944,9 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_unsorted_magnitudes
 
-    !> Shell sums past the BLAS's calling-thread bound: a product whose m*n*k exceeds it goes in row blocks, so a
-    !! serial caller with a wide OpenMP pool (a threaded BLAS would split it) gets the team's grids bit for bit, and the
-    !! grid is the calculator's objective (euclid, box 128, a ring of 400, shells 2-63, seven magnitudes, orders folded)
+    ! Shell sums past the BLAS's calling-thread bound: a product whose m*n*k exceeds it goes in row blocks, so a
+    ! serial caller with a wide OpenMP pool (a threaded BLAS would split it) gets the team's grids bit for bit, and the
+    ! grid is the calculator's objective (euclid, box 128, a ring of 400, shells 2-63, seven magnitudes, orders folded)
     subroutine test_blocked_shell_sums()
         integer,             parameter           :: NALPHA     = 16, NRHO = 7
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 1.d0, 2.5d0, 4.d0, 6.d0, 9.d0, 12.d0]
@@ -995,15 +995,15 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_blocked_shell_sums
 
-    !> The sampler on the kernel's fixture (euclid, box 64 at 1 A/px, a 30 px disk for sigma 10 px). At temperature
-    !! zero the draw is the prior under the polar measure: the mean radius of 1500 draws is the discrete prior's
-    !! expectation, which sits by the continuous truncated Gaussian's (12.30 for sigma 10 and a 30 disk)
-    !! within the grid's step, and the evidence is 0; the origin's prior mass is the central disk's share (the
-    !! prior is on the cell's shift: it moves with the particle); at the particle's temperature the
-    !! evidence equals the direct log-sum-exp over shiftmap_objfun_grid's losses with the same weights, and the greedy
-    !! draw is the cell of the largest mass.
-    !> the disk never reaches beyond its radius: below one grid step the grid is the origin and the
-    !! rim at the radius, at and above a step the outermost magnitude is within the radius
+    ! The sampler on the kernel's fixture (euclid, box 64 at 1 A/px, a 30 px disk for sigma 10 px). At temperature
+    ! zero the draw is the prior under the polar measure: the mean radius of 1500 draws is the discrete prior's
+    ! expectation, which sits by the continuous truncated Gaussian's (12.30 for sigma 10 and a 30 disk)
+    ! within the grid's step, and the evidence is 0; the origin's prior mass is the central disk's share (the
+    ! prior is on the cell's shift: it moves with the particle); at the particle's temperature the
+    ! evidence equals the direct log-sum-exp over shiftmap_objfun_grid's losses with the same weights, and the greedy
+    ! draw is the cell of the largest mass.
+    ! the disk never reaches beyond its radius: below one grid step the grid is the origin and the
+    ! rim at the radius, at and above a step the outermost magnitude is within the radius
     subroutine test_disk_within_radius()
         class(parameters),   allocatable :: p
         class(polarft_calc), allocatable :: pftc
@@ -1039,8 +1039,8 @@ contains
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
     end subroutine test_disk_within_radius
 
-    !> the estimate of the maps' per-thread work equals the arrays setup_shiftmaps and setup_shiftrows allocate: the
-    !! neighbourhood fill's two maps, then the dense fill's three maps with their rows
+    ! the estimate of the maps' per-thread work equals the arrays setup_shiftmaps and setup_shiftrows allocate: the
+    ! neighbourhood fill's two maps, then the dense fill's three maps with their rows
     subroutine test_work_bytes()
         class(parameters),   allocatable :: p
         class(polarft_calc), allocatable :: pftc
@@ -1209,7 +1209,7 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_kernel_draw
 
-    !> Physical moments from a direct grid sum, including broad and concentrated posteriors in both halves.
+    ! Physical moments from a direct grid sum, including broad and concentrated posteriors in both halves.
     subroutine test_physical_width()
         real(dp),            parameter           :: RHOS(4) = [0.d0, 1.5d0, 3.d0, 4.5d0]
         class(parameters),   allocatable, target :: p
@@ -1285,8 +1285,8 @@ contains
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs, vals)
     end subroutine test_physical_width
 
-    !> A sub-resolution prior leaves these represented masses unchanged. An off-origin, concentrated
-    !! posterior exposes rounding changes hidden by a broad posterior or an exactly centred peak.
+    ! A sub-resolution prior leaves these represented masses unchanged. An off-origin, concentrated
+    ! posterior exposes rounding changes hidden by a broad posterior or an exactly centred peak.
     subroutine test_zero_prior_width_rounding()
         real(dp),            parameter           :: RHOS(4)  = [0.d0, 1.5d0, 3.d0, 4.5d0]
         real(dp),            parameter           :: TEMPS(5) = [10.d0, 20.d0, 30.d0, 40.d0, 80.d0]
@@ -1333,7 +1333,7 @@ contains
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs, ax, ay, phase)
     end subroutine test_zero_prior_width_rounding
 
-    !> Direct posterior moments in particle axes; independent of the sampler's log-mass work and reductions.
+    ! Direct posterior moments in particle axes; independent of the sampler's log-mass work and reductions.
     real(dp) function direct_shift_width( pftc, rhos, vals, temp, prior_w ) result( width )
         class(polarft_calc), intent(in) :: pftc
         real(dp),            intent(in) :: rhos(:), temp, prior_w
@@ -1366,7 +1366,7 @@ contains
         width = sqrt(max(0.d0, variance))
     end function direct_shift_width
 
-    !> Cache reuse across noise updates, same-sized particle remaps and short batches against direct objectives.
+    ! Cache reuse across noise updates, same-sized particle remaps and short batches against direct objectives.
     subroutine test_map_cache_lifecycle()
         real(dp),            parameter           :: RHOS(3) = [0.d0, 1.d0, 2.d0]
         class(parameters),   allocatable, target :: p
@@ -1518,11 +1518,11 @@ contains
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
     end subroutine test_joint_inpl_screen_width_identity
 
-    !> The cost of the map against the present coarse grid, per pair, at the in-plane tester's fixture sizes (box 64,
-    !! 1.3 A/px, mask 60 A), objfun=euclid with CTF, at lp 8 and lp 2.7 A: the 5 x 5 lattice of
-    !! coarse_search_opt_angle (25 all-rotation evaluations of a shifted reference) against the map at the window's
-    !! radius (5 px, step lp/4, 2 z_max + 3 directions rounded up to an FFT-friendly count) and, at lp 8, at the
-    !! centring disk (30 A). Printed, not asserted.
+    ! The cost of the map against the present coarse grid, per pair, at the in-plane tester's fixture sizes (box 64,
+    ! 1.3 A/px, mask 60 A), objfun=euclid with CTF, at lp 8 and lp 2.7 A: the 5 x 5 lattice of
+    ! coarse_search_opt_angle (25 all-rotation evaluations of a shifted reference) against the map at the window's
+    ! radius (5 px, step lp/4, 2 z_max + 3 directions rounded up to an FFT-friendly count) and, at lp 8, at the
+    ! centring disk (30 A). Printed, not asserted.
     subroutine test_kernel_timing()
         use simple_eul_prob_tab_utils, only: posterior_temperature
         integer,             parameter           :: NLP = 2

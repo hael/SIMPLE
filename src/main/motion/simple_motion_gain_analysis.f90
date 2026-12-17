@@ -236,8 +236,8 @@ contains
         is_converged = self%converged
     end function get_converged
 
-    !> The flipgain mode of the best-matching gain variant: 'x', 'y', 'xy', or 'no'
-    !! when the unflipped reference matches best or no analysis has run yet.
+    ! The flipgain mode of the best-matching gain variant: 'x', 'y', 'xy', or 'no'
+    ! when the unflipped reference matches best or no analysis has run yet.
     function get_flip_mode(self) result(mode)
         class(gain_flip_analyzer), intent(in) :: self
         character(len=:), allocatable :: mode

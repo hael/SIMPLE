@@ -13,13 +13,13 @@ implicit none
 
 integer, parameter :: BOX        = 64
 real,    parameter :: SMPD       = 2.
-real,    parameter :: MSKDIAM    = 100. !< A: a support sphere of radius 25 px
+real,    parameter :: MSKDIAM    = 100. ! A: a support sphere of radius 25 px
 integer, parameter :: SEED       = 20261006
-real,    parameter :: SIG_FINE   = 0.7  !< px: Gaussian smoothing of the white field, fine half
-real,    parameter :: SIG_COARSE = 2.5  !< px: coarse half
-real,    parameter :: NOISE      = 0.5  !< per-half noise sdev, unit signal sdev
-real,    parameter :: EXTRA      = 0.7  !< additional per-half disagreement sdev, coarse half only
-integer, parameter :: MARGIN     = 8    !< px either side of the split left out of the region statistics
+real,    parameter :: SIG_FINE   = 0.7  ! px: Gaussian smoothing of the white field, fine half
+real,    parameter :: SIG_COARSE = 2.5  ! px: coarse half
+real,    parameter :: NOISE      = 0.5  ! per-half noise sdev, unit signal sdev
+real,    parameter :: EXTRA      = 0.7  ! additional per-half disagreement sdev, coarse half only
+integer, parameter :: MARGIN     = 8    ! px either side of the split left out of the region statistics
 
 contains
 
@@ -43,7 +43,7 @@ contains
         nu_l_report = l_report
     end subroutine set_nu_filter_report
 
-    !> Read selected cutoffs from the label field, restricted to the fixture region when supplied.
+    ! Read selected cutoffs from the label field, restricted to the fixture region when supplied.
     subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
         real,    allocatable, intent(out) :: lowpass_vals(:)
         logical, optional,    intent(in)  :: mask(:,:,:)
@@ -63,9 +63,9 @@ contains
         enddo
     end subroutine pack_filtmap_lowpass_limits
 
-    !> the label optimisation at every processor, 20 times on one setup: the same label field each time (the smoothing
-    !! beta is a real reduction, so the field is reproducible at a fixed thread count; the level smoothings and the
-    !! Potts sweeps run in parallel)
+    ! the label optimisation at every processor, 20 times on one setup: the same label field each time (the smoothing
+    ! beta is a real reduction, so the field is reproducible at a fixed thread count; the level smoothings and the
+    ! Potts sweeps run in parallel)
     subroutine test_label_field_threads()
         integer, parameter   :: NREP = 20
         real,    allocatable :: lp_first(:), lp_rep(:)
@@ -102,9 +102,9 @@ contains
         call assert_int(0, ndiff, 'the label field is the same in every run at every processor')
     end subroutine test_label_field_threads
 
-    !> The tent smoothing (zero rows and planes written without filtering, Y and Z columns filtered a plane at a time)
-    !! equals the column-by-column filtering it replaced, reference_tent_smooth, bit for bit: odd box sizes, radii 1-7,
-    !! zero rows, planes and slabs (of either sign) beside random values; at one thread and 20 times at every processor
+    ! The tent smoothing (zero rows and planes written without filtering, Y and Z columns filtered a plane at a time)
+    ! equals the column-by-column filtering it replaced, reference_tent_smooth, bit for bit: odd box sizes, radii 1-7,
+    ! zero rows, planes and slabs (of either sign) beside random values; at one thread and 20 times at every processor
     subroutine test_tent_smooth_exact()
         integer, parameter   :: NX = 23, NY = 17, NZ = 19
         real,    allocatable :: vol(:,:,:), ref(:,:,:), new(:,:,:), tmp(:,:,:)
@@ -148,7 +148,7 @@ contains
         deallocate(vol, ref, new, tmp)
     end subroutine test_tent_smooth_exact
 
-    !> the tent smoothing as it was before its zero skips and plane-wise Y/Z passes: one column at a time, serially
+    ! the tent smoothing as it was before its zero skips and plane-wise Y/Z passes: one column at a time, serially
     subroutine reference_tent_smooth( vol, tmp, nx, ny, nz, radius )
         integer, intent(in)    :: nx, ny, nz, radius
         real,    intent(inout) :: vol(nx,ny,nz), tmp(nx,ny,nz)
@@ -236,7 +236,7 @@ contains
         end do
     end subroutine fill_gaussian
 
-    !> white field smoothed by a separable Gaussian of sigma_px (clamp-to-edge), zero mean and unit sdev
+    ! white field smoothed by a separable Gaussian of sigma_px (clamp-to-edge), zero mean and unit sdev
     function smoothed_field( white, sigma_px ) result( rmat )
         real, intent(in) :: white(BOX,BOX,BOX)
         real, intent(in) :: sigma_px
@@ -285,9 +285,9 @@ contains
         end do
     end subroutine convolve_axis
 
-    !> even/odd = signal + independent noise. l_split: the signal is the fine field for i <= BOX/2 and the
-    !! coarse field beyond, where each half also carries EXTRA independent disagreement; else the fine
-    !! field everywhere under stationary noise.
+    ! even/odd = signal + independent noise. l_split: the signal is the fine field for i <= BOX/2 and the
+    ! coarse field beyond, where each half also carries EXTRA independent disagreement; else the fine
+    ! field everywhere under stationary noise.
     subroutine make_pair( l_split, even, odd )
         logical,     intent(in)    :: l_split
         type(image), intent(inout) :: even, odd
@@ -326,7 +326,7 @@ contains
 
     ! ---- tests ----------------------------------------------------------------
 
-    !> the unary is ((E - O_c)^2 + (E_c - O)^2) / (2 sigma^2) on the support and zero outside it
+    ! the unary is ((E - O_c)^2 + (E_c - O)^2) / (2 sigma^2) on the support and zero outside it
     subroutine test_objective_closed_form()
         integer, parameter   :: N     = 16
         real,    parameter   :: SIGMA = 0.8
@@ -403,7 +403,7 @@ contains
 
     end subroutine test_objective_closed_form
 
-    !> sigma_0 recovers the sdev of E - O; exact zero/zero voxels are left out; an all-zero pair gives one
+    ! sigma_0 recovers the sdev of E - O; exact zero/zero voxels are left out; an all-zero pair gives one
     subroutine test_noise_scale()
         real,    parameter   :: SDEV = 0.3
         real,    allocatable :: white(:,:,:), s(:,:,:), e(:,:,:), o(:,:,:)
@@ -450,8 +450,8 @@ contains
         call odd%kill
     end subroutine test_noise_scale
 
-    !> under stationary noise, scaling sigma_0 by a constant scales every unary by its inverse square
-    !! and leaves the per-voxel winner among the candidates unchanged
+    ! under stationary noise, scaling sigma_0 by a constant scales every unary by its inverse square
+    ! and leaves the per-voxel winner among the candidates unchanged
     subroutine test_ranking_scale_free()
         real,    parameter   :: LPS(4)    = [12., 8., 6., 4.5]
         real,    parameter   :: SCALES(2) = [3.7, 0.2]
@@ -512,8 +512,8 @@ contains
         call odd%kill
     end subroutine test_ranking_scale_free
 
-    !> the full competition (bank, smoothing, like-for-like selection, Potts prior) on the split phantom:
-    !! the fine half takes labels at or finer than 6 A, the coarse disagreeing half at or coarser than 10 A
+    ! the full competition (bank, smoothing, like-for-like selection, Potts prior) on the split phantom:
+    ! the fine half takes labels at or finer than 6 A, the coarse disagreeing half at or coarser than 10 A
     subroutine test_coarser_region()
         real,    allocatable :: lp_fine(:), lp_coarse(:)
         logical, allocatable :: region(:,:,:)
@@ -547,8 +547,8 @@ contains
         call assert_true(frac_coarse >= 0.9, 'at least 90% of the coarse half is at or coarser than 10 A')
     end subroutine test_coarser_region
 
-    !> the composed pair of the split phantom, filtered again from the input halves: every voxel is its label's
-    !! candidate (the edge-tapered half Butterworth-filtered at the label's cutoff; label 1 outside the support), exactly
+    ! the composed pair of the split phantom, filtered again from the input halves: every voxel is its label's
+    ! candidate (the edge-tapered half Butterworth-filtered at the label's cutoff; label 1 outside the support), exactly
     subroutine test_composition_per_label()
         real, allocatable :: bwfilter(:)
         type(image) :: even, odd, even_nu, odd_nu
@@ -576,7 +576,7 @@ contains
 
     contains
 
-        !> voxels of label icut where the composed half differs from the half filtered at that label
+        ! voxels of label icut where the composed half differs from the half filtered at that label
         integer function count_label_diffs( half, composed, icut_loc ) result( n )
             type(image), intent(in)    :: half
             type(image), intent(inout) :: composed
@@ -604,9 +604,9 @@ contains
 
     end subroutine test_composition_per_label
 
-    !> Three slabs have known improvements of 0, 4 and 12 over the coarsest candidate.
-    !! The middle slab occupies a majority of the sphere, while the full-weight dilation ring
-    !! contains only the zero slab. Interior probes are beyond the smoothing kernel's reach.
+    ! Three slabs have known improvements of 0, 4 and 12 over the coarsest candidate.
+    ! The middle slab occupies a majority of the sphere, while the full-weight dilation ring
+    ! contains only the zero slab. Interior probes are beyond the smoothing kernel's reach.
     subroutine test_nu_evidence_nulls()
         integer, parameter :: MID = BOX/2
         type(image) :: even, odd, density, core, dilated, support
@@ -657,8 +657,8 @@ contains
         call support%kill
     end subroutine test_nu_evidence_nulls
 
-    !> Five probes through the skirt with a planted finest (ML) winner. The expected references
-    !! come from independent whole-half FFT filters at the two neighbouring bank rungs.
+    ! Five probes through the skirt with a planted finest (ML) winner. The expected references
+    ! come from independent whole-half FFT filters at the two neighbouring bank rungs.
     subroutine test_soft_cutoffs()
         real,    parameter :: WEIGHTS(5) = [0., 0.0625, 0.5, 0.9375, 1.]
         integer, parameter :: LO(5) = [1,1,5,8,9], HI(5) = [1,2,5,9,9]
@@ -748,8 +748,8 @@ contains
         end subroutine check_half
     end subroutine test_soft_cutoffs
 
-    !> an offered ML pair joins the bank only at or beyond the finest rung; in the composed pair the auxiliary
-    !! label holds the auxiliary member's voxels and the rungs keep their own filter
+    ! an offered ML pair joins the bank only at or beyond the finest rung; in the composed pair the auxiliary
+    ! label holds the auxiliary member's voxels and the rungs keep their own filter
     subroutine test_aux_member()
         real,    parameter   :: AUX_RES(2) = [4., 10.]
         real,    allocatable :: composed(:,:,:), aux_map(:,:,:)
@@ -788,8 +788,8 @@ contains
         call aux_odd(1)%kill
     end subroutine test_aux_member
 
-    !> the composition from the candidates setup_nu_dmats kept is the composition that filters the halves again, word
-    !! for word: hard labels, and soft cutoffs beside the auxiliary member; by a team of up to four and by one thread
+    ! the composition from the candidates setup_nu_dmats kept is the composition that filters the halves again, word
+    ! for word: hard labels, and soft cutoffs beside the auxiliary member; by a team of up to four and by one thread
     subroutine test_composition_kept()
         integer, parameter :: MID = BOX/2
         type(nu_filtered_halves) :: kept

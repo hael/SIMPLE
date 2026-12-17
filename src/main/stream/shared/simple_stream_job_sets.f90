@@ -68,8 +68,8 @@ end type stream_job_sets
 
 contains
 
-    !> Makes the job folder (with the folder the job scripts write their output to) and the
-    !! completed folder; set names are padded to @p numlen digits.
+    ! Makes the job folder (with the folder the job scripts write their output to) and the
+    ! completed folder; set names are padded to numlen digits.
     subroutine new( self, job_dir, completed_dir, numlen )
         class(stream_job_sets), intent(inout) :: self
         class(string),          intent(in)    :: job_dir, completed_dir
@@ -84,9 +84,9 @@ contains
         self%l_exists      = .true.
     end subroutine new
 
-    !> Writes @p set_proj as the next set in the job folder and points @p cline_worker at it:
-    !! projname, projfile, and items 1 to @p nitems. @p source, when given, is recorded in the
-    !! set as its origin and returned by restore().
+    ! Writes set_proj as the next set in the job folder and points cline_worker at it:
+    ! projname, projfile, and items 1 to nitems. `source`, when given, is recorded in the
+    ! set as its origin and returned by restore().
     subroutine write_set( self, set_proj, cline_worker, nitems, source )
         class(stream_job_sets),  intent(inout) :: self
         class(sp_project),       intent(inout) :: set_proj
@@ -109,7 +109,7 @@ contains
         call cline_worker%set('top',      nitems)
     end subroutine write_set
 
-    !> Queues one streaming job with @p cline_worker (as write_set left it).
+    ! Queues one streaming job with cline_worker (as write_set left it).
     subroutine submit( self, qenv, cline_worker )
         class(stream_job_sets), intent(inout) :: self
         class(qsys_env),        intent(inout) :: qenv
@@ -117,23 +117,23 @@ contains
         call qenv%qscripts%add_to_streaming(cline_worker)
     end subroutine submit
 
-    !> Cancels the jobs in flight and drops the queued ones (a stopping stage).
+    ! Cancels the jobs in flight and drops the queued ones (a stopping stage).
     subroutine cancel( self, qenv )
         class(stream_job_sets), intent(inout) :: self
         class(qsys_env),        intent(inout) :: qenv
         call qenv%qscripts%cancel_streaming(self%job_dir)
     end subroutine cancel
 
-    !> Starts queued jobs on the computing units that are free; the jobs run in the job folder.
+    ! Starts queued jobs on the computing units that are free; the jobs run in the job folder.
     subroutine schedule( self, qenv )
         class(stream_job_sets), intent(inout) :: self
         class(qsys_env),        intent(inout) :: qenv
         call qenv%qscripts%schedule_streaming(qenv%qdescr, path=self%job_dir)
     end subroutine schedule
 
-    !> The sets whose jobs have finished since the last call (absolute paths, in the job folder),
-    !! and the items of the jobs that failed (the items each set's job was given, fromp to top:
-    !! the movies of a preprocessing set, partial or not).
+    ! The sets whose jobs have finished since the last call (absolute paths, in the job folder),
+    ! and the items of the jobs that failed (the items each set's job was given, fromp to top:
+    ! the movies of a preprocessing set, partial or not).
     subroutine collect( self, qenv, done, nfailed_items )
         class(stream_job_sets),    intent(inout) :: self
         class(qsys_env),           intent(inout) :: qenv
@@ -167,7 +167,7 @@ contains
         endif
     end subroutine collect
 
-    !> Moves the finished set @p fname to the completed folder; @p completed_fname is its new path.
+    ! Moves the finished set fname to the completed folder; completed_fname is its new path.
     subroutine complete( self, fname, completed_fname )
         class(stream_job_sets), intent(in)    :: self
         class(string),          intent(in)    :: fname
@@ -176,10 +176,10 @@ contains
         call simple_rename(fname, completed_fname)
     end subroutine complete
 
-    !> Restart: the completed sets of the previous run (absolute paths) and, with @p sources,
-    !! each one's recorded origin ('' when none). Numbering continues after the highest set,
-    !! completed or left unfinished; a job folder holding unfinished sets is set aside, since a
-    !! job left running reads its set by path, and the job folder is made afresh.
+    ! Restart: the completed sets of the previous run (absolute paths) and, with `sources`,
+    ! each one's recorded origin ('' when none). Numbering continues after the highest set,
+    ! completed or left unfinished; a job folder holding unfinished sets is set aside, since a
+    ! job left running reads its set by path, and the job folder is made afresh.
     subroutine restore( self, completed, sources )
         class(stream_job_sets),              intent(inout) :: self
         type(string), allocatable,           intent(inout) :: completed(:)
@@ -220,7 +220,7 @@ contains
         call make_job_dir(self%job_dir)
     end subroutine restore
 
-    ! the number of the set file @p fname (0 when its name is not a number)
+    ! the number of the set file fname (0 when its name is not a number)
     integer function set_number( fname )
         class(string), intent(in) :: fname
         type(string) :: fbody

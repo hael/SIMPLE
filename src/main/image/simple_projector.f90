@@ -10,12 +10,12 @@ private
 
 type, extends(image) :: projector
     private
-    type(kbinterpol)             :: kbwin                     !< window function object
-    integer                      :: ldim_exp(3,2) = 0         !< expanded FT matrix limits
-    complex, public, allocatable :: cmat_exp(:,:,:)           !< expanded FT matrix, public for the batch projector's fused loop
-    integer                      :: wdim            = 0       !< dimension of K-B window
-    integer                      :: iwinsz          = 0       !< integer half-window size
-    logical                      :: expanded_exists = .false. !< indicates FT matrix existence
+    type(kbinterpol)             :: kbwin                     ! window function object
+    integer                      :: ldim_exp(3,2) = 0         ! expanded FT matrix limits
+    complex, public, allocatable :: cmat_exp(:,:,:)           ! expanded FT matrix, public for the batch projector's fused loop
+    integer                      :: wdim            = 0       ! dimension of K-B window
+    integer                      :: iwinsz          = 0       ! integer half-window size
+    logical                      :: expanded_exists = .false. ! indicates FT matrix existence
   contains
     ! CONSTRUCTORS
     procedure :: expand_cmat
@@ -37,9 +37,9 @@ contains
 
     ! CONSTRUCTOR
 
-    !>  \brief  expands the Fourier volume into the cyclic halo needed by the KB gather. The coefficients
-    !! are the volume's own, unscaled: maps are stored at the particle coefficient scale, so a gathered
-    !! central slice is a reprojection.
+    ! expands the Fourier volume into the cyclic halo needed by the KB gather. The coefficients
+    ! are the volume's own, unscaled: maps are stored at the particle coefficient scale, so a gathered
+    ! central slice is a reprojection.
     subroutine expand_cmat( self )
         class(projector), intent(inout) :: self
         integer, allocatable :: cyck(:), cycm(:), cych(:)
@@ -93,7 +93,7 @@ contains
 
     ! SETTERS
 
-    !>  \brief  sets the expanded Fourier matrix to zero
+    ! sets the expanded Fourier matrix to zero
     subroutine reset_expanded( self )
         class(projector), intent(inout) :: self
         if( .not.self%expanded_exists )&
@@ -118,7 +118,7 @@ contains
 
     ! FOURIER PROJECTORS
 
-    !> \brief  extracts a Fourier plane from the expanded FT matrix of a volume (self)
+    ! extracts a Fourier plane from the expanded FT matrix of a volume (self)
     subroutine fproject( self, e, fplane )
         class(projector), intent(inout) :: self
         class(ori),       intent(in)    :: e
@@ -155,7 +155,7 @@ contains
         !$omp end parallel do
     end subroutine fproject
 
-    !> \brief  extracts a Fourier plane from the expanded FT matrix of a volume (self)
+    ! extracts a Fourier plane from the expanded FT matrix of a volume (self)
     subroutine fproject_serial( self, e, fplane )
         class(projector), intent(inout) :: self
         class(ori),       intent(in)    :: e
@@ -189,8 +189,8 @@ contains
         end do
     end subroutine fproject_serial
 
-    !> Interpolate from PADDED expanded FT using PADDED-grid weights (unit steps).
-    !> loc is in ORIGINAL logical Fourier units; internally we work in padded units.
+    ! Interpolate from PADDED expanded FT using PADDED-grid weights (unit steps).
+    ! loc is in ORIGINAL logical Fourier units; internally we work in padded units.
     pure function interp_fcomp_oversamp( self, loc ) result( comp )
         class(projector), intent(in) :: self
         real,             intent(in) :: loc(3) ! ORIGINAL logical Fourier coords
@@ -213,7 +213,7 @@ contains
         comp = comp * PAD_FAC_SCALING
     end function interp_fcomp_oversamp
 
-    !>  \brief is to interpolate from the expanded complex matrix
+    ! is to interpolate from the expanded complex matrix
     pure function interp_fcomp( self, loc )result( comp )
         class(projector), intent(in) :: self
         real,             intent(in) :: loc(3)
@@ -230,9 +230,9 @@ contains
         comp = sum( w * self%cmat_exp(win(1,1):win(2,1), win(1,2):win(2,2),win(1,3):win(2,3)) )
     end function interp_fcomp
 
-    !>  \brief  is a destructor of expanded matrices (imgpolarizer AND expanded projection of)
+    ! is a destructor of expanded matrices (imgpolarizer AND expanded projection of)
     subroutine kill_expanded( self )
-        class(projector), intent(inout) :: self !< projector instance
+        class(projector), intent(inout) :: self ! projector instance
         if( allocated(self%cmat_exp) )deallocate(self%cmat_exp)
         self%ldim_exp        = 0
         self%expanded_exists = .false.

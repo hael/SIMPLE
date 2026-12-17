@@ -17,8 +17,8 @@ public :: image, image_stack, unmemoize_mask_coords, unmemoize_powspec_coords, w
 private
 #include "simple_local_flags.inc"
 
-!> planning budget of a measured FFTW plan (new with fft_measure): the planner keeps the best plan
-!! found within it, and its wisdom stays in the process for every later plan of the same problem
+! planning budget of a measured FFTW plan (new with fft_measure): the planner keeps the best plan
+! found within it, and its wisdom stays in the process for every later plan of the same problem
 real(dp), parameter :: FFTW_MEASURE_TIME_LIMIT = 10.0_dp
 real(dp), parameter :: FFTW_NO_TIME_LIMIT      = -1.0_dp
 
@@ -35,20 +35,20 @@ integer, allocatable :: mem_pspec_shell(:,:), mem_pspec_counts(:)
 
 type :: image
     private
-    logical                                :: ft      = .false.     !< Fourier transformed or not
-    integer                                :: ldim(3) = [1,1,1]     !< logical image dimensions
-    integer                                :: nc                    !< number of F-comps
-    real                                   :: smpd                  !< sampling distance
-    type(ftiter)                           :: fit                   !< Fourier iterator object
-    type(c_ptr)                            :: p                     !< c pointer for fftw allocation
-    real(kind=c_float),            pointer :: rmat(:,:,:) => null() !< image pixels/voxels (in data)
-    complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() !< Fourier components
-    real                                   :: shconst(3)            !< shift constant
-    type(c_ptr)                            :: plan_fwd              !< fftw plan for the image (fwd)
-    type(c_ptr)                            :: plan_bwd              !< fftw plan for the image (bwd)
-    integer                                :: array_shape(3)        !< shape of complex array
-    logical                                :: wthreads  = .false.   !< with threads flag
-    logical                                :: existence = .false.   !< indicates existence
+    logical                                :: ft      = .false.     ! Fourier transformed or not
+    integer                                :: ldim(3) = [1,1,1]     ! logical image dimensions
+    integer                                :: nc                    ! number of F-comps
+    real                                   :: smpd                  ! sampling distance
+    type(ftiter)                           :: fit                   ! Fourier iterator object
+    type(c_ptr)                            :: p                     ! c pointer for fftw allocation
+    real(kind=c_float),            pointer :: rmat(:,:,:) => null() ! image pixels/voxels (in data)
+    complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() ! Fourier components
+    real                                   :: shconst(3)            ! shift constant
+    type(c_ptr)                            :: plan_fwd              ! fftw plan for the image (fwd)
+    type(c_ptr)                            :: plan_bwd              ! fftw plan for the image (bwd)
+    integer                                :: array_shape(3)        ! shape of complex array
+    logical                                :: wthreads  = .false.   ! with threads flag
+    logical                                :: existence = .false.   ! indicates existence
   contains
     ! CONSTRUCTORS / LIFECYCLE, file: simple_image_core.f90
     procedure          :: new
@@ -855,8 +855,8 @@ interface
         logical,         intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
-        type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
+        class(ctf),      intent(inout) :: tfun     ! CTF object
+        type(ctfparams), intent(in)    :: ctfparms ! CTF parameters
     end subroutine norm_noise_fft_clip_shift_ctf_flip
 
     module subroutine norm_noise_fft_clip_shift( self, lmsk, self_out, shvec )
@@ -876,8 +876,8 @@ interface
         class(image),    intent(inout) :: self
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
-        type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
+        class(ctf),      intent(inout) :: tfun     ! CTF object
+        type(ctfparams), intent(in)    :: ctfparms ! CTF parameters
     end subroutine fft_clip_shift_ctf_flip
 
     module subroutine norm_noise_mask_fft_powspec( self, lmsk, mskrad, spec )
@@ -1253,7 +1253,7 @@ interface
 
     module pure logical function same_dims( self, ldim )
         class(image), intent(in) :: self
-        integer,      intent(in) :: ldim(3) !< dimensions
+        integer,      intent(in) :: ldim(3) ! dimensions
     end function same_dims
 
     module logical pure function same_smpd( self1, self2 )
@@ -1692,26 +1692,26 @@ interface
 
     module pure function comp_addr_phys1(self,logi) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: logi(3) !<  Logical address
-        integer :: phys(3) !<  Physical address
+        integer,      intent(in) :: logi(3) !  Logical address
+        integer :: phys(3) !  Physical address
     end function comp_addr_phys1
 
     module pure function comp_addr_phys2(self,h,k,m) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k,m !<  Logical address
-        integer :: phys(3) !<  Physical address
+        integer,      intent(in) :: h,k,m !  Logical address
+        integer :: phys(3) !  Physical address
     end function comp_addr_phys2
 
     module pure function comp_addr_phys3(self,h,k) result(phys)
         class(image), intent(in) :: self
-        integer,      intent(in) :: h,k !<  Logical address
-        integer :: phys(2) !<  Physical address
+        integer,      intent(in) :: h,k !  Logical address
+        integer :: phys(2) !  Physical address
     end function comp_addr_phys3
 
     module pure function comp_addr_logi(self,i,j,k) result(logi)
         class(image), intent(in) :: self
-        integer,      intent(in) :: i,j,k !<  Physical address
-        integer :: logi(3) !<  Logical address
+        integer,      intent(in) :: i,j,k !  Physical address
+        integer :: logi(3) !  Logical address
     end function comp_addr_logi
 
     !--- Correlation / distances ---!
@@ -1901,7 +1901,7 @@ interface
     module subroutine vis( self, sect, geomorsphr )
         class(image),      intent(in) :: self
         integer, optional, intent(in) :: sect
-        logical, optional, intent(in) :: geomorsphr !< geometrical or spherical complex format
+        logical, optional, intent(in) :: geomorsphr ! geometrical or spherical complex format
     end subroutine vis
 
     module subroutine before_after( left, right, ba, mask )
@@ -2074,21 +2074,21 @@ interface
     ! ===== image CTF procedure interfaces =====
 
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout) :: self    !< instance
-        class(ctf),       intent(inout) :: tfun    !< CTF object
-        real,             intent(in)    :: dfx     !< defocus x-axis
-        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
-        real,             intent(in)    :: phshift !< additive phase shift (radians)
-        real, optional,   intent(in)    :: dfy     !< defocus y-axis
-        real, optional,   intent(in)    :: angast  !< angle of astigmatism
-        real, optional,   intent(in)    :: bfac    !< bfactor
+        class(image),     intent(inout) :: self    ! instance
+        class(ctf),       intent(inout) :: tfun    ! CTF object
+        real,             intent(in)    :: dfx     ! defocus x-axis
+        character(len=*), intent(in)    :: mode    ! abs, ctf, flip, flipneg, neg, square
+        real,             intent(in)    :: phshift ! additive phase shift (radians)
+        real, optional,   intent(in)    :: dfy     ! defocus y-axis
+        real, optional,   intent(in)    :: angast  ! angle of astigmatism
+        real, optional,   intent(in)    :: bfac    ! bfactor
     end subroutine apply_ctf_wpad
 
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
-        class(image),     intent(inout) :: self     !< instance
-        class(ctf),       intent(inout) :: tfun     !< CTF object
-        character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
-        type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
+        class(image),     intent(inout) :: self     ! instance
+        class(ctf),       intent(inout) :: tfun     ! CTF object
+        character(len=*), intent(in)    :: mode     ! abs, ctf, flip, flipneg, neg, square
+        type(ctfparams),  intent(in)    :: ctfparms ! CTF parameters
     end subroutine apply_ctf
 
     module subroutine apply_ctf_wiener( self, tfun, ctfparms, wiener_const, noise_to_signal )
@@ -2312,25 +2312,25 @@ interface
     ! ===== polarization procedure interfaces =====
 
     module subroutine memoize4polarize( self, pdim )
-        class(image), intent(in) :: self    !< instance
-        integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
+        class(image), intent(in) :: self    ! instance
+        integer,      intent(in) :: pdim(3) ! pftsz,kfrom,kto
     end subroutine memoize4polarize
 
     module subroutine memoize4polarize_oversamp( self, pdim )
-        class(image), intent(in) :: self    !< instance
-        integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
+        class(image), intent(in) :: self    ! instance
+        integer,      intent(in) :: pdim(3) ! pftsz,kfrom,kto
     end subroutine memoize4polarize_oversamp
 
     module subroutine polarize( self, pdim, pft )
-        class(image), intent(in)    :: self                         !< image instance to polarize
-        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
-        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
+        class(image), intent(in)    :: self                         ! image instance to polarize
+        integer,      intent(in)    :: pdim(3)                      ! pftsz,kfrom,kto: must be the memoised geometry
+        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) ! polarft to be filled
     end subroutine polarize
 
     module subroutine polarize_oversamp( self, pdim, pft )
-        class(image), intent(in)    :: self                         !< padded image instance to polarize
-        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
-        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft (original image dims)
+        class(image), intent(in)    :: self                         ! padded image instance to polarize
+        integer,      intent(in)    :: pdim(3)                      ! pftsz,kfrom,kto: must be the memoised geometry
+        complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) ! polarft (original image dims)
     end subroutine polarize_oversamp
 
     ! ===== geometric procedure interfaces =====
@@ -2620,7 +2620,7 @@ contains
 
     ! CONSTRUCTORS
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor( ldim, smpd, wthreads ) result( self ) !(FAILS W PRESENT GFORTRAN)
         integer,           intent(in) :: ldim(:)
         real,              intent(in) :: smpd
@@ -2629,7 +2629,7 @@ contains
         call self%new( ldim, smpd, wthreads )
     end function constructor
 
-    !>  \brief ellipse constructs an ellipse of given axes.
+    ! ellipse constructs an ellipse of given axes.
     !    optional parameter 'hole' (yes|no) allows the user to choose
     !    between the full ellipse or just its borders. Default: full.
     !    It has the optiono f rotating the ellipse. The ellipse is built 'on top' of the image,
@@ -2689,8 +2689,8 @@ contains
         if( allocated(mem_pspec_counts) ) deallocate(mem_pspec_counts)
     end subroutine unmemoize_powspec_coords
 
-    !> Whether the box of side @p box with zero-based lower-left corner @p coord lies inside the first
-    !! two dimensions of @p ldim (the window convention: pixels coord+1 .. coord+box).
+    ! Whether the box of side `box` with zero-based lower-left corner coord lies inside the first
+    ! two dimensions of ldim (the window convention: pixels coord+1 .. coord+box).
     pure logical function window_inside( ldim, coord, box )
         integer, intent(in) :: ldim(3), coord(2), box
         integer :: fromc(2), toc(2)

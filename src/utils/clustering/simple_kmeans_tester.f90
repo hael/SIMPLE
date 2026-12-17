@@ -20,7 +20,7 @@ contains
         call test_kmeans_edges()
     end subroutine run_all_kmeans_tests
 
-    !> npts points on a small deterministic ring around (cx,cy)
+    ! npts points on a small deterministic ring around (cx,cy)
     subroutine ring( X, i0, npts, cx, cy )
         real(dp), intent(inout) :: X(:,:)
         integer,  intent(in)    :: i0, npts
@@ -33,9 +33,9 @@ contains
         end do
     end subroutine ring
 
-    !> groups of 10 at (0,0), 30 at (20,0) and 20 at (0,20), listed in that order: labels follow population
-    !! (the 30 first), every group is one cluster and the centroids are the group means; a second call on
-    !! the same construction gives the same labels
+    ! groups of 10 at (0,0), 30 at (20,0) and 20 at (0,20), listed in that order: labels follow population
+    ! (the 30 first), every group is one cluster and the centroids are the group means; a second call on
+    ! the same construction gives the same labels
     subroutine test_kmeans_separated_groups()
         real(dp)     :: X(60,2), cen(2,3), gmean(2)
         integer      :: labels(60), labels2(60)
@@ -59,9 +59,9 @@ contains
         call km%kill
     end subroutine test_kmeans_separated_groups
 
-    !> corners (0,0), (0,10), (1,0), (1,10), k = 2. Unit weights: every corner is equally near the mean, so
-    !! the first seeds; the farthest from it is (1,10); the split is along y, {1,3} and {2,4}. Weights
-    !! (1000,1): the farthest from (0,0) is again (1,10), but x now dominates and the split is {1,2}, {3,4}
+    ! corners (0,0), (0,10), (1,0), (1,10), k = 2. Unit weights: every corner is equally near the mean, so
+    ! the first seeds; the farthest from it is (1,10); the split is along y, {1,3} and {2,4}. Weights
+    ! (1000,1): the farthest from (0,0) is again (1,10), but x now dominates and the split is {1,2}, {3,4}
     subroutine test_kmeans_weighted_metric()
         real(dp)     :: X(4,2), cen(2,2)
         integer      :: labels(4)
@@ -79,8 +79,8 @@ contains
         call km%kill
     end subroutine test_kmeans_weighted_metric
 
-    !> k = 1: one cluster, centroid the mean; k = n on distinct points: every point its own cluster,
-    !! labelled by index (all populations 1, ties by member index)
+    ! k = 1: one cluster, centroid the mean; k = n on distinct points: every point its own cluster,
+    ! labelled by index (all populations 1, ties by member index)
     subroutine test_kmeans_edges()
         real(dp)     :: X(5,1), cen1(1,1), cen5(1,5)
         integer      :: labels(5)

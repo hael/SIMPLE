@@ -10,16 +10,16 @@ private
 
 type :: volpft_corrcalc
     private
-    class(projector), pointer     :: vol_ref         => null() !< pointer to reference volume
-    class(projector), pointer     :: vol_target      => null() !< pointer to target volume
-    integer                       :: nspace          = 0       !< number of vec:s in representation
-    integer                       :: nspace_nonred   = 0       !< number of non-redundant vec:s in representation
-    integer                       :: kfromto_vpft(2) = 0       !< Fourier index range
-    real                          :: sqsum_ref                 !< memoized square sum 4 corrcalc (ref)
-    complex,          allocatable :: vpft_ref_nonred(:,:)      !< reference lines 4 matching, nonredundant elements only
-    real,             allocatable :: locs_ref(:,:,:)           !< nspace x nk x 3 matrix of positions (reference)
-    real,             allocatable :: locs_ref_nonred(:,:,:)    !<nspace_nonred x nk x 3 matrix of positions (reference), nonredundant elements
-    logical                       :: existence = .false.       !< to indicate existence
+    class(projector), pointer     :: vol_ref         => null() ! pointer to reference volume
+    class(projector), pointer     :: vol_target      => null() ! pointer to target volume
+    integer                       :: nspace          = 0       ! number of vec:s in representation
+    integer                       :: nspace_nonred   = 0       ! number of non-redundant vec:s in representation
+    integer                       :: kfromto_vpft(2) = 0       ! Fourier index range
+    real                          :: sqsum_ref                 ! memoized square sum 4 corrcalc (ref)
+    complex,          allocatable :: vpft_ref_nonred(:,:)      ! reference lines 4 matching, nonredundant elements only
+    real,             allocatable :: locs_ref(:,:,:)           ! nspace x nk x 3 matrix of positions (reference)
+    real,             allocatable :: locs_ref_nonred(:,:,:)    ! nspace_nonred x nk x 3 matrix of positions (reference), nonredundant elements
+    logical                       :: existence = .false.       ! to indicate existence
   contains
     ! CONSTRUCTOR
     procedure          :: new
@@ -45,7 +45,7 @@ real, parameter :: i_startvec(3) = (/.2259467440, .3054884673, .9249998733/)
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new( self, vol_ref, hp, lp, alpha, vol_target )
         class(volpft_corrcalc),             intent(inout) :: self
         class(projector), target,           intent(in)    :: vol_ref
@@ -152,7 +152,7 @@ contains
 
     ! INTERPOLATION METHODS
 
-    !>  \brief  extracts the lines defined by the sampling space from the reference
+    ! extracts the lines defined by the sampling space from the reference
     subroutine extract_ref( self )
         class(volpft_corrcalc), intent(inout) :: self
         real    :: loc(3)

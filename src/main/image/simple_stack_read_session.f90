@@ -21,32 +21,32 @@ public :: SPAN_GAP_BUDGET, SPAN_SCRATCH_CAP, PREFETCH_WINDOW_BYTES, PREFETCH_MAX
 private
 #include "simple_local_flags.inc"
 
-integer(int64), parameter :: SPAN_GAP_BUDGET       = 2_int64   * 1024_int64**2 !< file bytes a span may bridge between needed images
-integer(int64), parameter :: SPAN_SCRATCH_CAP      = 64_int64  * 1024_int64**2 !< raw span scratch of a session, all streams
-integer(int64), parameter :: PREFETCH_WINDOW_BYTES = 128_int64 * 1024_int64**2 !< bytes read ahead into the window
-integer,        parameter :: PREFETCH_MAX_STACKS   = 64                        !< stacks held open for the next batch
+integer(int64), parameter :: SPAN_GAP_BUDGET       = 2_int64   * 1024_int64**2 ! file bytes a span may bridge between needed images
+integer(int64), parameter :: SPAN_SCRATCH_CAP      = 64_int64  * 1024_int64**2 ! raw span scratch of a session, all streams
+integer(int64), parameter :: PREFETCH_WINDOW_BYTES = 128_int64 * 1024_int64**2 ! bytes read ahead into the window
+integer,        parameter :: PREFETCH_MAX_STACKS   = 64                        ! stacks held open for the next batch
 ! outcomes of opening and reading a stack, reported after the parallel region
 integer,        parameter :: ST_OK = 0, ST_OPEN = 1, ST_HEADER = 2, ST_DIMS = 3, ST_INDEX = 4, ST_SHORT = 5, ST_READ = 6
 
 type :: stack_read_counts
-    integer(int64) :: nopens              = 0_int64 !< stacks opened
-    integer(int64) :: nrequests           = 0_int64 !< read requests, the producer's included
-    integer(int64) :: bytes_req           = 0_int64 !< file bytes of the images delivered
-    integer(int64) :: bytes_read          = 0_int64 !< file bytes read, the gaps spans bridge and the window included
-    integer(int64) :: bytes_prefetched    = 0_int64 !< file bytes the producer read into the window
-    integer(int64) :: bytes_prefetch_used = 0_int64 !< window bytes images were decoded from
-    integer(int64) :: bytes_advised       = 0_int64 !< file bytes hinted to the kernel beyond the window
+    integer(int64) :: nopens              = 0_int64 ! stacks opened
+    integer(int64) :: nrequests           = 0_int64 ! read requests, the producer's included
+    integer(int64) :: bytes_req           = 0_int64 ! file bytes of the images delivered
+    integer(int64) :: bytes_read          = 0_int64 ! file bytes read, the gaps spans bridge and the window included
+    integer(int64) :: bytes_prefetched    = 0_int64 ! file bytes the producer read into the window
+    integer(int64) :: bytes_prefetch_used = 0_int64 ! window bytes images were decoded from
+    integer(int64) :: bytes_advised       = 0_int64 ! file bytes hinted to the kernel beyond the window
 end type stack_read_counts
 
-!> an MRC stack open on a plain descriptor, with what its header says
+! an MRC stack open on a plain descriptor, with what its header says
 type :: open_stack
     type(string)   :: name
     integer        :: fd       = -1, nimgs = 0, mode = -1
-    integer(int64) :: data_off = 0_int64, ibytes = 0_int64 !< file offset of image 1, bytes per image
+    integer(int64) :: data_off = 0_int64, ibytes = 0_int64 ! file offset of image 1, bytes per image
     logical        :: l_signed = .true.
 end type open_stack
 
-!> images first..last of held stack istk, read by the producer to window byte boff+1
+! images first..last of held stack istk, read by the producer to window byte boff+1
 type :: window_span
     integer        :: istk = 0, first = 0, last = 0, job = -1
     integer(int64) :: boff = 0_int64
@@ -58,10 +58,10 @@ end type raw_scratch
 
 type :: stack_read_session
     private
-    type(open_stack),  allocatable :: held(:)           !< stacks kept open: the boundary stack and the window's
-    type(window_span), allocatable :: wspans(:)         !< the spans in the window
-    type(raw_scratch), allocatable :: bufs(:)           !< raw span scratch, one per stream
-    integer(kind=1),   pointer     :: wbuf(:) => null() !< the window, owned by the producer
+    type(open_stack),  allocatable :: held(:)           ! stacks kept open: the boundary stack and the window's
+    type(window_span), allocatable :: wspans(:)         ! the spans in the window
+    type(raw_scratch), allocatable :: bufs(:)           ! raw span scratch, one per stream
+    integer(kind=1),   pointer     :: wbuf(:) => null() ! the window, owned by the producer
     type(stack_read_counts)        :: counts
     type(c_ptr)                    :: producer = c_null_ptr
     real                           :: smpd     = 0.
@@ -81,7 +81,7 @@ end type stack_read_session
 
 contains
 
-    !> report: the device notice of io_read_nstreams goes to the log (one process of a distributed run)
+    ! report: the device notice of io_read_nstreams goes to the log (one process of a distributed run)
     subroutine new( self, box, smpd, report )
         class(stack_read_session), intent(inout) :: self
         integer,                   intent(in)    :: box
@@ -95,7 +95,7 @@ contains
         self%exists   = .true.
     end subroutine new
 
-    !> The stream count, from the device of the first stack read, fixes the scratch and the span cap
+    ! The stream count, from the device of the first stack read, fixes the scratch and the span cap
     subroutine setup_streams( self, stkname )
         class(stack_read_session), intent(inout) :: self
         class(string),             intent(in)    :: stkname
@@ -103,7 +103,7 @@ contains
         allocate(self%bufs(self%nstreams))
     end subroutine setup_streams
 
-    !> Images per span within a stream's share of SPAN_SCRATCH_CAP
+    ! Images per span within a stream's share of SPAN_SCRATCH_CAP
     integer function span_cap( self, ibytes )
         class(stack_read_session), intent(in) :: self
         integer(int64),            intent(in) :: ibytes
@@ -123,7 +123,7 @@ contains
         end do
     end function find_held
 
-    !> Closes the held stacks, all but the one named keep (when given)
+    ! Closes the held stacks, all but the one named keep (when given)
     subroutine release_held( self, keep )
         class(stack_read_session), intent(inout) :: self
         type(string), optional,    intent(in)    :: keep
@@ -149,7 +149,7 @@ contains
         self%nwsp = 0
     end subroutine release_held
 
-    !> imgs(i) receives image inds(i) of stack stknames(i), byte for byte as a single read of it
+    ! imgs(i) receives image inds(i) of stack stknames(i), byte for byte as a single read of it
     subroutine read( self, stknames, inds, imgs )
         class(stack_read_session), target, intent(inout) :: self
         type(string),                      intent(in)    :: stknames(:)
@@ -328,9 +328,9 @@ contains
         call gname(:)%kill
     end subroutine read
 
-    !> The images the next batch will ask for: their stacks are opened, and a producer thread reads their
-    !! spans into the window (WILLNEED hints beyond it) while the caller computes. A wrong guess costs reads,
-    !! never bytes: read only serves spans the window covers.
+    ! The images the next batch will ask for: their stacks are opened, and a producer thread reads their
+    ! spans into the window (WILLNEED hints beyond it) while the caller computes. A wrong guess costs reads,
+    ! never bytes: read only serves spans the window covers.
     subroutine prefetch( self, stknames, inds )
         class(stack_read_session), target, intent(inout) :: self
         type(string),                      intent(in)    :: stknames(:)
@@ -431,8 +431,8 @@ contains
         call gname(:)%kill
     end subroutine prefetch
 
-    !> Groups a request by stack file in order of first appearance (stack rows sharing a file share a group);
-    !! members(gptr(g):gptr(g+1)-1) are group g's requests by index in the stack; grp(i) is request i's group
+    ! Groups a request by stack file in order of first appearance (stack rows sharing a file share a group);
+    ! members(gptr(g):gptr(g+1)-1) are group g's requests by index in the stack; grp(i) is request i's group
     subroutine group_requests( stknames, inds, ng, gname, grp, gptr, members )
         type(string),              intent(in)  :: stknames(:)
         integer,                   intent(in)  :: inds(:)
@@ -494,13 +494,13 @@ contains
         end do
     end subroutine group_requests
 
-    !> Real-space pixel modes the descriptor path decodes: bytes, 16-bit integers, float32 and float16
+    ! Real-space pixel modes the descriptor path decodes: bytes, 16-bit integers, float32 and float16
     pure logical function reads_by_descriptor( mode )
         integer, intent(in) :: mode
         reads_by_descriptor = any(mode == [0, 1, 2, 6, MRC_MODE_FLOAT16])
     end function reads_by_descriptor
 
-    !> Opens a stack read-only and decodes its header once; st%fd stays -1 when the open failed. Thread safe.
+    ! Opens a stack read-only and decodes its header once; st%fd stays -1 when the open failed. Thread safe.
     subroutine open_stack_file( name, box, st, stat, err )
         type(string),     intent(in)  :: name
         integer,          intent(in)  :: box
@@ -543,7 +543,7 @@ contains
         call hed%kill
     end subroutine open_stack_file
 
-    !> One image from its bytes in the file into img, padding zeroed: the values and bits rSlices gives
+    ! One image from its bytes in the file into img, padding zeroed: the values and bits rSlices gives
     subroutine decode_image( st, src, box, img )
         type(open_stack), intent(in)    :: st
         type(c_ptr),      intent(in)    :: src
@@ -582,9 +582,9 @@ contains
         call img%set_ft(.false.)
     end subroutine decode_image
 
-    !> The spans of one stack: inds ascending (repeats allowed), image_bytes per image in the file,
-    !! nspan_max images at most per span. A gap is bridged within SPAN_GAP_BUDGET when the span's
-    !! over-read stays at most the bytes it needs. Span s reads first(s)..last(s) for inds(mfrom(s):mto(s)).
+    ! The spans of one stack: inds ascending (repeats allowed), image_bytes per image in the file,
+    ! nspan_max images at most per span. A gap is bridged within SPAN_GAP_BUDGET when the span's
+    ! over-read stays at most the bytes it needs. Span s reads first(s)..last(s) for inds(mfrom(s):mto(s)).
     subroutine plan_spans( inds, image_bytes, nspan_max, nspans, first, last, mfrom, mto )
         integer,        intent(in)    :: inds(:)
         integer(int64), intent(in)    :: image_bytes
@@ -650,7 +650,7 @@ contains
         self%exists   = .false.
     end subroutine kill
 
-    !> the window a prefetch of need file bytes holds: twice a batch's file bytes are asked for, up to the cap
+    ! the window a prefetch of need file bytes holds: twice a batch's file bytes are asked for, up to the cap
     integer(int64) function prefetch_held_bytes( need )
         integer(int64), intent(in) :: need
         prefetch_held_bytes = min(max(0_int64, need), PREFETCH_WINDOW_BYTES)

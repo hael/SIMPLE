@@ -18,14 +18,14 @@ implicit none
 type(lp_crop_inf), allocatable :: lpinfo(:)
 logical       :: l_srch4symaxis             = .false., l_symran = .false.
 logical       :: l_ini3D                    = .false.
-logical       :: l_cavg_ini                 = .false. !< particle stages of a cavg_ini run: the entry stage runs its full budget
+logical       :: l_cavg_ini                 = .false. ! particle stages of a cavg_ini run: the entry stage runs its full budget
 logical       :: l_nonuniform               = .false.
 logical       :: l_state_continue_mode      = .false.
 logical       :: l_refine3D_mode_override   = .false.
 logical       :: l_refine3D_lp_override     = .false.
 logical       :: l_refine3D_lpstop_override = .false.
-logical       :: l_refine3D_trs_override    = .false. !< the user set a positive solve3D shift limit
-logical       :: l_prob_beta_end_override   = .false. !< the user set prob_beta_end: the stages keep it
+logical       :: l_refine3D_trs_override    = .false. ! the user set a positive solve3D shift limit
+logical       :: l_prob_beta_end_override   = .false. ! the user set prob_beta_end: the stages keep it
 logical       :: l_cavgs_mode               = .false.
 type(sym)     :: se1, se2
 type(cmdline) :: cline_refine3D, cline_symmap, cline_reconstruct3D, cline_reproject
@@ -38,20 +38,20 @@ integer, parameter :: FINAL_REC_MAXITS_FLOOR = 5
 integer, parameter :: RESEED_MIN_POP         = 5    ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
 real,    parameter :: RESEED_MIN_FRAC        = 0.02 ! a state with less of the selected entries is reseeded too
 
-!> Immutable solve3D_addon context for the stage controller. Absent (or
-!! inactive) means the standard solve3D path; present and active it gives the add-on's
-!! stage 3 an overlap early stop (no symmetry search keeps it at full budget)
-!! and puts the frozen_rec handshake on the stage command line. The stage
-!! limits follow the standard rule (planned ladder, FSC=0.5 promotion).
-!! The add-on runs one stage, the last the base run ran, preceded by one
-!! registration pass (l_register): a single full-cohort iteration of global
-!! refine=prob at a fixed nspace, no trailing, no filtering or masking, at the
-!! entry stage's box and planned limit.
+! Immutable solve3D_addon context for the stage controller. Absent (or
+! inactive) means the standard solve3D path; present and active it gives the add-on's
+! stage 3 an overlap early stop (no symmetry search keeps it at full budget)
+! and puts the frozen_rec handshake on the stage command line. The stage
+! limits follow the standard rule (planned ladder, FSC=0.5 promotion).
+! The add-on runs one stage, the last the base run ran, preceded by one
+! registration pass (l_register): a single full-cohort iteration of global
+! refine=prob at a fixed nspace, no trailing, no filtering or masking, at the
+! entry stage's box and planned limit.
 type :: solve3D_addon_ctx
     logical      :: active     = .false.
-    real         :: overlap    = 0.95    !< stage-3 early-stopping overlap target
-    logical      :: l_register = .false. !< the next stage command line is the registration pass
-    type(string) :: frozen_rec           !< frozen run context file
+    real         :: overlap    = 0.95    ! stage-3 early-stopping overlap target
+    logical      :: l_register = .false. ! the next stage command line is the registration pass
+    type(string) :: frozen_rec           ! frozen run context file
 end type solve3D_addon_ctx
 
 ! In submodule: simple_solve3D_controller.f90
@@ -257,9 +257,9 @@ contains
         call cline_reproject%delete('projfile')
     end subroutine prep_class_command_lines
 
-    !> a planned solve3D (nparts=0): the children that do not plan themselves (symmetry search, reconstructions,
-    !! reprojection, the final) run one layout of this node's cores and GPU, set on the master's params and their
-    !! command lines (their memory is their own programs'); the refine3D stages keep nparts=0 and plan each stage
+    ! a planned solve3D (nparts=0): the children that do not plan themselves (symmetry search, reconstructions,
+    ! reprojection, the final) run one layout of this node's cores and GPU, set on the master's params and their
+    ! command lines (their memory is their own programs'); the refine3D stages keep nparts=0 and plan each stage
     subroutine resolve_planned_children( params )
         use simple_resource_plan,   only: resource_plan
         use simple_refine3D_demand, only: plan_cores
@@ -313,7 +313,7 @@ contains
         call child_cline%delete('smpd_crop')
     end subroutine strip_refine3D_planning_keys
 
-    !> solve3D owns the sampling units; the stage controller emits child values
+    ! solve3D owns the sampling units; the stage controller emits child values
     subroutine strip_sampling_keys( child_cline )
         class(cmdline), intent(inout) :: child_cline
         call child_cline%delete('balance')
@@ -405,7 +405,7 @@ contains
         call fsc_name%kill
     end subroutine register_stage_volume
 
-    !> the state's FSC=0.143 resolution, the low-pass of the final _raw_lp; fallback_lp without a usable FSC
+    ! the state's FSC=0.143 resolution, the low-pass of the final _raw_lp; fallback_lp without a usable FSC
     real function solve3D_state_fsc_lowpass( state, box, smpd, fallback_lp ) result( lp )
         integer, intent(in) :: state, box
         real,    intent(in) :: smpd, fallback_lp
@@ -448,9 +448,9 @@ contains
         endif
     end subroutine set_symmetry_class_vars
 
-    !> the stage ladder of the class-average and particle routes from the molecule's size: linear in A from
-    !! mskdiam/8 (10-30 A) to mskdiam/26.7 (4.5-6 A); lpstart replaces the first limit, never finer than the last,
-    !! and lpstop coarsens the last
+    ! the stage ladder of the class-average and particle routes from the molecule's size: linear in A from
+    ! mskdiam/8 (10-30 A) to mskdiam/26.7 (4.5-6 A); lpstart replaces the first limit, never finer than the last,
+    ! and lpstop coarsens the last
     subroutine set_lplims_from_size( params, spproj, l_cavgs, lpstart, lpstop )
         class(parameters), intent(inout) :: params
         class(sp_project), intent(in)    :: spproj
@@ -506,13 +506,13 @@ contains
         endif
     end subroutine set_lplims_from_input
 
-    !> solve3D_addon planning branch: the base run's planned ladder from its
-    !! manifest, never re-planned from class FRCs. Every stage keeps its
-    !! recorded crop, sampling, shift limit and flags, so the frozen sets are
-    !! accumulated at the base run's boxes; its matching limit is the planned
-    !! one, which the controller promotes from the FSC the add-on measures on
-    !! the union, as in the base run (the base run's own promotions reflect the
-    !! base population and are not inherited).
+    ! solve3D_addon planning branch: the base run's planned ladder from its
+    ! manifest, never re-planned from class FRCs. Every stage keeps its
+    ! recorded crop, sampling, shift limit and flags, so the frozen sets are
+    ! accumulated at the base run's boxes; its matching limit is the planned
+    ! one, which the controller promotes from the FSC the add-on measures on
+    ! the union, as in the base run (the base run's own promotions reflect the
+    ! base population and are not inherited).
     subroutine set_lplims_from_manifest( man )
         class(solve3D_manifest), intent(in) :: man
         type(solve3D_stage_record) :: stage
@@ -546,9 +546,9 @@ contains
         call xrefine3D%execute(cline_refine3D)
     end subroutine exec_refine3D
 
-    !> One display per state and stage, the one the stage's last iteration wrote: _stageNN_pproc from its
-    !! _iterNNN_pproc; a stage run without displays (class averages) keeps the state map
-    !! low-passed at the stage's lp as _stageNN_lp. Taken before a boundary reconstruction can replace the maps.
+    ! One display per state and stage, the one the stage's last iteration wrote: _stageNN_pproc from its
+    ! _iterNNN_pproc; a stage run without displays (class averages) keeps the state map
+    ! low-passed at the stage's lp as _stageNN_lp. Taken before a boundary reconstruction can replace the maps.
     subroutine save_stage_volumes( params, istage, iteration, initializer )
         use simple_defs_solve3D,        only: INI3D_STAGE_SUFFIX
         use simple_refine3D_fnames,     only: refine3D_iter_vol_fname
@@ -610,8 +610,8 @@ contains
         end subroutine publish
     end subroutine save_stage_volumes
 
-    !> Replaces each ptcl3D pose by a random symmetry mate. The stage's refinement wrote the poses into projfile,
-    !! so they are read back first: spproj still holds the previous stage's.
+    ! Replaces each ptcl3D pose by a random symmetry mate. The stage's refinement wrote the poses into projfile,
+    ! so they are read back first: spproj still holds the previous stage's.
     subroutine symmetry_randomize_poses( symobj, spproj, projfile )
         type(sym),         intent(inout) :: symobj
         class(sp_project), intent(inout) :: spproj
@@ -621,13 +621,13 @@ contains
         call spproj%write_segment_inside('ptcl3D', projfile)
     end subroutine symmetry_randomize_poses
 
-    !> At each stage boundary, once the stage's command line is emitted: the first freely sampled stage after sticky
-    !! stages restarts the update history, as the run's first iteration does, so the sticky subset competes with the
-    !! never-searched particles
+    ! At each stage boundary, once the stage's command line is emitted: the first freely sampled stage after sticky
+    ! stages restarts the update history, as the run's first iteration does, so the sticky subset competes with the
+    ! never-searched particles
     subroutine release_sticky_subset( spproj, projfile, l_sticky_prev )
         class(sp_project), intent(inout) :: spproj
         class(string),     intent(in)    :: projfile
-        logical,           intent(inout) :: l_sticky_prev !< the previous stage refined a sticky subset; set for this one
+        logical,           intent(inout) :: l_sticky_prev ! the previous stage refined a sticky subset; set for this one
         logical :: l_sticky
         l_sticky = cline_refine3D%defined('sticky_sampling')
         if( l_sticky_prev .and. .not. l_sticky )then
@@ -730,7 +730,7 @@ contains
         endif
     end subroutine symmetrize
 
-    !> Remove the trailing chains of every state, with their provenance and pending records.
+    ! Remove the trailing chains of every state, with their provenance and pending records.
     subroutine discard_trailing_chains( nstates )
         use simple_refine3D_fnames,     only: refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
         use simple_refine3D_provenance, only: provenance_file, provenance_pending_file
@@ -752,18 +752,18 @@ contains
         enddo
     end subroutine discard_trailing_chains
 
-    !> State reseeding of a multi-state class-average run (reseed_states=yes), between stages.
-    !! The entries are the even (1..@p ncavgs) and odd (@p ncavgs+1..2*@p ncavgs) halves of the
-    !! class averages, with their states @p states (0: not selected; relabelled in place) and
-    !! scores @p scores (higher fits better). A state is weak when it holds no more than
-    !! RESEED_MIN_POP entries, which the probabilistic search drops for good, or less than
-    !! RESEED_MIN_FRAC of the selected entries. Each weak state, the emptiest first, takes from the
-    !! most populated state its worst-fitting classes (by the mean score of their halves in that
-    !! state), both halves together, until it holds an equal share of the selected entries or
-    !! half the donor's entries are taken, whichever comes first. A state that this would leave
-    !! with no more than RESEED_MIN_POP entries is left as it is. When a state would still be
-    !! empty afterwards, nothing is relabelled: the reconstruction the next stage starts from
-    !! needs every state populated. @p nmoved is the number of entries relabelled.
+    ! State reseeding of a multi-state class-average run (reseed_states=yes), between stages.
+    ! The entries are the even (1..ncavgs) and odd (ncavgs+1..2*ncavgs) halves of the
+    ! class averages, with their states `states` (0: not selected; relabelled in place) and
+    ! scores `scores` (higher fits better). A state is weak when it holds no more than
+    ! RESEED_MIN_POP entries, which the probabilistic search drops for good, or less than
+    ! RESEED_MIN_FRAC of the selected entries. Each weak state, the emptiest first, takes from the
+    ! most populated state its worst-fitting classes (by the mean score of their halves in that
+    ! state), both halves together, until it holds an equal share of the selected entries or
+    ! half the donor's entries are taken, whichever comes first. A state that this would leave
+    ! with no more than RESEED_MIN_POP entries is left as it is. When a state would still be
+    ! empty afterwards, nothing is relabelled: the reconstruction the next stage starts from
+    ! needs every state populated. nmoved is the number of entries relabelled.
     subroutine reseed_state_labels( states, scores, ncavgs, nstates, nmoved )
         integer, intent(inout) :: states(:)
         real,    intent(in)    :: scores(:)
@@ -978,14 +978,14 @@ contains
         call cline_rec%kill
     end subroutine calc_rec
 
-    !> solve3D_addon producer: accumulate the frozen particles of projfile (a
-    !! collision-proof copy of the frozen project) at one consuming box and
-    !! publish them as the frozen set of the run context. A local command line
-    !! is built from the stage reconstruction controls (the stage command line
-    !! must be configured); nothing is renamed, injected or registered, and
-    !! the frozen cohort's committed residual sigma2 is consumed, never
-    !! re-estimated. The state volumes written at the native box are the
-    !! add-on's starting references.
+    ! solve3D_addon producer: accumulate the frozen particles of projfile (a
+    ! collision-proof copy of the frozen project) at one consuming box and
+    ! publish them as the frozen set of the run context. A local command line
+    ! is built from the stage reconstruction controls (the stage command line
+    ! must be configured); nothing is renamed, injected or registered, and
+    ! the frozen cohort's committed residual sigma2 is consumed, never
+    ! re-estimated. The state volumes written at the native box are the
+    ! add-on's starting references.
     subroutine calc_frozen_rec( params, projfile, xrec3D, box, frozen_context_fname )
         class(parameters),     intent(in)    :: params
         class(string),         intent(in)    :: projfile
@@ -1023,7 +1023,7 @@ contains
         call cline_rec%kill
     end subroutine calc_frozen_rec
 
-    !> Does a stage-start reconstruction command line run the euclid/ML estimator
+    ! Does a stage-start reconstruction command line run the euclid/ML estimator
     logical function stage_rec_is_euclid( cline_rec ) result( l_euclid )
         class(cmdline), intent(in) :: cline_rec
         l_euclid = .false.
@@ -1074,9 +1074,9 @@ contains
             &call final_cline%set('maxits_ml', source_cline%get_iarg('maxits_ml'))
     end subroutine configure_final_rec_solve_budget
 
-    !> The final set of each state. A particle final's master wrote it under the final stem: nothing is copied, the
-    !! names outside the set go. A class-average final copies the map, its _raw_lp and support record, the halves and
-    !! the NU cutoff map, and moves the displays.
+    ! The final set of each state. A particle final's master wrote it under the final stem: nothing is copied, the
+    ! names outside the set go. A class-average final copies the map, its _raw_lp and support record, the halves and
+    ! the NU cutoff map, and moves the displays.
     subroutine write_final_rec_outputs( params, spproj, lp, displays, particle_final )
         use simple_syslib,           only: simple_atomic_replace
         use simple_vol_pproc_policy, only: remove_display_products, write_lowpass_volume
@@ -1129,9 +1129,9 @@ contains
         call vol_final_lp%kill
     end subroutine write_final_rec_outputs
 
-    !> The final set's copies of a state map's recorded constituents, under the final map's name: the shipped halves,
-    !! the prior-free halves and the NU cutoff map. Copied, never moved: the state map's reference set records them.
-    !! A constituent the reconstruction did not write, or a state without a final map (l_state false), leaves none.
+    ! The final set's copies of a state map's recorded constituents, under the final map's name: the shipped halves,
+    ! the prior-free halves and the NU cutoff map. Copied, never moved: the state map's reference set records them.
+    ! A constituent the reconstruction did not write, or a state without a final map (l_state false), leaves none.
     subroutine publish_final_copies( vol_name, vol_final, l_state )
         use simple_syslib, only: simple_atomic_replace
         class(string), intent(in) :: vol_name, vol_final

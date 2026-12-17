@@ -1,7 +1,7 @@
 !@descr: flex_pca plane store: application-owned resident planes and disk-cache session
-!! Shared-memory runs retain prepped Fourier planes when the disk cache is in use. Fetches return
-!! a held batch by copy because passes modify planes in place; rows fill 0.25*MemAvailable at most.
-!! A resident store (enable resident) holds every row, with no cache and no budget; held is readable in place.
+! Shared-memory runs retain prepped Fourier planes when the disk cache is in use. Fetches return
+! a held batch by copy because passes modify planes in place; rows fill 0.25*MemAvailable at most.
+! A resident store (enable resident) holds every row, with no cache and no budget; held is readable in place.
 module simple_flex_pca_planes
 use simple_core_module_api,      only: dp, fplane_type, logfhandle, simple_exception, tic, timer_int_kind, toc
 use simple_builder,              only: builder
@@ -16,16 +16,16 @@ public :: flex_plane_store
 
 type :: flex_plane_store
     private
-    type(fplane_type),          allocatable, public :: held(:)                !< by project row; held when cmplx_plane is allocated
+    type(fplane_type),          allocatable, public :: held(:)                ! by project row; held when cmplx_plane is allocated
     type(flex_pca_plane_cache), allocatable         :: cache
     logical                                         :: l_on         = .false.
-    logical                                         :: l_resident   = .false. !< every row held: no cache, no budget
-    logical                                         :: l_full       = .false. !< budget reached: no more rows are stored
+    logical                                         :: l_resident   = .false. ! every row held: no cache, no budget
+    logical                                         :: l_full       = .false. ! budget reached: no more rows are stored
     logical                                         :: l_key_set    = .false.
-    logical                                         :: l_cached_key = .false. !< read path the held planes came from
+    logical                                         :: l_cached_key = .false. ! read path the held planes came from
     integer                                         :: nheld        = 0
-    integer                                         :: nserved      = 0       !< batches served from the store
-    integer                                         :: nprepped     = 0       !< batches read and prepped
+    integer                                         :: nserved      = 0       ! batches served from the store
+    integer                                         :: nprepped     = 0       ! batches read and prepped
     real(dp)                                        :: gb_held      = 0.d0
     real(dp)                                        :: gb_budget    = 0.d0
   contains
@@ -43,8 +43,8 @@ end type flex_plane_store
 
 contains
 
-    !> Turn the store on for a project of nrows particle rows (shared-memory runs only). Only planes on
-    !! the box_crop lattice are worth holding, so the store is tied to the plane cache being in use.
+    ! Turn the store on for a project of nrows particle rows (shared-memory runs only). Only planes on
+    ! the box_crop lattice are worth holding, so the store is tied to the plane cache being in use.
     subroutine plane_store_ensure_cache( self, params, build, pinds, nptcls )
         class(flex_plane_store), intent(inout) :: self
         class(parameters),       intent(inout) :: params
@@ -117,8 +117,8 @@ contains
         call flush(logfhandle)
     end subroutine plane_store_enable
 
-    !> Fetch rows when the whole batch is resident. The read-path key prevents reuse across
-    !! incompatible cached/native preparations.
+    ! Fetch rows when the whole batch is resident. The read-path key prevents reuse across
+    ! incompatible cached/native preparations.
     subroutine plane_store_fetch( self, rows, fpls, cached, found, sec_read )
         class(flex_plane_store),        intent(inout) :: self
         integer,                        intent(in)    :: rows(:)
@@ -159,7 +159,7 @@ contains
         all_held = .true.
     end function all_held
 
-    !> Copy the freshly prepped planes of a batch into the store, stopping at the budget.
+    ! Copy the freshly prepped planes of a batch into the store, stopping at the budget.
     subroutine plane_store_store( self, rows, fpls )
         class(flex_plane_store), intent(inout) :: self
         integer,                 intent(in)    :: rows(:)
@@ -195,7 +195,7 @@ contains
         plane_gb = bytes / 1.d9
     end function plane_gb
 
-    !> Release the store and report what it did.
+    ! Release the store and report what it did.
     subroutine plane_store_kill( self )
         class(flex_plane_store), intent(inout) :: self
         integer :: i
@@ -221,15 +221,15 @@ contains
         self%nheld = 0; self%nserved = 0; self%nprepped = 0; self%gb_held = 0.d0; self%gb_budget = 0.d0
     end subroutine plane_store_kill
 
-    !> Release the store once the embedding exists: the resident planes are freed and the disk cache this
-    !! run built is deleted (the caller owns the cache: the master or the shared-memory run)
+    ! Release the store once the embedding exists: the resident planes are freed and the disk cache this
+    ! run built is deleted (the caller owns the cache: the master or the shared-memory run)
     subroutine plane_store_release( self )
         class(flex_plane_store), intent(inout) :: self
         if( allocated(self%cache) ) call self%cache%delete
         call self%kill
     end subroutine plane_store_release
 
-    !> MemAvailable from /proc/meminfo in GB; zero when unreadable (non-Linux).
+    ! MemAvailable from /proc/meminfo in GB; zero when unreadable (non-Linux).
     real(dp) function mem_available_gb()
         character(len=256) :: line
         integer            :: funit, ios, kb

@@ -173,7 +173,7 @@ contains
         call cmd_dict%push('which_iter',    'iteration nr')
     end subroutine init_cmd_dict
 
-    !> the next entry of the table; push_req and push_opt add to it (n_private_prgs counts them)
+    ! the next entry of the table; push_req and push_opt add to it (n_private_prgs counts them)
     subroutine add_private_prg( name )
         character(len=*), intent(in) :: name
         type(string) :: errmsg
@@ -199,8 +199,8 @@ contains
         call private_prgs(n_private_prgs)%push_opt_key(key)
     end subroutine push_opt
 
-    !> every program of simple_private_exec without a public descriptor has an entry here
-    !! (scripts/simple_check.py cli_chain); a program with one is checked by its descriptor
+    ! every program of simple_private_exec without a public descriptor has an entry here
+    ! (scripts/simple_check.py cli_chain); a program with one is checked by its descriptor
     subroutine new_private_prgs
         private_prgs(:)%nreq = 0
         private_prgs(:)%nopt = 0

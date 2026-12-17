@@ -21,8 +21,8 @@ implicit none
 private
 public :: run_all_image_tests
 
-!> a CTF application to an image of another box (what=1) or sampling (what=2) than the memoised Fourier maps,
-!! which must stop
+! a CTF application to an image of another box (what=1) or sampling (what=2) than the memoised Fourier maps,
+! which must stop
 type, extends(forked_process) :: ctf_box_mismatch
     integer :: what = 1
   contains
@@ -178,7 +178,7 @@ contains
         call fix_test_seed()
     end subroutine test_keyed_image_phase
 
-    !> the shift constant is 2 pi/n for an odd dimension too: a shift by the box length is the identity
+    ! the shift constant is 2 pi/n for an odd dimension too: a shift by the box length is the identity
     subroutine test_odd_box_shift_constant()
         type(image) :: img
         real        :: shc(3)
@@ -199,7 +199,7 @@ contains
         call img%kill
     end subroutine test_odd_box_shift_constant
 
-    !> apply_ctf reads Fourier maps memoised for the image's box: another box stops (in a child)
+    ! apply_ctf reads Fourier maps memoised for the image's box: another box stops (in a child)
     subroutine test_ctf_maps_box_check()
         use simple_memoize_ft_maps, only: memoize_ft_maps, forget_ft_maps
         type(ctf_box_mismatch) :: child
@@ -1658,8 +1658,8 @@ contains
         pearson = real(sum((a-ma)*(b-mb)) / sqrt(sum((a-ma)**2) * sum((b-mb)**2)))
     end function pearson
 
-    !> conical FSC against the scan of every voxel of the half-volume for each direction, word for word, by a team of
-    !! four and by one thread; the directions include the axes, the cone's critical tilt and either side of it
+    ! conical FSC against the scan of every voxel of the half-volume for each direction, word for word, by a team of
+    ! four and by one thread; the directions include the axes, the cone's critical tilt and either side of it
     subroutine test_conical_fsc_reference()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer, parameter :: NDIRS = 24, BOXES(3) = [24, 26, 64]
@@ -1718,7 +1718,7 @@ contains
         enddo
         call assert_true(l_same, 'conical FSC equals the full scan word for word (team of 4 and one thread)')
     contains
-        !> the unit direction of d3**2 = d3sq (clamped to [0,1]) at azimuth phi
+        ! the unit direction of d3**2 = d3sq (clamped to [0,1]) at azimuth phi
         function tilted( d3sq, phi ) result( d )
             real, intent(in) :: d3sq, phi
             real :: d(3), d3, rho
@@ -1728,7 +1728,7 @@ contains
         end function tilted
     end subroutine test_conical_fsc_reference
 
-    !> every voxel of the half-volume tested for each direction, in k, h, l order (min_count 1)
+    ! every voxel of the half-volume tested for each direction, in k, h, l order (min_count 1)
     subroutine conical_fsc_reference( v1, v2, dirs, angle, corrs, counts )
         use simple_linalg,  only: deg2rad
         use simple_math_ft, only: csq

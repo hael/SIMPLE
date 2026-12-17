@@ -37,18 +37,18 @@ end interface read_imgbatch
 
 type(stack_io) :: stkio_r
 
-!> The particle reads of every read session, cumulative over the process and updated by the
-!! master thread; a pass's counts are the difference of two snapshots (ptcl_read_counts_since).
+! The particle reads of every read session, cumulative over the process and updated by the
+! master thread; a pass's counts are the difference of two snapshots (ptcl_read_counts_since).
 type :: ptcl_read_counts
-    integer(int64)       :: nopens              = 0_int64 !< stacks opened
-    integer(int64)       :: nrequests           = 0_int64 !< read requests
-    integer(int64)       :: bytes_req           = 0_int64 !< file bytes of the images delivered
-    integer(int64)       :: bytes_read          = 0_int64 !< file bytes read, the gaps spans bridge and the window included
-    integer(int64)       :: bytes_prefetched    = 0_int64 !< file bytes read ahead into the prefetch window
-    integer(int64)       :: bytes_prefetch_used = 0_int64 !< window bytes images were decoded from
-    integer(int64)       :: bytes_advised       = 0_int64 !< file bytes hinted to the kernel beyond the window
-    integer(int64)       :: nbuffered           = 0_int64 !< images copied from the particle buffer, no file touched
-    real(timer_int_kind) :: rt_read             = 0.      !< wall time reading stacks (L_BENCH_GLOB)
+    integer(int64)       :: nopens              = 0_int64 ! stacks opened
+    integer(int64)       :: nrequests           = 0_int64 ! read requests
+    integer(int64)       :: bytes_req           = 0_int64 ! file bytes of the images delivered
+    integer(int64)       :: bytes_read          = 0_int64 ! file bytes read, the gaps spans bridge and the window included
+    integer(int64)       :: bytes_prefetched    = 0_int64 ! file bytes read ahead into the prefetch window
+    integer(int64)       :: bytes_prefetch_used = 0_int64 ! window bytes images were decoded from
+    integer(int64)       :: bytes_advised       = 0_int64 ! file bytes hinted to the kernel beyond the window
+    integer(int64)       :: nbuffered           = 0_int64 ! images copied from the particle buffer, no file touched
+    real(timer_int_kind) :: rt_read             = 0.      ! wall time reading stacks (L_BENCH_GLOB)
 end type ptcl_read_counts
 
 type(ptcl_read_counts) :: read_totals
@@ -60,21 +60,21 @@ type(ptcl_read_counts) :: read_totals
 ! untapered), put by the search's batches from the transform the alignment computes, sealed before the
 ! reconstruction, which takes its observations from them.
 type(image_slab) :: pass_slab
-integer, allocatable :: pass_slot(:) !< slab slot of particle p at pass_slot(p - pass_lo + 1), 0 when absent
-logical, allocatable :: pass_put(:)  !< records: slot k has been put
+integer, allocatable :: pass_slot(:) ! slab slot of particle p at pass_slot(p - pass_lo + 1), 0 when absent
+logical, allocatable :: pass_put(:)  ! records: slot k has been put
 integer :: pass_lo        = 0
 integer :: pass_box       = 0
 logical :: l_pass_ready   = .false.
 logical :: l_pass_records = .false.
 
-!> The particle images of one pass (a search, a reconstruction, a probability table), read through a
-!! stack read session. One per pass: new before its first batch, kill after its last. After each batch
-!! the session reads the next one ahead: the batch after batchlims when read is given the pass's whole
-!! index list, or the next batch of the list given to expect.
+! The particle images of one pass (a search, a reconstruction, a probability table), read through a
+! stack read session. One per pass: new before its first batch, kill after its last. After each batch
+! the session reads the next one ahead: the batch after batchlims when read is given the pass's whole
+! index list, or the next batch of the list given to expect.
 type :: ptcl_read_session
     private
     type(stack_read_session) :: stacks
-    integer, allocatable     :: pass(:) !< the pass's particles in read order (expect)
+    integer, allocatable     :: pass(:) ! the pass's particles in read order (expect)
     integer                  :: cursor = 1
   contains
     procedure :: new    => new_ptcl_read_session
@@ -90,7 +90,7 @@ end interface
 
 contains
 
-    !> the team the pass's parallel regions run, by which its per-thread state is sized
+    ! the team the pass's parallel regions run, by which its per-thread state is sized
     integer function pass_team()
         pass_team = nthr_glob
         !$ pass_team = omp_get_max_threads()
@@ -100,7 +100,7 @@ contains
         ptcl_read_counts_now = read_totals
     end function ptcl_read_counts_now
 
-    !> The reads since the snapshot t0
+    ! The reads since the snapshot t0
     type(ptcl_read_counts) function ptcl_read_counts_since( t0 ) result( d )
         type(ptcl_read_counts), intent(in) :: t0
         d%nopens     = read_totals%nopens     - t0%nopens
@@ -114,7 +114,7 @@ contains
         d%rt_read    = read_totals%rt_read    - t0%rt_read
     end function ptcl_read_counts_since
 
-    !> Context lines of a pass's particle reads for a bench file
+    ! Context lines of a pass's particle reads for a bench file
     subroutine write_ptcl_read_bench_context( fnr, prefix, counts )
         integer,                intent(in) :: fnr
         character(len=*),       intent(in) :: prefix
@@ -129,7 +129,7 @@ contains
         write(fnr,'(a,i0)') prefix//' particle images from buffer : ', counts%nbuffered
     end subroutine write_ptcl_read_bench_context
 
-    !> Context lines of the process's peak RSS and the node's memory in use, sampled together
+    ! Context lines of the process's peak RSS and the node's memory in use, sampled together
     subroutine write_mem_bench_context( fnr, prefix )
         integer,          intent(in) :: fnr
         character(len=*), intent(in) :: prefix
@@ -246,7 +246,7 @@ contains
         self%cursor = 1
     end subroutine new_ptcl_read_session
 
-    !> The pass's particles in the order its batches will ask for them, for reading ahead
+    ! The pass's particles in the order its batches will ask for them, for reading ahead
     subroutine expect_ptcl_pass( self, pinds )
         class(ptcl_read_session), intent(inout) :: self
         integer,                  intent(in)    :: pinds(:)
@@ -254,7 +254,7 @@ contains
         self%cursor = 1
     end subroutine expect_ptcl_pass
 
-    !> build%imgbatch(1:batchlims(2)-batchlims(1)+1) receives the particles pinds(batchlims(1):batchlims(2))
+    ! build%imgbatch(1:batchlims(2)-batchlims(1)+1) receives the particles pinds(batchlims(1):batchlims(2))
     subroutine read_ptcl_batch( self, params, build, n, pinds, batchlims )
         class(ptcl_read_session), intent(inout) :: self
         class(parameters),        intent(in)    :: params
@@ -308,7 +308,7 @@ contains
 
     contains
 
-        !> reads the particles into build%imgbatch, or (ahead) opens their stacks and reads them into the window
+        ! reads the particles into build%imgbatch, or (ahead) opens their stacks and reads them into the window
         subroutine read_particles( pinds_here, l_ahead )
             integer, intent(in) :: pinds_here(:)
             logical, intent(in) :: l_ahead
@@ -329,9 +329,9 @@ contains
 
     end subroutine read_ptcl_batch
 
-    !> The particle buffer's budget in bytes: half the task memory a queue system grants (job_memory_per_task);
-    !! otherwise the node's physical memory over twice the processes it runs (the parts and their master, or one
-    !! process in shared memory)
+    ! The particle buffer's budget in bytes: half the task memory a queue system grants (job_memory_per_task);
+    ! otherwise the node's physical memory over twice the processes it runs (the parts and their master, or one
+    ! process in shared memory)
     integer(int64) function ptcl_buffer_budget( params, build, alloc ) result( budget )
         use simple_allocation_record, only: allocation_record
         use simple_qsys_funs,         only: qsys_local_base
@@ -361,9 +361,9 @@ contains
         budget = max(0_int64, total) / int(2 * nprocs,int64)
     end function ptcl_buffer_budget
 
-    !> Reads the pass's share pinds(1:n) once, in order through reads, into the particle buffer; then every
-    !! batch of these particles is copied from it. Returns BUFFER_FILLED, or BUFFER_OFF (no budget or no particle),
-    !! BUFFER_OVER_BUDGET or BUFFER_NO_MEMORY with the buffer left empty and the batches read from the stacks.
+    ! Reads the pass's share pinds(1:n) once, in order through reads, into the particle buffer; then every
+    ! batch of these particles is copied from it. Returns BUFFER_FILLED, or BUFFER_OFF (no budget or no particle),
+    ! BUFFER_OVER_BUDGET or BUFFER_NO_MEMORY with the buffer left empty and the batches read from the stacks.
     integer function fill_pass_buffer( params, build, reads, n, pinds, budget ) result( status )
         class(parameters),        intent(in)    :: params
         class(builder),           intent(inout) :: build
@@ -412,10 +412,10 @@ contains
         l_pass_records = .false.
     end subroutine release_pass_buffer
 
-    !> Opens the buffer for the records of the pass's share pinds(1:n) at box_crop: empty slots, one per particle,
-    !! that the search's batches put (record_slot, put_record) before seal_record_buffer. Returns BUFFER_RECORDS,
-    !! or BUFFER_OFF (no budget or no particle), BUFFER_OVER_BUDGET or BUFFER_NO_MEMORY with nothing open and the
-    !! reconstruction reading its batches from the stacks.
+    ! Opens the buffer for the records of the pass's share pinds(1:n) at box_crop: empty slots, one per particle,
+    ! that the search's batches put (record_slot, put_record) before seal_record_buffer. Returns BUFFER_RECORDS,
+    ! or BUFFER_OFF (no budget or no particle), BUFFER_OVER_BUDGET or BUFFER_NO_MEMORY with nothing open and the
+    ! reconstruction reading its batches from the stacks.
     integer function open_record_buffer( params, n, pinds, budget ) result( status )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: n, pinds(n)
@@ -445,12 +445,12 @@ contains
         l_pass_records = .true.
     end function open_record_buffer
 
-    !> Is the buffer open for records, before its seal
+    ! Is the buffer open for records, before its seal
     logical function records_open()
         records_open = l_pass_records .and. .not. l_pass_ready
     end function records_open
 
-    !> The record slot of particle iptcl while the buffer is open for records, otherwise 0
+    ! The record slot of particle iptcl while the buffer is open for records, otherwise 0
     integer function record_slot( iptcl ) result( k )
         integer, intent(in) :: iptcl
         integer :: j
@@ -461,8 +461,8 @@ contains
         k = pass_slot(j)
     end function record_slot
 
-    !> Slot k receives its particle's record, a real-space image at box_crop. Writes slot k only, so the batch's
-    !! threads put their particles concurrently.
+    ! Slot k receives its particle's record, a real-space image at box_crop. Writes slot k only, so the batch's
+    ! threads put their particles concurrently.
     subroutine put_record( k, img )
         integer,      intent(in)    :: k
         class(image), intent(inout) :: img
@@ -470,7 +470,7 @@ contains
         pass_put(k) = .true.
     end subroutine put_record
 
-    !> After the search: no record changes after this; a particle whose record was not put is read from the stacks
+    ! After the search: no record changes after this; a particle whose record was not put is read from the stacks
     subroutine seal_record_buffer
         integer :: j
         if( .not. records_open() ) return
@@ -483,8 +483,8 @@ contains
         l_pass_ready = .true.
     end subroutine seal_record_buffer
 
-    !> Do the sealed records hold every one of these particles; when they do, the particles count as images
-    !! from the buffer (get_rec_observation then gives their observations)
+    ! Do the sealed records hold every one of these particles; when they do, the particles count as images
+    ! from the buffer (get_rec_observation then gives their observations)
     logical function take_records( pinds )
         integer, intent(in) :: pinds(:)
         integer :: i, j
@@ -499,9 +499,9 @@ contains
         read_totals%nbuffered = read_totals%nbuffered + int(size(pinds),int64)
     end function take_records
 
-    !> obs (box_crop) receives the reconstruction observation of particle iptcl from its record: what
-    !! prep_rec_observation makes of the particle, bit for bit, tapered at the cropped box if l_taper. Only for
-    !! particles take_records accepted; thread-safe, so a reconstruction's threads take their particles concurrently.
+    ! obs (box_crop) receives the reconstruction observation of particle iptcl from its record: what
+    ! prep_rec_observation makes of the particle, bit for bit, tapered at the cropped box if l_taper. Only for
+    ! particles take_records accepted; thread-safe, so a reconstruction's threads take their particles concurrently.
     subroutine get_rec_observation( iptcl, obs, l_taper )
         integer,      intent(in)    :: iptcl
         class(image), intent(inout) :: obs
@@ -511,7 +511,7 @@ contains
         if( l_taper ) call obs%taper_edges_particle(nint(COSMSKHALFWIDTH), edge_mean)
     end subroutine get_rec_observation
 
-    !> imgs (box_crop) receive the records of particles take_records accepted, copied in parallel
+    ! imgs (box_crop) receive the records of particles take_records accepted, copied in parallel
     subroutine get_records( pinds, imgs )
         integer,      intent(in)    :: pinds(:)
         class(image), intent(inout) :: imgs(:)
@@ -522,14 +522,14 @@ contains
         pass_buffer_bytes = pass_slab%bytes()
     end function pass_buffer_bytes
 
-    !> the bytes prepimgbatch allocates for n images at the box: one in-place transform buffer each
+    ! the bytes prepimgbatch allocates for n images at the box: one in-place transform buffer each
     integer(int64) function imgbatch_bytes( box, n )
         integer, intent(in) :: box, n
         imgbatch_bytes = 8_int64 * int(box / 2 + 1, int64) * int(box, int64) * int(max(0, n), int64)
     end function imgbatch_bytes
 
-    !> the bytes a pass buffer of n particles at the box holds whose indices span span particles: the slab, the slot
-    !! table and, for records, their put flags
+    ! the bytes a pass buffer of n particles at the box holds whose indices span span particles: the slab, the slot
+    ! table and, for records, their put flags
     integer(int64) function pass_buffer_need_bytes( box, n, span, l_records )
         integer, intent(in) :: box, n, span
         logical, intent(in) :: l_records
@@ -549,7 +549,7 @@ contains
         end select
     end function pass_buffer_status_name
 
-    !> Does the particle buffer hold every one of these particles at this box, as read
+    ! Does the particle buffer hold every one of these particles at this box, as read
     logical function buffer_covers( params, pinds )
         class(parameters), intent(in) :: params
         integer,           intent(in) :: pinds(:)
@@ -573,12 +573,12 @@ contains
         self%cursor = 1
     end subroutine kill_ptcl_read_session
 
-    !> The reconstruction observation of both backends. Cropped: noise-normalized at the native box against lmsk,
-    !! Fourier-cropped to obs, back in real space, then tapered at the cropped box if l_taper; uncropped: tapered,
-    !! then normalized, as in the fused gridding routine. Cropping and tapering do not commute, so all backends use it.
-    !! A cropped 3D pass keeps the untapered cropped observation as the particle's record (get_rec_observation).
-    !> prep_rec_observation under the mask particle iptcl's preparation in this process normalised it under (the box's
-    !! for a particle on the disk, build%obs_on_box), so an observation read again agrees with its record
+    ! The reconstruction observation of both backends. Cropped: noise-normalized at the native box against lmsk,
+    ! Fourier-cropped to obs, back in real space, then tapered at the cropped box if l_taper; uncropped: tapered,
+    ! then normalized, as in the fused gridding routine. Cropping and tapering do not commute, so all backends use it.
+    ! A cropped 3D pass keeps the untapered cropped observation as the particle's record (get_rec_observation).
+    ! prep_rec_observation under the mask particle iptcl's preparation in this process normalised it under (the box's
+    ! for a particle on the disk, build%obs_on_box), so an observation read again agrees with its record
     subroutine prep_rec_observation_ptcl( build, iptcl, ptcl_img, obs, l_taper )
         class(builder), intent(in)    :: build
         integer,        intent(in)    :: iptcl
@@ -618,7 +618,7 @@ contains
     ! observations as native Fourier planes. The PCG worker accumulates from it, the wave objective
     ! evaluates its passes on it.
 
-    !> The particles of pinds in state state_here and half eo_here, in the order of pinds
+    ! The particles of pinds in state state_here and half eo_here, in the order of pinds
     subroutine rec_state_half( build, state_here, eo_here, pinds, selected )
         class(builder),       intent(in)  :: build
         integer,              intent(in)  :: state_here, eo_here, pinds(:)
@@ -642,8 +642,8 @@ contains
         enddo
     end subroutine rec_state_half
 
-    !> selection(i) is particle pinds(i)'s orientation with its CTF at the cropped sampling and its
-    !! shift scaled to the cropped box: what a reconstruction at box_crop models
+    ! selection(i) is particle pinds(i)'s orientation with its CTF at the cropped sampling and its
+    ! shift scaled to the cropped box: what a reconstruction at box_crop models
     subroutine rec_obs_oris( params, build, pinds, selection )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -669,9 +669,9 @@ contains
         call orientation%kill
     end subroutine rec_obs_oris
 
-    !> rec_obs_oris' quantities of the particles pinds as a reconstructor's set_particles takes them, without the
-    !! orientation copies: rotation matrices, CTF parameters at the cropped sampling and shifts scaled to the cropped
-    !! box, equal to what an ori's set_ctfvars and set_shift then get_ctfvars and get_2Dshift give
+    ! rec_obs_oris' quantities of the particles pinds as a reconstructor's set_particles takes them, without the
+    ! orientation copies: rotation matrices, CTF parameters at the cropped sampling and shifts scaled to the cropped
+    ! box, equal to what an ori's set_ctfvars and set_shift then get_ctfvars and get_2Dshift give
     subroutine rec_obs_arrays( params, build, pinds, rotmats, ctfvars, shifts )
         use simple_type_defs, only: canonical_phshift
         class(parameters), intent(in)    :: params
@@ -695,12 +695,12 @@ contains
         enddo
     end subroutine rec_obs_arrays
 
-    !> y_batch(:,:,ii) receives the native Fourier plane (the disk lims2, h^2+k^2 <= sqlp) of the
-    !! reconstruction observation of particle pinds(batchlims(1)+ii-1): from the search's records when
-    !! a cropped pass sealed them, else read through rsess (which then reads the next batch ahead) and
-    !! prepared by prep_rec_observation, tapered, the batch in parallel over the work images obs (one
-    !! per thread at box_crop, sized by omp_get_max_threads at their allocation); rt_prep accumulates
-    !! the preparation's wall time (L_BENCH_GLOB)
+    ! y_batch(:,:,ii) receives the native Fourier plane (the disk lims2, h^2+k^2 <= sqlp) of the
+    ! reconstruction observation of particle pinds(batchlims(1)+ii-1): from the search's records when
+    ! a cropped pass sealed them, else read through rsess (which then reads the next batch ahead) and
+    ! prepared by prep_rec_observation, tapered, the batch in parallel over the work images obs (one
+    ! per thread at box_crop, sized by omp_get_max_threads at their allocation); rt_prep accumulates
+    ! the preparation's wall time (L_BENCH_GLOB)
     subroutine read_rec_obs_batch( params, build, rsess, pinds, batchlims, obs, lims2, sqlp, y_batch, rt_prep )
         class(parameters),        intent(in)    :: params
         class(builder),           intent(inout) :: build

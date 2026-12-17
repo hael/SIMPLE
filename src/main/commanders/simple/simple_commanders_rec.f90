@@ -27,7 +27,7 @@ end type random_rec_commander
 
 contains
 
-    !> reconstruct3D_wave: shared memory, the strategy routine on this run's one parameters and builder
+    ! reconstruct3D_wave: shared memory, the strategy routine on this run's one parameters and builder
     subroutine exec_rec3D_wave( self, cline )
         use simple_rec3D_wave_strategy, only: run_rec3D_wave => exec_rec3D_wave
         use simple_parameters,          only: parameters
@@ -60,7 +60,7 @@ contains
         call simple_end('**** SIMPLE_RECONSTRUCT3D_WAVE NORMAL STOP ****', print_simple=.false.)
     end subroutine exec_rec3D_wave
 
-    !> reconstruct3D: a thin wrapper of the strategy routine
+    ! reconstruct3D: a thin wrapper of the strategy routine
     subroutine exec_rec3D( self, cline )
         use simple_rec3D_strategy, only: run_rec3D
         class(commander_rec3D), intent(inout) :: self
@@ -109,7 +109,7 @@ contains
         call qsys_declare_part_finished(params, string('simple_commanders_rec :: exec_rec3D'))
     end subroutine exec_rec3D_distr_worker
 
-    !> The rows of a row list (one index per line) that fall in fromto, in list order
+    ! The rows of a row list (one index per line) that fall in fromto, in list order
     subroutine read_part_rows( fname, fromto, pinds )
         class(string),        intent(in)  :: fname
         integer,              intent(in)  :: fromto(2)

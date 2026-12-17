@@ -26,7 +26,7 @@ private
 real(dp),         parameter :: DOSE_FRACTION_RELTOL     = 1.e-5_dp
 real(dp),         parameter :: DOSE_FRACTION_ABSTOL     = 1.e-7_dp
 real(dp),         parameter :: DOSE_VOLTAGE_TOL         = 1.e-3_dp
-integer,          parameter :: DOSE_PARTITION_ROW_WIDTH = 15 !< I12, colon, half digit, semicolon
+integer,          parameter :: DOSE_PARTITION_ROW_WIDTH = 15 ! I12, colon, half digit, semicolon
 character(len=*), parameter :: DOSE_MANIFEST_FNAME      = 'dose_series.txt'
 
 ! --------------------------------------------------------------------
@@ -105,7 +105,7 @@ abstract interface
 end interface
 
 interface
-    !> white-box tests (submodule simple_fractionate_model_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_fractionate_model_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_fractionate_model_tests()
     end subroutine run_all_fractionate_model_tests
     module subroutine run_all_fractionate_model_lib_tests()
@@ -162,8 +162,8 @@ contains
         dirname = 'frames_'//int2str(fromf)//'-'//int2str(tof)
     end function fraction_output_dir
 
-    !> remove every interval's folder of extracted stacks once its maps or class averages are made; the copies of
-    !! the interval projects in rec_frames_* and cavgs_frames_* then point at stacks that no longer exist
+    ! remove every interval's folder of extracted stacks once its maps or class averages are made; the copies of
+    ! the interval projects in rec_frames_* and cavgs_frames_* then point at stacks that no longer exist
     subroutine remove_fraction_stacks( fromf, tof, stepf )
         integer, intent(in) :: fromf, tof, stepf
         integer :: ind, ffromto(2)
@@ -599,7 +599,7 @@ contains
         endif
     end subroutine distr_execute
 
-    !> Read extraction part projects; write interval projects and remove consumed stack-table parts.
+    ! Read extraction part projects; write interval projects and remove consumed stack-table parts.
     subroutine assemble_motion_fractions(self, params, frame_projects, frame_ranges)
         use simple_oris, only: oris
         class(fractionate_model_distr_strategy), intent(inout) :: self
@@ -704,7 +704,7 @@ contains
         if( allocated(spproj_parts) ) deallocate(spproj_parts)
     end subroutine assemble_motion_fractions
 
-    !> Restore interval class averages through the same distributed commander used by solve2D.
+    ! Restore interval class averages through the same distributed commander used by solve2D.
     subroutine generate_fractions_cavgs(params, cline, frame_projects, frame_ranges)
         use simple_commanders_mkcavgs, only: commander_make_cavgs_distr
         !$ use omp_lib,                only: omp_get_max_threads, omp_set_num_threads
@@ -782,7 +782,7 @@ contains
         enddo
     end subroutine generate_fractions_cavgs
 
-    !> Reconstruct copied interval projects, register maps/FSCs, then export raw FSC observations.
+    ! Reconstruct copied interval projects, register maps/FSCs, then export raw FSC observations.
     subroutine reconstruct_motion_fractions(params, cline, frame_projects, frame_ranges, nstates)
         use simple_rec3D_strategy,       only: run_rec3D
         use simple_commanders_resolest,  only: commander_fsc_area_score
@@ -973,7 +973,7 @@ contains
         call dose_manifest%kill
     end subroutine reconstruct_motion_fractions
 
-    !> Read the loaded interval project and its contributing saved models; prepare metadata without project I/O.
+    ! Read the loaded interval project and its contributing saved models; prepare metadata without project I/O.
     logical function prepare_fraction_dose_manifest(params, spproj, pinds, frame_ranges, manifest, rows, halves, message) result(ok)
         use simple_dose_series_manifest, only: dose_series_manifest
         use simple_refine3D_fnames,      only: refine3D_state_halfvol_fname
@@ -1096,7 +1096,7 @@ contains
         ok = .true.
     end function prepare_fraction_dose_manifest
 
-    !> Select the actual state-1 reconstruction rows and their existing even/odd labels.
+    ! Select the actual state-1 reconstruction rows and their existing even/odd labels.
     subroutine fraction_state1_rows(spproj, pinds, rows, halves)
         class(sp_project),    intent(in)  :: spproj
         integer,              intent(in)  :: pinds(:)
@@ -1114,7 +1114,7 @@ contains
         enddo
     end subroutine fraction_state1_rows
 
-    !> Sum saved unmasked halves per state; spherical FSC filters the sum before density-envelope masking.
+    ! Sum saved unmasked halves per state; spherical FSC filters the sum before density-envelope masking.
     subroutine generate_fraction_totals(params, rec_dirs, populated)
         use simple_image,                  only: image
         use simple_image_msk,              only: image_msk
@@ -1242,7 +1242,7 @@ contains
         call envelope%kill_bimg
     end subroutine generate_fraction_totals
 
-    !> Validate the disk grid against project geometry before reading a fraction map.
+    ! Validate the disk grid against project geometry before reading a fraction map.
     subroutine validate_fraction_map_geometry(fname, box, smpd)
         use simple_imghead, only: get_mrcfile_info
         type(string), intent(in) :: fname
@@ -1261,7 +1261,7 @@ contains
         THROW_HARD('Fraction map sampling mismatch: '//fname%to_char()//trim(detail))
     end subroutine validate_fraction_map_geometry
 
-    !> Compare standard merged maps once per pair, then export each reference interval's diagnostics.
+    ! Compare standard merged maps once per pair, then export each reference interval's diagnostics.
     subroutine export_cross_fraction_fsc(params, rec_dirs, frame_ranges, resolution, reciprocal_frequency, nstates)
         use simple_image,           only: image
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
@@ -1319,7 +1319,7 @@ contains
         call other%kill
     end subroutine export_cross_fraction_fsc
 
-    !> Write raw FSC columns on their native shell grid.
+    ! Write raw FSC columns on their native shell grid.
     subroutine write_fraction_fsc_matrix(fname, reciprocal_frequency, frame_ranges, fsc_matrix)
         class(string), intent(in) :: fname
         real(dp),      intent(in) :: reciprocal_frequency(:)
@@ -1346,7 +1346,7 @@ contains
         write(logfhandle,'(A)') '>>> WROTE FRACTION FSC MATRIX: '//fname%to_char()
     end subroutine write_fraction_fsc_matrix
 
-    !> Render raw interval FSC curves and their surface with native gnuplot.
+    ! Render raw interval FSC curves and their surface with native gnuplot.
     subroutine plot_fraction_fsc(prefix, resolution, reciprocal_frequency, frame_ranges, fsc_matrix, title)
         class(string),    intent(in) :: prefix
         real,             intent(in) :: resolution(:), fsc_matrix(:,:)

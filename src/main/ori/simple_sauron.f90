@@ -18,7 +18,7 @@ end interface
 
 contains
 
-    !> whether a string represents a double precision real (and its value) or characters
+    ! whether a string represents a double precision real (and its value) or characters
     subroutine str2realdp_local( str, isreal, rvar)
         character(len=*), intent(in)  :: str
         logical,          intent(out) :: isreal
@@ -43,7 +43,7 @@ contains
         ! isreal = sscanf(str(1:l)//C_NULL_CHAR,"%f"//C_NULL_CHAR,rvar) /= 0
     end subroutine str2realdp_local
 
-    !> This parser is optimised for real/character output types.
+    ! This parser is optimised for real/character output types.
     !  Refer to sauron_ori_parser_old for more generic cases
     subroutine sauron_ori_parser_hash( line, htab, chtab )
         character(len=*), intent(in)    :: line

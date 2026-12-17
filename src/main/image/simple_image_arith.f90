@@ -651,7 +651,7 @@ contains
         end if
     end subroutine div_cmat_at_cmplx
 
-    !>  adds complex matrices from images & arrays. Specialized routine for simple_classaverager
+    !  adds complex matrices from images & arrays. Specialized routine for simple_classaverager
     module subroutine add_cmats_to_cmat( self1 , self2 , self3, self4, cmat_sums )
         class(image),                  intent(in)    :: self1, self2,self3,self4
         complex(kind=c_float_complex), intent(inout) :: cmat_sums(self1%array_shape(1),&

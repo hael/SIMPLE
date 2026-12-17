@@ -53,14 +53,14 @@ end interface
 
 type imgfile
     private
-    class(ImgHead),  allocatable :: overall_head             !< Overall image head object
-    integer(kind=2), allocatable :: float16_write_buffer(:)  !< Reusable buffer for MRC mode-12 output
-    type(string)                 :: fname                    !< Filename
-    character(len=1)             :: head_format    = ''      !< 'M' (MRC), 'S' (SPIDER) file format
-    integer                      :: funit          = 0       !< Unit number
-    logical                      :: was_written_to = .false. !< Indicates whether data was written to the file since it was opened
-    logical                      :: isvol          = .false. !< Indicates if SPIDER file is volume or stack
-    logical                      :: existence      = .false. !< Set to true when the object exists, false when it's closed
+    class(ImgHead),  allocatable :: overall_head             ! Overall image head object
+    integer(kind=2), allocatable :: float16_write_buffer(:)  ! Reusable buffer for MRC mode-12 output
+    type(string)                 :: fname                    ! Filename
+    character(len=1)             :: head_format    = ''      ! 'M' (MRC), 'S' (SPIDER) file format
+    integer                      :: funit          = 0       ! Unit number
+    logical                      :: was_written_to = .false. ! Indicates whether data was written to the file since it was opened
+    logical                      :: isvol          = .false. ! Indicates if SPIDER file is volume or stack
+    logical                      :: existence      = .false. ! Set to true when the object exists, false when it's closed
   contains
     procedure          :: open
     procedure, private :: open_local
@@ -90,14 +90,14 @@ end type imgfile
 contains
 
     subroutine open( self, fname, ldim, smpd, del_if_exists, formatchar, readhead, rwaction )
-        class(imgfile),             intent(inout) :: self          !< Imagefile object to be created
-        class(string),              intent(in)    :: fname         !< Filename
-        integer,                    intent(in)    :: ldim(3)       !< logical dimension of image/stack
-        real,                       intent(in)    :: smpd          !< Pixel size of image data (in Angstroms)
-        logical,          optional, intent(in)    :: del_if_exists !< If the file already exists on disk, replace it
-        character(len=1), optional, intent(in)    :: formatchar    !< file format character flag
-        logical,          optional, intent(in)    :: readhead      !< header read indicator
-        character(len=*), optional, intent(in)    :: rwaction      !< action flag
+        class(imgfile),             intent(inout) :: self          ! Imagefile object to be created
+        class(string),              intent(in)    :: fname         ! Filename
+        integer,                    intent(in)    :: ldim(3)       ! logical dimension of image/stack
+        real,                       intent(in)    :: smpd          ! Pixel size of image data (in Angstroms)
+        logical,          optional, intent(in)    :: del_if_exists ! If the file already exists on disk, replace it
+        character(len=1), optional, intent(in)    :: formatchar    ! file format character flag
+        logical,          optional, intent(in)    :: readhead      ! header read indicator
+        character(len=*), optional, intent(in)    :: rwaction      ! action flag
         character(len=1) :: format_descriptor
         logical          :: rreadhead, write_enabled, l_exists
         rreadhead = .true.
@@ -166,11 +166,11 @@ contains
         self%existence = .true.
     end subroutine open
 
-    !>  \brief open the file(s) for the imgfile
+    ! open the file(s) for the imgfile
     subroutine open_local( self, del_if_exists, rwaction )
-        class(imgfile),             intent(inout) :: self          !< Imagefile object
-        logical,          optional, intent(in)    :: del_if_exists !< overwrite flag
-        character(len=*), optional, intent(in)    :: rwaction      !< read/write flag
+        class(imgfile),             intent(inout) :: self          ! Imagefile object
+        logical,          optional, intent(in)    :: del_if_exists ! overwrite flag
+        character(len=*), optional, intent(in)    :: rwaction      ! read/write flag
         character(len=9) :: rw_str
         character(len=7) :: stat_str
         integer          :: ios
@@ -198,7 +198,7 @@ contains
         self%was_written_to = .false.
     end subroutine open_local
 
-    !>  \brief Prepare the bounded reusable buffer used for MRC mode-12 writes.
+    ! Prepare the bounded reusable buffer used for MRC mode-12 writes.
     subroutine prepare_float16_write_buffer( self )
         class(imgfile), intent(inout) :: self
         if( .not. allocated(self%float16_write_buffer) )then
@@ -206,7 +206,7 @@ contains
         endif
     end subroutine prepare_float16_write_buffer
 
-    !>  \brief  close the file(s) and "de-initialise" the imgfile object
+    ! close the file(s) and "de-initialise" the imgfile object
     subroutine close( self )
         class(imgfile), target, intent(inout) :: self
         class(ImgHead), pointer :: ptr => null()
@@ -231,8 +231,8 @@ contains
         self%existence      = .false.
     end subroutine close
 
-    !>  \brief  for translating an image index to record indices in the stack
-    !! \param[out] hedinds,iminds header and image indices in the stack
+    ! for translating an image index to record indices in the stack
+    ! hedinds,iminds (out): header and image indices in the stack
     subroutine slice2recpos( self, nr, hedinds, iminds )
         class(imgfile), target, intent(in)  :: self
         integer,                intent(in)  :: nr
@@ -267,8 +267,8 @@ contains
         end select
     end subroutine slice2recpos
 
-    !>  \brief  for translating an image index to record indices in the stack
-    !! \param[out] hedinds,iminds  indices in the stack
+    ! for translating an image index to record indices in the stack
+    ! hedinds,iminds (out): indices in the stack
     subroutine slice2bytepos( self, nr, hedinds, iminds )
         class(imgfile), target, intent(in)    :: self
         integer,                intent(in)    :: nr
@@ -294,13 +294,13 @@ contains
         endif
     end subroutine slice2bytepos
 
-    !>  \brief  reads a set of contiguous slices of the image file from disk into memory.
-    !!          The array of reals should have +2 elements in the first dimension.
+    ! reads a set of contiguous slices of the image file from disk into memory.
+    ! The array of reals should have +2 elements in the first dimension.
     subroutine rSlices( self, first_slice, last_slice, rarr, is_mrc )
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
-        integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
-        integer,                intent(in)    :: last_slice  !< Last slice
-        real,                   intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
+        class(imgfile), target, intent(inout) :: self        ! instance  Imagefile object
+        integer,                intent(in)    :: first_slice ! First slice (the first slice in the file is numbered 1)
+        integer,                intent(in)    :: last_slice  ! Last slice
+        real,                   intent(inout) :: rarr(:,:,:) ! Array of reals. Will be (re)allocated if needed
         logical,                intent(in)    :: is_mrc
         integer(kind=1), allocatable :: tmp_byte_array(:,:,:)
         integer(kind=2), allocatable :: tmp_16bit_int_array(:,:,:)
@@ -400,14 +400,14 @@ contains
         self%was_written_to = .false.
     end subroutine rSlices
 
-    !>  \brief  reads a set of TIFF contiguous slices of the image file from disk into memory.
-    !!          The array of reals should have +2 elements in the first dimension.
-    !!          2-Dimensional images are assumed
+    ! reads a set of TIFF contiguous slices of the image file from disk into memory.
+    ! The array of reals should have +2 elements in the first dimension.
+    ! 2-Dimensional images are assumed
     subroutine rTiffSlices( self, image_index, rarr )
         use simple_string_utils, only: int2str, to_cstring
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
-        integer,                intent(in)    :: image_index !<
-        real,                   intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
+        class(imgfile), target, intent(inout) :: self        ! instance  Imagefile object
+        integer,                intent(in)    :: image_index !
+        real,                   intent(inout) :: rarr(:,:,:) ! Array of reals. Will be (re)allocated if needed
         class(ImgHead),  pointer               :: ptr => null()
         real(kind=4),    pointer               :: ftemp_byte_array32(:)
         integer(kind=1), pointer               :: itemp_byte_array8(:)
@@ -536,16 +536,16 @@ contains
         end select
     end subroutine rTiffSlices
 
-    !>  \brief  read/write a set of contiguous slices of the image file from disk into memory.
-    !!          The array of reals should have +2 elements in the first dimension.
+    ! read/write a set of contiguous slices of the image file from disk into memory.
+    ! The array of reals should have +2 elements in the first dimension.
     subroutine wSlices( self, first_slice, last_slice, rarr, ldim, is_ft, smpd )
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
-        integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
-        integer,                intent(in)    :: last_slice  !< Last slice
-        real,                   intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
-        integer,                intent(in)    :: ldim(3)     !< Logical size of the array. This will be written to disk: rarr(1:ldim(1),:,:)
-        logical,                intent(in)    :: is_ft       !< to indicate FT status of image
-        real,                   intent(in)    :: smpd        !< sampling distance
+        class(imgfile), target, intent(inout) :: self        ! instance  Imagefile object
+        integer,                intent(in)    :: first_slice ! First slice (the first slice in the file is numbered 1)
+        integer,                intent(in)    :: last_slice  ! Last slice
+        real,                   intent(inout) :: rarr(:,:,:) ! Array of reals. Will be (re)allocated if needed
+        integer,                intent(in)    :: ldim(3)     ! Logical size of the array. This will be written to disk: rarr(1:ldim(1),:,:)
+        logical,                intent(in)    :: is_ft       ! to indicate FT status of image
+        real,                   intent(in)    :: smpd        ! sampling distance
         class(ImgHead), pointer     :: ptr => null()
         class(ImgHead), allocatable :: imghed
         integer         :: io_stat,itmp,dims(3) !,dims_stored(3)
@@ -665,15 +665,15 @@ contains
         self%was_written_to = .true.
     end subroutine wSlices
 
-    !>  \brief  read/write a set of contiguous slices of the image file from disk into memory.
-    !!          The array of reals should have +2 elements in the first dimension.
+    ! read/write a set of contiguous slices of the image file from disk into memory.
+    ! The array of reals should have +2 elements in the first dimension.
     subroutine wmrcSlices( self, first_slice, last_slice, rarr, ldim, is_ft )
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
-        integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
-        integer,                intent(in)    :: last_slice  !< Last slice
-        real,           target, intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
-        integer,                intent(in)    :: ldim(3)     !< Logical size of the array
-        logical,                intent(in)    :: is_ft       !< to indicate FT status of image
+        class(imgfile), target, intent(inout) :: self        ! instance  Imagefile object
+        integer,                intent(in)    :: first_slice ! First slice (the first slice in the file is numbered 1)
+        integer,                intent(in)    :: last_slice  ! Last slice
+        real,           target, intent(inout) :: rarr(:,:,:) ! Array of reals. Will be (re)allocated if needed
+        integer,                intent(in)    :: ldim(3)     ! Logical size of the array
+        logical,                intent(in)    :: is_ft       ! to indicate FT status of image
         integer         :: io_stat,dims(3),mode,nslices
         integer         :: error_slice,error_row
         integer(kind=8) :: first_byte,byteperpix
@@ -794,10 +794,10 @@ contains
         endif
     end subroutine write_float16_slices
 
-    !>  \brief  read/write a set of contiguous slices of the image file from disk into memory.
-    !!          The array of reals should have +2 elements in the first dimension.
+    ! read/write a set of contiguous slices of the image file from disk into memory.
+    ! The array of reals should have +2 elements in the first dimension.
     subroutine update_MRC_stats( self, stats )
-        class(imgfile), target, intent(inout) :: self !< instance  Imagefile object
+        class(imgfile), target, intent(inout) :: self ! instance  Imagefile object
         real,                   intent(in)    :: stats(4)
         select case(self%head_format)
             case('M','F')
@@ -814,14 +814,14 @@ contains
         self%was_written_to = .true.
     end subroutine update_MRC_stats
 
-    !>  \brief  Return the dimension of the image stack
+    ! Return the dimension of the image stack
     function getDims( self )
-        class(imgfile), intent(in) :: self !< Imagefile object
+        class(imgfile), intent(in) :: self ! Imagefile object
         integer :: getDims(3)
         getDims = self%overall_head%getDims()
     end function getDims
 
-    !>  \brief  Return one of the dimension of the image stack
+    ! Return one of the dimension of the image stack
     function getDim( self, which_dim )
         class(imgfile), intent(in) :: self
         integer,        intent(in) :: which_dim
@@ -829,72 +829,72 @@ contains
         getDim = self%overall_head%getDim(which_dim)
     end function getDim
 
-    !>  \brief  Return the format descriptor of the stack
+    ! Return the format descriptor of the stack
     integer function getIform( self )
-        class(imgfile), intent(in) :: self !< Imagefile object
+        class(imgfile), intent(in) :: self ! Imagefile object
         getIform = self%overall_head%getIform()
     end function getIform
 
-    !>  \brief  Return the format descriptor of the stack
+    ! Return the format descriptor of the stack
     integer function getMode( self )
-        class(imgfile), intent(in) :: self !< Imagefile object
+        class(imgfile), intent(in) :: self ! Imagefile object
         getMode = self%overall_head%getMode()
     end function getMode
 
-    !>  \brief  Set the format descriptor of the stack
+    ! Set the format descriptor of the stack
     subroutine setIform( self, iform )
-        class(imgfile), intent(inout) :: self  !< Imagefile object
-        integer,        intent(in)    :: iform !< format descriptor
+        class(imgfile), intent(inout) :: self  ! Imagefile object
+        integer,        intent(in)    :: iform ! format descriptor
         call self%overall_head%setIform(iform)
         self%was_written_to = .true.
     end subroutine setIform
 
-    !>  \brief  Set the pixel size of the stack
+    ! Set the pixel size of the stack
     subroutine setPixSz( self, smpd )
-        class(imgfile), intent(inout) :: self !< Imagefile object
-        real,           intent(in)    :: smpd !< sample resolution or pixel size (angstroms)
+        class(imgfile), intent(inout) :: self ! Imagefile object
+        real,           intent(in)    :: smpd ! sample resolution or pixel size (angstroms)
         call self%overall_head%setPixSz(smpd)
         self%was_written_to = .true.
     end subroutine setPixSz
 
-    !>  \brief  Set the RMS of the stack
+    ! Set the RMS of the stack
     subroutine setRMSD( self, dev )
-        class(imgfile), intent(inout) :: self !< Imagefile object
-        real,           intent(in)    :: dev  !< rmsd
+        class(imgfile), intent(inout) :: self ! Imagefile object
+        real,           intent(in)    :: dev  ! rmsd
         call self%overall_head%setRMSD(dev)
         self%was_written_to = .true.
     end subroutine setRMSD
 
-    !>  \brief  Set the average value of the stack
+    ! Set the average value of the stack
     subroutine setMean( self, mean )
-        class(imgfile), intent(inout) :: self !< Imagefile object
-        real,           intent(in)    :: mean !< mean
+        class(imgfile), intent(inout) :: self ! Imagefile object
+        real,           intent(in)    :: mean ! mean
         call self%overall_head%setMean(mean)
         self%was_written_to = .true.
     end subroutine setMean
 
-    !>  \brief  Set the minimum & maximum values of the stack
+    ! Set the minimum & maximum values of the stack
     subroutine setMinMax( self, minv, maxv )
-        class(imgfile), intent(inout) :: self !< Imagefile object
+        class(imgfile), intent(inout) :: self ! Imagefile object
         real,           intent(in)    :: minv, maxv
         call self%overall_head%setMinPixVal(minv)
         call self%overall_head%setMaxPixVal(maxv)
         self%was_written_to = .true.
     end subroutine setMinMax
 
-    !>  \brief  Set the mode of the MRC file
+    ! Set the mode of the MRC file
     subroutine setMode( self, mode )
-        class(imgfile), intent(inout) :: self !< Imagefile object
-        integer,        intent(in)    :: mode !< MRC mode type
+        class(imgfile), intent(inout) :: self ! Imagefile object
+        integer,        intent(in)    :: mode ! MRC mode type
         call self%overall_head%setMode(mode)
         if( mode == MRC_MODE_FLOAT16 ) call self%prepare_float16_write_buffer
         self%was_written_to = .true.
     end subroutine setMode
 
-    !>  \brief  for setting the logical dimensions
+    ! for setting the logical dimensions
     subroutine setDims( self, ldim )
-        class(imgfile), intent(inout) :: self    !< Imagefile object
-        integer,        intent(in)    :: ldim(3) !< dimensions
+        class(imgfile), intent(inout) :: self    ! Imagefile object
+        integer,        intent(in)    :: ldim(3) ! dimensions
         call self%overall_head%setDims(ldim)
         self%was_written_to = .true.
     end subroutine setDims

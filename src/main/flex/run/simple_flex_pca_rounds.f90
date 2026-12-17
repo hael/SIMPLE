@@ -1,8 +1,8 @@
 !@descr: flex_pca distribution contract: the role/round object handed down by the strategy
-!! The flex modules ask a flex_pca_rounds only for the master/worker role, the part count, part file
-!! names and how to run one qsys round for a typed flex_stage_request (simple_flex_pca_stages). The
-!! strategies extend it: the master implements rounds on its qsys context, shared memory and workers
-!! refuse them. Part naming lives in simple_flex_pca_artifacts.
+! The flex modules ask a flex_pca_rounds only for the master/worker role, the part count, part file
+! names and how to run one qsys round for a typed flex_stage_request (simple_flex_pca_stages). The
+! strategies extend it: the master implements rounds on its qsys context, shared memory and workers
+! refuse them. Part naming lives in simple_flex_pca_artifacts.
 module simple_flex_pca_rounds
 use simple_core_module_api,    only: simple_exception, string
 use simple_parameters,         only: parameters
@@ -18,7 +18,7 @@ type, abstract :: flex_pca_rounds
     logical                                  :: l_master   = .false.
     logical                                  :: l_worker   = .false.
     integer                                  :: nparts_run = 1
-    integer                                  :: fit_sel    = FLEX_FIT_ALL !< the fit every scheduled round serves (two-fit harnesses)
+    integer                                  :: fit_sel    = FLEX_FIT_ALL ! the fit every scheduled round serves (two-fit harnesses)
     type(flex_pca_artifact_catalog), private :: artifacts
   contains
     procedure(plan_iface), deferred :: plan_partitions
@@ -33,7 +33,7 @@ type, abstract :: flex_pca_rounds
     procedure                       :: kill_artifacts => rounds_kill_artifacts
 end type flex_pca_rounds
 
-!> Shared memory and workers: no partitions, no rounds. Workers set l_worker.
+! Shared memory and workers: no partitions, no rounds. Workers set l_worker.
 type, extends(flex_pca_rounds) :: flex_pca_rounds_shmem
   contains
     procedure :: plan_partitions => shmem_plan_partitions
@@ -41,15 +41,15 @@ type, extends(flex_pca_rounds) :: flex_pca_rounds_shmem
 end type flex_pca_rounds_shmem
 
 abstract interface
-    !> Partition the master's particle selection into one list per part (no-op unless distributed)
+    ! Partition the master's particle selection into one list per part (no-op unless distributed)
     subroutine plan_iface( self, params, pinds )
         import :: flex_pca_rounds, parameters
         class(flex_pca_rounds), intent(inout) :: self
         type(parameters),       intent(inout) :: params
         integer,                intent(in)    :: pinds(:)
     end subroutine plan_iface
-    !> One qsys round: every worker runs the requested stage over its own particle list and writes
-    !! its part file; returns when all parts are on disk.
+    ! One qsys round: every worker runs the requested stage over its own particle list and writes
+    ! its part file; returns when all parts are on disk.
     subroutine run_iface( self, params, req )
         import :: flex_pca_rounds, parameters, flex_stage_request
         class(flex_pca_rounds),   intent(inout) :: self
@@ -75,7 +75,7 @@ contains
         rounds_nparts = self%nparts_run
     end function rounds_nparts
 
-    !> A distributable phase fans out iff this is the master of a multi-part run
+    ! A distributable phase fans out iff this is the master of a multi-part run
     logical function rounds_distributed( self )
         class(flex_pca_rounds), intent(in) :: self
         rounds_distributed = self%l_master .and. self%nparts_run > 1

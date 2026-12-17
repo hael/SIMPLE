@@ -101,8 +101,8 @@ contains
         enddo
     end subroutine stencil
 
-    !> Compact coefficient index of a Cartesian voxel on the padded grid. Negative
-    !! indices read the conjugate. Voxels between sampled shells have index zero.
+    ! Compact coefficient index of a Cartesian voxel on the padded grid. Negative
+    ! indices read the conjugate. Voxels between sampled shells have index zero.
     pure integer function voxel_index( self, x, y, z )
         class(feature_volume), intent(in) :: self
         integer,               intent(in) :: x, y, z
@@ -141,8 +141,8 @@ contains
         call self%scatter_slab(c,section,0,self%stride/2,voxels,coverage)
     end subroutine backproject
 
-    !> Each slab owns the coefficients at its absolute z values, including their Friedel partners.
-    !! Visit class, radius, angle, symmetry operator and tap in serial order inside each slab.
+    ! Each slab owns the coefficients at its absolute z values, including their Friedel partners.
+    ! Visit class, radius, angle, symmetry operator and tap in serial order inside each slab.
     subroutine backproject_batch( self, first, sections, voxels, coverage )
         class(feature_volume), intent(in)    :: self
         integer,               intent(in)    :: first

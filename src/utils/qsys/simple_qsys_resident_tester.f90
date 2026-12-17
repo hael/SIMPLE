@@ -30,13 +30,13 @@ implicit none
 integer, parameter :: NLANES      = 2
 integer, parameter :: NPARTS_CASE = 6
 integer, parameter :: NPTCLS_CASE = 600
-integer, parameter :: WAIT_MS     = 60000 !< the longest the supervisor waits for one event of a case
-integer, parameter :: MARKER_US   = 10000 !< between two looks for a marker
+integer, parameter :: WAIT_MS     = 60000 ! the longest the supervisor waits for one event of a case
+integer, parameter :: MARKER_US   = 10000 ! between two looks for a marker
 
-!> the master of a process case, forked: its pool of lanes and the scheduler over six parts
+! the master of a process case, forked: its pool of lanes and the scheduler over six parts
 type, extends(forked_process) :: fixture_master
-    character(len=:), allocatable :: ctl              !< the case directory: markers and the lanes' working directory
-    logical                       :: l_real = .false. !< lanes of simple_private_exec instead of fixture lanes
+    character(len=:), allocatable :: ctl              ! the case directory: markers and the lanes' working directory
+    logical                       :: l_real = .false. ! lanes of simple_private_exec instead of fixture lanes
   contains
     procedure :: execute => run_fixture_master
 end type fixture_master
@@ -62,7 +62,7 @@ contains
         call test_even_lanes()
     end subroutine run_all_qsys_resident_tests
 
-    !> the command line's layout: lanes of the same threads and kind, without allocation records
+    ! the command line's layout: lanes of the same threads and kind, without allocation records
     subroutine test_even_lanes()
         type(qsys_lanes) :: lanes
         write(*,'(A)') 'test_even_lanes'
@@ -76,7 +76,7 @@ contains
         call lanes%kill
     end subroutine test_even_lanes
 
-    !> a CPU lane's parts take the CPU route; a GPU lane's and an untyped lane's run as described
+    ! a CPU lane's parts take the CPU route; a GPU lane's and an untyped lane's run as described
     subroutine test_lane_kinds()
         type(qsys_resident) :: pool
         type(framed_pipe)   :: lane_out(NLANES)
@@ -91,7 +91,7 @@ contains
         call close_fake(pool, lane_ends, lane_out)
     end subroutine test_lane_kinds
 
-    !> a lane whose process ended while another holds its DONE pipe sends no end of file: the pool still sees it end
+    ! a lane whose process ended while another holds its DONE pipe sends no end of file: the pool still sees it end
     subroutine test_lane_ended_without_eof()
         type(qsys_resident)       :: pool
         type(framed_pipe)         :: lane_out(NLANES)
@@ -114,7 +114,7 @@ contains
         call close_fake(pool, lane_ends, lane_out)
     end subroutine test_lane_ended_without_eof
 
-    !> the scheduler on a pool without a lane ends at once with a failure instead of waiting
+    ! the scheduler on a pool without a lane ends at once with a failure instead of waiting
     subroutine test_schedule_without_lanes()
         type(qsys_resident) :: pool
         type(qsys_local), target :: qloc
@@ -138,8 +138,8 @@ contains
         call pool%kill()
     end subroutine test_schedule_without_lanes
 
-    !> every frame decodes to what was encoded; a payload of the wrong size or kind, or with strings outside their
-    !! bounds, does not decode
+    ! every frame decodes to what was encoded; a payload of the wrong size or kind, or with strings outside their
+    ! bounds, does not decode
     subroutine test_frames()
         type(qsys_resident_frame) :: a, b
         character(len=:), allocatable :: p
@@ -179,7 +179,7 @@ contains
         call b%kill()
     end subroutine test_frames
 
-    !> a command fits the private parser up to its length and argument count, not one beyond either
+    ! a command fits the private parser up to its length and argument count, not one beyond either
     subroutine test_command_bounds()
         type(qsys_resident_frame) :: job
         write(*,'(A)') 'test_command_bounds'
@@ -194,8 +194,8 @@ contains
         call job%kill()
     end subroutine test_command_bounds
 
-    !> on lanes played by this test: the DONE of the outstanding part counts once; a duplicate, another part's and
-    !! an earlier pass's are rejected and complete nothing
+    ! on lanes played by this test: the DONE of the outstanding part counts once; a duplicate, another part's and
+    ! an earlier pass's are rejected and complete nothing
     subroutine test_done_validation()
         type(qsys_resident)       :: pool
         type(framed_pipe)         :: lane_out(NLANES)
@@ -222,7 +222,7 @@ contains
         call close_fake(pool, lane_ends, lane_out)
     end subroutine test_done_validation
 
-    !> a DONE followed by the lane's end: the DONE is returned first, then the failure
+    ! a DONE followed by the lane's end: the DONE is returned first, then the failure
     subroutine test_last_done_then_hangup()
         type(qsys_resident)       :: pool
         type(framed_pipe)         :: lane_out(NLANES)
@@ -245,7 +245,7 @@ contains
         call close_fake(pool, lane_ends, lane_out)
     end subroutine test_last_done_then_hangup
 
-    !> a command that does not fit, or a lane that is not idle, is refused before anything is written
+    ! a command that does not fit, or a lane that is not idle, is refused before anything is written
     subroutine test_dispatch_refuses()
         type(qsys_resident) :: pool
         type(framed_pipe)   :: lane_out(NLANES)
@@ -268,7 +268,7 @@ contains
         call close_fake(pool, lane_ends, lane_out)
     end subroutine test_dispatch_refuses
 
-    !> stopping a pool that never started, or twice, is harmless
+    ! stopping a pool that never started, or twice, is harmless
     subroutine test_repeated_stop()
         type(qsys_resident) :: pool
         type(string)        :: argv(1)
@@ -284,7 +284,7 @@ contains
         call assert_int(0, pool%get_nlanes(), 'and stops twice without harm')
     end subroutine test_repeated_stop
 
-    !> on Linux the allowed CPUs are at least one, increasing; elsewhere there is no mask
+    ! on Linux the allowed CPUs are at least one, increasing; elsewhere there is no mask
     subroutine test_allowed_cpus()
         integer, allocatable :: cpus(:)
 #if defined(__linux__)
@@ -398,7 +398,7 @@ contains
         call lane%kill()
     end function serve_resident_fixture_lane
 
-    !> a fixture part: an enter marker (pass, part, range, pid, time), a wait while the part is held, an exit marker
+    ! a fixture part: an enter marker (pass, part, range, pid, time), a wait while the part is held, an exit marker
     subroutine fixture_job( frame, status, gpu_active, gpu_cached )
         class(qsys_resident_frame), intent(in)  :: frame
         integer,                    intent(out) :: status
@@ -482,9 +482,9 @@ contains
         call case_real_lanes()
     end subroutine run_qsys_resident_process_cases
 
-    !> six parts on two lanes, both held at their first part: lane B, released, takes part 3 while lane A still
-    !! holds part 1; then A is released and the pass drains. Every part runs once, on its range, in one pass, never
-    !! more than two at once, and the master returns only after the last exit
+    ! six parts on two lanes, both held at their first part: lane B, released, takes part 3 while lane A still
+    ! holds part 1; then A is released and the pass drains. Every part runs once, on its range, in one pass, never
+    ! more than two at once, and the master returns only after the last exit
     subroutine case_six_parts_two_lanes()
         class(fixture_master), allocatable :: master
         type(string)   :: cwd_saved, root
@@ -539,7 +539,7 @@ contains
         call leave_case(master, cwd_saved, root, nfail0)
     end subroutine case_six_parts_two_lanes
 
-    !> the master killed while both lanes are inside a part: both lanes end on their own within the deadline
+    ! the master killed while both lanes are inside a part: both lanes end on their own within the deadline
     subroutine case_master_killed_during_work()
         class(fixture_master), allocatable :: master
         type(string)   :: cwd_saved, root
@@ -565,8 +565,8 @@ contains
         call leave_case(master, cwd_saved, root, nfail0)
     end subroutine case_master_killed_during_work
 
-    !> a lane killed inside its part while the other is held: the master stops the other, reaps both, names the
-    !! lane, part and log, never reaches its merge and ends with a non-zero status
+    ! a lane killed inside its part while the other is held: the master stops the other, reaps both, names the
+    ! lane, part and log, never reaches its merge and ends with a non-zero status
     subroutine case_lane_killed_sibling_held()
         class(fixture_master), allocatable :: master
         type(string) :: cwd_saved, root
@@ -602,7 +602,7 @@ contains
         call leave_case(master, cwd_saved, root, nfail0)
     end subroutine case_lane_killed_sibling_held
 
-    !> a cancel signals the master's process group while both lanes are inside a part: all end within the deadline
+    ! a cancel signals the master's process group while both lanes are inside a part: all end within the deadline
     subroutine case_master_group_cancelled()
         class(fixture_master), allocatable :: master
         type(string)   :: cwd_saved, root
@@ -627,7 +627,7 @@ contains
         call leave_case(master, cwd_saved, root, nfail0)
     end subroutine case_master_group_cancelled
 
-    !> lanes that end before READY: the start fails, says so, and every lane is reaped
+    ! lanes that end before READY: the start fails, says so, and every lane is reaped
     subroutine case_loss_before_ready()
         type(qsys_resident) :: pool
         type(string)        :: argv(1)
@@ -646,7 +646,7 @@ contains
         call pool%kill()
     end subroutine case_loss_before_ready
 
-    !> a JOB pipe closed under an idle lane: the lane ends with status 0, the pool reports it, the other stops in order
+    ! a JOB pipe closed under an idle lane: the lane ends with status 0, the pool reports it, the other stops in order
     subroutine case_idle_eof()
         type(qsys_resident)       :: pool
         type(qsys_resident_frame) :: none
@@ -679,7 +679,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine case_idle_eof
 
-    !> the second lane cannot be started: the first, started, is stopped and reaped, and the failure names lane 2
+    ! the second lane cannot be started: the first, started, is stopped and reaped, and the failure names lane 2
     subroutine case_second_spawn_fails()
         type(qsys_resident) :: pool
         type(string)        :: cwd_saved, root
@@ -710,7 +710,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine case_second_spawn_fails
 
-    !> a JOB to a lane that is gone: the write is reported, the lane failed, and this process lives on
+    ! a JOB to a lane that is gone: the write is reported, the lane failed, and this process lives on
     subroutine case_reader_gone_during_job()
         type(qsys_resident) :: pool
         type(string)        :: cwd_saved, root
@@ -736,9 +736,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine case_reader_gone_during_job
 
-    !> two lanes of simple_private_exec: READY; a command of the longest length and the most arguments runs through
-    !! the private parser; one beyond is refused by the master, and by the lane when it arrives; a log outside the
-    !! lane's run directory is refused; an oversized frame ends the lane that reads it; STOP ends the other
+    ! two lanes of simple_private_exec: READY; a command of the longest length and the most arguments runs through
+    ! the private parser; one beyond is refused by the master, and by the lane when it arrives; a log outside the
+    ! lane's run directory is refused; an oversized frame ends the lane that reads it; STOP ends the other
     subroutine case_real_lanes()
         type(qsys_resident)       :: pool
         type(qsys_resident_frame) :: done, job
@@ -809,8 +809,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine case_real_lanes
 
-    !> one lane, four jobs: without a seed, with a 64-bit seed, without again, with another; a part sees SIMPLE_SEED
-    !! exactly as its JOB carries it (unset after a seeded job) and every part starts from the lane's starting draw
+    ! one lane, four jobs: without a seed, with a 64-bit seed, without again, with another; a part sees SIMPLE_SEED
+    ! exactly as its JOB carries it (unset after a seeded job) and every part starts from the lane's starting draw
     subroutine case_seed_propagation()
         integer(int64), parameter :: SEED64 = 4611686018427400000_int64, SEED32 = 20261019_int64
         type(qsys_resident)       :: pool
@@ -886,8 +886,8 @@ contains
 
     ! ---- the forked master ----
 
-    !> the pool of two lanes and the resident scheduler over six parts of a refine3D description; records the pass,
-    !! enters the merge only after a pass that completed, and on failure leaves the reason and ends non-zero
+    ! the pool of two lanes and the resident scheduler over six parts of a refine3D description; records the pass,
+    ! enters the merge only after a pass that completed, and on failure leaves the reason and ends non-zero
     subroutine run_fixture_master( self, cline )
         class(fixture_master), intent(inout) :: self
         class(cmdline),        intent(inout) :: cline

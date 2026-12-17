@@ -102,7 +102,7 @@ contains
         call self%os_out%set(ind, 'box',     box)
     end subroutine add_fsc2os_out
 
-    !> The manifest of the project's state weight set (simple_state_weight_set); one entry per project
+    ! The manifest of the project's state weight set (simple_state_weight_set); one entry per project
     module subroutine add_state_weights2os_out( self, manifest )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: manifest
@@ -112,7 +112,7 @@ contains
         call self%os_out%set(ind, 'imgkind',       'state_weights')
     end subroutine add_state_weights2os_out
 
-    !> a work project derived from another holds its own set or none
+    ! a work project derived from another holds its own set or none
     module subroutine remove_state_weights_from_osout( self )
         class(sp_project), intent(inout) :: self
         integer :: ind
@@ -121,8 +121,8 @@ contains
         if( ind > 0 ) call self%os_out%delete(ind)
     end subroutine remove_state_weights_from_osout
 
-    !> pop is the hard population; a weighted map adds the applied mass and the effective sample size
-    !! of its state's weights (mass, ess), which an entry registered without them does not keep
+    ! pop is the hard population; a weighted map adds the applied mass and the effective sample size
+    ! of its state's weights (mass, ess), which an entry registered without them does not keep
     module subroutine add_vol2os_out( self, vol, smpd, state, which_imgkind, box, pop, mass, ess )
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: vol
@@ -269,8 +269,8 @@ contains
         call self%remove_entry_from_osout('fsc',          state)
     end subroutine remove_state_artifacts_from_osout
 
-    !> source's map and FSC of source_state registered as self's of state (the map with its hard population, applied
-    !! mass and effective sample size), replacing state's artifacts; source's mask, one for all states, replaces self's
+    ! source's map and FSC of source_state registered as self's of state (the map with its hard population, applied
+    ! mass and effective sample size), replacing state's artifacts; source's mask, one for all states, replaces self's
     module subroutine import_state_artifacts( self, source, source_state, state )
         class(sp_project), intent(inout) :: self
         class(sp_project), intent(in)    :: source
@@ -455,8 +455,8 @@ contains
         box = self%os_out%get_int(ind, 'box')
     end subroutine get_fsc
 
-    !> The manifest of the registered state weight set; found=.false. when the project has none.
-    !! Entries of earlier releases (imgkind flex_weights) are not read.
+    ! The manifest of the registered state weight set; found=.false. when the project has none.
+    ! Entries of earlier releases (imgkind flex_weights) are not read.
     module subroutine get_state_weights( self, manifest, found )
         class(sp_project), intent(in)    :: self
         class(string),     intent(inout) :: manifest

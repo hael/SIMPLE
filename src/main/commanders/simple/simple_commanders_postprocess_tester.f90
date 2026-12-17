@@ -168,8 +168,8 @@ contains
             &'fitting B changes the classical map relative to explicit zero B')
     end subroutine test_density_guinier_fit
 
-    !> The ordinary display takes no mask: a mskdiam on the command line changes nothing and the density outside its
-    !! sphere stays
+    ! The ordinary display takes no mask: a mskdiam on the command line changes nothing and the density outside its
+    ! sphere stays
     subroutine test_display_unmasked( project )
         use simple_defs, only: COSMSKHALFWIDTH
         class(sp_project), intent(inout) :: project
@@ -283,7 +283,7 @@ contains
         call cline%kill
     end subroutine test_single_map
 
-    !> A planted decay and the B applied to its display, plus an independent fit of a noisy FSC-weighted map.
+    ! A planted decay and the B applied to its display, plus an independent fit of a noisy FSC-weighted map.
     subroutine test_final_bfac_fit()
         use simple_vol_pproc_policy, only: final_bfac_fit, write_final_displays
         use simple_defs,             only: dp, HPLIM_GUINIER
@@ -355,9 +355,9 @@ contains
         call vol%kill
         call noise%kill
     contains
-        !> applyFscWeighting, makeGuinierPlot and fitStraightLine: ln of the shell mean |F| (after sqrt(2c/(1+c)) up to
-        !! the shell before the first c < 1e-4, 0 beyond, if weighted) against 1/res^2, unweighted least squares from
-        !! the first shell at or finer than 10 A to shell khi or the last weighted one; B = 4 x slope
+        ! applyFscWeighting, makeGuinierPlot and fitStraightLine: ln of the shell mean |F| (after sqrt(2c/(1+c)) up to
+        ! the shell before the first c < 1e-4, 0 beyond, if weighted) against 1/res^2, unweighted least squares from
+        ! the first shell at or finer than 10 A to shell khi or the last weighted one; B = 4 x slope
         real function replica_bfac( map, curve, weighted, khi ) result( b )
             type(image), intent(in) :: map
             real,        intent(in) :: curve(:)
@@ -408,8 +408,8 @@ contains
         end function replica_bfac
     end subroutine test_final_bfac_fit
 
-    !> The final's display recipe: the FSC-weighted, sharpened average in the soft sphere of mskdiam, voxel for
-    !! voxel, and its mirror on request; a cutoff of 5 A or coarser takes no automatic B
+    ! The final's display recipe: the FSC-weighted, sharpened average in the soft sphere of mskdiam, voxel for
+    ! voxel, and its mirror on request; a cutoff of 5 A or coarser takes no automatic B
     subroutine test_final_recipe()
         use simple_vol_pproc_policy, only: write_final_displays
         use simple_estimate_ssnr,    only: fsc2cref
@@ -489,8 +489,8 @@ contains
         call product%kill
     end subroutine read_product
 
-    !> A class-average volume (its vol_cavg entry, or a vol1 naming that file) is only low-passed: at its
-    !! FSC=0.143 resolution, or at lp=; no _pproc product is written.
+    ! A class-average volume (its vol_cavg entry, or a vol1 naming that file) is only low-passed: at its
+    ! FSC=0.143 resolution, or at lp=; no _pproc product is written.
     subroutine test_class_average_lowpass( curve )
         use simple_math_ft,       only: get_resarr
         use simple_estimate_ssnr, only: get_resolution

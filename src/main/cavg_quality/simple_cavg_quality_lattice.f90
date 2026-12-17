@@ -27,45 +27,45 @@ public :: run_all_cavg_quality_lattice_tests
 integer,  parameter :: LAT_NFEATS = 6
 integer,  parameter :: LAT_LATTICE_PEAK  = 1, LAT_SPOT_COUNT = 2, LAT_SPOT_ARC = 3, LAT_SPOT_DIAM = 4, LAT_SPOT_SNR = 5
 integer,  parameter :: LAT_BAND_PRESENCE = 6
-integer,  parameter :: NLOC              = 64  !< local maxima kept per class, strongest first (spot_count)
-integer,  parameter :: SPOT_HALFWIN      = 7   !< the 15 x 15 window about the strongest spot
+integer,  parameter :: NLOC              = 64  ! local maxima kept per class, strongest first (spot_count)
+integer,  parameter :: SPOT_HALFWIN      = 7   ! the 15 x 15 window about the strongest spot
 integer,  parameter :: NWIN              = (2 * SPOT_HALFWIN + 1)**2
-real,     parameter :: BAND_LOW_RES      = 3.  !< the band runs from this resolution (A) to Nyquist
-!> the lattice grade: a smoothed peak at least this far (log10) above its ring mean, 4.5 times the ring. The nano
-!! preset's threshold on lattice_peak and the bar a local maximum must clear to count in spot_count. Set for recall:
-!! on three labeled platinum trajectories 0.65 keeps 98-99% of the maintainer's selected classes and lets 27-56% of
-!! his rejected ones through, which is the trade wanted for these time series (losing useful frames costs more than
-!! carrying some junk into 3D); the balanced-accuracy optimum, 0.90-0.95, rejected faint-fringe classes the
-!! maintainer keeps
+real,     parameter :: BAND_LOW_RES      = 3.  ! the band runs from this resolution (A) to Nyquist
+! the lattice grade: a smoothed peak at least this far (log10) above its ring mean, 4.5 times the ring. The nano
+! preset's threshold on lattice_peak and the bar a local maximum must clear to count in spot_count. Set for recall:
+! on three labeled platinum trajectories 0.65 keeps 98-99% of the maintainer's selected classes and lets 27-56% of
+! his rejected ones through, which is the trade wanted for these time series (losing useful frames costs more than
+! carrying some junk into 3D); the balanced-accuracy optimum, 0.90-0.95, rejected faint-fringe classes the
+! maintainer keeps
 real,     parameter :: LAT_PEAK_MIN      = 0.65
-!> the lattice grade of class averages of raw (not denoised) graphene-subtracted frames, which trajectory_solve3D
-!! gates before denoising: the same rule as LAT_PEAK_MIN (the strictest threshold that keeps at least 98% of the
-!! maintainer's selected classes on each of the three labeled trajectories, here rebuilt on the raw frames) gives
-!! 0.52 (recall 0.995, 0.995, 0.985; 0.53 gave 0.977 on 71-6/traj04), where 0.65 keeps 0.984, 0.962, 0.939.
-!! The program passes it as thres
+! the lattice grade of class averages of raw (not denoised) graphene-subtracted frames, which trajectory_solve3D
+! gates before denoising: the same rule as LAT_PEAK_MIN (the strictest threshold that keeps at least 98% of the
+! maintainer's selected classes on each of the three labeled trajectories, here rebuilt on the raw frames) gives
+! 0.52 (recall 0.995, 0.995, 0.985; 0.53 gave 0.977 on 71-6/traj04), where 0.65 keeps 0.984, 0.962, 0.939.
+! The program passes it as thres
 real,     parameter :: LAT_PEAK_MIN_RAW  = 0.52
-!> the model gate (gate 2 of trajectory_solve3D, model_gate_states): a class gate 1 kept is rejected when its
-!! correlation to its best reprojection of the simulated start model lies more than this many robust spreads
-!! (1.4826 x MAD) below the median of the kept classes. Set for recall on the three labeled platinum trajectories:
-!! the smallest of 1.5, 2, 2.5, 3, 4 that keeps at least 98% of the maintainer's selected classes on each with the
-!! lattice gate in front gave 3 on denoised averages. On the raw averages the program judges, behind
-!! LAT_PEAK_MIN_RAW, every K keeps the same recall (0.995, 0.995, 0.985); a gate set for recall breaks that tie
-!! toward the permissive end, so 3 stays (1.5 removed 2 of 13 classes of a clean simulated trajectory)
+! the model gate (gate 2 of trajectory_solve3D, model_gate_states): a class gate 1 kept is rejected when its
+! correlation to its best reprojection of the simulated start model lies more than this many robust spreads
+! (1.4826 x MAD) below the median of the kept classes. Set for recall on the three labeled platinum trajectories:
+! the smallest of 1.5, 2, 2.5, 3, 4 that keeps at least 98% of the maintainer's selected classes on each with the
+! lattice gate in front gave 3 on denoised averages. On the raw averages the program judges, behind
+! LAT_PEAK_MIN_RAW, every K keeps the same recall (0.995, 0.995, 0.985); a gate set for recall breaks that tie
+! toward the permissive end, so 3 stays (1.5 removed 2 of 13 classes of a clean simulated trajectory)
 real,     parameter :: K_MODEL           = 3.0
-integer,  parameter :: ND                = 105 !< sphere diameters 8 to 60 A, step 0.5
-integer,  parameter :: NOFF              = 9   !< sub-pixel centre offsets -1 to 1 px, step 0.25
+integer,  parameter :: ND                = 105 ! sphere diameters 8 to 60 A, step 0.5
+integer,  parameter :: NOFF              = 9   ! sub-pixel centre offsets -1 to 1 px, step 0.25
 real(dp), parameter :: D0            = 8._dp, DSTEP = 0.5_dp, OFF0 = -1._dp, OFFSTEP = 0.25_dp
 
 type :: cavg_quality_lattice
     private
     integer               :: box    = 0, c = 0, shmax = 0
     real                  :: smpd = 0.
-    integer,  allocatable :: sh(:,:)        !< (-c:c-1,-c:c-1) shell of (h,k)
+    integer,  allocatable :: sh(:,:)        ! (-c:c-1,-c:c-1) shell of (h,k)
     logical,  allocatable :: band(:,:), bandhalf(:,:)
-    integer,  allocatable :: shell_count(:) !< (0:shmax)
-    real(dp), allocatable :: mask(:,:)      !< (box,box) the soft mask
+    integer,  allocatable :: shell_count(:) ! (0:shmax)
+    real(dp), allocatable :: mask(:,:)      ! (box,box) the soft mask
     logical,  allocatable :: disc(:,:), annulus(:,:)
-    real(dp), allocatable :: mc(:,:)        !< (NWIN, ND*NOFF*NOFF) centred sphere models
+    real(dp), allocatable :: mc(:,:)        ! (NWIN, ND*NOFF*NOFF) centred sphere models
     real(dp), allocatable :: mbar(:), smm(:)
     logical               :: exists = .false.
   contains
@@ -76,14 +76,14 @@ type :: cavg_quality_lattice
 end type cavg_quality_lattice
 
 interface
-    !> white-box tests (submodule simple_cavg_quality_lattice_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_cavg_quality_lattice_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cavg_quality_lattice_tests()
     end subroutine run_all_cavg_quality_lattice_tests
 end interface
 
 contains
 
-    !> the band, shells, mask and sphere-model bank for class averages of size box at smpd
+    ! the band, shells, mask and sphere-model bank for class averages of size box at smpd
     subroutine new( self, box, smpd )
         class(cavg_quality_lattice), intent(inout) :: self
         integer,                     intent(in)    :: box
@@ -162,8 +162,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> raw lattice features of the class averages (columns in the LAT_* order); a valid class without a measurable
-    !! spectrum (blank) is returned in blank(:). Parallel over classes.
+    ! raw lattice features of the class averages (columns in the LAT_* order); a valid class without a measurable
+    ! spectrum (blank) is returned in blank(:). Parallel over classes.
     subroutine extract( self, imgs, valid, raw, blank )
         class(cavg_quality_lattice), intent(in)    :: self
         class(image),                intent(inout) :: imgs(:)
@@ -225,8 +225,8 @@ contains
         end do
     end subroutine extract
 
-    !> one class average; the work arrays are the calling thread's. vals: lattice_peak, band_presence, spot_arc,
-    !! spot_diam, spot_snr; locs the strongest local maxima of R; invalid for non-finite pixels or a blank image
+    ! one class average; the work arrays are the calling thread's. vals: lattice_peak, band_presence, spot_arc,
+    ! spot_diam, spot_snr; locs the strongest local maxima of R; invalid for non-finite pixels or a blank image
     subroutine measure( self, frame, img, p, ps, r, mu, x, rbuf, invalid, vals, locs )
         class(cavg_quality_lattice), intent(in)    :: self
         real,                        intent(in)    :: frame(:,:)
@@ -423,9 +423,9 @@ contains
         self%exists = .false.
     end subroutine kill
 
-    !> the model gate: among the classes with states_in > 0 (gate 1's survivors), the ones whose correlation to the
-    !! start model lies below med - nsd * sd (med and sd = 1.4826 x MAD over the survivors' correlations) get state 0;
-    !! every other state is returned as given. With no survivor nothing changes and med, sd and cut are 0
+    ! the model gate: among the classes with states_in > 0 (gate 1's survivors), the ones whose correlation to the
+    ! start model lies below med - nsd * sd (med and sd = 1.4826 x MAD over the survivors' correlations) get state 0;
+    ! every other state is returned as given. With no survivor nothing changes and med, sd and cut are 0
     subroutine model_gate_states( corrs, states_in, nsd, states_out, med, sd, cut )
         real,    intent(in)  :: corrs(:)
         integer, intent(in)  :: states_in(:)
@@ -446,7 +446,7 @@ contains
         where( states_in > 0 .and. corrs < cut ) states_out = 0
     end subroutine model_gate_states
 
-    !> R(h,k) at least as large as its 8 periodic neighbours
+    ! R(h,k) at least as large as its 8 periodic neighbours
     pure logical function is_local_max( r, h, k, c, box )
         integer,  intent(in) :: h, k, c, box
         real(dp), intent(in) :: r(-c:,-c:)
@@ -460,7 +460,7 @@ contains
         end do
     end function is_local_max
 
-    !> the descending list of the strongest local maxima; an equal value goes after the earlier ones
+    ! the descending list of the strongest local maxima; an equal value goes after the earlier ones
     pure subroutine insert_desc( locs, nloc, val )
         real,    intent(inout) :: locs(:)
         integer, intent(inout) :: nloc
@@ -480,13 +480,13 @@ contains
         locs(pos) = val
     end subroutine insert_desc
 
-    !> frequency index i on the periodic grid -c..c-1
+    ! frequency index i on the periodic grid -c..c-1
     pure elemental integer function wrap( i, c, box )
         integer, intent(in) :: i, c, box
         wrap = modulo(i + c, box) - c
     end function wrap
 
-    !> cosedge_r2_2d with box and mskrad, as mask2D_soft applies it (unit where above 0.9999)
+    ! cosedge_r2_2d with box and mskrad, as mask2D_soft applies it (unit where above 0.9999)
     pure real(dp) function soft_edge( r2, box, mskrad )
         real(dp), intent(in) :: r2, mskrad
         integer,  intent(in) :: box
@@ -506,7 +506,7 @@ contains
         if( soft_edge > 0.9999_dp ) soft_edge = 1._dp
     end function soft_edge
 
-    !> the projected-sphere shape transform [3 (sin x - x cos x) / x^3]^2
+    ! the projected-sphere shape transform [3 (sin x - x cos x) / x^3]^2
     pure real(dp) function sphere2( x )
         real(dp), intent(in) :: x
         if( x > 1.e-6_dp )then

@@ -16,7 +16,7 @@ private
 
 contains
 
-    !>  \brief  prepares the polarft corrcalc object for search and imports the references
+    ! prepares the polarft corrcalc object for search and imports the references
     subroutine prep_pftc4align2D( params, build, ptcl_match_imgs_pad, batchsz_max, which_iter, nmany_refs )
         use simple_matcher_2Dprep, only: prep2dref, calc_2Dref_offset
         class(parameters), intent(inout) :: params

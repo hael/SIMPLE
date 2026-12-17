@@ -16,24 +16,24 @@ private
 
 type hac
     private
-    integer               :: N          = 0       !< nr of data entries
-    integer               :: nclust     = 0       !< nr of clusters at which merging stops (0: threshold stop)
-    integer               :: nclust_out = 0       !< nr of clusters the last cluster call formed
-    integer               :: nmerge     = 0       !< nr of merges of the last cluster call
-    real(dp)              :: thres      = 0._dp   !< largest linkage distance that merges (threshold stop)
-    real(dp)              :: wmin       = 0._dp   !< minimum cluster weight under the count stop (0: none)
-    logical               :: l_complete = .false. !< complete linkage, else average
-    real(dp), allocatable :: D(:,:)               !< private distance matrix
-    real(dp), allocatable :: dlink(:,:)           !< linkage distance between clusters (active rows/columns)
-    integer,  allocatable :: rep(:)               !< cluster of every entry, named by its smallest member index
-    integer,  allocatable :: csize(:)             !< population of the cluster named by an entry
-    logical,  allocatable :: active(:)            !< entry names a cluster that still exists
-    logical,  allocatable :: incl(:)              !< entry may merge (the mask)
-    real(dp), allocatable :: w(:)                 !< weight of every entry (1 without weights)
-    real(dp), allocatable :: cmass(:)             !< summed weight of the cluster named by an entry
-    integer,  allocatable :: hpairs(:,:)          !< (2,N-1) clusters joined at each merge, smaller name first
-    real(dp), allocatable :: heights(:)           !< (N-1) linkage distance of each merge
-    logical               :: exists = .false.     !< to indicate existence
+    integer               :: N          = 0       ! nr of data entries
+    integer               :: nclust     = 0       ! nr of clusters at which merging stops (0: threshold stop)
+    integer               :: nclust_out = 0       ! nr of clusters the last cluster call formed
+    integer               :: nmerge     = 0       ! nr of merges of the last cluster call
+    real(dp)              :: thres      = 0._dp   ! largest linkage distance that merges (threshold stop)
+    real(dp)              :: wmin       = 0._dp   ! minimum cluster weight under the count stop (0: none)
+    logical               :: l_complete = .false. ! complete linkage, else average
+    real(dp), allocatable :: D(:,:)               ! private distance matrix
+    real(dp), allocatable :: dlink(:,:)           ! linkage distance between clusters (active rows/columns)
+    integer,  allocatable :: rep(:)               ! cluster of every entry, named by its smallest member index
+    integer,  allocatable :: csize(:)             ! population of the cluster named by an entry
+    logical,  allocatable :: active(:)            ! entry names a cluster that still exists
+    logical,  allocatable :: incl(:)              ! entry may merge (the mask)
+    real(dp), allocatable :: w(:)                 ! weight of every entry (1 without weights)
+    real(dp), allocatable :: cmass(:)             ! summed weight of the cluster named by an entry
+    integer,  allocatable :: hpairs(:,:)          ! (2,N-1) clusters joined at each merge, smaller name first
+    real(dp), allocatable :: heights(:)           ! (N-1) linkage distance of each merge
+    logical               :: exists = .false.     ! to indicate existence
   contains
     procedure          :: new
     procedure          :: cluster
@@ -49,9 +49,9 @@ contains
 
     ! CONSTRUCTOR
 
-    !>  \brief  is a constructor; linkage is 'average' or 'complete', and exactly one of nclust and thres
-    !!          ends the merging; weights and min_weight (both or neither, count stop only) keep merging
-    !!          past nclust until every unmasked cluster weighs at least min_weight
+    ! is a constructor; linkage is 'average' or 'complete', and exactly one of nclust and thres
+    ! ends the merging; weights and min_weight (both or neither, count stop only) keep merging
+    ! past nclust until every unmasked cluster weighs at least min_weight
     subroutine new( self, N, D, linkage, nclust, thres, mask, weights, min_weight )
         class(hac),         intent(inout) :: self
         integer,            intent(in)    :: N          ! # data entries
@@ -100,11 +100,11 @@ contains
 
     ! CLUSTERING
 
-    !>  \brief  merges the closest clusters until the stop rule holds, then labels them and finds their medoids
+    ! merges the closest clusters until the stop rule holds, then labels them and finds their medoids
     subroutine cluster( self, medoids, labels )
         class(hac),           intent(inout) :: self
-        integer, allocatable, intent(inout) :: medoids(:) !< medoid of every cluster
-        integer, allocatable, intent(inout) :: labels(:)  !< cluster labels, 1 the most populated
+        integer, allocatable, intent(inout) :: medoids(:) ! medoid of every cluster
+        integer, allocatable, intent(inout) :: labels(:)  ! cluster labels, 1 the most populated
         if( .not. self%exists ) THROW_HARD('object does not exist; cluster')
         if( allocated(medoids) ) deallocate(medoids)
         if( allocated(labels)  ) deallocate(labels)
@@ -113,12 +113,12 @@ contains
         call self%find_medoids(labels, medoids)
     end subroutine cluster
 
-    !>  \brief  agglomerates from singletons: the closest pair of active, unmasked clusters merges while
-    !!          more than nclust clusters remain (count stop) or while its distance is <= thres
-    !!          (threshold stop). Under the count stop with a minimum weight, merging then continues
-    !!          while an unmasked cluster is lighter than the minimum, each time the closest pair that
-    !!          holds a light cluster. Clusters are a union-find flattened into rep: every entry names its
-    !!          cluster's smallest member index, and a merge renames the larger name to the smaller.
+    ! agglomerates from singletons: the closest pair of active, unmasked clusters merges while
+    ! more than nclust clusters remain (count stop) or while its distance is <= thres
+    ! (threshold stop). Under the count stop with a minimum weight, merging then continues
+    ! while an unmasked cluster is lighter than the minimum, each time the closest pair that
+    ! holds a light cluster. Clusters are a union-find flattened into rep: every entry names its
+    ! cluster's smallest member index, and a merge renames the larger name to the smaller.
     subroutine merge_clusters( self )
         class(hac), intent(inout) :: self
         logical, allocatable :: l_light(:)
@@ -192,7 +192,7 @@ contains
         self%nclust_out = nactive
     end subroutine merge_clusters
 
-    !>  \brief  labels the active clusters by decreasing population, ties by representative
+    ! labels the active clusters by decreasing population, ties by representative
     subroutine label_clusters( self, labels )
         class(hac),           intent(in)    :: self
         integer, allocatable, intent(inout) :: labels(:)
@@ -217,7 +217,7 @@ contains
         deallocate(reps)
     end subroutine label_clusters
 
-    !>  \brief  the member of every cluster with the smallest summed distance to the others, first on a tie
+    ! the member of every cluster with the smallest summed distance to the others, first on a tie
     subroutine find_medoids( self, labels, medoids )
         class(hac),           intent(in)    :: self
         integer,              intent(in)    :: labels(:)
@@ -240,14 +240,14 @@ contains
 
     ! GETTERS
 
-    !>  \brief  nr of clusters the last cluster call formed
+    ! nr of clusters the last cluster call formed
     pure integer function get_nclust( self )
         class(hac), intent(in) :: self
         get_nclust = self%nclust_out
     end function get_nclust
 
-    !>  \brief  the merges of the last cluster call in order: pairs(:,m) are the two clusters joined (named
-    !!          by their smallest member index, smaller first) and heights(m) their linkage distance
+    ! the merges of the last cluster call in order: pairs(:,m) are the two clusters joined (named
+    ! by their smallest member index, smaller first) and heights(m) their linkage distance
     subroutine get_history( self, pairs, heights )
         class(hac),            intent(in)    :: self
         integer,  allocatable, intent(inout) :: pairs(:,:)

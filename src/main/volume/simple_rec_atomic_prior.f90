@@ -15,77 +15,77 @@ private
 public :: rec_atomic_prior, rec_atomic_prior_stats
 public :: run_all_rec_atomic_prior_tests
 
-real,     parameter :: SIGMA_MIN_VOX       = 1.0        !< width of the narrowest kernel (B_min), voxels: the lattice samples it
-real,     parameter :: FOOT_NSIGMA         = 3.0        !< footprint half-width in kernel widths
-integer,  parameter :: FOOT_RAD_MIN        = 4          !< footprint half-width bounds, voxels
+real,     parameter :: SIGMA_MIN_VOX       = 1.0        ! width of the narrowest kernel (B_min), voxels: the lattice samples it
+real,     parameter :: FOOT_NSIGMA         = 3.0        ! footprint half-width in kernel widths
+integer,  parameter :: FOOT_RAD_MIN        = 4          ! footprint half-width bounds, voxels
 integer,  parameter :: FOOT_RAD_MAX        = 8
-integer,  parameter :: FOOT_RAD_MAX_T      = 16         !< the same for the atoms through the transfer, voxels
-real,     parameter :: FOOT_T_FRAC         = 0.01       !< an atom through the transfer is kept where |K_T| >= this of its peak
-real,     parameter :: FOOT_T_DR           = 0.05       !< radial step of that reach, A
-real,     parameter :: FOOT_T_RMAX         = 16.        !< largest reach searched, A
-real,     parameter :: MIN_SEP_A           = 0.5        !< an atom closer than this (A) to an earlier one is a duplicate
-real(dp), parameter :: GRAM_RIDGE_REL      = 1.0e-7_dp  !< ridge of the Gram solve relative to each diagonal entry
-real(dp), parameter :: GRAM_TOL            = 1.0e-10_dp !< relative residual of the Gram solve
+integer,  parameter :: FOOT_RAD_MAX_T      = 16         ! the same for the atoms through the transfer, voxels
+real,     parameter :: FOOT_T_FRAC         = 0.01       ! an atom through the transfer is kept where |K_T| >= this of its peak
+real,     parameter :: FOOT_T_DR           = 0.05       ! radial step of that reach, A
+real,     parameter :: FOOT_T_RMAX         = 16.        ! largest reach searched, A
+real,     parameter :: MIN_SEP_A           = 0.5        ! an atom closer than this (A) to an earlier one is a duplicate
+real(dp), parameter :: GRAM_RIDGE_REL      = 1.0e-7_dp  ! ridge of the Gram solve relative to each diagonal entry
+real(dp), parameter :: GRAM_TOL            = 1.0e-10_dp ! relative residual of the Gram solve
 integer,  parameter :: GRAM_MAXITS         = 2000
-real,     parameter :: WIDTH_FIT_CORR      = 0.5        !< shells where model and map correlate at least this enter the width fit
+real,     parameter :: WIDTH_FIT_CORR      = 0.5        ! shells where model and map correlate at least this enter the width fit
 integer,  parameter :: WIDTH_FIT_MINSHELLS = 3
-real,     parameter :: FIT_SIGMA_VOX       = 1.5        !< width of the width fit's model: no aliasing below Nyquist
-real,     parameter :: FIT_NSIGMA          = 5.0        !< its footprint half-width in widths: no truncation plateau
-real,     parameter :: C2_MAX              = 0.98       !< cap of the explained signal fraction of the strength estimate
-real,     parameter :: SIGNAL_FLOOR        = 1.0e-3     !< signal power floor of the strength estimate, in noise units
+real,     parameter :: FIT_SIGMA_VOX       = 1.5        ! width of the width fit's model: no aliasing below Nyquist
+real,     parameter :: FIT_NSIGMA          = 5.0        ! its footprint half-width in widths: no truncation plateau
+real,     parameter :: C2_MAX              = 0.98       ! cap of the explained signal fraction of the strength estimate
+real,     parameter :: SIGNAL_FLOOR        = 1.0e-3     ! signal power floor of the strength estimate, in noise units
 
-!> what the prior was built from and the moments of its strength estimate
+! what the prior was built from and the moments of its strength estimate
 type :: rec_atomic_prior_stats
-    integer :: natoms_in         = 0  !< atoms given
-    integer :: natoms            = 0  !< atoms kept
-    integer :: ndup              = 0  !< dropped as duplicates (closer than MIN_SEP_A)
-    integer :: noutside          = 0  !< dropped with their centre voxel outside the box or the support
-    integer :: nsupport          = 0  !< voxels of the solve support
-    integer :: foot_rad          = 0  !< footprint half-width, voxels
-    integer :: gram_nnz          = 0  !< non-zeros of the Gram matrix
-    integer :: nshells_fit       = 0  !< shells in the width fit
-    real    :: bfac_min          = 0. !< B of the narrowest kernel (A^2)
-    real    :: bfac_data         = 0. !< B added by the width fit or given (A^2)
-    real    :: sigma_vox         = 0. !< kernel width, voxels
-    real    :: noise             = 0. !< N, noise variance per voxel of the merged base map
-    real    :: signal            = 0. !< S, signal power per voxel
-    real    :: explained         = 0. !< E, power of P_G x_b per voxel
-    real    :: c2                = 0. !< C^2, explained fraction of the signal
-    real    :: lambda_rel_merged = 0. !< (N/S)/(1-C^2), the ratio for a solve of the merged data
-    real    :: lambda_rel_est    = 0. !< the same with the half-map noise 2N, the ratio for a half solve
-    real    :: bfac_model_min    = 0. !< smallest per-atom B (A^2), zero without per-atom widths
-    real    :: bfac_model_mean   = 0. !< mean per-atom B (A^2)
-    real    :: bfac_model_max    = 0. !< largest per-atom B (A^2)
-    real    :: occupancy_mean    = 0. !< mean fitted occupancy
-    real    :: intensity_mean    = 0. !< mean posterior-weighted model intensity
-    logical :: atom_widths       = .false. !< every kernel has its atom's B (amplitudes free unless fitted_model)
-    logical :: fitted_model      = .false. !< B, occupancy and intensity define the active one-vector subspace
-    logical :: transfer          = .false. !< the kernels are the atoms through a measured transfer (T = 1 is the Gaussian)
-    real    :: foot_reach        = 0.      !< radius (A) where an atom through the transfer falls below FOOT_T_FRAC
+    integer :: natoms_in         = 0  ! atoms given
+    integer :: natoms            = 0  ! atoms kept
+    integer :: ndup              = 0  ! dropped as duplicates (closer than MIN_SEP_A)
+    integer :: noutside          = 0  ! dropped with their centre voxel outside the box or the support
+    integer :: nsupport          = 0  ! voxels of the solve support
+    integer :: foot_rad          = 0  ! footprint half-width, voxels
+    integer :: gram_nnz          = 0  ! non-zeros of the Gram matrix
+    integer :: nshells_fit       = 0  ! shells in the width fit
+    real    :: bfac_min          = 0. ! B of the narrowest kernel (A^2)
+    real    :: bfac_data         = 0. ! B added by the width fit or given (A^2)
+    real    :: sigma_vox         = 0. ! kernel width, voxels
+    real    :: noise             = 0. ! N, noise variance per voxel of the merged base map
+    real    :: signal            = 0. ! S, signal power per voxel
+    real    :: explained         = 0. ! E, power of P_G x_b per voxel
+    real    :: c2                = 0. ! C^2, explained fraction of the signal
+    real    :: lambda_rel_merged = 0. ! (N/S)/(1-C^2), the ratio for a solve of the merged data
+    real    :: lambda_rel_est    = 0. ! the same with the half-map noise 2N, the ratio for a half solve
+    real    :: bfac_model_min    = 0. ! smallest per-atom B (A^2), zero without per-atom widths
+    real    :: bfac_model_mean   = 0. ! mean per-atom B (A^2)
+    real    :: bfac_model_max    = 0. ! largest per-atom B (A^2)
+    real    :: occupancy_mean    = 0. ! mean fitted occupancy
+    real    :: intensity_mean    = 0. ! mean posterior-weighted model intensity
+    logical :: atom_widths       = .false. ! every kernel has its atom's B (amplitudes free unless fitted_model)
+    logical :: fitted_model      = .false. ! B, occupancy and intensity define the active one-vector subspace
+    logical :: transfer          = .false. ! the kernels are the atoms through a measured transfer (T = 1 is the Gaussian)
+    real    :: foot_reach        = 0.      ! radius (A) where an atom through the transfer falls below FOOT_T_FRAC
 end type rec_atomic_prior_stats
 
 type :: rec_atomic_prior
     private
     integer                             :: box    = 0
     integer                             :: natoms = 0
-    integer                             :: rad    = 0          !< footprint half-width
-    integer                             :: nside  = 0          !< footprint cube side, 2*rad+1
+    integer                             :: rad    = 0          ! footprint half-width
+    integer                             :: nside  = 0          ! footprint cube side, 2*rad+1
     real                                :: smpd   = 1.
-    real                                :: bfac   = 0.         !< B of the current kernels (A^2)
-    real                                :: sigma  = 0.         !< width of the current kernels (voxels)
-    real,                   allocatable :: pos(:,:)            !< (3,natoms) atom positions, voxels (1-based)
-    real,                   allocatable :: amp(:)              !< column scale of each kernel
-    real,                   allocatable :: bfac_atom(:)        !< fitted B of each retained atom (A^2)
-    real(dp),               allocatable :: model_coeff(:)      !< fitted integrated intensity converted to Gaussian peak coefficient
-    type(transfer_kernels), allocatable :: tk                  !< the measured transfer's kernel table of the density model
-    integer,                allocatable :: corner(:,:)         !< (3,natoms) lowest voxel of each footprint cube
-    real,                   allocatable :: fval(:,:)           !< (nside**3,natoms) kernel values, zero off the support and box
-    logical,                allocatable :: support(:,:,:)      !< the solve support
-    integer,                allocatable :: gptr(:)             !< CSR row pointers of G^T G
-    integer,                allocatable :: gcol(:)             !< CSR columns
-    real(dp),               allocatable :: gval(:)             !< CSR values
-    real(dp),               allocatable :: gdiag(:)            !< diagonal of G^T G
-    real(dp)                            :: model_norm2 = 0._dp !< |G model_coeff|^2
+    real                                :: bfac   = 0.         ! B of the current kernels (A^2)
+    real                                :: sigma  = 0.         ! width of the current kernels (voxels)
+    real,                   allocatable :: pos(:,:)            ! (3,natoms) atom positions, voxels (1-based)
+    real,                   allocatable :: amp(:)              ! column scale of each kernel
+    real,                   allocatable :: bfac_atom(:)        ! fitted B of each retained atom (A^2)
+    real(dp),               allocatable :: model_coeff(:)      ! fitted integrated intensity converted to Gaussian peak coefficient
+    type(transfer_kernels), allocatable :: tk                  ! the measured transfer's kernel table of the density model
+    integer,                allocatable :: corner(:,:)         ! (3,natoms) lowest voxel of each footprint cube
+    real,                   allocatable :: fval(:,:)           ! (nside**3,natoms) kernel values, zero off the support and box
+    logical,                allocatable :: support(:,:,:)      ! the solve support
+    integer,                allocatable :: gptr(:)             ! CSR row pointers of G^T G
+    integer,                allocatable :: gcol(:)             ! CSR columns
+    real(dp),               allocatable :: gval(:)             ! CSR values
+    real(dp),               allocatable :: gdiag(:)            ! diagonal of G^T G
+    real(dp)                            :: model_norm2 = 0._dp ! |G model_coeff|^2
     type(rec_atomic_prior_stats)        :: stats
     logical                             :: exists = .false.
   contains
@@ -115,17 +115,17 @@ type :: rec_atomic_prior
 end type rec_atomic_prior
 
 interface
-    !> white-box tests (submodule simple_rec_atomic_prior_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_rec_atomic_prior_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_rec_atomic_prior_tests()
     end subroutine run_all_rec_atomic_prior_tests
 end interface
 
 contains
 
-    !> The model: atom positions in voxels (1-based, the solve box), the solve support (> 0) and optional
-    !! column scales; duplicates and atoms centred off the support are dropped. Kernels at B_min, or the density
-    !! model's atoms: each atom's B (bfacs) through the measured transfer (t_shells per Fourier shell of width t_ds);
-    !! alone, the amplitudes stay free; with occupancies and intensities, the fitted model fixes them up to one scale
+    ! The model: atom positions in voxels (1-based, the solve box), the solve support (> 0) and optional
+    ! column scales; duplicates and atoms centred off the support are dropped. Kernels at B_min, or the density
+    ! model's atoms: each atom's B (bfacs) through the measured transfer (t_shells per Fourier shell of width t_ds);
+    ! alone, the amplitudes stay free; with occupancies and intensities, the fitted model fixes them up to one scale
     subroutine new( self, box, smpd, pos_vox, support, amps, bfacs, t_ds, t_shells, occupancies, intensities )
         class(rec_atomic_prior), intent(inout) :: self
         integer,                 intent(in)    :: box
@@ -223,8 +223,8 @@ contains
 
     contains
 
-        !> the largest radius (A) where an atom through the transfer, at the narrowest or the widest B, is at least
-        !! FOOT_T_FRAC of its peak
+        ! the largest radius (A) where an atom through the transfer, at the narrowest or the widest B, is at least
+        ! FOOT_T_FRAC of its peak
         real function transfer_reach()
             real    :: bb(2), peak, r, v
             integer :: ib, ir
@@ -240,7 +240,7 @@ contains
             end do
         end function transfer_reach
 
-        !> drops an atom closer than MIN_SEP_A to an earlier kept one, by a cell grid of the separation
+        ! drops an atom closer than MIN_SEP_A to an earlier kept one, by a cell grid of the separation
         subroutine drop_duplicates
             integer, allocatable :: head(:,:,:), next(:)
             integer :: c(3), ncell, i, j, k, m
@@ -281,8 +281,8 @@ contains
 
     end subroutine new
 
-    !> Kernels of width B (A^2): exp(-r^2/(2 sigma^2)), B = 8 pi^2 sigma^2, scaled by the column scale, or the
-    !! density model's atoms (each atom's B through the transfer); clipped to the support and the box; then the Gram matrix
+    ! Kernels of width B (A^2): exp(-r^2/(2 sigma^2)), B = 8 pi^2 sigma^2, scaled by the column scale, or the
+    ! density model's atoms (each atom's B through the transfer); clipped to the support and the box; then the Gram matrix
     subroutine build( self, bfac )
         class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: bfac
@@ -356,7 +356,7 @@ contains
         endif
     end subroutine build
 
-    !> G^T G in CSR from a cell grid of the footprint side: footprints of atoms more than one cell apart are disjoint
+    ! G^T G in CSR from a cell grid of the footprint side: footprints of atoms more than one cell apart are disjoint
     subroutine build_gram( self )
         class(rec_atomic_prior), intent(inout) :: self
         integer, allocatable :: head(:,:,:), next(:), cnt(:)
@@ -434,7 +434,7 @@ contains
 
     end subroutine build_gram
 
-    !> <g_a, g_b> over the intersection of the two footprint cubes, in a fixed spatial order (exactly symmetric)
+    ! <g_a, g_b> over the intersection of the two footprint cubes, in a fixed spatial order (exactly symmetric)
     real(dp) function overlap( self, a, b )
         class(rec_atomic_prior), intent(in) :: self
         integer,                 intent(in) :: a, b
@@ -454,7 +454,7 @@ contains
         end do
     end function overlap
 
-    !> G^T x
+    ! G^T x
     function gather( self, x ) result( y )
         class(rec_atomic_prior), intent(in) :: self
         real,                    intent(in) :: x(:,:,:)
@@ -483,7 +483,7 @@ contains
         !$omp end parallel do
     end function gather
 
-    !> y = y + alpha G c; serial, so concurrent half solves share the prior and the sum order is fixed
+    ! y = y + alpha G c; serial, so concurrent half solves share the prior and the sum order is fixed
     subroutine scatter_add( self, c, alpha, y )
         class(rec_atomic_prior), intent(in)    :: self
         real(dp),                intent(in)    :: c(:)
@@ -510,7 +510,7 @@ contains
         end do
     end subroutine scatter_add
 
-    !> G c on the box
+    ! G c on the box
     function scatter( self, c ) result( x )
         class(rec_atomic_prior), intent(in) :: self
         real(dp),                intent(in) :: c(:)
@@ -519,7 +519,7 @@ contains
         call self%scatter_add(c, 1., x)
     end function scatter
 
-    !> q = (G^T G + eps D) p, D the diagonal of G^T G
+    ! q = (G^T G + eps D) p, D the diagonal of G^T G
     subroutine gram_matvec( self, p, q )
         class(rec_atomic_prior), intent(in)  :: self
         real(dp),                intent(in)  :: p(:)
@@ -537,7 +537,7 @@ contains
         !$omp end parallel do
     end subroutine gram_matvec
 
-    !> c = (G^T G + eps D)^-1 y by Jacobi-preconditioned CG in double precision, serial dots (reproducible)
+    ! c = (G^T G + eps D)^-1 y by Jacobi-preconditioned CG in double precision, serial dots (reproducible)
     subroutine solve_gram( self, y, c, niters, rel_resid )
         class(rec_atomic_prior), intent(in)  :: self
         real(dp),                intent(in)  :: y(:)
@@ -575,7 +575,7 @@ contains
         if( present(rel_resid) ) rel_resid = rnorm / ynorm
     end subroutine solve_gram
 
-    !> Active projection: onto all free atom amplitudes, or onto the global scale of the fitted B/q/intensity model
+    ! Active projection: onto all free atom amplitudes, or onto the global scale of the fitted B/q/intensity model
     function project( self, x ) result( px )
         class(rec_atomic_prior), intent(in) :: self
         real,                    intent(in) :: x(:,:,:)
@@ -592,7 +592,7 @@ contains
         px = self%scatter(c)
     end function project
 
-    !> hp = hp + lambda (p - P_G p), the prior's term of the normal operator
+    ! hp = hp + lambda (p - P_G p), the prior's term of the normal operator
     subroutine apply( self, lambda, p, hp )
         class(rec_atomic_prior), intent(in)    :: self
         real,                    intent(in)    :: lambda
@@ -620,8 +620,8 @@ contains
         call self%scatter_add(c, -lambda, hp)
     end subroutine apply
 
-    !> Amplitudes fitted to the data, c = argmin |A G c - b|^2: CG in atom space on G^T H G c = G^T b with the
-    !! reconstructor's normal operator H (op) and gathered right-hand side gb = G^T b; Jacobi on diag(G^T G)
+    ! Amplitudes fitted to the data, c = argmin |A G c - b|^2: CG in atom space on G^T H G c = G^T b with the
+    ! reconstructor's normal operator H (op) and gathered right-hand side gb = G^T b; Jacobi on diag(G^T G)
     subroutine amplitudes( self, op, gb, c, maxits, rtol, niters, rel_resid )
         class(rec_atomic_prior), intent(in)    :: self
         class(pcg_operator),     intent(inout) :: op
@@ -677,10 +677,10 @@ contains
         deallocate(vin, vout)
     end subroutine amplitudes
 
-    !> B_data, the B the map x carries beyond the narrowest kernel: per-shell slope c_s = Re<m_s,x_s>/|m_s|^2 of x on the
-    !! model m (unbiased under map noise), log c_s = log K - B s^2/4 fitted over the shells where m and x correlate at
-    !! WIDTH_FIT_CORR or more; K is discarded, B_data clamped at zero; 0 with nshells < WIDTH_FIT_MINSHELLS. m is
-    !! simulated at FIT_SIGMA_VOX with a FIT_NSIGMA footprint, so neither aliasing nor truncation bends its spectrum
+    ! B_data, the B the map x carries beyond the narrowest kernel: per-shell slope c_s = Re<m_s,x_s>/|m_s|^2 of x on the
+    ! model m (unbiased under map noise), log c_s = log K - B s^2/4 fitted over the shells where m and x correlate at
+    ! WIDTH_FIT_CORR or more; K is discarded, B_data clamped at zero; 0 with nshells < WIDTH_FIT_MINSHELLS. m is
+    ! simulated at FIT_SIGMA_VOX with a FIT_NSIGMA footprint, so neither aliasing nor truncation bends its spectrum
     subroutine fit_width( self, x, bfac_data, nshells )
         class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: x(:,:,:)
@@ -749,7 +749,7 @@ contains
         bfac_data = max(0., bfac_fit + real(-4._dp * slope) - self%get_bfac_min())
     end subroutine fit_width
 
-    !> sum of unit Gaussians of width sigma_vox at the atoms, footprint half-width rad, on the support
+    ! sum of unit Gaussians of width sigma_vox at the atoms, footprint half-width rad, on the support
     subroutine model_map( self, sigma_vox, rad, m )
         class(rec_atomic_prior), intent(in)  :: self
         real,                    intent(in)  :: sigma_vox
@@ -773,9 +773,9 @@ contains
         end do
     end subroutine model_map
 
-    !> Strength from moments of the base pair over the support: N = var((xe-xo)/2), S = max(mean(xb^2) - N, eps N),
-    !! E' = max(mean((P_G xb)^2) - N natoms/|V|, 0), C^2 = min(E'/S, C2_MAX); returns (2N/S)/(1-C^2), the ratio for a
-    !! half solve (half-map noise 2N); the merged ratio (N/S)/(1-C^2) is kept in the statistics
+    ! Strength from moments of the base pair over the support: N = var((xe-xo)/2), S = max(mean(xb^2) - N, eps N),
+    ! E' = max(mean((P_G xb)^2) - N natoms/|V|, 0), C^2 = min(E'/S, C2_MAX); returns (2N/S)/(1-C^2), the ratio for a
+    ! half solve (half-map noise 2N); the merged ratio (N/S)/(1-C^2) is kept in the statistics
     real function estimate_lambda( self, xb, xe, xo ) result( lambda_rel )
         class(rec_atomic_prior), intent(inout) :: self
         real,                    intent(in)    :: xb(:,:,:), xe(:,:,:), xo(:,:,:)
@@ -834,13 +834,13 @@ contains
         get_box = self%box
     end function get_box
 
-    !> B of the current kernels (A^2)
+    ! B of the current kernels (A^2)
     pure real function get_bfac( self )
         class(rec_atomic_prior), intent(in) :: self
         get_bfac = self%bfac
     end function get_bfac
 
-    !> B of the narrowest kernel, a Gaussian of SIGMA_MIN_VOX voxels
+    ! B of the narrowest kernel, a Gaussian of SIGMA_MIN_VOX voxels
     pure real function get_bfac_min( self )
         class(rec_atomic_prior), intent(in) :: self
         get_bfac_min = 8. * PI * PI * (SIGMA_MIN_VOX * self%smpd)**2

@@ -12,13 +12,13 @@ private
 
 contains
 
-    !> l_all_rows: every active row is aligned and must be updated, without the cohort cap, and the
-    !! sampling counters are cleared again afterwards, so a following coverage check counts only later updates.
-    !! l_poseless: the rows carry no orientation and no shift (class averages built without a pose), so
-    !! the pass searches no shift: a single-state search fits the shift first against the reference of
-    !! the row's previous pose, which for a pose-less row is an arbitrary projection, and that shift then
-    !! biases every orientation it scores (noise-free reprojections of the exact reference: 45 % within
-    !! 5 deg with the shift search, 97 % without); the stages that follow refine the shifts
+    ! l_all_rows: every active row is aligned and must be updated, without the cohort cap, and the
+    ! sampling counters are cleared again afterwards, so a following coverage check counts only later updates.
+    ! l_poseless: the rows carry no orientation and no shift (class averages built without a pose), so
+    ! the pass searches no shift: a single-state search fits the shift first against the reference of
+    ! the row's previous pose, which for a pose-less row is an arbitrary projection, and that shift then
+    ! biases every orientation it scores (noise-free reprojections of the exact reference: 45 % within
+    ! 5 deg with the shift search, 97 % without); the stages that follow refine the shifts
     subroutine initialize_poses_against_external_references( params, parent_cline, xrefine3D, xrec3D, &
         &nactive, reference_vols, checkpoint_vols, pose_init_iter, lp_init, l_all_rows, l_poseless )
         use simple_default_clines, only: strip_sigma2_anneal_args
@@ -162,7 +162,7 @@ contains
         call pose_proj%kill
     end subroutine prepare_pose_initialization_coverage
 
-    !> l_all: every active row must be updated, not 99% of the cohort
+    ! l_all: every active row must be updated, not 99% of the cohort
     subroutine validate_pose_initialized_states( projfile, nstates, nsample_expected, l_all )
         type(string), intent(in) :: projfile
         integer,      intent(in) :: nstates, nsample_expected

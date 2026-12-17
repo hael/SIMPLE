@@ -14,34 +14,34 @@ public :: gmm_state_weights, gmm_auto_state_weights
 
 contains
 
-    !>  Tied-covariance Gaussian-mixture responsibilities over the placed state targets (simple_gmm, in the
-    !!  standardised frame); they leave no particle outside every map.
-    !!  Tied covariance because within-state spread is shared measurement error. States come back ordered
-    !!  by decreasing population.
+    !  Tied-covariance Gaussian-mixture responsibilities over the placed state targets (simple_gmm, in the
+    !  standardised frame); they leave no particle outside every map.
+    !  Tied covariance because within-state spread is shared measurement error. States come back ordered
+    !  by decreasing population.
     subroutine gmm_state_weights( z, nptcls, ncomp, nk, nstates, tcen, wcomp, weights, neff, &
         &bandwidths, labels, pairsep, piout, maxit, respawn, pimin )
         integer,  intent(in) :: nptcls, ncomp, nk, nstates
         real(dp), intent(in) :: z(nptcls,ncomp), wcomp(nk)
-        !> in: placed targets. out: FITTED means, so the reported table describes the delivered maps
+        ! in: placed targets. out: FITTED means, so the reported table describes the delivered maps
         real(dp), intent(inout) :: tcen(nk,nstates)
         real,     intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
         integer,  intent(inout) :: labels(nptcls)
-        !> pairwise Mahalanobis separation of the FITTED means under the tied covariance;
-        !! left at the -1 sentinel when the fit bails out on a singular covariance
+        ! pairwise Mahalanobis separation of the FITTED means under the tied covariance;
+        ! left at the -1 sentinel when the fit bails out on a singular covariance
         real(dp), optional, intent(out) :: pairsep(nstates,nstates)
-        !> fitted mixing proportions
+        ! fitted mixing proportions
         real(dp), optional, intent(out) :: piout(nstates)
-        !> EM iteration cap override; the tolerance still exits early on convergence
+        ! EM iteration cap override; the tolerance still exits early on convergence
         integer, optional, intent(in) :: maxit
-        !> disable the redundant-pair respawn (the discovery fit must: a respawned component
-        !! lands on the worst-explained particle, an outlier in the gap BETWEEN clusters, and
-        !! bridges the unimodality merge so everything chains into one macro-cluster)
+        ! disable the redundant-pair respawn (the discovery fit must: a respawned component
+        ! lands on the worst-explained particle, an outlier in the gap BETWEEN clusters, and
+        ! bridges the unimodality merge so everything chains into one macro-cluster)
         logical, optional, intent(in) :: respawn
-        !> mixing-weight floor (constrained MLE); keeps components from starving below a
-        !! deliverable occupancy. Inactive when the unconstrained fit already exceeds it.
+        ! mixing-weight floor (constrained MLE); keeps components from starving below a
+        ! deliverable occupancy. Inactive when the unconstrained fit already exceeds it.
         real(dp), optional, intent(in) :: pimin
         real(dp), parameter :: GMM_REG = 1.d-6, GMM_TOL = 1.d-5
-        !> responsibilities below this are zeroed so the reconstructor's live-state compaction works
+        ! responsibilities below this are zeroed so the reconstructor's live-state compaction works
         real(dp), parameter   :: RESP_FLOOR = 1.d-3
         integer,  parameter   :: GMM_MAXIT  = 60
         real(dp), allocatable :: y(:,:), mu(:,:), resp(:,:), S(:,:), pival(:), nresp(:)
@@ -136,29 +136,29 @@ contains
         deallocate(mu, resp, S, pival, nresp)
     end subroutine gmm_state_weights
 
-    !> Hierarchical mixture placement: over-fit a tied-covariance GMM, merge components whose
-    !! pairwise density is unimodal (chains of continuum tiles connect, discrete islands stay
-    !! separate), apportion the state budget over the macro-clusters by mass with a floor of one,
-    !! and refit a GMM within each macro-cluster. Fixes the factor-mixing failure where a joint
-    !! GMM cuts across composition x conformation: the island (e.g. a missing-domain minority)
-    !! gets exactly one state and the continuum keeps the rest of the budget.
+    ! Hierarchical mixture placement: over-fit a tied-covariance GMM, merge components whose
+    ! pairwise density is unimodal (chains of continuum tiles connect, discrete islands stay
+    ! separate), apportion the state budget over the macro-clusters by mass with a floor of one,
+    ! and refit a GMM within each macro-cluster. Fixes the factor-mixing failure where a joint
+    ! GMM cuts across composition x conformation: the island (e.g. a missing-domain minority)
+    ! gets exactly one state and the continuum keeps the rest of the budget.
     subroutine gmm_auto_state_weights( z, nptcls, ncomp, nk, nstates, tcen, wcomp, min_neff, weights, &
         &neff, bandwidths, labels, macro_in, macro_resp )
         integer, intent(in) :: nptcls, ncomp, nk, nstates, min_neff
-        !> macro-cluster per particle supplied by the latent deconvolution's mixture (full
-        !! covariances, per-particle noise, held-out K): the discovery fit and the tied-covariance
-        !! unimodality merge are skipped; too-small clusters still fold into their nearest, and
-        !! clusters beyond the state budget fold smallest-first
+        ! macro-cluster per particle supplied by the latent deconvolution's mixture (full
+        ! covariances, per-particle noise, held-out K): the discovery fit and the tied-covariance
+        ! unimodality merge are skipped; too-small clusters still fold into their nearest, and
+        ! clusters beyond the state budget fold smallest-first
         integer, optional, intent(in) :: macro_in(:)
-        !> with macro_in: the mixture's responsibilities (particle, component), spread over the composed states
+        ! with macro_in: the mixture's responsibilities (particle, component), spread over the composed states
         real(dp), optional, intent(in)    :: macro_resp(:,:)
         real(dp),           intent(in)    :: z(nptcls,ncomp), wcomp(nk)
         real(dp),           intent(inout) :: tcen(nk,nstates)
         real,               intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
         integer,            intent(inout) :: labels(nptcls)
         integer, parameter :: KFIT_MAX = 24
-        !> minimum deliverable state occupancy: below this a map is noise, so no macro-cluster
-        !! or seat allocation may create one
+        ! minimum deliverable state occupancy: below this a map is noise, so no macro-cluster
+        ! or seat allocation may create one
         integer,  parameter   :: GMM_MIN_OCC = 5000
         real(dp), allocatable :: tcen_d(:,:), sep(:,:), pifit(:), mass(:)
         real(dp), allocatable :: zsub(:,:), tcen_m(:,:)
@@ -476,8 +476,8 @@ contains
             &macro_resp, macro, first, budget, tcen, wcomp, weights, neff, labels)
     end subroutine gmm_auto_state_weights
 
-    !> Soft counterpart of the composed partition: a particle weighs into a state by the mixture responsibility of
-    !! the state's cluster (folded components summed), in a multi-seat cluster at its nearest region target
+    ! Soft counterpart of the composed partition: a particle weighs into a state by the mixture responsibility of
+    ! the state's cluster (folded components summed), in a multi-seat cluster at its nearest region target
     subroutine spread_cluster_responsibilities( z, nptcls, nk, nstates, resp, macro, first, budget, tcen, wcomp, &
         &weights, neff, labels )
         integer,  intent(in)    :: nptcls, nk, nstates, macro(:), first(:), budget(:)
@@ -520,11 +520,11 @@ contains
         call flush(logfhandle)
     end subroutine spread_cluster_responsibilities
 
-    !> State weights for one continuum macro-cluster: k-means targets on the denoised coordinates in
-    !! the standardised metric (all nk dimensions, every axis at unit variance), and each particle
-    !! assigned to its nearest target with unit weight. The regions partition the cluster; a compact
-    !! kernel of half the target spacing was tried first and in 17 dimensions held only the core of
-    !! each cell (5k of 51k particles in any support, the rest feeding no map).
+    ! State weights for one continuum macro-cluster: k-means targets on the denoised coordinates in
+    ! the standardised metric (all nk dimensions, every axis at unit variance), and each particle
+    ! assigned to its nearest target with unit weight. The regions partition the cluster; a compact
+    ! kernel of half the target spacing was tried first and in 17 dimensions held only the core of
+    ! each cell (5k of 51k particles in any support, the rest feeding no map).
     subroutine continuum_region_weights( zsub, nm, nk, bm, tcen_m, wcomp, min_neff, w_m, neff_m, bw_m, lab_m )
         integer,  intent(in)  :: nm, nk, bm, min_neff
         real(dp), intent(in)  :: zsub(nm,nk), wcomp(nk)

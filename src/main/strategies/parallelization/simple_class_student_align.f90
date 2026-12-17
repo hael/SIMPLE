@@ -14,15 +14,15 @@ public :: class_student_align
 private
 #include "simple_local_flags.inc"
 
-!> one per thread; the shift maps on the calculator are set up once before the parallel region (setup_shiftmap_srch)
+! one per thread; the shift maps on the calculator are set up once before the parallel region (setup_shiftmap_srch)
 type :: class_student_align
     private
     class(builder), pointer     :: b_ptr => null()
     type(shiftmap_srch)         :: smap
-    real,           allocatable :: vals(:)    !< a class's objective over the rotations at the stored shift
-    real,           allocatable :: corrs0(:)  !< per class of the list: the stored shift's best score
-    integer,        allocatable :: irots0(:)  !< and its rotation
-    integer                     :: nmax   = 0 !< the longest list align takes
+    real,           allocatable :: vals(:)    ! a class's objective over the rotations at the stored shift
+    real,           allocatable :: corrs0(:)  ! per class of the list: the stored shift's best score
+    integer,        allocatable :: irots0(:)  ! and its rotation
+    integer                     :: nmax   = 0 ! the longest list align takes
     logical                     :: exists = .false.
   contains
     procedure :: new
@@ -32,7 +32,7 @@ end type class_student_align
 
 contains
 
-    !> the search objects for lists of at most nmax classes
+    ! the search objects for lists of at most nmax classes
     subroutine new( self, params, build, nmax )
         class(class_student_align), intent(inout) :: self
         class(parameters), target,  intent(in)    :: params
@@ -48,8 +48,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> particle iptcl against the classes of refs: the class of the best alignment, its rotation index, score (larger is
-    !! better), shift increment from the stored shift in the particle's axes and its map's posterior width sdev (pixels)
+    ! particle iptcl against the classes of refs: the class of the best alignment, its rotation index, score (larger is
+    ! better), shift increment from the stored shift in the particle's axes and its map's posterior width sdev (pixels)
     subroutine align( self, iptcl, refs, cls, irot, corr, sh, sdev )
         class(class_student_align), intent(inout) :: self
         integer,                    intent(in)    :: iptcl, refs(:)

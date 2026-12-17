@@ -12,29 +12,29 @@ private
 
 integer, parameter :: BUFFSZ_DEFAULT = 10
 
-!> hash stuct
+! hash stuct
 type :: hash
     private
-    type(string), allocatable :: keys(:)                     !< hash keys
-    real(dp),     allocatable :: values(:)                   !< hash values
-    integer                   :: buffsz     = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
-    integer                   :: hash_index = 0              !< index
+    type(string), allocatable :: keys(:)                     ! hash keys
+    real(dp),     allocatable :: values(:)                   ! hash values
+    integer                   :: buffsz     = BUFFSZ_DEFAULT ! size of first buffer and subsequent allocation increments
+    integer                   :: hash_index = 0              ! index
     logical                   :: exists     = .false.
   contains
-    !< CONSTRUCTORS
+    ! CONSTRUCTORS
     procedure, private :: new_default, new_by_sz
     generic            :: new           => new_default, new_by_sz
     procedure, private :: alloc_hash
     procedure, private :: realloc_hash
     procedure, private :: copy
     generic            :: assignment(=) => copy
-    !< SETTERS
+    ! SETTERS
     procedure, private :: push_dp, push_int
     generic            :: push => push_dp, push_int
     procedure, private :: set_real, set_int, set_dp
     generic            :: set  => set_real, set_int, set_dp
     procedure          :: delete
-    !< GETTERS
+    ! GETTERS
     procedure          :: isthere
     procedure          :: lookup
     procedure          :: get
@@ -49,7 +49,7 @@ type :: hash
     procedure          :: size_of
     ! I/O
     procedure          :: print
-    !< DESTRUCTORS
+    ! DESTRUCTORS
     procedure          :: kill
     procedure, private :: dealloc_hash
 end type hash
@@ -63,21 +63,21 @@ contains
 
     ! CONSTRUCTORS
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor_default( ) result( self )
         type(hash) :: self
         call self%new_default
     end function constructor_default
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor_by_sz( sz, buffsz ) result( self )
-        integer,           intent(in) :: sz     !< initial size
-        integer, optional, intent(in) :: buffsz !< size of subsequent allocation increments
+        integer,           intent(in) :: sz     ! initial size
+        integer, optional, intent(in) :: buffsz ! size of subsequent allocation increments
         type(hash) :: self
         call self%new_by_sz(sz, buffsz)
     end function constructor_by_sz
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new_default( self )
         class(hash), intent(inout) :: self
         call self%kill
@@ -86,11 +86,11 @@ contains
         self%exists = .true.
     end subroutine new_default
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new_by_sz( self, sz, buffsz )
-        class(hash),       intent(inout) :: self   !< instance
-        integer,           intent(in)    :: sz     !< initial size
-        integer, optional, intent(in)    :: buffsz !< size of subsequent allocation increments
+        class(hash),       intent(inout) :: self   ! instance
+        integer,           intent(in)    :: sz     ! initial size
+        integer, optional, intent(in)    :: buffsz ! size of subsequent allocation increments
         call self%kill
         if( present(buffsz) )then
             self%buffsz = buffsz
@@ -101,15 +101,15 @@ contains
         self%exists = .true.
     end subroutine new_by_sz
 
-    !>  \brief  allocates keys and values without touching buffsz and hash_index
+    ! allocates keys and values without touching buffsz and hash_index
     subroutine alloc_hash( self, sz )
-        class(hash), intent(inout) :: self !< instance
-        integer,     intent(in)    :: sz   !< total size
+        class(hash), intent(inout) :: self ! instance
+        integer,     intent(in)    :: sz   ! total size
         call self%dealloc_hash
         allocate(self%keys(sz), self%values(sz))
     end subroutine alloc_hash
 
-    !>  \brief  re-allocates keys and values without touching buffsz and hash_index and preserving previous key-value pairs
+    ! re-allocates keys and values without touching buffsz and hash_index and preserving previous key-value pairs
     subroutine realloc_hash( self )
         class(hash), intent(inout) :: self
         type(string), allocatable :: keys_copy(:)
@@ -137,7 +137,7 @@ contains
         endif
     end subroutine realloc_hash
 
-    !>  \brief  copies a hash instance
+    ! copies a hash instance
     subroutine copy( self_out, self_in )
         class(hash), intent(inout) :: self_out
         class(hash), intent(in)    :: self_in
@@ -157,7 +157,7 @@ contains
 
     ! SETTERS
 
-    !>  \brief  pushes real values to the hash
+    ! pushes real values to the hash
     subroutine push_dp( self, key, val )
         class(hash),      intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -175,7 +175,7 @@ contains
         self%values(self%hash_index) = real(val,dp)
     end subroutine push_dp
 
-    !>  \brief  pushes real values to the hash
+    ! pushes real values to the hash
     subroutine push_int( self, key, val )
         class(hash),      intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -193,7 +193,7 @@ contains
         self%values(self%hash_index) = real(val,dp)
     end subroutine push_int
 
-    !>  \brief  sets a real value in the hash
+    ! sets a real value in the hash
     subroutine set_real( self, key, val )
         class(hash),      intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -211,7 +211,7 @@ contains
         call self%push(key, real(val,dp))
     end subroutine set_real
 
-    !>  \brief  sets an integer value in the hash
+    ! sets an integer value in the hash
     subroutine set_int( self, key, ival )
         class(hash),      intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -229,7 +229,7 @@ contains
         call self%push(key, real(ival,dp))
     end subroutine set_int
 
-    !>  \brief  sets a real(kind=8) value in the hash
+    ! sets a real(kind=8) value in the hash
     subroutine set_dp( self, key, rval )
         class(hash),      intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -247,7 +247,7 @@ contains
         call self%push(key, rval)
     end subroutine set_dp
 
-    !>  \brief  deletes a value in the hash
+    ! deletes a value in the hash
     subroutine delete( self, key )
         class(hash),      intent(inout) :: self
         character(len=*), intent(in)    :: key
@@ -270,7 +270,7 @@ contains
 
     ! GETTERS
 
-    !>  \brief  check for presence of key in the hash
+    ! check for presence of key in the hash
     pure logical function isthere( self, key )
         class(hash),      intent(in) :: self
         character(len=*), intent(in) :: key
@@ -286,7 +286,7 @@ contains
         endif
     end function isthere
 
-    !>  \brief  gets the index to a key
+    ! gets the index to a key
     pure integer function lookup( self, key )
         class(hash),      intent(in) :: self
         character(len=*), intent(in) :: key
@@ -300,7 +300,7 @@ contains
         end do
     end function lookup
 
-    !>  \brief  gets a value in the hash as real(kind=4)
+    ! gets a value in the hash as real(kind=4)
     pure real(kind=sp) function get( self, key )
         class(hash),      intent(in) :: self
         character(len=*), intent(in) :: key
@@ -314,7 +314,7 @@ contains
         end do
     end function get
 
-    !>  \brief  gets a value in the hash as real(kind=4)
+    ! gets a value in the hash as real(kind=4)
     pure real(kind=dp) function get_dp( self, key )
         class(hash),      intent(in) :: self
         character(len=*), intent(in) :: key
@@ -328,7 +328,7 @@ contains
         end do
     end function get_dp
 
-    !>  \brief  returns real(kind=4)
+    ! returns real(kind=4)
     pure subroutine getter_real( self, key, rvalsp )
         class(hash),      intent(in)  :: self
         character(len=*), intent(in)  :: key
@@ -336,7 +336,7 @@ contains
         rvalsp = real(self%get_dp(key))
     end subroutine getter_real
 
-    !>  \brief  returns real(kind=8)
+    ! returns real(kind=8)
     pure subroutine getter_dp( self, key, rvaldp )
         class(hash),      intent(in)  :: self
         character(len=*), intent(in)  :: key
@@ -344,7 +344,7 @@ contains
         rvaldp = self%get_dp(key)
     end subroutine getter_dp
 
-    !>  \brief  returns integer(kind=4)
+    ! returns integer(kind=4)
     pure subroutine getter_int( self, key, ival )
         class(hash),      intent(in)  :: self
         character(len=*), intent(in)  :: key
@@ -352,7 +352,7 @@ contains
         ival = nint(self%get_dp(key))
     end subroutine getter_int
 
-    !>  \brief  gets a value in the hash
+    ! gets a value in the hash
     function get_key( self, keyindx ) result( key )
         class(hash), intent(in) :: self
         integer,     intent(in) :: keyindx
@@ -364,7 +364,7 @@ contains
         endif
     end function get_key
 
-    !>  \brief  gets a value in the hash
+    ! gets a value in the hash
     pure real function get_value_at( self, keyindx )
         class(hash), intent(in) :: self
         integer,     intent(in) :: keyindx
@@ -384,7 +384,7 @@ contains
         end if
     end function get_keys
 
-    !>  \brief  convert hash to string
+    ! convert hash to string
     function hash2str( self ) result( str_out )
         class(hash), intent(in) :: self
         character(len=:), allocatable :: str
@@ -409,7 +409,7 @@ contains
         endif
     end function hash2str
 
-    !>  \brief  convert hash to string
+    ! convert hash to string
     pure integer function hash_strlen( self )
         class(hash), intent(in) :: self
         character(len=XLONGSTRLEN) :: str_tmp
@@ -428,7 +428,7 @@ contains
         endif
     end function hash_strlen
 
-    !>  \brief  returns size of hash
+    ! returns size of hash
     pure integer function size_of( self )
         class(hash), intent(in) :: self
         size_of = self%hash_index
@@ -436,7 +436,7 @@ contains
 
     ! I/O
 
-    !>  \brief  prints the hash
+    ! prints the hash
     subroutine print( self )
         class(hash), intent(in) :: self
         integer :: i

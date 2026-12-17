@@ -42,7 +42,7 @@ type, public :: cavg_quality_relation_analysis
 end type cavg_quality_relation_analysis
 
 interface
-    !> white-box tests (submodule simple_cavg_quality_relations_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_cavg_quality_relations_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cavg_quality_relations_tests()
     end subroutine run_all_cavg_quality_relations_tests
 end interface

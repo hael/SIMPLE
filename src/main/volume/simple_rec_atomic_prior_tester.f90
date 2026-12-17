@@ -13,25 +13,25 @@ implicit none
 
 integer,  parameter :: BOX          = 32
 real,     parameter :: SMPD         = 0.4
-real,     parameter :: ATOM_RAD     = 9.0       !< px: atoms lie within this radius of the centre
-real,     parameter :: ATOM_DMIN    = 3.5       !< px: minimum atom spacing (kernels of ~1 px overlap weakly)
+real,     parameter :: ATOM_RAD     = 9.0       ! px: atoms lie within this radius of the centre
+real,     parameter :: ATOM_DMIN    = 3.5       ! px: minimum atom spacing (kernels of ~1 px overlap weakly)
 integer,  parameter :: NATOMS       = 60
-real,     parameter :: SUPPORT_RAD  = 15.0      !< px: the solve support
-real(dp), parameter :: PROJ_TOL     = 1.0e-5_dp !< projector identities, relative
-real(dp), parameter :: SYM_TOL      = 1.0e-6_dp !< symmetry of the prior term, relative
-real(dp), parameter :: GRAM_CHECK   = 1.0e-6_dp !< Gram solve against a known solution, relative
-real,     parameter :: WIDTH_TOL    = 0.05      !< width fit on a noise-free map, relative
+real,     parameter :: SUPPORT_RAD  = 15.0      ! px: the solve support
+real(dp), parameter :: PROJ_TOL     = 1.0e-5_dp ! projector identities, relative
+real(dp), parameter :: SYM_TOL      = 1.0e-6_dp ! symmetry of the prior term, relative
+real(dp), parameter :: GRAM_CHECK   = 1.0e-6_dp ! Gram solve against a known solution, relative
+real,     parameter :: WIDTH_TOL    = 0.05      ! width fit on a noise-free map, relative
 ! reconstructor fixture
 integer,  parameter :: RBOX         = 32
 real,     parameter :: RSMPD        = 0.4
-real,     parameter :: R_ATOM_RAD   = 7.0       !< atoms and their footprints stay inside the support
-real,     parameter :: R_SUPPORT    = 12.0      !< four voxels from the box edge, the interior margin of test=rec3D_solve
+real,     parameter :: R_ATOM_RAD   = 7.0       ! atoms and their footprints stay inside the support
+real,     parameter :: R_SUPPORT    = 12.0      ! four voxels from the box edge, the interior margin of test=rec3D_solve
 integer,  parameter :: R_NATOMS     = 25
-real,     parameter :: R_SIGMA_VOX  = 1.2       !< phantom atom width = kernel width of the amplitude test
-real(dp), parameter :: MODE_TOL     = 1.0e-5_dp !< the prior term is the same in both operator modes, relative
-real,     parameter :: DS_PLAIN     = 0.02      !< shell width of the transfer T = 1 (the plain Gaussian), 1/A
-real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp !< kernel vs matrix-free with the prior on (EPS_INTERIOR of test=rec3D_solve)
-real(dp), parameter :: AMP_CORR_MIN = 0.99_dp   !< fitted against true amplitudes, dense noise-free views
+real,     parameter :: R_SIGMA_VOX  = 1.2       ! phantom atom width = kernel width of the amplitude test
+real(dp), parameter :: MODE_TOL     = 1.0e-5_dp ! the prior term is the same in both operator modes, relative
+real,     parameter :: DS_PLAIN     = 0.02      ! shell width of the transfer T = 1 (the plain Gaussian), 1/A
+real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp ! kernel vs matrix-free with the prior on (EPS_INTERIOR of test=rec3D_solve)
+real(dp), parameter :: AMP_CORR_MIN = 0.99_dp   ! fitted against true amplitudes, dense noise-free views
 
 contains
 
@@ -52,7 +52,7 @@ contains
 
     ! ---- fixtures --------------------------------------------------------------
 
-    !> deterministic atom positions (3-D additive recurrence, no RNG) within rad of the box centre, dmin apart
+    ! deterministic atom positions (3-D additive recurrence, no RNG) within rad of the box centre, dmin apart
     subroutine build_atoms( n, rad, dmin, nbox, pos )
         integer,           intent(in)  :: n, nbox
         real,              intent(in)  :: rad, dmin
@@ -78,7 +78,7 @@ contains
         allocate(pos(3,na), source=acc(:,1:na) + real(nbox/2 + 1))
     end subroutine build_atoms
 
-    !> 1 inside a sphere about the box centre
+    ! 1 inside a sphere about the box centre
     function sphere_support( nbox, rad ) result( supp )
         integer, intent(in) :: nbox
         real,    intent(in) :: rad
@@ -96,7 +96,7 @@ contains
         end do
     end function sphere_support
 
-    !> a deterministic map with content everywhere, seed selects the pattern
+    ! a deterministic map with content everywhere, seed selects the pattern
     function probe_map( nbox, seed ) result( x )
         integer, intent(in) :: nbox, seed
         real, allocatable :: x(:,:,:)
@@ -111,7 +111,7 @@ contains
         end do
     end function probe_map
 
-    !> B of a Gaussian of width sigma voxels
+    ! B of a Gaussian of width sigma voxels
     real function bfac_of_sigma( sigma_vox, smpd_here )
         real, intent(in) :: sigma_vox, smpd_here
         bfac_of_sigma = 8. * PI * PI * (sigma_vox * smpd_here)**2
@@ -127,7 +127,7 @@ contains
         normv = sqrt(dotv(a, a))
     end function normv
 
-    !> the prior on the BOX fixture with kernels of width sigma_vox, optional column scales
+    ! the prior on the BOX fixture with kernels of width sigma_vox, optional column scales
     subroutine new_fixture_prior( prior, sigma_vox, amps )
         class(rec_atomic_prior), intent(inout) :: prior
         real,                    intent(in)    :: sigma_vox
@@ -142,7 +142,7 @@ contains
         call prior%build(bfac_of_sigma(sigma_vox, SMPD))
     end subroutine new_fixture_prior
 
-    !> deterministic amplitudes in [lo, hi]
+    ! deterministic amplitudes in [lo, hi]
     function varied( n, lo, hi ) result( c )
         integer, intent(in) :: n
         real,    intent(in) :: lo, hi
@@ -156,7 +156,7 @@ contains
 
     ! ---- the prior on its own ----------------------------------------------------
 
-    !> P_G is a projector: P_G G = G, P_G^2 = P_G, symmetric
+    ! P_G is a projector: P_G G = G, P_G^2 = P_G, symmetric
     subroutine test_projector()
         class(rec_atomic_prior), allocatable :: prior
         real,                    allocatable :: gc(:,:,:), pgc(:,:,:), a(:,:,:), b(:,:,:), pa(:,:,:), pb(:,:,:), ppa(:,:,:)
@@ -182,7 +182,7 @@ contains
         call prior%kill
     end subroutine test_projector
 
-    !> lambda (I - P_G) is symmetric, positive semi-definite and zero on span(G)
+    ! lambda (I - P_G) is symmetric, positive semi-definite and zero on span(G)
     subroutine test_apply_symmetric()
         real,                    parameter   :: LAMBDA = 2.5
         class(rec_atomic_prior), allocatable :: prior
@@ -209,7 +209,7 @@ contains
         call prior%kill
     end subroutine test_apply_symmetric
 
-    !> P_G does not change when the columns of G are rescaled
+    ! P_G does not change when the columns of G are rescaled
     subroutine test_column_scaling()
         class(rec_atomic_prior), allocatable :: p1, p2
         real(dp),                allocatable :: amps(:)
@@ -230,7 +230,7 @@ contains
         call p2%kill
     end subroutine test_column_scaling
 
-    !> fitted B shapes the kernels, while occupancy times model intensity fixes their relative weights up to one scale
+    ! fitted B shapes the kernels, while occupancy times model intensity fixes their relative weights up to one scale
     subroutine test_fitted_model_projector()
         class(rec_atomic_prior), allocatable :: p1, p2, p3, p4
         real,                    allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
@@ -288,9 +288,9 @@ contains
         call p4%kill
     end subroutine test_fitted_model_projector
 
-    !> per-atom B alone shapes the kernels and leaves every amplitude free: any combination of the kernels is in the
-    !! active subspace (where the fitted model with the same B holds one direction only), the B factors change the
-    !! subspace, and equal B factors give the position-only prior built at that B
+    ! per-atom B alone shapes the kernels and leaves every amplitude free: any combination of the kernels is in the
+    ! active subspace (where the fitted model with the same B holds one direction only), the B factors change the
+    ! subspace, and equal B factors give the position-only prior built at that B
     subroutine test_atom_widths_projector()
         class(rec_atomic_prior), allocatable :: pw, pw2, pfit, pu, pref
         real,                    allocatable :: pos(:,:), supp(:,:,:), b(:), b2(:), bu(:), q(:), inten(:)
@@ -350,9 +350,9 @@ contains
         call pref%kill
     end subroutine test_atom_widths_projector
 
-    !> through the notch 1 - a exp(-B_h s**2/4), whose atom is K(B) - a K(B + B_h) in closed form, every column is that
-    !! atom at its B within 2e-3 of its peak (the table's interpolation errs by 1e-3 at most, the density tester), and
-    !! the footprint holds the atom out to where it falls below FOOT_T_FRAC of its peak
+    ! through the notch 1 - a exp(-B_h s**2/4), whose atom is K(B) - a K(B + B_h) in closed form, every column is that
+    ! atom at its B within 2e-3 of its peak (the table's interpolation errs by 1e-3 at most, the density tester), and
+    ! the footprint holds the atom out to where it falls below FOOT_T_FRAC of its peak
     subroutine test_transfer_columns()
         real,                    parameter   :: HAMP = 0.6, HBFAC = 200., DS_FINE = 0.005
         class(rec_atomic_prior), allocatable :: pt
@@ -405,7 +405,7 @@ contains
         call pt%kill
     end subroutine test_transfer_columns
 
-    !> the Gram solve returns a known solution of G^T G c = y
+    ! the Gram solve returns a known solution of G^T G c = y
     subroutine test_gram_solve()
         class(rec_atomic_prior), allocatable :: prior
         real(dp),                allocatable :: c_true(:), c(:), y(:)
@@ -423,7 +423,7 @@ contains
         call prior%kill
     end subroutine test_gram_solve
 
-    !> a noise-free map of wider, untruncated atoms: the fit returns their B less the narrowest kernel's
+    ! a noise-free map of wider, untruncated atoms: the fit returns their B less the narrowest kernel's
     subroutine test_width_fit()
         real,                    parameter   :: SIGMA_TRUE = 1.6
         class(rec_atomic_prior), allocatable :: prior
@@ -459,7 +459,7 @@ contains
 
     ! ---- the hook in the reconstructor -------------------------------------------
 
-    !> exact line integrals of Gaussian atoms of width R_SIGMA_VOX (voxel coordinates, 1-based), amplitudes c
+    ! exact line integrals of Gaussian atoms of width R_SIGMA_VOX (voxel coordinates, 1-based), amplitudes c
     subroutine project_atoms( pos, c, rot, img )
         real,     intent(in)  :: pos(:,:), rot(3,3)
         real(dp), intent(in)  :: c(:)
@@ -484,8 +484,8 @@ contains
         end do
     end subroutine project_atoms
 
-    !> an accumulated reconstructor on the RBOX fixture (kernel built, sphere support) from views of kind
-    !! tilt (single-axis, -60 to +60) or dense (spiral), and the fixture's atom positions
+    ! an accumulated reconstructor on the RBOX fixture (kernel built, sphere support) from views of kind
+    ! tilt (single-axis, -60 to +60) or dense (spiral), and the fixture's atom positions
     subroutine new_fixture_reconstructor( kind, recop, pos, c_true )
         character(len=*),      intent(in)    :: kind
         class(reconstructor),  intent(inout) :: recop
@@ -540,7 +540,7 @@ contains
         call prior%build(bfac_of_sigma(R_SIGMA_VOX, RSMPD))
     end subroutine new_fixture_reconstructor_prior
 
-    !> strength zero leaves the solve bit for bit as without the prior
+    ! strength zero leaves the solve bit for bit as without the prior
     subroutine test_reconstructor_zero_strength()
         class(reconstructor),    allocatable         :: recop
         class(rec_atomic_prior), allocatable, target :: prior
@@ -560,7 +560,7 @@ contains
         call prior%kill
     end subroutine test_reconstructor_zero_strength
 
-    !> with the prior on, the kernel and matrix-free operators agree as without it, and differ by the same amount
+    ! with the prior on, the kernel and matrix-free operators agree as without it, and differ by the same amount
     subroutine test_reconstructor_operator_modes()
         class(reconstructor),    allocatable         :: recop
         class(rec_atomic_prior), allocatable, target :: prior
@@ -591,7 +591,7 @@ contains
         call prior%kill
     end subroutine test_reconstructor_operator_modes
 
-    !> amplitudes fitted through the normal operator track the true amplitudes on dense noise-free views
+    ! amplitudes fitted through the normal operator track the true amplitudes on dense noise-free views
     subroutine test_reconstructor_amplitudes()
         class(reconstructor),    allocatable :: recop
         class(rec_atomic_prior), allocatable :: prior

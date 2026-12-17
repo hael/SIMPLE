@@ -12,7 +12,7 @@ integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_coarray
     private
-    type(chash) :: env !< defines the coarray launcher environment
+    type(chash) :: env ! defines the coarray launcher environment
   contains
     procedure :: new               => new_coarray_env
     procedure :: submit_cmd        => get_coarray_submit_cmd
@@ -23,8 +23,8 @@ end type qsys_coarray
 
 contains
 
-    !> Constructor.  SIMPLE_COARRAY_SUBMIT_CMD may override the default
-    !! OpenCoarrays launcher prefix, for example "cafrun -n" or "mpiexec -n".
+    ! Constructor.  SIMPLE_COARRAY_SUBMIT_CMD may override the default
+    ! OpenCoarrays launcher prefix, for example "cafrun -n" or "mpiexec -n".
     subroutine new_coarray_env( self )
         class(qsys_coarray), intent(inout) :: self
         character(len=XLONGSTRLEN) :: submit_cmd
@@ -38,16 +38,16 @@ contains
         endif
     end subroutine new_coarray_env
 
-    !> Return launcher prefix.  qsys_ctrl appends the image count and the
-    !! simple_private_exec --coarray invocation.
+    ! Return launcher prefix.  qsys_ctrl appends the image count and the
+    ! simple_private_exec --coarray invocation.
     function get_coarray_submit_cmd( self ) result( cmd )
         class(qsys_coarray), intent(in) :: self
         type(string) :: cmd
         cmd = self%env%get('qsys_submit_cmd')
     end function get_coarray_submit_cmd
 
-    !> Coarray jobs are launched directly through simple_private_exec.  Generating
-    !! scheduler script headers for this backend indicates a wrong execution path.
+    ! Coarray jobs are launched directly through simple_private_exec.  Generating
+    ! scheduler script headers for this backend indicates a wrong execution path.
     subroutine write_coarray_header( self, q_descr, fhandle )
         class(qsys_coarray), intent(in) :: self
         class(chash),        intent(in) :: q_descr
@@ -55,7 +55,7 @@ contains
         THROW_HARD('coarray backend does not write scheduler scripts; use simple_private_exec --coarray dispatch')
     end subroutine write_coarray_header
 
-    !> Array scripts are not used by the coarray backend.
+    ! Array scripts are not used by the coarray backend.
     subroutine write_coarray_array_header( self, q_descr, parts_fromto, fhandle, nactive )
         class(qsys_coarray), intent(in) :: self
         class(chash),        intent(in) :: q_descr
@@ -64,7 +64,7 @@ contains
         THROW_HARD('coarray backend does not write array scripts; use simple_private_exec --coarray dispatch')
     end subroutine write_coarray_array_header
 
-    !> Destructor.
+    ! Destructor.
     subroutine kill_coarray_env( self )
         class(qsys_coarray), intent(inout) :: self
         call self%env%kill

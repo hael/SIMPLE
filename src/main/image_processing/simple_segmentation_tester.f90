@@ -1,7 +1,7 @@
 !@descr: unit test routines for segmentation: thresholding and peak detection
-!! The connected-component contract of image_bin lives in simple_image_msk_tester
-!! (sub-suite 'binary image'); this module is for the routines of simple_segmentation
-!! and the thresholding utilities of simple_math that feed them.
+! The connected-component contract of image_bin lives in simple_image_msk_tester
+! (sub-suite 'binary image'); this module is for the routines of simple_segmentation
+! and the thresholding utilities of simple_math that feed them.
 module simple_segmentation_tester
 use simple_test_utils ! assertions etc.
 use simple_defs

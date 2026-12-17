@@ -64,11 +64,11 @@ end type opt_lbfgsb
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_opt_lbfgsb( self, spec )
         use simple_opt_spec, only: opt_spec
-        class(opt_lbfgsb), intent(inout) :: self !< instance
-        class(opt_spec),   intent(inout) :: spec !< specification
+        class(opt_lbfgsb), intent(inout) :: self ! instance
+        class(opt_spec),   intent(inout) :: spec ! specification
         integer :: n, m
         call self%kill
         n = spec%ndim
@@ -80,13 +80,13 @@ contains
         self%exists = .true.
     end subroutine new_opt_lbfgsb
 
-    !>  \brief  nonlinear conjugate gradient minimizer
+    ! nonlinear conjugate gradient minimizer
     subroutine lbfgsb_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_spec, only: opt_spec
-        class(opt_lbfgsb), intent(inout) :: self        !< instance
-        class(opt_spec),   intent(inout) :: spec        !< specification
-        class(*),          intent(inout) :: fun_self    !< self-pointer for cost function
-        real,              intent(out)   :: lowest_cost !< minimum function value
+        class(opt_lbfgsb), intent(inout) :: self        ! instance
+        class(opt_spec),   intent(inout) :: spec        ! specification
+        class(*),          intent(inout) :: fun_self    ! self-pointer for cost function
+        real,              intent(out)   :: lowest_cost ! minimum function value
         integer :: ithr
         if ( (.not. associated(spec%costfun) ).and.( .not. associated(spec%costfun_8)) ) then
             THROW_HARD('cost function not associated in opt_spec; lbfgsb_minimize')
@@ -128,7 +128,7 @@ contains
 
     contains
 
-        !>  \brief  nonlinear conjugate gradient minimizer
+        ! nonlinear conjugate gradient minimizer
         subroutine lbfgsbmin
             self%task = 'START'
             do while(self%task(1:2) .eq. 'FG' .or. self%task .eq. 'NEW_X' .or. &
@@ -3393,9 +3393,9 @@ contains
 
     end subroutine lbfgsb_minimize
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_opt_lbfgsb( self )
-        class(opt_lbfgsb), intent(inout) :: self !< instance
+        class(opt_lbfgsb), intent(inout) :: self ! instance
         if( self%exists )then
             deallocate(self%nbd, self%iwa, self%l, self%u, self%g, self%wa )
             self%exists = .false.

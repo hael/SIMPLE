@@ -242,7 +242,7 @@ contains
 
         ! One heartbeat: the stages' state to the GUI, and its answer applied. A heartbeat the GUI
         ! did not accept (no answer, or a status other than 200) may not have been read: the next
-        ! one sends everything again, not only what changed since. @p l_accepted, when present,
+        ! one sends everything again, not only what changed since. l_accepted, when present,
         ! tells whether the GUI accepted it.
         subroutine send_heartbeat( l_accepted )
             logical, optional, intent(out) :: l_accepted
@@ -395,7 +395,7 @@ contains
             enddo
         end subroutine stop_stages
 
-        ! Asks stage @p id to stop, once, when it runs, and records when.
+        ! Asks stage `id` to stop, once, when it runs, and records when.
         subroutine ask_to_stop( id )
             integer, intent(in) :: id
             if( stop_times(id) > 0 ) return
@@ -405,7 +405,7 @@ contains
             write(logfhandle,'(A)') shared%stages(id)%get_label()//' ASKED TO STOP'
         end subroutine ask_to_stop
 
-        ! Waits for @p stage to stop, for up to @p timeout_s, with a heartbeat every MASTER_HEARTBEAT_S so
+        ! Waits for `stage` to stop, for up to timeout_s, with a heartbeat every MASTER_HEARTBEAT_S so
         ! the GUI does not lose the master meanwhile.
         subroutine wait_for_stop( stage, timeout_s )
             type(stream_master_stage), intent(inout) :: stage
@@ -579,7 +579,7 @@ contains
 
     end subroutine exec_stream_p00_master
 
-    ! The commander that runs stage @p id in its forked process. The stage commanders are imported
+    ! The commander that runs stage `id` in its forked process. The stage commanders are imported
     ! here only, the one place that needs them (compile time).
     function stage_commander( id ) result( commander )
         use simple_commanders_stream_p01_preprocess,         only: commander_stream_p01_preprocess

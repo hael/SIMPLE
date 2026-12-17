@@ -199,7 +199,7 @@ contains
         !$omp end parallel do
     end subroutine bpgau3D
 
-    !> Match a 2D image against a bank of phase-insensitive Gabor filters.
+    ! Match a 2D image against a bank of phase-insensitive Gabor filters.
     module subroutine gabor_filter2D( self, freqs, angstep, img_out )
         class(image), intent(inout) :: self
         real,         intent(in)    :: freqs(:), angstep

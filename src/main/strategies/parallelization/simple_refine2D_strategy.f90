@@ -27,7 +27,7 @@ public :: refine2D_strategy, refine2D_inmem_strategy, refine2D_distr_strategy, c
 private
 #include "simple_local_flags.inc"
 
-!> Minimal strategy interface - only divergent operations
+! Minimal strategy interface - only divergent operations
 type, abstract :: refine2D_strategy
   contains
     procedure(init_interface),          deferred :: initialize
@@ -38,24 +38,24 @@ type, abstract :: refine2D_strategy
     procedure(prep_tail_interface),     deferred :: prep_anneal_tail
 end type refine2D_strategy
 
-!> Timings of an iteration, from its start to the end of finalize_iteration (the REFINE2D_STRATEGY bench record)
+! Timings of an iteration, from its start to the end of finalize_iteration (the REFINE2D_STRATEGY bench record)
 type :: refine2D_bench_state
     integer(timer_int_kind) :: t_tot                = 0
     integer(timer_int_kind) :: t_sigma_prep         = 0
     integer(timer_int_kind) :: t_sigma              = 0
-    integer(timer_int_kind) :: t                    = 0  !< start of the phase being timed
+    integer(timer_int_kind) :: t                    = 0  ! start of the phase being timed
     real(timer_int_kind)    :: rt_tot               = 0.
     real(timer_int_kind)    :: rt_sigma_prep        = 0.
     real(timer_int_kind)    :: rt_sigma             = 0.
-    real(timer_int_kind)    :: rt_setup             = 0. !< job description, stale artifacts, the carried-sums check
-    real(timer_int_kind)    :: rt_prestep           = 0. !< the master's sample draw (the probabilistic modes)
-    real(timer_int_kind)    :: rt_search            = 0. !< shared memory: the matcher; distributed: scheduling and search
-    real(timer_int_kind)    :: rt_merge             = 0. !< merging the partitions' alignment documents
-    real(timer_int_kind)    :: rt_cavg              = 0. !< distributed class-average assembly
-    real(timer_int_kind)    :: rt_proj_io           = 0. !< the master's project segment writes and rereads
-    real(timer_int_kind)    :: rt_conv              = 0. !< convergence
-    real(timer_int_kind)    :: rt_star              = 0. !< the cls2D star file
-    real(timer_int_kind)    :: rt_jpeg              = 0. !< the class-average JPEG
+    real(timer_int_kind)    :: rt_setup             = 0. ! job description, stale artifacts, the carried-sums check
+    real(timer_int_kind)    :: rt_prestep           = 0. ! the master's sample draw (the probabilistic modes)
+    real(timer_int_kind)    :: rt_search            = 0. ! shared memory: the matcher; distributed: scheduling and search
+    real(timer_int_kind)    :: rt_merge             = 0. ! merging the partitions' alignment documents
+    real(timer_int_kind)    :: rt_cavg              = 0. ! distributed class-average assembly
+    real(timer_int_kind)    :: rt_proj_io           = 0. ! the master's project segment writes and rereads
+    real(timer_int_kind)    :: rt_conv              = 0. ! convergence
+    real(timer_int_kind)    :: rt_star              = 0. ! the cls2D star file
+    real(timer_int_kind)    :: rt_jpeg              = 0. ! the class-average JPEG
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
     integer                 :: sigma2_nptcls        = 0
     integer                 :: sigma2_nshells       = 0
@@ -129,8 +129,8 @@ abstract interface
         type(parameters),         intent(in)    :: params
     end subroutine cleanup_interface
 
-    !> before the draws of iteration which_iter: the budget's start of the posterior draws' annealing tail
-    !! (convergence%start_budget_tail), then the tail's first iteration into it (0: not started)
+    ! before the draws of iteration which_iter: the budget's start of the posterior draws' annealing tail
+    ! (convergence%start_budget_tail), then the tail's first iteration into it (0: not started)
     subroutine prep_tail_interface(self, params, it)
         import :: refine2D_strategy, parameters
         class(refine2D_strategy), intent(inout) :: self
@@ -141,7 +141,7 @@ end interface
 
 contains
 
-    !> Strategy selection based on command-line shape.
+    ! Strategy selection based on command-line shape.
     function create_refine2D_strategy(cline) result(strategy)
         class(cmdline), intent(in) :: cline
         class(refine2D_strategy), allocatable :: strategy
@@ -522,8 +522,8 @@ contains
 
     ! private helpers
 
-    !> The canonical sigma2 state at refinement entry, through the one rebuild entry; a rebuild
-    !! registers the state in the project file, so projinfo is re-read
+    ! The canonical sigma2 state at refinement entry, through the one rebuild entry; a rebuild
+    ! registers the state in the project file, so projinfo is re-read
     subroutine ensure_canonical_sigma2( params, build, cline )
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
         type(parameters), intent(in)    :: params
@@ -539,9 +539,9 @@ contains
         call prepare_canonical_sigma_anchor(params, build)
     end subroutine ensure_canonical_sigma2
 
-    !> Shared-memory restoration of the class averages from the sums the matcher accumulated: the carried sums
-    !! committed (l_frac: the iteration blends them), the averages restored and written, the class document, and the
-    !! cls2D and cls3D segments written to the project
+    ! Shared-memory restoration of the class averages from the sums the matcher accumulated: the carried sums
+    ! committed (l_frac: the iteration blends them), the averages restored and written, the class document, and the
+    ! cls2D and cls3D segments written to the project
     subroutine restore_cavgs_inmem( params, build, cline, l_frac )
         type(parameters), intent(inout) :: params
         type(builder),    intent(inout) :: build
@@ -571,10 +571,10 @@ contains
         deallocate(states)
     end subroutine restore_cavgs_inmem
 
-    !> The convergence decision of a refine2D iteration in both modes, after the class averages are restored
-    !! (cavger_gen2Dclassdoc writes the particles' res that check_conv2D averages): check_conv2D's criteria, minits and
-    !! maxits (counted from startit, as in 3D) and the full-assignment coverage of assign_all; prints the verdict and
-    !! updates the progress file
+    ! The convergence decision of a refine2D iteration in both modes, after the class averages are restored
+    ! (cavger_gen2Dclassdoc writes the particles' res that check_conv2D averages): check_conv2D's criteria, minits and
+    ! maxits (counted from startit, as in 3D) and the full-assignment coverage of assign_all; prints the verdict and
+    ! updates the progress file
     subroutine check_refine2D_convergence( params, build, cline, conv, converged )
         type(parameters),  intent(inout) :: params
         type(builder),     intent(inout) :: build
@@ -642,7 +642,7 @@ contains
         call fclose(fnr)
     end subroutine write_strategy_bench_report
 
-    !> Initialize references for refine2D (used by inmem and distr modes).
+    ! Initialize references for refine2D (used by inmem and distr modes).
     subroutine init_refine2D_refs( cline, params, build )
         use simple_procimgstk,         only: copy_imgfile
         use simple_commanders_mkcavgs, only: commander_make_cavgs, commander_make_cavgs_distr
@@ -698,10 +698,10 @@ contains
         enddo
     end subroutine cleanup_distributed_iteration_artifacts
 
-    !> A refine2D iteration that blends carried class sums needs a usable carried set: one
-    !! that exists, reads back whole and matches the run's classes, box and sampling. Without
-    !! one the iteration runs as a full update (every particle, no carry-over), as a fresh start
-    !! does. Owner-side check: workers never read carried state.
+    ! A refine2D iteration that blends carried class sums needs a usable carried set: one
+    ! that exists, reads back whole and matches the run's classes, box and sampling. Without
+    ! one the iteration runs as a full update (every particle, no carry-over), as a fresh start
+    ! does. Owner-side check: workers never read carried state.
     logical function carryover_needs_full_update( params ) result( l_full )
         type(parameters), intent(in) :: params
         type(cavg_sums) :: carried
@@ -716,8 +716,8 @@ contains
         if( l_full ) write(logfhandle,'(A)') '>>> REFINE2D: NO USABLE CARRIED CLASS SUMS; THIS ITERATION IS A FULL UPDATE'
     end function carryover_needs_full_update
 
-    !> class-average assembly on the distributed master's parameters and builder: the master's cls2D, cls3D, out and
-    !! particle field are updated in memory and those segments written; the master's thread count
+    ! class-average assembly on the distributed master's parameters and builder: the master's cls2D, cls3D, out and
+    ! particle field are updated in memory and those segments written; the master's thread count
     subroutine run_distributed_cavg_assembly( params, build, cline, nthr_master )
         use simple_cavgassemble_strategy, only: cavgassemble_exec
         use simple_stream_utils,          only: terminate_stream

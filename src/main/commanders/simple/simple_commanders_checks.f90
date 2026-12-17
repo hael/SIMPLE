@@ -41,7 +41,7 @@ end type commander_info_machine
 
 contains
 
-    !> for checking the image dimensions of MRC and SPIDER stacks and volumes
+    ! for checking the image dimensions of MRC and SPIDER stacks and volumes
     subroutine exec_check_box( self, cline )
         class(commander_check_box), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -58,7 +58,7 @@ contains
         call simple_end('**** SIMPLE_CHECK_BOX NORMAL STOP ****', print_simple=.false.)
     end subroutine exec_check_box
 
-    !> for checking the number of images in MRC and SPIDER stacks
+    ! for checking the number of images in MRC and SPIDER stacks
     subroutine exec_check_nptcls( self, cline )
         class(commander_check_nptcls), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
@@ -71,8 +71,8 @@ contains
         call simple_end('**** SIMPLE_CHECK_NPTCLS NORMAL STOP ****', print_simple=.false.)
     end subroutine exec_check_nptcls
 
-    !> Regression check executed in each coarray workflow partition. This must
-    !! run in simple_private_exec so it exercises the coarray-enabled ori code.
+    ! Regression check executed in each coarray workflow partition. This must
+    ! run in simple_private_exec so it exercises the coarray-enabled ori code.
     subroutine check_euler_shift
         use simple_ori, only: ori
         use simple_rnd, only: ran3
@@ -138,7 +138,7 @@ contains
         call simple_end('**** SIMPLE_CHECK_UPDATE_FRAC NORMAL STOP ****', print_simple=.false.)
     end subroutine exec_check_update_frac
 
-    !> for printing header information in MRC and SPIDER stacks and volumes
+    ! for printing header information in MRC and SPIDER stacks and volumes
     subroutine exec_info_image( self, cline)
         class(commander_info_image), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
@@ -172,7 +172,7 @@ contains
         call simple_end('**** SIMPLE_INFO_IMAGE NORMAL STOP ****')
     end subroutine exec_info_image
 
-    !> for printing information about stktab
+    ! for printing information about stktab
     subroutine exec_info_stktab( self, cline )
         class(commander_info_stktab), intent(inout) :: self
         class(cmdline),               intent(inout) :: cline
@@ -209,7 +209,7 @@ contains
         call simple_end('**** SIMPLE_INFO_STKTAB NORMAL STOP ****')
     end subroutine exec_info_stktab
 
-    !> for printing the node's CPU and GPU configuration, the survey and the allowance under the caps ncpus, ngpus
+    ! for printing the node's CPU and GPU configuration, the survey and the allowance under the caps ncpus, ngpus
     subroutine exec_info_machine( self, cline )
         use simple_syslib,       only: get_cpu_info, get_node_mem_total_bytes
         use simple_string_utils, only: bytes2str

@@ -16,14 +16,14 @@ integer, parameter :: KMEANS_MAXITS = 100
 
 type kmeans
     private
-    integer               :: n        = 0 !< nr of points
-    integer               :: d        = 0 !< nr of dimensions
-    integer               :: k        = 0 !< nr of clusters
-    integer               :: maxits   = 0 !< Lloyd iteration cap
-    integer               :: niters   = 0 !< Lloyd iterations of the last cluster call
-    integer               :: nchanged = 0 !< reassignments on the last iteration of the last cluster call
-    real(dp), allocatable :: X(:,:)       !< (n,d) points
-    real(dp), allocatable :: wdim(:)      !< (d) per-dimension weights of the squared distance
+    integer               :: n        = 0 ! nr of points
+    integer               :: d        = 0 ! nr of dimensions
+    integer               :: k        = 0 ! nr of clusters
+    integer               :: maxits   = 0 ! Lloyd iteration cap
+    integer               :: niters   = 0 ! Lloyd iterations of the last cluster call
+    integer               :: nchanged = 0 ! reassignments on the last iteration of the last cluster call
+    real(dp), allocatable :: X(:,:)       ! (n,d) points
+    real(dp), allocatable :: wdim(:)      ! (d) per-dimension weights of the squared distance
     logical               :: exists = .false.
   contains
     procedure :: new
@@ -35,13 +35,13 @@ end type kmeans
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new( self, X, k, wdim, maxits )
         class(kmeans),      intent(inout) :: self
-        real(dp),           intent(in)    :: X(:,:)  !< (n,d) points
-        integer,            intent(in)    :: k       !< nr of clusters
-        real(dp), optional, intent(in)    :: wdim(:) !< (d) per-dimension weights (default 1)
-        integer,  optional, intent(in)    :: maxits  !< Lloyd iteration cap (default KMEANS_MAXITS)
+        real(dp),           intent(in)    :: X(:,:)  ! (n,d) points
+        integer,            intent(in)    :: k       ! nr of clusters
+        real(dp), optional, intent(in)    :: wdim(:) ! (d) per-dimension weights (default 1)
+        integer,  optional, intent(in)    :: maxits  ! Lloyd iteration cap (default KMEANS_MAXITS)
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)
@@ -59,11 +59,11 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !>  \brief  seeds, iterates and labels; centroids(:,c) is the mean of the points labelled c
+    ! seeds, iterates and labels; centroids(:,c) is the mean of the points labelled c
     subroutine cluster( self, labels, centroids )
         class(kmeans), intent(inout) :: self
-        integer,       intent(out)   :: labels(:)      !< (n) cluster labels, 1 the most populated
-        real(dp),      intent(out)   :: centroids(:,:) !< (d,k)
+        integer,       intent(out)   :: labels(:)      ! (n) cluster labels, 1 the most populated
+        real(dp),      intent(out)   :: centroids(:,:) ! (d,k)
         real(dp), allocatable :: mind(:), csum(:,:), xbar(:), cen(:,:)
         integer,  allocatable :: cnt(:), memb(:), seeds(:), first_member(:), order(:), newlab(:)
         real(dp) :: d2, best
@@ -165,13 +165,13 @@ contains
         deallocate(mind, csum, xbar, cen, cnt, memb, seeds, first_member, order, newlab)
     end subroutine cluster
 
-    !>  \brief  Lloyd iterations of the last cluster call
+    ! Lloyd iterations of the last cluster call
     pure integer function get_niters( self )
         class(kmeans), intent(in) :: self
         get_niters = self%niters
     end function get_niters
 
-    !>  \brief  reassignments on the last Lloyd iteration of the last cluster call (0: converged)
+    ! reassignments on the last Lloyd iteration of the last cluster call (0: converged)
     pure integer function get_nchanged( self )
         class(kmeans), intent(in) :: self
         get_nchanged = self%nchanged

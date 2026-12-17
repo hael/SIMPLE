@@ -10,54 +10,54 @@ public :: run_all_convergence_tests
 public :: cont_particle_stable
 private
 
-integer, parameter :: STAGE_PLATEAU_PATIENCE = 3      !< solve3D stage plateau exit: iterations without gain on the stage's best
-real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02   !< accumulated orientation-overlap gain above the last accepted high
-real,    parameter :: FRAC_SRCH_FULL         = 99.999 !< % search space scanned at which every particle saw every reference (the row is then not printed)
+integer, parameter :: STAGE_PLATEAU_PATIENCE = 3      ! solve3D stage plateau exit: iterations without gain on the stage's best
+real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02   ! accumulated orientation-overlap gain above the last accepted high
+real,    parameter :: FRAC_SRCH_FULL         = 99.999 ! % search space scanned at which every particle saw every reference (the row is then not printed)
 
 type convergence
     private
-    type(stats_struct) :: score     !< objective function stats
-    type(stats_struct) :: dist      !< angular distance stats
-    type(stats_struct) :: dist_inpl !< in-plane angular distance stats
-    type(stats_struct) :: frac_srch !< fraction of search space scanned stats
-    type(stats_struct) :: shincarg  !< shift increment
-    type(stats_struct) :: lp        !< low-pass limit
-    type(stats_struct) :: lp_est    !< low-pass limit, estimated
-    type(stats_struct) :: res       !< resolution @ FSC=0.143
-    type(stats_struct) :: res05     !< resolution @ FSC=0.5
-    integer            :: iteration              = 0  !< current interation
-    real               :: mi_class               = 0. !< class parameter distribution overlap
-    real               :: mi_proj                = 0. !< projection parameter distribution overlap
-    real               :: mi_state               = 0. !< state parameter distribution overlap
-    real               :: frac_greedy            = 0. !< fraction of greedy searches
-    real               :: cont_inpl_improved_pct = 0. !< continuous in-plane runs that improved (%)
-    integer            :: cont_inpl_attempts     = 0  !< continuous in-plane runs attempted
-    real               :: pose_cont_improved_pct = 0. !< continuous pose runs that improved (%)
-    integer            :: pose_cont_attempts     = 0  !< continuous pose runs attempted
-    integer            :: cont_streak_g0         = 0  !< refine=cont: sample generation the passing streak began with (0: none)
-    real               :: cont_stable_pct        = 0. !< refine=cont: stable particles of the least stable state (%)
-    real               :: cont_coverage_pct      = 0. !< refine=cont: active particles sampled during the streak (%)
-    real               :: progress               = 0. !< progress estimation
-    integer            :: prob_beta_tail_start   = 0  !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
-    integer            :: res_hist_iter(2)       = 0  !< the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
-    real               :: res05_hist(2)          = 0. !< their FSC=0.5 resolutions
-    real               :: res143_hist(2)         = 0. !< their FSC=0.143 resolutions
-    integer            :: res_best_startit       = 0  !< startit of the stage the bests belong to (0: none)
-    integer            :: res_best_iter          = 0  !< the iteration that last improved either best
-    real               :: res05_best             = 0. !< the stage's finest FSC=0.5 resolution so far
-    real               :: res143_best            = 0. !< the stage's finest FSC=0.143 resolution so far
-    integer            :: mi_gain_startit        = 0  !< stage owning the overlap progress
-    integer            :: mi_gain_iter           = 0  !< last significant overlap gain in this stage
-    real               :: mi_proj_anchor         = 0. !< overlap at the last significant gain
-    real, allocatable  :: res05_hist_s(:,:)           !< (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
-    real, allocatable  :: res143_hist_s(:,:)          !< (2, nstates) per state FSC=0.143
+    type(stats_struct) :: score     ! objective function stats
+    type(stats_struct) :: dist      ! angular distance stats
+    type(stats_struct) :: dist_inpl ! in-plane angular distance stats
+    type(stats_struct) :: frac_srch ! fraction of search space scanned stats
+    type(stats_struct) :: shincarg  ! shift increment
+    type(stats_struct) :: lp        ! low-pass limit
+    type(stats_struct) :: lp_est    ! low-pass limit, estimated
+    type(stats_struct) :: res       ! resolution @ FSC=0.143
+    type(stats_struct) :: res05     ! resolution @ FSC=0.5
+    integer            :: iteration              = 0  ! current interation
+    real               :: mi_class               = 0. ! class parameter distribution overlap
+    real               :: mi_proj                = 0. ! projection parameter distribution overlap
+    real               :: mi_state               = 0. ! state parameter distribution overlap
+    real               :: frac_greedy            = 0. ! fraction of greedy searches
+    real               :: cont_inpl_improved_pct = 0. ! continuous in-plane runs that improved (%)
+    integer            :: cont_inpl_attempts     = 0  ! continuous in-plane runs attempted
+    real               :: pose_cont_improved_pct = 0. ! continuous pose runs that improved (%)
+    integer            :: pose_cont_attempts     = 0  ! continuous pose runs attempted
+    integer            :: cont_streak_g0         = 0  ! refine=cont: sample generation the passing streak began with (0: none)
+    real               :: cont_stable_pct        = 0. ! refine=cont: stable particles of the least stable state (%)
+    real               :: cont_coverage_pct      = 0. ! refine=cont: active particles sampled during the streak (%)
+    real               :: progress               = 0. ! progress estimation
+    integer            :: prob_beta_tail_start   = 0  ! the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
+    integer            :: res_hist_iter(2)       = 0  ! the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
+    real               :: res05_hist(2)          = 0. ! their FSC=0.5 resolutions
+    real               :: res143_hist(2)         = 0. ! their FSC=0.143 resolutions
+    integer            :: res_best_startit       = 0  ! startit of the stage the bests belong to (0: none)
+    integer            :: res_best_iter          = 0  ! the iteration that last improved either best
+    real               :: res05_best             = 0. ! the stage's finest FSC=0.5 resolution so far
+    real               :: res143_best            = 0. ! the stage's finest FSC=0.143 resolution so far
+    integer            :: mi_gain_startit        = 0  ! stage owning the overlap progress
+    integer            :: mi_gain_iter           = 0  ! last significant overlap gain in this stage
+    real               :: mi_proj_anchor         = 0. ! overlap at the last significant gain
+    real, allocatable  :: res05_hist_s(:,:)           ! (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
+    real, allocatable  :: res143_hist_s(:,:)          ! (2, nstates) per state FSC=0.143
     ! the state readout of the probabilistic assignment's joint draw over states and directions (set_state_readout),
     ! written to STATS_FILE by the next check_conv3D and cleared there
     logical            :: l_state_readout = .false.
-    real               :: state_neff_draw = 0.        !< mean effective number of states at the draw's factor
-    real               :: state_neff_phys = 0.        !< the same at factor 1
-    real               :: state_mode_frac = 0.        !< fraction of the draws in the row mode's state
-    real, allocatable  :: state_mass_unref(:)         !< per state its block's tempered mass share on unrefined entries (< 0: none)
+    real               :: state_neff_draw = 0.        ! mean effective number of states at the draw's factor
+    real               :: state_neff_phys = 0.        ! the same at factor 1
+    real               :: state_mode_frac = 0.        ! fraction of the draws in the row mode's state
+    real, allocatable  :: state_mass_unref(:)         ! per state its block's tempered mass share on unrefined entries (< 0: none)
   contains
     procedure          :: check_conv2D
     procedure, nopass  :: print_verdict
@@ -81,7 +81,7 @@ type convergence
 end type convergence
 
 interface
-    !> white-box tests (submodule simple_convergence_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_convergence_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_convergence_tests()
     end subroutine run_all_convergence_tests
 end interface
@@ -312,8 +312,8 @@ contains
         call ostats%kill
     end function check_conv2D
 
-    !> the 2D iteration's convergence verdict: check_conv2D tests the criteria, the caller applies minits, maxits and
-    !! the full-assignment coverage and prints the final decision
+    ! the 2D iteration's convergence verdict: check_conv2D tests the criteria, the caller applies minits, maxits and
+    ! the full-assignment coverage and prints the final decision
     subroutine print_verdict( converged )
         logical, intent(in) :: converged
         if( converged )then
@@ -829,9 +829,9 @@ contains
         call ostats%kill
     end function check_conv3D
 
-    !> the resolutions of the iteration two before this one, from this object's history of its last two checks
-    !! (record_res), the same quantities prev_iter_res reads for the previous one; 0. when the history does not
-    !! reach that iteration of this stage (the object is the strategy's and lives through the run's iterations)
+    ! the resolutions of the iteration two before this one, from this object's history of its last two checks
+    ! (record_res), the same quantities prev_iter_res reads for the previous one; 0. when the history does not
+    ! reach that iteration of this stage (the object is the strategy's and lives through the run's iterations)
     subroutine res_two_back( self, params, res05_prev2, res143_prev2 )
         use simple_parameters, only: parameters
         class(convergence), intent(in)  :: self
@@ -849,7 +849,7 @@ contains
         enddo
     end subroutine res_two_back
 
-    !> Record cumulative overlap gains; an oscillation below an accepted high is not progress.
+    ! Record cumulative overlap gains; an oscillation below an accepted high is not progress.
     logical function stage_pose_stalled( self, params, nchecks ) result( l_stalled )
         use simple_parameters, only: parameters
         class(convergence), intent(inout) :: self
@@ -866,8 +866,8 @@ contains
         l_stalled = params%which_iter - self%mi_gain_iter >= nchecks
     end function stage_pose_stalled
 
-    !> Neither resolution nor the accumulated overlap improved for STAGE_PLATEAU_PATIENCE checks.
-    !! A new startit begins a new stage's bests.
+    ! Neither resolution nor the accumulated overlap improved for STAGE_PLATEAU_PATIENCE checks.
+    ! A new startit begins a new stage's bests.
     logical function stage_plateau( self, params, res05_now, res143_now ) result( l_plateau )
         use simple_parameters, only: parameters
         class(convergence), intent(inout) :: self
@@ -893,8 +893,8 @@ contains
         l_plateau = params%which_iter - self%res_best_iter >= STAGE_PLATEAU_PATIENCE
     end function stage_plateau
 
-    !> this check's iteration and resolutions into the history, the latest first: the best state's and, with
-    !! several states, every state's (a state is its index, stable within a run; 0. where it has none)
+    ! this check's iteration and resolutions into the history, the latest first: the best state's and, with
+    ! several states, every state's (a state is its index, stable within a run; 0. where it has none)
     subroutine record_res( self, params, res05_now, res143_now, res05_states, res143_states )
         use simple_parameters, only: parameters
         class(convergence), intent(inout) :: self
@@ -920,7 +920,7 @@ contains
         self%res143_hist_s(1,:) = res143_states
     end subroutine record_res
 
-    !> state s's resolutions of the check two iterations back (0. when the history does not hold it)
+    ! state s's resolutions of the check two iterations back (0. when the history does not hold it)
     subroutine res_two_back_state( self, params, s, res05_prev2, res143_prev2 )
         use simple_parameters, only: parameters
         class(convergence), intent(in)  :: self
@@ -941,10 +941,10 @@ contains
         enddo
     end subroutine res_two_back_state
 
-    !> the annealing tail's stall over every populated state: a state not gaining holds both its crossings in this
-    !! check and the previous iteration's record and improved neither (under the weighted insertion's margin also
-    !! not over the iteration before); a state missing a value in either record is skipped (l_checked: some state
-    !! was compared); stalled when a state was compared and none gained
+    ! the annealing tail's stall over every populated state: a state not gaining holds both its crossings in this
+    ! check and the previous iteration's record and improved neither (under the weighted insertion's margin also
+    ! not over the iteration before); a state missing a value in either record is skipped (l_checked: some state
+    ! was compared); stalled when a state was compared and none gained
     logical function states_stalled( self, params, res05_states, res143_states, l_margin, l_checked ) result( l_stalled )
         use simple_parameters, only: parameters
         class(convergence), intent(in)  :: self
@@ -975,9 +975,9 @@ contains
         if( .not. l_checked ) l_stalled = .false.
     end function states_stalled
 
-    !> the previous iteration's best populated state's resolution in STATS_FILE (key_prefix RESOLUTION_FSC05_STATE
-    !! for FSC=0.5, RESOLUTION_STATE for FSC=0.143), read
-    !! before check_conv3D overwrites it; 0. unless the file is from an earlier iteration of this stage
+    ! the previous iteration's best populated state's resolution in STATS_FILE (key_prefix RESOLUTION_FSC05_STATE
+    ! for FSC=0.5, RESOLUTION_STATE for FSC=0.143), read
+    ! before check_conv3D overwrites it; 0. unless the file is from an earlier iteration of this stage
     real function prev_iter_res( params, key_prefix ) result( res05_prev )
         use simple_parameters, only: parameters
         class(parameters), intent(in) :: params
@@ -1004,9 +1004,9 @@ contains
         call ostats%kill
     end function prev_iter_res
 
-    !> the previous iteration's resolution of every state in STATS_FILE (key_prefix as prev_iter_res), read before
-    !! check_conv3D overwrites it; 0. for a state without one or unless the file is from an earlier iteration of
-    !! this stage
+    ! the previous iteration's resolution of every state in STATS_FILE (key_prefix as prev_iter_res), read before
+    ! check_conv3D overwrites it; 0. for a state without one or unless the file is from an earlier iteration of
+    ! this stage
     function prev_iter_res_states( params, key_prefix, nstates ) result( res_prev )
         use simple_parameters, only: parameters
         class(parameters), intent(in) :: params
@@ -1032,9 +1032,9 @@ contains
         call ostats%kill
     end function prev_iter_res_states
 
-    !> refine=cont: the sample (mask) passes when cont_conv_frac of every populated state is stable
-    !! (cont_conv_rot, cont_conv_shift); converged when consecutive passing iterations sampled
-    !! cont_conv_frac of the active particles. Defaults: CONT_CONV_* of simple_defs_conv
+    ! refine=cont: the sample (mask) passes when cont_conv_frac of every populated state is stable
+    ! (cont_conv_rot, cont_conv_shift); converged when consecutive passing iterations sampled
+    ! cont_conv_frac of the active particles. Defaults: CONT_CONV_* of simple_defs_conv
     logical function check_cont_conv( self, params, os, mask, states, sampled ) result( converged )
         use simple_parameters, only: parameters
         class(convergence), intent(inout) :: self
@@ -1094,8 +1094,8 @@ contains
         deallocate(status, dist, dist_inpl, shincarg, stable)
     end function check_cont_conv
 
-    !> a particle of a refine=cont pass is stable when its transaction ended accepted or with a finite
-    !! no-improvement and it moved by at most rot_lim (degrees) and shift_lim (A)
+    ! a particle of a refine=cont pass is stable when its transaction ended accepted or with a finite
+    ! no-improvement and it moved by at most rot_lim (degrees) and shift_lim (A)
     elemental logical function cont_particle_stable( status, rot_deg, shift_a, rot_lim, shift_lim ) result( stable )
         use simple_cartft_pose_opt, only: CARTFT_ACCEPTED, CARTFT_NO_IMPROVEMENT
         integer, intent(in) :: status
@@ -1127,11 +1127,11 @@ contains
         deallocate(attempted, improved)
     end subroutine calc_continuous_inplane_stats
 
-    !> The score statistics of a pass over mask and, for a Cartesian pass (l_cart), its pose
-    !! statistics: the score is corr_cart for a Cartesian pass and corr for a polar one (C14);
-    !! a Cartesian pass attempts every particle it samples, so the attempts are the particles of
-    !! mask (the sampled ones) and the improved percentage counts the improved flag among them
-    !! (C15, O8). cart_stats tells whether pose statistics were computed.
+    ! The score statistics of a pass over mask and, for a Cartesian pass (l_cart), its pose
+    ! statistics: the score is corr_cart for a Cartesian pass and corr for a polar one (C14);
+    ! a Cartesian pass attempts every particle it samples, so the attempts are the particles of
+    ! mask (the sampled ones) and the improved percentage counts the improved flag among them
+    ! (C15, O8). cart_stats tells whether pose statistics were computed.
     subroutine calc_pass_scores( self, os, mask, l_cart, cart_stats )
         class(convergence), intent(inout) :: self
         class(oris),        intent(inout) :: os
@@ -1149,8 +1149,8 @@ contains
         call self%calc_cont_pose_stats(os, mask, cart_stats)
     end subroutine calc_pass_scores
 
-    !> Count Cartesian pose attempts and accepted updates over the pass's sample.
-    !! The caller chooses the score and convergence rule for this pass.
+    ! Count Cartesian pose attempts and accepted updates over the pass's sample.
+    ! The caller chooses the score and convergence rule for this pass.
     subroutine calc_cont_pose_stats( self, os, mask, available )
         class(convergence), intent(inout) :: self
         class(oris),        intent(inout) :: os
@@ -1330,15 +1330,15 @@ contains
         if( iostat == 0 ) call del_file(fname_eps)
     end subroutine plot_projdirs
 
-    !> the first iteration of the annealing tail (0: none yet)
+    ! the first iteration of the annealing tail (0: none yet)
     integer function anneal_tail_start( self ) result( it )
         class(convergence), intent(in) :: self
         it = self%prob_beta_tail_start
     end function anneal_tail_start
 
-    !> before the draws of iteration which_iter: a run with an annealing tail not yet started starts it on this
-    !! iteration when its budget (maxits from startit) has PROB_BETA_TAIL iterations or fewer left, this one
-    !! included, so the ramp reaches prob_beta_end at the budget's last iteration
+    ! before the draws of iteration which_iter: a run with an annealing tail not yet started starts it on this
+    ! iteration when its budget (maxits from startit) has PROB_BETA_TAIL iterations or fewer left, this one
+    ! included, so the ramp reaches prob_beta_end at the budget's last iteration
     subroutine start_budget_tail( self, params )
         use simple_parameters, only: parameters
         use simple_defs,       only: PROB_BETA_TAIL
@@ -1352,7 +1352,7 @@ contains
             &PROB_BETA_TAIL, ' iterations from iteration ', params%which_iter
     end subroutine start_budget_tail
 
-    !> a probabilistic run whose draws anneal to prob_beta_end (set, and other than prob_beta)
+    ! a probabilistic run whose draws anneal to prob_beta_end (set, and other than prob_beta)
     logical function has_anneal_tail( params )
         use simple_parameters, only: parameters
         class(parameters), intent(in) :: params
@@ -1360,9 +1360,9 @@ contains
             &abs(params%prob_beta_end - params%prob_beta) > TINY
     end function has_anneal_tail
 
-    !> the state readout of the probabilistic assignment's joint draw, for the statistics file of the next
-    !! check_conv3D: the mean state n_eff at the draw's factor and at 1, the draws' fraction in the row mode's state
-    !! and per state the unrefined share of its block's tempered mass (below zero: the state had no rows)
+    ! the state readout of the probabilistic assignment's joint draw, for the statistics file of the next
+    ! check_conv3D: the mean state n_eff at the draw's factor and at 1, the draws' fraction in the row mode's state
+    ! and per state the unrefined share of its block's tempered mass (below zero: the state had no rows)
     subroutine set_state_readout( self, neff_draw, neff_phys, mode_frac, mass_unref )
         class(convergence), intent(inout) :: self
         real,               intent(in)    :: neff_draw, neff_phys, mode_frac, mass_unref(:)

@@ -48,11 +48,11 @@ contains
         call flush(logfhandle)
     end subroutine qsys_cleanup
 
-    !> Declare completion of one partition job.
-    !! File-backed qsys backends retain the historical JOB_FINISHED_* sentinel
-    !! contract.  Coarray completion is synchronized by the coarray dispatch
-    !! driver, and a part a resident lane runs is reported by its DONE frame, so
-    !! neither writes filesystem completion state.
+    ! Declare completion of one partition job.
+    ! File-backed qsys backends retain the historical JOB_FINISHED_* sentinel
+    ! contract.  Coarray completion is synchronized by the coarray dispatch
+    ! driver, and a part a resident lane runs is reported by its DONE frame, so
+    ! neither writes filesystem completion state.
     subroutine qsys_declare_part_finished( params, source )
         use simple_qsys_resident_lane, only: in_resident_lane
         class(parameters), intent(in) :: params
@@ -66,13 +66,13 @@ contains
         endif
     end subroutine qsys_declare_part_finished
 
-    !> whether qsys_name runs its parts on this node's local queue
+    ! whether qsys_name runs its parts on this node's local queue
     logical function qsys_local_base( qsys_name )
         character(len=*), intent(in) :: qsys_name
         qsys_local_base = trim(qsys_name) == 'local'
     end function qsys_local_base
 
-    !>  returns when the inputted file exists in cwd
+    !  returns when the inputted file exists in cwd
     subroutine qsys_watcher_file( fname, wtime )
         class(string),     intent(in) :: fname
         integer, optional, intent(in) :: wtime
@@ -87,7 +87,7 @@ contains
         end do
     end subroutine qsys_watcher_file
 
-    !>  returns when the inputted files exist in cwd
+    !  returns when the inputted files exist in cwd
     subroutine qsys_watcher_files( fnames, wtime )
         class(string),     intent(in) :: fnames(:)
         integer, optional, intent(in) :: wtime
@@ -111,8 +111,8 @@ contains
         end do
     end subroutine qsys_watcher_files
 
-    !> Diagnostic watcher with periodic missing-file reporting and timeout hard-stop.
-    !! Orthogonal to qsys_watcher so existing behavior elsewhere is untouched.
+    ! Diagnostic watcher with periodic missing-file reporting and timeout hard-stop.
+    ! Orthogonal to qsys_watcher so existing behavior elsewhere is untouched.
     subroutine qsys_watcher_diag( fnames, wtime, maxits, log_every )
         class(string),     intent(in) :: fnames(:)
         integer, optional, intent(in) :: wtime, maxits, log_every

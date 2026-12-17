@@ -60,8 +60,8 @@ integer, parameter :: NU_LABEL_SMOOTH_NCOLORS          = 8
 real,    parameter :: NU_LABEL_SMOOTH_BETA_FRAC        = 2.0
 real,    parameter :: NU_LABEL_SMOOTH_QUAD_FRAC        = 1.0
 real,    parameter :: NU_LABEL_SMOOTH_TIE_EPS          = 1.e-6
-!> Default gate of get_nu_filtmap_finest_selected_lp: the finest cutoff selected (it or finer) by at
-!! least this percentage of the assigned voxels. Diagnostic.
+! Default gate of get_nu_filtmap_finest_selected_lp: the finest cutoff selected (it or finer) by at
+! least this percentage of the assigned voxels. Diagnostic.
 real,    parameter :: NU_ALIGN_LP_MIN_ASSIGNED_PCT     = 5.0
 ! Diagnostic only: finest label whose cumulative population reaches this % of the assigned voxels,
 ! quoted on the NU HANDOFF line. The handoff itself is the finest bank member (get_nu_filter_bank_finest_lp).
@@ -70,12 +70,12 @@ real,    parameter :: NU_ALIGN_LP_MIN_POPULATED_PCT    = 1.0
 ! flag restores the detailed candidate, smoothing, and continuity logs.
 logical :: NU_DEV_OUTPUT = .false.
 
-!> the candidates' filtered halves setup_nu_dmats keeps for nu_filter_vols, which then composes without filtering
-!! again: the coarsest candidate whole, the finer rungs at the support's voxels (the auxiliary pair is its own volume)
+! the candidates' filtered halves setup_nu_dmats keeps for nu_filter_vols, which then composes without filtering
+! again: the coarsest candidate whole, the finer rungs at the support's voxels (the auxiliary pair is its own volume)
 type :: nu_filtered_halves
     private
-    real, allocatable :: coarse(:,:,:,:) !< the coarsest candidate's even and odd volumes
-    real, allocatable :: packed(:,:,:)   !< (support voxel, rung 2 to the finest rung, half)
+    real, allocatable :: coarse(:,:,:,:) ! the coarsest candidate's even and odd volumes
+    real, allocatable :: packed(:,:,:)   ! (support voxel, rung 2 to the finest rung, half)
   contains
     procedure :: new  => new_nu_filtered_halves
     procedure :: kill => kill_nu_filtered_halves
@@ -197,8 +197,8 @@ interface
         real,                               intent(in)    :: mskdiam
         real,                               intent(in)    :: aux_resolutions(:)
         type(image),              optional, intent(in)    :: aux_even(:), aux_odd(:)
-        real,                     optional, intent(in)    :: fsc_res  !< pair FSC=0.143 resolution in A; caps the bank
-        type(nu_filtered_halves), optional, intent(inout) :: filtered !< the candidates kept for nu_filter_vols
+        real,                     optional, intent(in)    :: fsc_res  ! pair FSC=0.143 resolution in A; caps the bank
+        type(nu_filtered_halves), optional, intent(inout) :: filtered ! the candidates kept for nu_filter_vols
     end subroutine setup_nu_dmats
 
     module subroutine new_nu_filtered_halves( self, ncand )
@@ -283,8 +283,8 @@ interface
     end function calc_nu_label_smooth_site_energy
 
     ! In submodule: simple_nu_filter_apply.f90
-    !> Filtered even/odd references from the competition pair and current label field;
-    !! the auxiliary label comes from the auxiliary pair; with filtered, composed from the candidates setup_nu_dmats kept
+    ! Filtered even/odd references from the competition pair and current label field;
+    ! the auxiliary label comes from the auxiliary pair; with filtered, composed from the candidates setup_nu_dmats kept
     module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd, filtered )
         class(image),                       intent(out) :: vol_even, vol_odd
         class(image),                       intent(in)  :: vol_src_even, vol_src_odd
@@ -320,7 +320,7 @@ interface
         logical, optional, intent(in) :: mask(:,:,:)
     end subroutine analyze_filtmap_neighbor_continuity
 
-    !> the label field's low-pass limit per voxel (A) as a volume. Outside the sphere a tapered field reports the coarsest cutoff
+    ! the label field's low-pass limit per voxel (A) as a volume. Outside the sphere a tapered field reports the coarsest cutoff
     module subroutine get_nu_local_resolution_map( resmap )
         class(image), intent(inout) :: resmap
     end subroutine get_nu_local_resolution_map
@@ -333,7 +333,7 @@ interface
 end interface
 
 interface
-    !> white-box tests (submodule simple_nu_filter_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_nu_filter_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_nu_filter_tests()
     end subroutine run_all_nu_filter_tests
 end interface

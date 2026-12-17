@@ -24,8 +24,8 @@ public :: eul_prob_tab, eul_prob_fill_base, seeded_window_refine
 private
 #include "simple_local_flags.inc"
 
-!> the table's port for its fill: the fill of a range of the table's particles by one route; the extensions hold
-!! the fill's data (simple_eul_prob_fill) and their route's
+! the table's port for its fill: the fill of a range of the table's particles by one route; the extensions hold
+! the fill's data (simple_eul_prob_fill) and their route's
 type, abstract :: eul_prob_fill_base
   contains
     procedure(run_fill),        deferred :: run
@@ -36,45 +36,45 @@ end type eul_prob_fill_base
 type :: eul_prob_tab
     class(builder),            pointer     :: b_ptr => null()
     class(parameters),         pointer     :: p_ptr => null()
-    type(ptcl_ref),            allocatable :: assgn_map(:)     !< assignment map                  (nptcls)
-    real,                      allocatable :: seed_shifts(:,:) !< per-particle seeded shift       (2,nptcls)
-    real,                      allocatable :: temps(:)         !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the fill writes it, the selection draws at it)
-    logical,                   allocatable :: seed_has_sh(:)   !< per-particle seeded shift flag  (nptcls)
-    integer                                :: seed_nrots = 0   !< rotation grid of the table (checked when the parts are read)
-    integer,                   allocatable :: pinds(:)         !< particle indices for processing
-    integer,                   allocatable :: ssinds(:)        !< non-empty state indices
-    integer,                   allocatable :: state_to_active_rank(:)        !< requested state -> compact active-state rank
+    type(ptcl_ref),            allocatable :: assgn_map(:)     ! assignment map                  (nptcls)
+    real,                      allocatable :: seed_shifts(:,:) ! per-particle seeded shift       (2,nptcls)
+    real,                      allocatable :: temps(:)         ! per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the fill writes it, the selection draws at it)
+    logical,                   allocatable :: seed_has_sh(:)   ! per-particle seeded shift flag  (nptcls)
+    integer                                :: seed_nrots = 0   ! rotation grid of the table (checked when the parts are read)
+    integer,                   allocatable :: pinds(:)         ! particle indices for processing
+    integer,                   allocatable :: ssinds(:)        ! non-empty state indices
+    integer,                   allocatable :: state_to_active_rank(:)        ! requested state -> compact active-state rank
     logical,                   allocatable :: state_exists(:)
-    integer                                :: post_unit            = -1      !< the pose-posterior diagnostic file (prob_post_diag=yes)
+    integer                                :: post_unit            = -1      ! the pose-posterior diagnostic file (prob_post_diag=yes)
     logical                                :: post_is_open         = .false.
-    logical                                :: post_slots_identical = .false. !< the two reference slots hold the same sections (header)
-    logical                                :: post_has_halves      = .false. !< the real halves are loaded beside the references (header)
-    integer                                :: post_ref_offset      = 0       !< the diagnostic model's first reference minus one: the full production model's size nspace*nstates (not nrefs, which counts the active states only)
-    integer                                :: nptcls                         !< size of pinds array
-    integer                                :: nstates                        !< states number
-    integer                                :: nrefs                          !< reference number
-    type(prob_fill_profile)                :: fill_profile                   !< accumulated cost record of fill_tab_range (bench file)
-    type(prob_insert_table)                :: insert_tab                     !< the weighted insertion's extra poses of the assignment (topk > 1)
-    type(prob_insert_cone)                 :: insert_cone                    !< the weighted insertion's cone about the committed pose (set_insert_cone; unset: no extras)
-    type(rnd_key)                          :: rnd_scope                      !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
-    integer                                :: projs_ns_model     = 0         !< the iteration's refined-reference budget (calc_num2sample), set by the fill's caller
-    real                                   :: sigma2_prior_model = 0.        !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
-    logical                                :: l_model_set        = .false.   !< set_iteration_model called
+    logical                                :: post_slots_identical = .false. ! the two reference slots hold the same sections (header)
+    logical                                :: post_has_halves      = .false. ! the real halves are loaded beside the references (header)
+    integer                                :: post_ref_offset      = 0       ! the diagnostic model's first reference minus one: the full production model's size nspace*nstates (not nrefs, which counts the active states only)
+    integer                                :: nptcls                         ! size of pinds array
+    integer                                :: nstates                        ! states number
+    integer                                :: nrefs                          ! reference number
+    type(prob_fill_profile)                :: fill_profile                   ! accumulated cost record of fill_tab_range (bench file)
+    type(prob_insert_table)                :: insert_tab                     ! the weighted insertion's extra poses of the assignment (topk > 1)
+    type(prob_insert_cone)                 :: insert_cone                    ! the weighted insertion's cone about the committed pose (set_insert_cone; unset: no extras)
+    type(rnd_key)                          :: rnd_scope                      ! the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
+    integer                                :: projs_ns_model     = 0         ! the iteration's refined-reference budget (calc_num2sample), set by the fill's caller
+    real                                   :: sigma2_prior_model = 0.        ! the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
+    logical                                :: l_model_set        = .false.   ! set_iteration_model called
     ! the batch's rows, kept by the fill for the batch's own selection
-    type(prob_dense_entry),    allocatable :: batch_rows(:,:)                !< (nrefs, i_first:i_last) the batch's rows
-    type(prob_refined_entry),  allocatable :: batch_refined(:,:)             !< (max(1,projs_ns), i_first:i_last) its refined entries
-    integer,                   allocatable :: batch_nrefined(:)              !< (i_first:i_last)
+    type(prob_dense_entry),    allocatable :: batch_rows(:,:)                ! (nrefs, i_first:i_last) the batch's rows
+    type(prob_refined_entry),  allocatable :: batch_refined(:,:)             ! (max(1,projs_ns), i_first:i_last) its refined entries
+    integer,                   allocatable :: batch_nrefined(:)              ! (i_first:i_last)
     ! the assignment across the batches (open_assignment .. close_assignment): the readout and the counts
     type(prob_neff_readout)                :: neff
-    type(prob_state_readout)               :: state_rd                       !< the state readout of the joint draw (more than one active state)
-    type(prob_readout)                     :: rec_last                       !< the last closed assignment's readout record (get_readout)
-    integer(int64)                         :: disk_ntable   = 0_int64        !< table cell refinements the disk rejected (the fills)
-    integer(int64)                         :: disk_njoint   = 0_int64        !< continuous solves the disk demoted (set_disk_readout)
+    type(prob_state_readout)               :: state_rd                       ! the state readout of the joint draw (more than one active state)
+    type(prob_readout)                     :: rec_last                       ! the last closed assignment's readout record (get_readout)
+    integer(int64)                         :: disk_ntable   = 0_int64        ! table cell refinements the disk rejected (the fills)
+    integer(int64)                         :: disk_njoint   = 0_int64        ! continuous solves the disk demoted (set_disk_readout)
     logical                                :: l_assign_open = .false.
-    logical                                :: l_extras      = .false.        !< the weighted insertion's extras are selected (topk > 1, a cone)
-    integer                                :: kmax          = 1              !< poses per particle of the weighted insertion
+    logical                                :: l_extras      = .false.        ! the weighted insertion's extras are selected (topk > 1, a cone)
+    integer                                :: kmax          = 1              ! poses per particle of the weighted insertion
     integer                                :: nmode         = 0, ntemp_missing = 0, nbad = 0, nflat = 0
-    class(eul_prob_fill_base), allocatable :: fill                           !< the fill of a range (new_pipeline: the CPU route's blocks)
+    class(eul_prob_fill_base), allocatable :: fill                           ! the fill of a range (new_pipeline: the CPU route's blocks)
   contains
     ! CONSTRUCTOR
     procedure          :: new_pipeline
@@ -202,16 +202,16 @@ contains
         !$omp end parallel do
     end subroutine initialize_storage
 
-    !> particle i's entry without an assignment: its particle index and the default record with the distance at
-    !! huge (no state, direction, in-plane index or shift), so the search leaves the particle's pose as stored
+    ! particle i's entry without an assignment: its particle index and the default record with the distance at
+    ! huge (no state, direction, in-plane index or shift), so the search leaves the particle's pose as stored
     subroutine unassign( self, i )
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: i
         self%assgn_map(i) = ptcl_ref(pind=self%pinds(i), dist=huge(1.))
     end subroutine unassign
 
-    !> the table of a part (the matcher's, in shared memory and in a distributed part alike): the assignment map and,
-    !! batch by batch, the rows the fill keeps for the batch's own selection (fill_tab_range, assign_batch)
+    ! the table of a part (the matcher's, in shared memory and in a distributed part alike): the assignment map and,
+    ! batch by batch, the rows the fill keeps for the batch's own selection (fill_tab_range, assign_batch)
     subroutine new_pipeline( self, params, build, pinds )
         class(eul_prob_tab),       intent(inout) :: self
         class(parameters), target, intent(in)    :: params
@@ -224,7 +224,7 @@ contains
         call self%set_default_fill
     end subroutine new_pipeline
 
-    !> replaces the table's fill; the table takes ownership
+    ! replaces the table's fill; the table takes ownership
     subroutine set_fill( self, fill )
         class(eul_prob_tab),                    intent(inout) :: self
         class(eul_prob_fill_base), allocatable, intent(inout) :: fill
@@ -236,8 +236,8 @@ contains
         call move_alloc(fill, self%fill)
     end subroutine set_fill
 
-    !> the iteration's model from the complete incoming field: the refined-reference
-    !! budget, the largest calc_num2sample over the active states, and the shift prior's width (shift_prior=yes)
+    ! the iteration's model from the complete incoming field: the refined-reference
+    ! budget, the largest calc_num2sample over the active states, and the shift prior's width (shift_prior=yes)
     subroutine set_model_from_field( self )
         class(eul_prob_tab), intent(inout) :: self
         integer :: si, n, projs_ns
@@ -253,10 +253,10 @@ contains
         call self%set_iteration_model(projs_ns, sigma2_prior)
     end subroutine set_model_from_field
 
-    !> The iteration's model the fill reads instead of the particle field: the refined-reference budget projs_ns
-    !! (the largest calc_num2sample over the active states) and the shift prior's variance per axis
-    !! (shift_prior_sigma2), both computed once per iteration by the fill's caller from the complete incoming
-    !! field, so that a batch's rows never depend on what earlier batches committed
+    ! The iteration's model the fill reads instead of the particle field: the refined-reference budget projs_ns
+    ! (the largest calc_num2sample over the active states) and the shift prior's variance per axis
+    ! (shift_prior_sigma2), both computed once per iteration by the fill's caller from the complete incoming
+    ! field, so that a batch's rows never depend on what earlier batches committed
     subroutine set_iteration_model( self, projs_ns, sigma2_prior )
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: projs_ns
@@ -266,11 +266,11 @@ contains
         self%l_model_set        = .true.
     end subroutine set_iteration_model
 
-    !> One line per particle of the batch to the part's pose-posterior file, prob_posterior_iterNNN_partNN.txt
-    !! (no iteration tag when which_iter is unset), opened at the first batch and closed by kill. The
-    !! columns are the fields of prob_posterior_stat, after header lines saying whether the matcher's two
-    !! reference slots hold the same sections and whether the real halves are loaded beside them (the
-    !! _h, _x and self-test columns are zero otherwise); nvalid 0 marks a particle without a valid distance.
+    ! One line per particle of the batch to the part's pose-posterior file, prob_posterior_iterNNN_partNN.txt
+    ! (no iteration tag when which_iter is unset), opened at the first batch and closed by kill. The
+    ! columns are the fields of prob_posterior_stat, after header lines saying whether the matcher's two
+    ! reference slots hold the same sections and whether the real halves are loaded beside them (the
+    ! _h, _x and self-test columns are zero otherwise); nvalid 0 marks a particle without a valid distance.
     subroutine write_posterior_diag( self, i_first, i_last, post_batch )
         class(eul_prob_tab),       intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -323,7 +323,7 @@ contains
         end do
     end subroutine write_posterior_diag
 
-    !> the cost record of fill_tab_range since new, read before kill
+    ! the cost record of fill_tab_range since new, read before kill
     function get_fill_profile( self ) result( profile )
         class(eul_prob_tab), intent(in) :: self
         type(prob_fill_profile) :: profile
@@ -335,14 +335,14 @@ contains
         endif
     end function get_fill_profile
 
-    !> the readout record of the last closed assignment (the state readout travels to the statistics file in it)
+    ! the readout record of the last closed assignment (the state readout travels to the statistics file in it)
     function get_readout( self ) result( rec )
         class(eul_prob_tab), intent(in) :: self
         type(prob_readout) :: rec
         rec = self%rec_last
     end function get_readout
 
-    !> the batch's rows and refined entries, kept for assign_batch; the fill's arrays move in
+    ! the batch's rows and refined entries, kept for assign_batch; the fill's arrays move in
     subroutine keep_batch_rows( self, rows, refined, nrefined )
         class(eul_prob_tab),                   intent(inout) :: self
         type(prob_dense_entry),   allocatable, intent(inout) :: rows(:,:)
@@ -354,8 +354,8 @@ contains
         call move_alloc(nrefined, self%batch_nrefined)
     end subroutine keep_batch_rows
 
-    !> the row of particle i over the compact references and its refined entries (nrefined of them), from the batch
-    !! the fill kept
+    ! the row of particle i over the compact references and its refined entries (nrefined of them), from the batch
+    ! the fill kept
     subroutine get_row( self, i, row, refined, nrefined )
         class(eul_prob_tab),      intent(in)    :: self
         integer,                  intent(in)    :: i
@@ -370,12 +370,12 @@ contains
         enddo
     end subroutine get_row
 
-    !> The posterior of row i of the batch the fill kept (read between fill_tab_range and assign_batch) at beta times
-    !! the particle's own temperature, the factor the table draws at: the nkept entries of largest mass, at most kmax,
-    !! in descending mass with their compact references, the tail's mass (what the kept entries leave of the row), the
-    !! row's statistics over every valid entry (posterior_row_stats), the mode's drawn in-plane rotation and the shift
-    !! the fill refined it at, when it did; the optional dists return the whole row's losses. A row without a
-    !! temperature (a particle without a scale) is read at its argmin, as the assignment draws it
+    ! The posterior of row i of the batch the fill kept (read between fill_tab_range and assign_batch) at beta times
+    ! the particle's own temperature, the factor the table draws at: the nkept entries of largest mass, at most kmax,
+    ! in descending mass with their compact references, the tail's mass (what the kept entries leave of the row), the
+    ! row's statistics over every valid entry (posterior_row_stats), the mode's drawn in-plane rotation and the shift
+    ! the fill refined it at, when it did; the optional dists return the whole row's losses. A row without a
+    ! temperature (a particle without a scale) is read at its argmin, as the assignment draws it
     subroutine get_posterior_row( self, i, beta, kmax, rec, dists )
         class(eul_prob_tab),   intent(in)    :: self
         integer,               intent(in)    :: i, kmax
@@ -428,14 +428,14 @@ contains
         deallocate(w, inds)
     end subroutine get_posterior_row
 
-    !> the most refined entries any row of the batch holds: the fill's budget
+    ! the most refined entries any row of the batch holds: the fill's budget
     integer function max_refined( self )
         class(eul_prob_tab), intent(in) :: self
         max_refined = 0
         if( allocated(self%batch_refined) ) max_refined = size(self%batch_refined,1)
     end function max_refined
 
-    !> the entry of compact reference ri of a row, with the shift of its search if the row refined it
+    ! the entry of compact reference ri of a row, with the shift of its search if the row refined it
     function entry_candidate( self, ri, row, refined, nrefined ) result( candidate )
         class(eul_prob_tab),      intent(in) :: self
         integer,                  intent(in) :: ri, nrefined
@@ -457,9 +457,9 @@ contains
         enddo
     end function entry_candidate
 
-    !> the assignment opened (the batches' assign_batch run between it and close_assignment): the insertion table, the cone's geometry, the n_eff readout over the rows of the global
-    !! sample (nglob its size, rank0 the rank before this table's first row: a part's offset), the draws' scope, the
-    !! counts; by default the table's own rows are the sample
+    ! the assignment opened (the batches' assign_batch run between it and close_assignment): the insertion table, the cone's geometry, the n_eff readout over the rows of the global
+    ! sample (nglob its size, rank0 the rank before this table's first row: a part's offset), the draws' scope, the
+    ! counts; by default the table's own rows are the sample
     subroutine open_assignment( self, nglob, rank0 )
         class(eul_prob_tab), intent(inout) :: self
         integer, optional,   intent(in)    :: nglob, rank0
@@ -489,7 +489,7 @@ contains
         self%l_assign_open = .true.
     end subroutine open_assignment
 
-    !> the batch's selection (the pipeline): the rows the fill kept are assigned and released
+    ! the batch's selection (the pipeline): the rows the fill kept are assigned and released
     subroutine assign_batch( self, i_first, i_last )
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: i_first, i_last
@@ -500,9 +500,9 @@ contains
         deallocate(self%batch_rows, self%batch_refined, self%batch_nrefined)
     end subroutine assign_batch
 
-    !> the assignment closed: its readouts as a record, published by a distributed part (the master merges the parts'
-    !! records in part order and reports) or reported here by the project owner; the invalid and flat rows are
-    !! counted per row and reported here
+    ! the assignment closed: its readouts as a record, published by a distributed part (the master merges the parts'
+    ! records in part order and reports) or reported here by the project owner; the invalid and flat rows are
+    ! counted per row and reported here
     subroutine close_assignment( self )
         class(eul_prob_tab), intent(inout) :: self
         type(prob_readout) :: rec
@@ -535,10 +535,10 @@ contains
         self%l_assign_open = .false.
     end subroutine close_assignment
 
-    !> the selection over the rows i_first..i_last of the batch: per particle one draw from the tempered posterior
-    !! over the whole row, every active state's block, so the state and the direction are drawn together; the drawn
-    !! entry committed with its refined shift (the seed shift otherwise), then the extras of the weighted insertion
-    !! from the drawn state's block over the same rows; a row without a valid distance commits nothing (unassign)
+    ! the selection over the rows i_first..i_last of the batch: per particle one draw from the tempered posterior
+    ! over the whole row, every active state's block, so the state and the direction are drawn together; the drawn
+    ! entry committed with its refined shift (the seed shift otherwise), then the extras of the weighted insertion
+    ! from the drawn state's block over the same rows; a row without a valid distance commits nothing (unassign)
     subroutine assign_rows( self, i_first, i_last )
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: i_first, i_last
@@ -619,14 +619,14 @@ contains
 
     contains
 
-        !> the distance, or the invalid marker when it is not finite or at the marker
+        ! the distance, or the invalid marker when it is not finite or at the marker
         real function valid_score( d ) result( score )
             real, intent(in) :: d
             score = d
             if( .not.(ieee_is_finite(score) .and. score < PFTC_DIST_VALID_BELOW) ) score = PFTC_DIST_VALID_BELOW
         end function valid_score
 
-        !> the rows the readout warns of: a row without a valid distance, a flat one
+        ! the rows the readout warns of: a row without a valid distance, a flat one
         subroutine count_row_validity
             real    :: d, min_dist, max_dist
             integer :: nvalid, iref_loc
@@ -648,15 +648,15 @@ contains
             endif
         end subroutine count_row_validity
 
-        !> the extras of the weighted insertion: for every particle whose committed entry is refined, the refined
-        !! entries of its state's block whose pose lies within the insertion cone of the committed one (the rotation
-        !! modulo the point group and the shift together moving the rim by less than the map resolves), the kmax - 1 of
-        !! highest posterior at the particle's own temperature over the refined poses' own losses (the row's distance
-        !! under the window search, the insertion loss with the map's prior under the map: insert_pose_loss), with the
-        !! weights that posterior renormalised over the kept set (top_posterior_extras): the draw decides the
-        !! hypothesis, the extras only spread the particle over the poses the map resolves alike. Deterministic given
-        !! the committed poses, so the particles run in parallel after the draws, each thread on its own row and
-        !! eligibility mask; the table takes the result in particle order
+        ! the extras of the weighted insertion: for every particle whose committed entry is refined, the refined
+        ! entries of its state's block whose pose lies within the insertion cone of the committed one (the rotation
+        ! modulo the point group and the shift together moving the rim by less than the map resolves), the kmax - 1 of
+        ! highest posterior at the particle's own temperature over the refined poses' own losses (the row's distance
+        ! under the window search, the insertion loss with the map's prior under the map: insert_pose_loss), with the
+        ! weights that posterior renormalised over the kept set (top_posterior_extras): the draw decides the
+        ! hypothesis, the extras only spread the particle over the poses the map resolves alike. Deterministic given
+        ! the committed poses, so the particles run in parallel after the draws, each thread on its own row and
+        ! eligibility mask; the table takes the result in particle order
         subroutine select_extras
             type(prob_dense_entry),   allocatable :: rowt(:,:)
             type(prob_refined_entry), allocatable :: refinedt(:,:)
@@ -781,23 +781,23 @@ contains
 
     ! write a global assignment map to binary file
 
-    !> the weighted insertion's cone about the committed pose (per state the resolution that bounds the rim
-    !! displacement); unset, no extra pose is selected. The geometry (direction space, point group, rotation grid)
-    !! is this table's and is set at the assignment
+    ! the weighted insertion's cone about the committed pose (per state the resolution that bounds the rim
+    ! displacement); unset, no extra pose is selected. The geometry (direction space, point group, rotation grid)
+    ! is this table's and is set at the assignment
     subroutine set_insert_cone( self, cone )
         class(eul_prob_tab),     intent(inout) :: self
         class(prob_insert_cone), intent(in)    :: cone
         self%insert_cone = cone
     end subroutine set_insert_cone
 
-    !> the continuous solves the disk demoted over the assignment's particles (the matcher, before close_assignment)
+    ! the continuous solves the disk demoted over the assignment's particles (the matcher, before close_assignment)
     subroutine set_disk_readout( self, njoint )
         class(eul_prob_tab), intent(inout) :: self
         integer(int64),      intent(in)    :: njoint
         self%disk_njoint = njoint
     end subroutine set_disk_readout
 
-    !> the disk's counts into the closing assignment's record, then cleared for the next
+    ! the disk's counts into the closing assignment's record, then cleared for the next
     subroutine put_disk_readout( self, rec )
         class(eul_prob_tab), intent(inout) :: self
         type(prob_readout),  intent(inout) :: rec
@@ -810,8 +810,8 @@ contains
 
     ! read from the global assignment map to local partition for shift search and further refinement
 
-    !> A seeded window refinement of a table entry (the single-state seed, both tables): the particle-frame seed as the
-    !! shift at the starting rotation irot, clipped to the window, starts the search
+    ! A seeded window refinement of a table entry (the single-state seed, both tables): the particle-frame seed as the
+    ! shift at the starting rotation irot, clipped to the window, starts the search
     function seeded_window_refine( gso, pftc, seed, irot, trs ) result( cxy )
         class(pftc_shsrch_grad), intent(inout) :: gso
         class(polarft_calc),     intent(in)    :: pftc

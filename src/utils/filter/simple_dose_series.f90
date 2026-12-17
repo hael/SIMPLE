@@ -16,52 +16,52 @@ public :: run_all_dose_series_tests
 public :: line_tau2
 private
 
-!> the accumulation schemes: the measured model, the Grant & Grigorieff control, the flat mean (a = 1)
+! the accumulation schemes: the measured model, the Grant & Grigorieff control, the flat mean (a = 1)
 integer, parameter :: DOSE_WEIGHTS_MODEL = 1, DOSE_WEIGHTS_CONTROL = 2, DOSE_WEIGHTS_FLAT = 3
 integer, parameter :: N_SCHEMES = 3
 
-integer,  parameter :: MIN_BAND_SHELLS = 6         !< a line in k^2 needs a band to be a line over
-integer,  parameter :: N_ALT_PASSES    = 3         !< alternating passes of the rank-one fit
-integer,  parameter :: N_LM_ITER       = 50        !< Levenberg-Marquardt iterations of the Guinier fit
-real(dp), parameter :: GUINIER_REL_TOL = 1.e-10_dp !< the Guinier fit's relative stops (predicted, accepted reduction)
-integer,  parameter :: N_BANDS         = 8         !< resolution bands of the readout
+integer,  parameter :: MIN_BAND_SHELLS = 6         ! a line in k^2 needs a band to be a line over
+integer,  parameter :: N_ALT_PASSES    = 3         ! alternating passes of the rank-one fit
+integer,  parameter :: N_LM_ITER       = 50        ! Levenberg-Marquardt iterations of the Guinier fit
+real(dp), parameter :: GUINIER_REL_TOL = 1.e-10_dp ! the Guinier fit's relative stops (predicted, accepted reduction)
+integer,  parameter :: N_BANDS         = 8         ! resolution bands of the readout
 real(dp), parameter :: OWN_FSC_FLOOR   = 0.1_dp
-real(dp), parameter :: SE_RATIO        = 2.0_dp    !< shells entering the log-domain start of the Guinier fit
-real(dp), parameter :: C_DETECT        = 5.0_dp    !< errors a window's scale must clear to count as measured
+real(dp), parameter :: SE_RATIO        = 2.0_dp    ! shells entering the log-domain start of the Guinier fit
+real(dp), parameter :: C_DETECT        = 5.0_dp    ! errors a window's scale must clear to count as measured
 
 type :: dose_series
     private
     integer               :: nwin          = 0, nsh = 0, klo = 0, khi = 0
     real(dp)              :: kv            = 300._dp
     real(dp)              :: rscale        = 1._dp, mask_frac = 1._dp
-    real(dp)              :: shell_corr = 1._dp    !< variance inflation of a fit across shells, from their correlation
+    real(dp)              :: shell_corr = 1._dp    ! variance inflation of a fit across shells, from their correlation
     logical               :: l_line     = .true.
     logical               :: l_paired   = .false.
     logical               :: l_exists   = .false.
-    integer,  allocatable :: nshell(:)             !< (nsh) coefficients per shell in the statistics
-    real(dp), allocatable :: kfreq(:)              !< (nsh) spatial frequency of each shell, 1/A
-    real(dp), allocatable :: dose(:)               !< (nwin) scaled accumulated dose at the window centre
-    real(dp), allocatable :: ddose(:)              !< (nwin) scaled dose span of the window
-    real(dp), allocatable :: sigma2(:,:)           !< (nwin,nsh) one half's noise variance
-    real(dp), allocatable :: prec(:,:)             !< (nwin,nsh) 1/sigma2
-    real(dp), allocatable :: gram(:,:,:)           !< (2*nwin,2*nwin,nsh) Gram matrix of the halves
-    real(dp), allocatable :: cvar(:,:,:)           !< (nwin,nwin,nsh) variance of the cross-half products
-    real(dp), allocatable :: atten(:,:)            !< (nwin,nsh) model-free relative attenuation
-    real(dp), allocatable :: atten_se(:,:)         !< (nwin,nsh) its standard error
-    real(dp), allocatable :: atten_cov(:,:,:)      !< (nwin,nwin,nsh) joint attenuation covariance
-    real(dp), allocatable :: bw_cov(:,:)           !< (nwin,nwin) covariance of the measured B-factors
-    real(dp), allocatable :: sigpow(:)             !< (nsh) signal power of window 1
+    integer,  allocatable :: nshell(:)             ! (nsh) coefficients per shell in the statistics
+    real(dp), allocatable :: kfreq(:)              ! (nsh) spatial frequency of each shell, 1/A
+    real(dp), allocatable :: dose(:)               ! (nwin) scaled accumulated dose at the window centre
+    real(dp), allocatable :: ddose(:)              ! (nwin) scaled dose span of the window
+    real(dp), allocatable :: sigma2(:,:)           ! (nwin,nsh) one half's noise variance
+    real(dp), allocatable :: prec(:,:)             ! (nwin,nsh) 1/sigma2
+    real(dp), allocatable :: gram(:,:,:)           ! (2*nwin,2*nwin,nsh) Gram matrix of the halves
+    real(dp), allocatable :: cvar(:,:,:)           ! (nwin,nwin,nsh) variance of the cross-half products
+    real(dp), allocatable :: atten(:,:)            ! (nwin,nsh) model-free relative attenuation
+    real(dp), allocatable :: atten_se(:,:)         ! (nwin,nsh) its standard error
+    real(dp), allocatable :: atten_cov(:,:,:)      ! (nwin,nwin,nsh) joint attenuation covariance
+    real(dp), allocatable :: bw_cov(:,:)           ! (nwin,nwin) covariance of the measured B-factors
+    real(dp), allocatable :: sigpow(:)             ! (nsh) signal power of window 1
     real(dp), allocatable :: cw(:), cw_se(:), bw(:), bw_se(:), bw_star(:), zw(:), grms(:)
-    logical,  allocatable :: l_rejected(:)         !< (nwin) no fit of the window's attenuation
-    real(dp), allocatable :: weight(:,:,:)         !< (nwin,nsh,N_SCHEMES) accumulation weights
-    real(dp), allocatable :: ess(:), abar(:)       !< (nsh) of the model's weights
-    real(dp), allocatable :: cv(:,:)               !< (N_SCHEMES,nsh) mean whitened cross-half prediction error
-    real(dp), allocatable :: dsum(:)               !< (nsh) sum of paired model-minus-control errors
-    real(dp), allocatable :: paired_delta(:)       !< (nsh) paired mean error difference; descriptive only
-    real(dp), allocatable :: ne_shell(:), ne_se(:) !< (nsh) model-free critical exposure and its error
-    real(dp), allocatable :: ne_model_est(:)       !< (nsh) the per-window model's, through the same estimator
+    logical,  allocatable :: l_rejected(:)         ! (nwin) no fit of the window's attenuation
+    real(dp), allocatable :: weight(:,:,:)         ! (nwin,nsh,N_SCHEMES) accumulation weights
+    real(dp), allocatable :: ess(:), abar(:)       ! (nsh) of the model's weights
+    real(dp), allocatable :: cv(:,:)               ! (N_SCHEMES,nsh) mean whitened cross-half prediction error
+    real(dp), allocatable :: dsum(:)               ! (nsh) sum of paired model-minus-control errors
+    real(dp), allocatable :: paired_delta(:)       ! (nsh) paired mean error difference; descriptive only
+    real(dp), allocatable :: ne_shell(:), ne_se(:) ! (nsh) model-free critical exposure and its error
+    real(dp), allocatable :: ne_model_est(:)       ! (nsh) the per-window model's, through the same estimator
     real(dp)              :: b0            = 0._dp, beta = 0._dp, beta_se = 0._dp, tau = 0._dp
-    real(dp)              :: lnc0          = 0._dp, gamma = 0._dp, gamma_se = 0._dp, tau_c = 0._dp !< ln c = lnc0 - gamma D
+    real(dp)              :: lnc0          = 0._dp, gamma = 0._dp, gamma_se = 0._dp, tau_c = 0._dp ! ln c = lnc0 - gamma D
     logical               :: l_line_fitted = .false.
   contains
     procedure          :: new
@@ -108,9 +108,9 @@ type :: dose_series
     procedure, private :: rel_se
 end type dose_series
 
-!> the Guinier fit (10) of one window for lm_solve: (c, B) over the window's resolved shells
+! the Guinier fit (10) of one window for lm_solve: (c, B) over the window's resolved shells
 type, extends(lm_problem) :: guinier_problem
-    real(dp), allocatable :: atten(:), wgt(:), k2(:) !< the resolved shells: attenuation, 1/se^2, k^2
+    real(dp), allocatable :: atten(:), wgt(:), k2(:) ! the resolved shells: attenuation, 1/se^2, k^2
     real(dp)              :: x(2) = 0._dp, trial(2) = 0._dp
   contains
     procedure :: eval       => guinier_eval
@@ -120,14 +120,14 @@ type, extends(lm_problem) :: guinier_problem
 end type guinier_problem
 
 interface
-    !> white-box tests (submodule simple_dose_series_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_dose_series_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_dose_series_tests()
     end subroutine run_all_dose_series_tests
 end interface
 
 contains
 
-    !> allocate for nwin windows over nsh shells; kfreq is the shell frequency grid in 1/A
+    ! allocate for nwin windows over nsh shells; kfreq is the shell frequency grid in 1/A
     subroutine new( self, nwin, kfreq, kv, l_line )
         class(dose_series), intent(inout) :: self
         integer,            intent(in)    :: nwin
@@ -159,10 +159,10 @@ contains
         self%l_exists = .true.
     end subroutine new
 
-    !> Fraction of a shell's Fourier coefficients that are independent under a real-space mask m, the
-    !! mask_frac of accumulate_gram. Masked noise is correlated in Fourier space by a kernel of m^2, and a
-    !! shell cuts only a plane of it: by the projection-slice theorem the plane's sum of squared
-    !! correlations is N^2 sum_xy (sum_z m^2)^2 / (sum m^2)^2, averaged here over the three axes.
+    ! Fraction of a shell's Fourier coefficients that are independent under a real-space mask m, the
+    ! mask_frac of accumulate_gram. Masked noise is correlated in Fourier space by a kernel of m^2, and a
+    ! shell cuts only a plane of it: by the projection-slice theorem the plane's sum of squared
+    ! correlations is N^2 sum_xy (sum_z m^2)^2 / (sum m^2)^2, averaged here over the three axes.
     pure real(dp) function shell_independence( m ) result( frac )
         real, intent(in) :: m(:,:,:)
         real(dp), allocatable :: m2(:,:,:)
@@ -179,10 +179,10 @@ contains
         frac = 3._dp * total**2 / g
     end function shell_independence
 
-    !> Variance inflation of a smooth fit across shells under a real-space mask m, the shell_corr of
-    !! accumulate_gram: the |FT(m^2)|^2 kernel that correlates coefficients reaches into neighbouring shells.
-    !! A shell holds its plane through the kernel, n_a sum_xy (sum_a m^2)^2 against all of it, N^3 sum m^4;
-    !! the ratio, averaged over the three axes, is the sum of the correlations between shells. 1 without a mask.
+    ! Variance inflation of a smooth fit across shells under a real-space mask m, the shell_corr of
+    ! accumulate_gram: the |FT(m^2)|^2 kernel that correlates coefficients reaches into neighbouring shells.
+    ! A shell holds its plane through the kernel, n_a sum_xy (sum_a m^2)^2 against all of it, N^3 sum m^4;
+    ! the ratio, averaged over the three axes, is the sum of the correlations between shells. 1 without a mask.
     pure real(dp) function shell_correlation( m ) result( f )
         real, intent(in) :: m(:,:,:)
         real(dp), allocatable :: m2(:,:,:)
@@ -199,9 +199,9 @@ contains
         f = max(1._dp, (real(n(1),dp)/p(1) + real(n(2),dp)/p(2) + real(n(3),dp)/p(3)) * quart / 3._dp)
     end function shell_correlation
 
-    !> Method-of-moments (DerSimonian-Laird) excess variance tau^2 of points b(d) +- se about their weighted
-    !! line, untruncated. E[Q] = (k-2) + tau^2 tr(P), P = W - WX(X'WX)^-1 X'W, X = [1, d], W = diag(1/se^2):
-    !! the fitted slope takes a second degree of freedom out of the residuals and out of tr(P) alike.
+    ! Method-of-moments (DerSimonian-Laird) excess variance tau^2 of points b(d) +- se about their weighted
+    ! line, untruncated. E[Q] = (k-2) + tau^2 tr(P), P = W - WX(X'WX)^-1 X'W, X = [1, d], W = diag(1/se^2):
+    ! the fitted slope takes a second degree of freedom out of the residuals and out of tr(P) alike.
     pure real(dp) function line_tau2( b, d, se ) result( tau2 )
         real(dp), intent(in) :: b(:), d(:), se(:)
         real(dp) :: w(size(b)), s0, s1, s2, t0, t1, t2, sy, sxy, det, b0, slope, q, trp
@@ -223,8 +223,8 @@ contains
         tau2  = (q - real(k-2, dp)) / trp
     end function line_tau2
 
-    !> The weighted line y = a + b d through points with errors se, in two passes: weights 1/se^2, then
-    !! 1/(se^2 + tau^2) with the excess scatter tau of line_tau2. ok is false when d does not vary.
+    ! The weighted line y = a + b d through points with errors se, in two passes: weights 1/se^2, then
+    ! 1/(se^2 + tau^2) with the excess scatter tau of line_tau2. ok is false when d does not vary.
     pure subroutine scatter_line( y, d, se, a, b, b_se, tau, ok )
         real(dp), intent(in)  :: y(:), d(:), se(:)
         real(dp), intent(out) :: a, b, b_se, tau
@@ -247,7 +247,7 @@ contains
         enddo
     end subroutine scatter_line
 
-    !> physical dose bounds of one window, kept in the scaled dose of calc_dose_weights
+    ! physical dose bounds of one window, kept in the scaled dose of calc_dose_weights
     subroutine set_window( self, iwin, dose_lo, dose_hi )
         class(dose_series), intent(inout) :: self
         integer,            intent(in)    :: iwin
@@ -259,7 +259,7 @@ contains
         self%ddose(iwin) = scaled_dose(dose_hi - dose_lo, self%kv)
     end subroutine set_window
 
-    !> order the in-range coefficients by shell, so a loop over shells sums each one in a fixed order
+    ! order the in-range coefficients by shell, so a loop over shells sums each one in a fixed order
     subroutine shell_buckets( self, shell, offset, order )
         class(dose_series),   intent(in)    :: self
         integer,              intent(in)    :: shell(:)
@@ -288,13 +288,13 @@ contains
         enddo
     end subroutine shell_buckets
 
-    !> one pass over the masked coefficients: noise spectra, Gram matrices and cross-product variances
+    ! one pass over the masked coefficients: noise spectra, Gram matrices and cross-product variances
     subroutine accumulate_gram( self, em, om, shell, mask_frac, shell_corr )
         class(dose_series), intent(inout) :: self
-        complex(sp),        intent(in)    :: em(:,:), om(:,:) !< (ncoeff,nwin) masked halves
-        integer,            intent(in)    :: shell(:)         !< (ncoeff) shell of each coefficient
-        real(dp),           intent(in)    :: mask_frac        !< fraction of a shell's coefficients the mask leaves independent
-        real(dp),           intent(in)    :: shell_corr       !< variance inflation of a fit across shells (shell_correlation)
+        complex(sp),        intent(in)    :: em(:,:), om(:,:) ! (ncoeff,nwin) masked halves
+        integer,            intent(in)    :: shell(:)         ! (ncoeff) shell of each coefficient
+        real(dp),           intent(in)    :: mask_frac        ! fraction of a shell's coefficients the mask leaves independent
+        real(dp),           intent(in)    :: shell_corr       ! variance inflation of a fit across shells (shell_correlation)
         integer, allocatable :: offset(:), order(:)
         complex(dp) :: y(2*self%nwin)
         real(dp)    :: x, invn, invneff, pwr, nvals, vx(self%nwin,self%nwin)
@@ -381,7 +381,7 @@ contains
         call self%noise_spectra
     end subroutine accumulate_gram
 
-    !> precision from the frozen noise spectra; a dead shell gets zero weight rather than a huge one
+    ! precision from the frozen noise spectra; a dead shell gets zero weight rather than a huge one
     subroutine noise_spectra( self )
         class(dose_series), intent(inout) :: self
         integer :: w, s
@@ -396,9 +396,9 @@ contains
         enddo
     end subroutine noise_spectra
 
-    !> the band the model is fitted over: from the high-pass shell, which keeps the mask and solvent
-    !! artefacts of the lowest shells out of the Guinier fit, to lp_shell; lp_shell <= 0 derives it
-    !! from the windows' own FSCs
+    ! the band the model is fitted over: from the high-pass shell, which keeps the mask and solvent
+    ! artefacts of the lowest shells out of the Guinier fit, to lp_shell; lp_shell <= 0 derives it
+    ! from the windows' own FSCs
     subroutine set_band( self, hp_shell, lp_shell )
         class(dose_series), intent(inout) :: self
         integer,            intent(in)    :: hp_shell, lp_shell
@@ -412,7 +412,7 @@ contains
         if( self%khi - self%klo + 1 < MIN_BAND_SHELLS ) THROW_HARD('Fitting band is shorter than six shells')
     end subroutine set_band
 
-    !> last shell where any window's own FSC still holds; the early windows reach past the flat sum
+    ! last shell where any window's own FSC still holds; the early windows reach past the flat sum
     integer function derive_band( self ) result( khi )
         class(dose_series), intent(in) :: self
         integer :: s, w
@@ -427,7 +427,7 @@ contains
         enddo
     end function derive_band
 
-    !> FSC of one window against itself: its cross-half product over its two half powers
+    ! FSC of one window against itself: its cross-half product over its two half powers
     real(dp) function own_fsc( self, w, s ) result( fsc )
         class(dose_series), intent(in) :: self
         integer,            intent(in) :: w, s
@@ -440,8 +440,8 @@ contains
         endif
     end function own_fsc
 
-    !> FSC of windows w and v at shell s: the even half of each against the odd half of the other, the two
-    !! averaged, so no noise is shared; w = v is the window's own even/odd FSC
+    ! FSC of windows w and v at shell s: the even half of each against the odd half of the other, the two
+    ! averaged, so no noise is shared; w = v is the window's own even/odd FSC
     real(dp) function pair_fsc( self, w, v, s ) result( fsc )
         class(dose_series), intent(in) :: self
         integer,            intent(in) :: w, v, s
@@ -453,7 +453,7 @@ contains
         fsc = 0.5_dp * (self%gram(w,self%nwin+v,s) / sqrt(d1) + self%gram(v,self%nwin+w,s) / sqrt(d2))
     end function pair_fsc
 
-    !> the fitting steps in order; stops when nothing could be measured rather than accumulating blind
+    ! the fitting steps in order; stops when nothing could be measured rather than accumulating blind
     subroutine fit( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: noise, power
@@ -479,8 +479,8 @@ contains
         call self%cross_validate
     end subroutine fit
 
-    !> rank-one weighted least squares of the cross-half block, per shell, gauged at a_1 = 1: objective
-    !! (9) over unordered pairs, with the errors of attenuation_se
+    ! rank-one weighted least squares of the cross-half block, per shell, gauged at a_1 = 1: objective
+    ! (9) over unordered pairs, with the errors of attenuation_se
     subroutine fit_attenuation( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: a(self%nwin), c(self%nwin,self%nwin), se(self%nwin), p, num, den, aold, neff
@@ -543,9 +543,9 @@ contains
         !$omp end parallel do
     end subroutine fit_attenuation
 
-    !> Standard errors of a_2..a_W from the sandwich covariance of (9). To first order the error of C_wv is
-    !! a_w g_v + a_v g_w + r_wv: g_k, the projection of window k's half noise onto the structure, is shared
-    !! by every pair holding k and does not average down over them, which weights alone would assume.
+    ! Standard errors of a_2..a_W from the sandwich covariance of (9). To first order the error of C_wv is
+    ! a_w g_v + a_v g_w + r_wv: g_k, the projection of window k's half noise onto the structure, is shared
+    ! by every pair holding k and does not average down over them, which weights alone would assume.
     pure subroutine attenuation_se( a, p, cvar, sigma2, neff, se, acov )
         use simple_linalg, only: spd_inverse
         real(dp), intent(in)  :: a(:), p, cvar(:,:), sigma2(:), neff
@@ -597,9 +597,9 @@ contains
         enddo
     end subroutine attenuation_se
 
-    !> One scale and one B-factor per window, refined in the linear domain so faded shells count right.
-    !! Levenberg-Marquardt keeps a step only when it lowers (10). A fit that fails, or whose scale does not clear
-    !! C_DETECT errors, is rejected: its window is left out of the line and of the model's weights.
+    ! One scale and one B-factor per window, refined in the linear domain so faded shells count right.
+    ! Levenberg-Marquardt keeps a step only when it lowers (10). A fit that fails, or whose scale does not clear
+    ! C_DETECT errors, is rejected: its window is left out of the line and of the model's weights.
     subroutine fit_bfactors( self )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(dose_series), intent(inout) :: self
@@ -686,7 +686,7 @@ contains
 
     contains
 
-        !> the objective (10) of window w at (cc, bb)
+        ! the objective (10) of window w at (cc, bb)
         real(dp) function guinier_obj( cc, bb ) result( f )
             real(dp), intent(in) :: cc, bb
             integer :: ss
@@ -697,7 +697,7 @@ contains
             enddo
         end function guinier_obj
 
-        !> the Gauss-Newton normal equations of (10) at (cc, bb): jtj holds (cc,cc), (cc,bb), (bb,bb)
+        ! the Gauss-Newton normal equations of (10) at (cc, bb): jtj holds (cc,cc), (cc,bb), (bb,bb)
         subroutine guinier_normal( cc, bb, jtj_out, rhs_out )
             real(dp), intent(in)  :: cc, bb
             real(dp), intent(out) :: jtj_out(3), rhs_out(2)
@@ -719,7 +719,7 @@ contains
             enddo
         end subroutine guinier_normal
 
-        !> lm_solve on the window's resolved shells from (cc, bb); returns the solution there
+        ! lm_solve on the window's resolved shells from (cc, bb); returns the solution there
         subroutine fit_guinier( cc, bb )
             real(dp), intent(inout) :: cc, bb
             type(guinier_problem) :: problem
@@ -752,8 +752,8 @@ contains
 
     end subroutine fit_bfactors
 
-    !> the weighted lines of B and ln c in dose through the measured windows, their excess scatter, and the
-    !! shrunk B-factors
+    ! the weighted lines of B and ln c in dose through the measured windows, their excess scatter, and the
+    ! shrunk B-factors
     subroutine fit_dose_curve( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: wgt, det, pred, vb, slope
@@ -813,7 +813,7 @@ contains
         enddo
     end subroutine fit_dose_curve
 
-    !> Critical exposure per shell, measured and from the per-window model, through one estimator
+    ! Critical exposure per shell, measured and from the per-window model, through one estimator
     subroutine fit_shell_exposure( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: model_se
@@ -824,10 +824,10 @@ contains
         enddo
     end subroutine fit_shell_exposure
 
-    !> Critical exposure at shell s with no model of its dose dependence: ln a_w(s) regressed through the origin on
-    !! D_w - D_1 over the windows the shell still resolves, weighted by (a_w/se_w)^2, Ne = -1/(2 slope) as
-    !! exp(-D/2Ne) has it. l_model regresses the per-window model's attenuation instead, with the same windows and
-    !! weights. NaN outside the band and where the shell shows no decay beyond twice its error.
+    ! Critical exposure at shell s with no model of its dose dependence: ln a_w(s) regressed through the origin on
+    ! D_w - D_1 over the windows the shell still resolves, weighted by (a_w/se_w)^2, Ne = -1/(2 slope) as
+    ! exp(-D/2Ne) has it. l_model regresses the per-window model's attenuation instead, with the same windows and
+    ! weights. NaN outside the band and where the shell shows no decay beyond twice its error.
     subroutine shell_exposure( self, s, l_model, ne, ne_se )
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         class(dose_series), intent(in)  :: self
@@ -867,10 +867,10 @@ contains
         ne_se = 0.5_dp * sem / (m * m)
     end subroutine shell_exposure
 
-    !> Critical exposure between neighbouring windows w and w+1 at shell s, with no model:
-    !! Ne = (D_{w+1} - D_w) / (2 ln(a_w/a_{w+1})), with the joint attenuation covariance. Fading
-    !! exponential in dose gives the same value for every pair. NaN unless both windows resolve the shell
-    !! and it fades by more than twice its error.
+    ! Critical exposure between neighbouring windows w and w+1 at shell s, with no model:
+    ! Ne = (D_{w+1} - D_w) / (2 ln(a_w/a_{w+1})), with the joint attenuation covariance. Fading
+    ! exponential in dose gives the same value for every pair. NaN unless both windows resolve the shell
+    ! and it fades by more than twice its error.
     subroutine step_exposure( self, w, s, ne, ne_se )
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         class(dose_series), intent(in)  :: self
@@ -897,7 +897,7 @@ contains
         ne_se = ne * sdl / dl
     end subroutine step_exposure
 
-    !> attenuation of a window at a shell under the shrunk parameters; none for a rejected window
+    ! attenuation of a window at a shell under the shrunk parameters; none for a rejected window
     real(dp) function atten_star( self, w, s ) result( a )
         class(dose_series), intent(in) :: self
         integer,            intent(in) :: w, s
@@ -908,8 +908,8 @@ contains
         endif
     end function atten_star
 
-    !> attenuation of window w at shell s under one accumulation scheme; the control is gauged at
-    !! window 1 like the model, and the flat mean is the model at beta = 0
+    ! attenuation of window w at shell s under one accumulation scheme; the control is gauged at
+    ! window 1 like the model, and the flat mean is the model at beta = 0
     real(dp) function scheme_atten( self, scheme, w, s ) result( a )
         class(dose_series), intent(in) :: self
         integer,            intent(in) :: scheme, w, s
@@ -925,10 +925,10 @@ contains
         end select
     end function scheme_atten
 
-    !> exp(-B k^2/4), with the argument clamped so a diverging fit cannot overflow
+    ! exp(-B k^2/4), with the argument clamped so a diverging fit cannot overflow
     ! THE GUINIER PROBLEM (lm_solve)
 
-    !> sum w (a - c e)^2 with e = exp(-B k^2/4), its gradient and Gauss-Newton matrix 2 J^T W J at the trial point
+    ! sum w (a - c e)^2 with e = exp(-B k^2/4), its gradient and Gauss-Newton matrix 2 J^T W J at the trial point
     subroutine guinier_eval( self, f, g, curv )
         class(guinier_problem), intent(inout) :: self
         real(dp),               intent(out)   :: f, g(:), curv(:,:)
@@ -948,7 +948,7 @@ contains
         enddo
     end subroutine guinier_eval
 
-    !> (c, B) are unbounded: no step limit
+    ! (c, B) are unbounded: no step limit
     subroutine guinier_limit_step( self, step, bounded )
         class(guinier_problem), intent(inout) :: self
         real(dp),               intent(inout) :: step(:)
@@ -975,7 +975,7 @@ contains
         e = exp(max(-700._dp, min(700._dp, -b * k2 / 4._dp)))
     end function bfac_envelope
 
-    !> the matched filter of every scheme under its attenuation and the windows' noise, normalised to sum one
+    ! the matched filter of every scheme under its attenuation and the windows' noise, normalised to sum one
     subroutine set_weights( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: a(self%nwin), den
@@ -1018,7 +1018,7 @@ contains
         enddo
     end subroutine set_weights
 
-    !> Cross-half prediction error under each attenuation scheme, whitened by the target noise.
+    ! Cross-half prediction error under each attenuation scheme, whitened by the target noise.
     subroutine cross_validate( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: a(self%nwin), g(self%nwin), errs, den, eo, ee, at
@@ -1062,11 +1062,11 @@ contains
         enddo
     end subroutine cross_validate
 
-    !> the model against the control, paired coefficient by coefficient over the masked halves; the
-    !! per-shell mean of the difference is the difference of their Gram-based held-out errors
+    ! the model against the control, paired coefficient by coefficient over the masked halves; the
+    ! per-shell mean of the difference is the difference of their Gram-based held-out errors
     subroutine paired_cv( self, em, om, shell )
         class(dose_series), intent(inout) :: self
-        complex(sp),        intent(in)    :: em(:,:), om(:,:) !< (ncoeff,nwin) masked halves
+        complex(sp),        intent(in)    :: em(:,:), om(:,:) ! (ncoeff,nwin) masked halves
         integer,            intent(in)    :: shell(:)
         integer, allocatable :: offset(:), order(:)
         real(dp)    :: am(self%nwin), ac(self%nwin), gm(self%nwin), gc(self%nwin), d, rm, rc, dm, dc
@@ -1122,7 +1122,7 @@ contains
         self%l_paired = .true.
     end subroutine paired_cv
 
-    !> Mean paired prediction-error difference over a band; negative favours the model descriptively.
+    ! Mean paired prediction-error difference over a band; negative favours the model descriptively.
     real(dp) function band_difference( self, k1, k2 ) result( delta )
         class(dose_series), intent(in) :: self
         integer,            intent(in) :: k1, k2
@@ -1132,10 +1132,10 @@ contains
         if( n > 0._dp ) delta = sum(self%dsum(k1:k2)) / n
     end function band_difference
 
-    !> apply one scheme's weights to the halves as given; a coefficient of the output is a weighted mean
+    ! apply one scheme's weights to the halves as given; a coefficient of the output is a weighted mean
     subroutine accumulate( self, eu, ou, shell, scheme, ae, ao )
         class(dose_series), intent(in)  :: self
-        complex(sp),        intent(in)  :: eu(:,:), ou(:,:) !< (ncoeff,nwin) halves as given
+        complex(sp),        intent(in)  :: eu(:,:), ou(:,:) ! (ncoeff,nwin) halves as given
         integer,            intent(in)  :: shell(:)
         integer,            intent(in)  :: scheme
         complex(sp),        intent(out) :: ae(:), ao(:)
@@ -1159,8 +1159,8 @@ contains
         !$omp end parallel do
     end subroutine accumulate
 
-    !> the zero-dose extrapolation (15), a per-shell rescaling of the accumulated map; past the band the
-    !! factor of its last shell is held, so the noise there is not amplified without bound
+    ! the zero-dose extrapolation (15), a per-shell rescaling of the accumulated map; past the band the
+    ! factor of its last shell is held, so the noise there is not amplified without bound
     subroutine zerodose( self, a, shell, s0 )
         class(dose_series), intent(in)  :: self
         complex(sp),        intent(in)  :: a(:)
@@ -1194,7 +1194,7 @@ contains
         khi = self%khi
     end subroutine get_band
 
-    !> per-shell weights of one scheme
+    ! per-shell weights of one scheme
     subroutine get_weights( self, w, scheme )
         class(dose_series),    intent(in)    :: self
         real(dp), allocatable, intent(inout) :: w(:,:)
@@ -1204,7 +1204,7 @@ contains
         allocate(w(self%nwin,self%nsh), source=self%weight(:,:,scheme))
     end subroutine get_weights
 
-    !> Per-shell cross-half errors and the paired model-minus-control mean difference; not a significance test.
+    ! Per-shell cross-half errors and the paired model-minus-control mean difference; not a significance test.
     subroutine get_cv( self, cv, delta )
         class(dose_series),    intent(in)    :: self
         real(dp), allocatable, intent(inout) :: cv(:,:), delta(:)
@@ -1214,8 +1214,8 @@ contains
         allocate(delta(self%nsh), source=self%paired_delta)
     end subroutine get_cv
 
-    !> the model-free attenuation of every window and shell with its standard error, and each window's
-    !! Guinier rms: the residual of its B-factor curve in units of those errors
+    ! the model-free attenuation of every window and shell with its standard error, and each window's
+    ! Guinier rms: the residual of its B-factor curve in units of those errors
     subroutine get_attenuation( self, atten, se, grms )
         class(dose_series),    intent(in)    :: self
         real(dp), allocatable, intent(inout) :: atten(:,:), se(:,:), grms(:)
@@ -1227,8 +1227,8 @@ contains
         allocate(grms(self%nwin),           source=self%grms)
     end subroutine get_attenuation
 
-    !> The windows' fit, reported against the sharpest window: c and B divide and shift by its values, which
-    !! leaves every ratio between windows, the line's slopes and the weights as they are
+    ! The windows' fit, reported against the sharpest window: c and B divide and shift by its values, which
+    ! leaves every ratio between windows, the line's slopes and the weights as they are
     subroutine write_model_table( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
@@ -1337,9 +1337,9 @@ contains
         call fclose(funit)
     end subroutine write_cv_table
 
-    !> Per band shell: the model-free critical exposure and its error, the lines' and Grant & Grigorieff's, the
-    !! per-window model's through the same estimator, then per window the measured attenuation, its error, the
-    !! model's and theirs. The lines fade as exp(-(gamma + beta k^2/4) D): critical exposure 1/(2 gamma + beta k^2/2).
+    ! Per band shell: the model-free critical exposure and its error, the lines' and Grant & Grigorieff's, the
+    ! per-window model's through the same estimator, then per window the measured attenuation, its error, the
+    ! model's and theirs. The lines fade as exp(-(gamma + beta k^2/4) D): critical exposure 1/(2 gamma + beta k^2/2).
     subroutine write_decay_table( self, fname )
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         class(dose_series), intent(in) :: self
@@ -1384,10 +1384,10 @@ contains
         call fclose(funit)
     end subroutine write_decay_table
 
-    !> Per window: its dose and, at the shell nearest each requested resolution, the model's and the Grant &
-    !! Grigorieff control's accumulation weights. A resolution past Nyquist gets NaN columns.
-    !> Per pair of neighbouring windows: its mean dose and, at the band shells nearest res (A), the critical
-    !! exposure between the two with its error and Grant & Grigorieff's; NaN where not measured
+    ! Per window: its dose and, at the shell nearest each requested resolution, the model's and the Grant &
+    ! Grigorieff control's accumulation weights. A resolution past Nyquist gets NaN columns.
+    ! Per pair of neighbouring windows: its mean dose and, at the band shells nearest res (A), the critical
+    ! exposure between the two with its error and Grant & Grigorieff's; NaN where not measured
     subroutine write_step_exposure( self, fname, res )
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
         class(dose_series), intent(in) :: self
@@ -1429,7 +1429,7 @@ contains
         call fclose(funit)
     end subroutine write_step_exposure
 
-    !> Per shell: the FSC of every pair of windows w <= v, from the statistics pass (the masked halves)
+    ! Per shell: the FSC of every pair of windows w <= v, from the statistics pass (the masked halves)
     subroutine write_window_fsc( self, fname )
         class(dose_series), intent(in) :: self
         class(string),      intent(in) :: fname
@@ -1502,8 +1502,8 @@ contains
         call fclose(funit)
     end subroutine write_resolution_weights
 
-    !> the fitted model as the dose curve the movie re-extraction reads: the windows' contrast and shrunk
-    !! B-factor, a rejected window flagged and zeroed; fractions and physical dose rate from the manifest
+    ! the fitted model as the dose curve the movie re-extraction reads: the windows' contrast and shrunk
+    ! B-factor, a rejected window flagged and zeroed; fractions and physical dose rate from the manifest
     subroutine export_curve( self, curve, ffrom, fto, dose_per_fraction )
         class(dose_series), intent(in)    :: self
         class(dose_curve),  intent(inout) :: curve
@@ -1523,7 +1523,7 @@ contains
         enddo
     end subroutine export_curve
 
-    !> the Dose series: lines of the log, per window, for the line, and per resolution band
+    ! the Dose series: lines of the log, per window, for the line, and per resolution band
     subroutine log_readout( self )
         class(dose_series), intent(in) :: self
         real(dp), parameter :: RES_PROBE(3) = [2._dp, 3._dp, 10._dp]
@@ -1584,8 +1584,8 @@ contains
         enddo
     end subroutine log_readout
 
-    !> The fitted window with the least B*: the reference of the reports. Window 1 stays the gauge of the fit;
-    !! early motion can leave it blurrier than a later window, whose B would then read negative against it.
+    ! The fitted window with the least B*: the reference of the reports. Window 1 stays the gauge of the fit;
+    ! early motion can leave it blurrier than a later window, whose B would then read negative against it.
     integer function sharpest( self ) result( iref )
         class(dose_series), intent(in) :: self
         integer :: w
@@ -1596,7 +1596,7 @@ contains
         enddo
     end function sharpest
 
-    !> Error of B_w minus B*_iref, propagating the joint fit covariance with line weights and tau fixed.
+    ! Error of B_w minus B*_iref, propagating the joint fit covariance with line weights and tau fixed.
     real(dp) function rel_se( self, w, iref ) result( se )
         class(dose_series), intent(in) :: self
         integer,            intent(in) :: w, iref

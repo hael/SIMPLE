@@ -16,10 +16,10 @@ integer,          parameter :: UI_SUMMARY_MIN_LEN      = 30
 integer,          parameter :: UI_SUMMARY_MAX_LEN      = 100
 integer,          parameter :: UI_DISPLAY_NAME_MAX_LEN = 100
 character(len=*), parameter :: UI_JSON_REAL_FORMAT     = '(ss,G0.6)'
-!> The execution environment a launcher passes to any program beside the
-!! program's declared inputs: the queue system, NICE and the stream's
-!! persistent workers. A program that holds its command line to its UI
-!! definition accepts these (ui_program%accepts).
+! The execution environment a launcher passes to any program beside the
+! program's declared inputs: the queue system, NICE and the stream's
+! persistent workers. A program that holds its command line to its UI
+! definition accepts these (ui_program%accepts).
 character(len=*), parameter :: UI_ENVIRONMENT_KEYS(18) = [character(len=19) :: &
     &'qsys_name', 'qsys_partition', 'qsys_qos', 'qsys_reservation', 'job_memory_per_task', 'time_per_image', &
     &'walltime', 'user_account', 'user_email', 'user_project', 'verbose_exit', 'verbose_exit_fname', &
@@ -728,7 +728,7 @@ contains
         requires_sp_project = self%sp_required
     end function requires_sp_project
 
-    !> key is one of the program's declared inputs, in any section
+    ! key is one of the program's declared inputs, in any section
     logical function has_input( self, key ) result( l_has )
         class(ui_program), intent(in) :: self
         character(len=*),  intent(in) :: key
@@ -738,7 +738,7 @@ contains
                &list_has_key(self%comp_ctrls, key)
     end function has_input
 
-    !> the program declares no input in any section: prg= alone runs it
+    ! the program declares no input in any section: prg= alone runs it
     logical function takes_no_inputs( self )
         class(ui_program), intent(in) :: self
         takes_no_inputs = self%img_ios%is_empty()    .and. self%file_ios%is_empty()   .and. &
@@ -747,8 +747,8 @@ contains
                          &self%comp_ctrls%is_empty()
     end function takes_no_inputs
 
-    !> the program accepts key on its command line: a declared input or an
-    !! execution-environment key (UI_ENVIRONMENT_KEYS)
+    ! the program accepts key on its command line: a declared input or an
+    ! execution-environment key (UI_ENVIRONMENT_KEYS)
     logical function accepts( self, key ) result( l_accepts )
         class(ui_program), intent(in) :: self
         character(len=*),  intent(in) :: key

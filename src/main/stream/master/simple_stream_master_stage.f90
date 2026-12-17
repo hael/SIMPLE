@@ -44,7 +44,7 @@ private
 
 integer, parameter :: UPDATE_PARTIAL_RETRIES = 200 ! about 2 s of EAGAIN retries before a part-written update is abandoned
 
-!> The forked process of one stage, running the stage's commander.
+! The forked process of one stage, running the stage's commander.
 type, extends(forked_process) :: stream_master_stage_fork
     integer                            :: id = 0
     class(commander_base), allocatable :: commander
@@ -97,8 +97,8 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Stage @p id, run by @p commander with command line @p cline: its pipes are made, and the
-    !! master's ends wrapped; @p l_updates when the stage reads the GUI updates.
+    ! Stage `id`, run by `commander` with command line cline: its pipes are made, and the
+    ! master's ends wrapped; l_updates when the stage reads the GUI updates.
     subroutine new( self, id, commander, cline, l_updates, max_frame_bytes )
         class(stream_master_stage), intent(inout) :: self
         integer,                    intent(in)    :: id, max_frame_bytes
@@ -120,9 +120,9 @@ contains
         self%l_exists = .true.
     end subroutine new
 
-    !> Forks the stage, first or again. A stage that fails stays failed: restarts are the GUI's
-    !! call (forked_process never restarts a child by itself). A skipped stage is never started:
-    !! its output is the user's earlier run.
+    ! Forks the stage, first or again. A stage that fails stays failed: restarts are the GUI's
+    ! call (forked_process never restarts a child by itself). A skipped stage is never started:
+    ! its output is the user's earlier run.
     subroutine start( self )
         class(stream_master_stage), intent(inout) :: self
         if( self%is_skipped() )then
@@ -134,13 +134,13 @@ contains
         call self%fork%start(name=string(stage_job_name(self%id)), logfile=string(stage_job_name(self%id)//'.log'))
     end subroutine start
 
-    !> The stage is not run (its output exists already).
+    ! The stage is not run (its output exists already).
     subroutine skip( self )
         class(stream_master_stage), intent(inout) :: self
         call self%fork%skip()
     end subroutine skip
 
-    !> .true. for a stage that is not run (skip); it stays so.
+    ! .true. for a stage that is not run (skip); it stays so.
     logical function is_skipped( self )
         class(stream_master_stage), intent(inout) :: self
         is_skipped = self%fork%status() == FORK_STATUS_SKIPPED
@@ -151,17 +151,17 @@ contains
         is_running = self%fork%status() == FORK_STATUS_RUNNING
     end function is_running
 
-    !> Asks a running stage to stop (SIGTERM); it finishes its pass and finalises. It is sent no
-    !! more updates until it is started again.
+    ! Asks a running stage to stop (SIGTERM); it finishes its pass and finalises. It is sent no
+    ! more updates until it is started again.
     subroutine request_stop( self )
         class(stream_master_stage), intent(inout) :: self
         self%l_stop_requested = .true.
         if( self%is_running() ) call self%fork%terminate()
     end subroutine request_stop
 
-    !> Ends a running stage at once (SIGKILL), for one that did not stop when asked. A killed stage
-    !! cannot cancel its jobs, so the master cancels those recorded in the stage's folder that
-    !! wrote no exit status.
+    ! Ends a running stage at once (SIGKILL), for one that did not stop when asked. A killed stage
+    ! cannot cancel its jobs, so the master cancels those recorded in the stage's folder that
+    ! wrote no exit status.
     subroutine force_stop( self )
         class(stream_master_stage), intent(inout) :: self
         integer :: ncancelled
@@ -173,9 +173,9 @@ contains
             &' JOBS OF '//stage_label(self%id)
     end subroutine force_stop
 
-    !> Before a restart: drops what the stopped stage left in its pipes, both its unread messages
-    !! and the updates it never read, so the new process and the master start on a frame boundary.
-    !! The caller holds the lock of the thread that reads the stage's messages.
+    ! Before a restart: drops what the stopped stage left in its pipes, both its unread messages
+    ! and the updates it never read, so the new process and the master start on a frame boundary.
+    ! The caller holds the lock of the thread that reads the stage's messages.
     subroutine discard_pipes( self, max_frame_bytes )
         class(stream_master_stage), intent(inout) :: self
         integer,                    intent(in)    :: max_frame_bytes
@@ -189,10 +189,10 @@ contains
         call stale_updates%kill()
     end subroutine discard_pipes
 
-    !> Sends a serialised GUI update to the stage, when it reads them, runs, has not been asked to
-    !! stop, and the update differs from the last one it was sent: the master keeps every pipe end
-    !! open, so a stopped stage's pipe would only fill up, and NICE repeats its whole state in
-    !! every answer.
+    ! Sends a serialised GUI update to the stage, when it reads them, runs, has not been asked to
+    ! stop, and the update differs from the last one it was sent: the master keeps every pipe end
+    ! open, so a stopped stage's pipe would only fill up, and NICE repeats its whole state in
+    ! every answer.
     subroutine send_update( self, buffer )
         class(stream_master_stage), intent(inout) :: self
         character(len=*),           intent(in)    :: buffer
@@ -204,7 +204,7 @@ contains
         self%last_update = buffer
     end subroutine send_update
 
-    !> .true. when @p buffer differs from the last update sent to the stage since it started.
+    ! .true. when `buffer` differs from the last update sent to the stage since it started.
     logical function is_new_update( self, buffer )
         class(stream_master_stage), intent(in) :: self
         character(len=*),           intent(in) :: buffer
@@ -220,7 +220,7 @@ contains
         label = stage_label(self%id)
     end function get_label
 
-    !> Closes the master's pipe ends of the stage; the process is not touched.
+    ! Closes the master's pipe ends of the stage; the process is not touched.
     subroutine kill( self )
         class(stream_master_stage), intent(inout) :: self
         if( .not. self%l_exists ) return
@@ -237,7 +237,7 @@ contains
 
     !---------------- the GUI heartbeat ----------------
 
-    !> A forked process as the GUI heartbeat reports it: its pid, its times and its status.
+    ! A forked process as the GUI heartbeat reports it: its pid, its times and its status.
     function fork_gui_status( fork ) result( stage_status )
         class(forked_process), intent(inout) :: fork
         type(gui_stage_status) :: stage_status

@@ -26,7 +26,7 @@ contains
         call test_snapshot_without_frcs()
     end subroutine run_all_stream_pool2D_tests
 
-    !> an empty pool answers as before any iteration, and kill leaves an empty pool, twice over
+    ! an empty pool answers as before any iteration, and kill leaves an empty pool, twice over
     subroutine test_new_kill()
         class(stream_pool2D), allocatable :: pool
         type(stream_pool2D_stats) :: st
@@ -47,8 +47,8 @@ contains
         call pool%kill() ! idempotence
     end subroutine test_new_kill
 
-    !> the sets are appended in order, with their stacks renumbered after the project's and their
-    !! particles as new ones pointing at their stack; a set without micrographs adds nothing
+    ! the sets are appended in order, with their stacks renumbered after the project's and their
+    ! particles as new ones pointing at their stack; a set without micrographs adds nothing
     subroutine test_append_project_sets()
         type(sp_project) :: proj, sets(3)
         write(*,'(A)') 'test_append_project_sets'
@@ -78,7 +78,7 @@ contains
         call sets(2)%kill
     end subroutine test_append_project_sets
 
-    !> the pool takes the sets of an import and reports its micrographs and selected particles
+    ! the pool takes the sets of an import and reports its micrographs and selected particles
     subroutine test_append_sets()
         class(stream_pool2D), allocatable :: pool
         type(sp_project) :: sets(2)
@@ -101,8 +101,8 @@ contains
         call sets(2)%kill
     end subroutine test_append_sets
 
-    !> new particles get a populated class, the same ones for the same iteration; particles
-    !! already updated, and deselected ones, keep theirs
+    ! new particles get a populated class, the same ones for the same iteration; particles
+    ! already updated, and deselected ones, keep theirs
     subroutine test_draw_new_classes()
         type(sp_project) :: proj1, proj2
         integer          :: i
@@ -149,9 +149,9 @@ contains
 
     end subroutine test_draw_new_classes
 
-    !> a mask diameter beyond the pool's box reaches its command line clamped (D40), and the
-    !! low-pass ramp follows the mask; a 64 px box is below CHUNK_MINBOXSZ, so the pool keeps its
-    !! native dimensions
+    ! a mask diameter beyond the pool's box reaches its command line clamped (D40), and the
+    ! low-pass ramp follows the mask; a 64 px box is below CHUNK_MINBOXSZ, so the pool keeps its
+    ! native dimensions
     subroutine test_mask_clamped_to_box()
         class(stream_pool2D), allocatable :: pool
         class(parameters),    allocatable :: params
@@ -183,7 +183,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_mask_clamped_to_box
 
-    !> kill resets a started pool; it can be made and started again
+    ! kill resets a started pool; it can be made and started again
     subroutine test_restart_after_kill()
         class(stream_pool2D), allocatable :: pool
         class(parameters),    allocatable :: params
@@ -216,7 +216,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_after_kill
 
-    !> a pool whose particles have never been through an iteration publishes nothing for 3D
+    ! a pool whose particles have never been through an iteration publishes nothing for 3D
     subroutine test_unclassified_publishes_nothing()
         class(stream_pool2D), allocatable :: pool
         type(sp_project) :: sets(1)
@@ -237,8 +237,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_unclassified_publishes_nothing
 
-    !> Both publication paths write halves beside the merged stack; pruning also clears
-    !! the .mrc halves left by older pool publications.
+    ! Both publication paths write halves beside the merged stack; pruning also clears
+    ! the .mrc halves left by older pool publications.
     subroutine test_published_stack_halves()
         use simple_stream_refine2D_utils, only: delete_pool_publication
         class(stream_pool2D), allocatable :: pool
@@ -288,8 +288,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_published_stack_halves
 
-    !> a snapshot of the current iteration before its frcs.bin exists is reported as not written
-    !! (no particles, no file) instead of stopping the stage; an empty pool's current iteration is 0
+    ! a snapshot of the current iteration before its frcs.bin exists is reported as not written
+    ! (no particles, no file) instead of stopping the stage; an empty pool's current iteration is 0
     subroutine test_snapshot_without_frcs()
         class(stream_pool2D), allocatable :: pool
         integer,              allocatable :: idx(:), pop(:)
@@ -327,7 +327,7 @@ contains
     end subroutine set_test_cline
 
     ! a new pool started without a queue (init_state) on 64 px particles at 2 A, with the mask
-    ! diameter @p mskdiam (A), in the current directory
+    ! diameter mskdiam (A), in the current directory
     subroutine make_started_pool( pool, params, cline, spproj, mskdiam )
         class(stream_pool2D), intent(inout) :: pool
         class(parameters),    intent(inout) :: params
@@ -341,8 +341,8 @@ contains
         call pool%init_state(params, cline, spproj, 64, 2.0, mskdiam)
     end subroutine make_started_pool
 
-    ! a sieve set in memory: one micrograph and one stack per entry of @p nptcls_mic, its particles
-    ! selected, in class 3 with a shift, the first @p nrejected of them deselected
+    ! a sieve set in memory: one micrograph and one stack per entry of nptcls_mic, its particles
+    ! selected, in class 3 with a shift, the first nrejected of them deselected
     subroutine make_set( proj, nptcls_mic, nrejected )
         type(sp_project),  intent(inout) :: proj
         integer,           intent(in)    :: nptcls_mic(:)

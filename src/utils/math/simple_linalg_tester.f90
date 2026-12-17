@@ -244,9 +244,9 @@ contains
         call assert_real(1.23333, intercept, 1.e-4, 'fit_straight_line: intercept of the perturbed line (12 - slope * 5.5)')
     end subroutine test_fit_straight_line
 
-    !> 35 exact lines on 100 points of x in [-1, 1) (single precision, as a caller hands them in):
-    !! slopes -5 to 5 through near-flat and flat, intercepts -10 to 10; slope and intercept within 1e-5.
-    !! r squared is not asserted: ill-conditioned for (near-)flat lines, and guinier_bfac uses only the slope.
+    ! 35 exact lines on 100 points of x in [-1, 1) (single precision, as a caller hands them in):
+    ! slopes -5 to 5 through near-flat and flat, intercepts -10 to 10; slope and intercept within 1e-5.
+    ! r squared is not asserted: ill-conditioned for (near-)flat lines, and guinier_bfac uses only the slope.
     subroutine test_fit_straight_line_recovery()
         integer, parameter :: NPTS          = 100
         real,    parameter :: SLOPES(7)     = [-5., -0.5, -1.e-5, 0., 1.e-5, 0.5, 5.]
@@ -349,8 +349,8 @@ contains
         call assert_true(maxval(abs(c - matmul(transpose(a), b))) < 1.e-4, 'gemm_tn: C = A^T B')
     end subroutine test_gemm_tn
 
-    !> sgemm on blocks inside larger arrays (leading dimensions past the rows used): the product lands in the block
-    !! and the rows outside it keep their values, as the shift maps' shell sums use it
+    ! sgemm on blocks inside larger arrays (leading dimensions past the rows used): the product lands in the block
+    ! and the rows outside it keep their values, as the shift maps' shell sums use it
     subroutine test_sgemm_strided()
         real    :: a(7,3), b(3,2), c(9,2), cref(4,2)
         integer :: i, j
@@ -392,9 +392,9 @@ contains
         call assert_int(1, flag, 'real SPD/complex solve rejects a non-positive pivot')
     end subroutine test_real_spd_complex_solve
 
-    !> the double-precision Cholesky family on the example matrix: L L' = A with L lower triangular, the
-    !! two triangular solves recover x from A x, the inverse is symmetric and A A^-1 = I, log det A is the
-    !! sum of the log eigenvalues; an indefinite matrix is refused
+    ! the double-precision Cholesky family on the example matrix: L L' = A with L lower triangular, the
+    ! two triangular solves recover x from A x, the inverse is symmetric and A A^-1 = I, log det A is the
+    ! sum of the log eigenvalues; an indefinite matrix is refused
     subroutine test_spd_cholesky()
         real(dp) :: a(N,N), l(N,N), ainv(N,N), x(N), y(N), xref(N), logdet, b2(2,2), l2(2,2)
         logical  :: ok, l_upper_zero
@@ -428,8 +428,8 @@ contains
         call assert_true(.not. ok, 'cholesky: refuses an indefinite matrix')
     end subroutine test_spd_cholesky
 
-    !> spd_solve_rel solves the example system and a 1x1 one; it refuses a pivot at its relative floor,
-    !! an indefinite, a zero and a non-finite matrix, returning x = 0
+    ! spd_solve_rel solves the example system and a 1x1 one; it refuses a pivot at its relative floor,
+    ! an indefinite, a zero and a non-finite matrix, returning x = 0
     subroutine test_spd_solve_rel()
         real(dp) :: a(N,N), x(N), xref(N), b2(2,2), x2(2), nan
         logical  :: ok

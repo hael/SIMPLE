@@ -30,7 +30,7 @@ contains
         close(scratch)
     end subroutine run_all_tseries_denoise_tests
 
-    !> Preserve DC, low spatial frequencies and the Nyquist checkerboard on a rectangular grid.
+    ! Preserve DC, low spatial frequencies and the Nyquist checkerboard on a rectangular grid.
     subroutine test_noiseless_rectangle()
         type(image), allocatable :: imgs(:), den(:)
         real,        allocatable :: actual(:,:,:)
@@ -70,7 +70,7 @@ contains
         enddo
     end subroutine test_noiseless_rectangle
 
-    !> Static signal plus independent white noise has a known clean target; narrow windows have too few frames to fit.
+    ! Static signal plus independent white noise has a known clean target; narrow windows have too few frames to fit.
     subroutine test_static_noise_and_windows()
         type(image), allocatable :: imgs(:), den(:), serial(:)
         real,        allocatable :: actual(:,:,:), expected(:,:,:)

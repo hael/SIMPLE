@@ -28,18 +28,18 @@ type :: shiftmap_srch
     private
     class(parameters), pointer     :: p_ptr => null()
     class(builder),    pointer     :: b_ptr => null()
-    type(pftc_shsrch_grad)         :: gso_win        !< the refinement within the window
-    type(pftc_shsrch_grad)         :: gso_disk       !< the refinement within the disk
-    real(dp)                       :: temp_i  = 0.d0 !< the tempered temperature of the full band (the candidate pool's size)
-    real(dp)                       :: temp_s  = 0.d0 !< the tempered temperature of the coarse band (the maps)
-    real(dp)                       :: prior_w = 0.d0 !< the prior's weight: the disk at a particle's first centring
+    type(pftc_shsrch_grad)         :: gso_win        ! the refinement within the window
+    type(pftc_shsrch_grad)         :: gso_disk       ! the refinement within the disk
+    real(dp)                       :: temp_i  = 0.d0 ! the tempered temperature of the full band (the candidate pool's size)
+    real(dp)                       :: temp_s  = 0.d0 ! the tempered temperature of the coarse band (the maps)
+    real(dp)                       :: prior_w = 0.d0 ! the prior's weight: the disk at a particle's first centring
     integer                        :: iptcl   = 0
     integer                        :: imap    = SHIFTMAP_WINDOW
     logical                        :: l_disk  = .false.
-    integer,           allocatable :: res_ref(:)     !< the refined candidates of the particle
+    integer,           allocatable :: res_ref(:)     ! the refined candidates of the particle
     integer,           allocatable :: res_irot(:)
     real,              allocatable :: res_corr(:), res_sh(:,:), res_sdev(:)
-    logical,           allocatable :: res_valid(:)   !< the refinement or its cell beat the candidate's stored-shift score
+    logical,           allocatable :: res_valid(:)   ! the refinement or its cell beat the candidate's stored-shift score
     integer                        :: nres   = 0
     logical                        :: exists = .false.
   contains
@@ -53,8 +53,8 @@ end type shiftmap_srch
 
 contains
 
-    !> The two maps the classic searches use, on the calculator, and the run's constants: the joint in-plane screen over the disk of
-    !! three sigma and the window of trs, both on the coarse band (setup_shiftmaps)
+    ! The two maps the classic searches use, on the calculator, and the run's constants: the joint in-plane screen over the disk of
+    ! three sigma and the window of trs, both on the coarse band (setup_shiftmaps)
     subroutine setup_shiftmap_srch( params, build )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -89,8 +89,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> the particle's box (the disk when shift_needs_disk, under the prior at its first centring) and the
-    !! temperatures of its joint in-plane screen
+    ! the particle's box (the disk when shift_needs_disk, under the prior at its first centring) and the
+    ! temperatures of its joint in-plane screen
     subroutine prep( self, iptcl )
         class(shiftmap_srch), intent(inout) :: self
         integer,              intent(in)    :: iptcl
@@ -119,12 +119,12 @@ contains
         on_disk = self%l_disk
     end function on_disk
 
-    !> The joint in-plane screen and the refinement of candidates refs scored at the stored shift (corrs0, larger is better): a map each
-    !! for the candidate pool of the best by that score (all of them up to nbest, else at least twice nbest, the origin
-    !! posterior's mass quantile at the particle's tempered temperature), the nbest best cells refined in a box of
-    !! one map step. The refined candidates are kept for get_result. best0, when given, is each candidate's best over
-    !! the rotations at the stored shift as the strategy scored it (note_origin_best), the cell refinement's origin in
-    !! place of its scan (minimize_in_cell's origin_corr); a candidate without one (-huge) keeps the scan
+    ! The joint in-plane screen and the refinement of candidates refs scored at the stored shift (corrs0, larger is better): a map each
+    ! for the candidate pool of the best by that score (all of them up to nbest, else at least twice nbest, the origin
+    ! posterior's mass quantile at the particle's tempered temperature), the nbest best cells refined in a box of
+    ! one map step. The refined candidates are kept for get_result. best0, when given, is each candidate's best over
+    ! the rotations at the stored shift as the strategy scored it (note_origin_best), the cell refinement's origin in
+    ! place of its scan (minimize_in_cell's origin_corr); a candidate without one (-huge) keeps the scan
     subroutine srch( self, refs, corrs0, nbest, best0 )
         class(shiftmap_srch), intent(inout) :: self
         integer,              intent(in)    :: refs(:), nbest
@@ -218,8 +218,8 @@ contains
 
     end subroutine srch
 
-    !> the last srch's result for candidate ref: found says it was refined, valid that its pose (rotation, score,
-    !! shift increment in the particle's axes) beat its stored-shift score; sdev the posterior width of its map
+    ! the last srch's result for candidate ref: found says it was refined, valid that its pose (rotation, score,
+    ! shift increment in the particle's axes) beat its stored-shift score; sdev the posterior width of its map
     subroutine get_result( self, ref, found, valid, irot, corr, sh, sdev )
         class(shiftmap_srch), intent(in)  :: self
         integer,              intent(in)  :: ref

@@ -23,7 +23,7 @@ integer,                     allocatable :: cutoff_finds(:)
 logical,                     allocatable :: nu_lmask(:,:,:)
 integer,                     allocatable :: nu_mask_vox(:,:)
 real,                        allocatable :: nu_smooth_norm(:,:,:)
-integer :: nu_bank_cap_find = 0 !< FSC-anchored static-bank cap in Fourier shells; 0 = uncapped (no fsc_res)
+integer :: nu_bank_cap_find = 0 ! FSC-anchored static-bank cap in Fourier shells; 0 = uncapped (no fsc_res)
 type(image), allocatable :: aux_even_bank(:), aux_odd_bank(:)
 integer              :: ldim(3), box
 integer              :: n_nu_mask             = 0

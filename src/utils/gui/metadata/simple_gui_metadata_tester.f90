@@ -1742,7 +1742,7 @@ contains
         deallocate(buffer)
     end subroutine test_jsonise_stream_solve3D_multistate
 
-    ! The compact JSON text of @p meta.
+    ! The compact JSON text of `meta`.
     function json_text( meta ) result( txt )
         class(gui_metadata_base), intent(in) :: meta
         character(len=:),          allocatable :: txt

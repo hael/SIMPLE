@@ -87,7 +87,7 @@ contains
         write(*,'(A,ES11.3,A,ES11.3)') '  noise mean=',noise_mean,' derived floor=',noise_floor
     end subroutine test_crossfit_fsc
 
-    !> The PPCA posterior against Gaussian elimination independent of the Cholesky implementation.
+    ! The PPCA posterior against Gaussian elimination independent of the Cholesky implementation.
     subroutine test_posterior_solve()
         integer,         parameter   :: NC = 4
         class(flex_fit), allocatable :: fit
@@ -173,8 +173,8 @@ contains
         end do
     end function diagonal
 
-    !> the resume path: every payload survives a write/read round trip bit for bit, and the trailing
-    !! block (noise scale, then the deconvolution) replaces itself without touching the raw block
+    ! the resume path: every payload survives a write/read round trip bit for bit, and the trailing
+    ! block (noise scale, then the deconvolution) replaces itself without touching the raw block
     subroutine test_embedding_cache_io()
         integer,              parameter   :: NP = 37, NC = 4
         character(len=*),     parameter   :: FN = 'test_flex_pca_cache.bin'
@@ -247,7 +247,7 @@ contains
         call del_file(FN)
     end subroutine test_embedding_cache_io
 
-    !> The persistent plane cache is exact for a master selection and coverage-based for workers.
+    ! The persistent plane cache is exact for a master selection and coverage-based for workers.
     subroutine test_plane_cache_contract()
         integer,    parameter   :: PBASE(4)      = [2, 4, 6, 8], PCHANGED(4) = [2, 4, 7, 8]
         integer,    parameter   :: PWORKER_OK(2) = [2, 8], PWORKER_BAD(2) = [2, 9]
@@ -272,7 +272,7 @@ contains
         deallocate(base, changed_selection, changed_project, changed_stamp)
     end subroutine test_plane_cache_contract
 
-    !> two clusters plus a far outlier group: every particle gets a state, every state the floor
+    ! two clusters plus a far outlier group: every particle gets a state, every state the floor
     subroutine test_population_floor()
         integer, parameter   :: NA   = 300, NB = 250, NO = 20, NP = NA+NB+NO, NC = 2, NST = 2
         real,    parameter   :: FRAC = 0.2
@@ -332,8 +332,8 @@ contains
         call assert_true(neff_match, 'neff reports the delivered population')
     end subroutine test_population_floor
 
-    !> after the occupancy floor drops a state, a row's label is its argmax over the
-    !! kept states, PARTITION rows are renormalized over them, a row without kept weight is unassigned
+    ! after the occupancy floor drops a state, a row's label is its argmax over the
+    ! kept states, PARTITION rows are renormalized over them, a row without kept weight is unassigned
     subroutine test_prune_states()
         integer, parameter :: NP = 6, NST = 3
         type(flex_state_set) :: st
@@ -374,9 +374,9 @@ contains
         call st%kill
     end subroutine test_prune_states
 
-    !> every particle goes to the bank direction whose normal is closest to its own (by a double-precision brute
-    !! force, within the single-precision products' rounding), across chunk boundaries, and a team of three assigns
-    !! as one thread does
+    ! every particle goes to the bank direction whose normal is closest to its own (by a double-precision brute
+    ! force, within the single-precision products' rounding), across chunk boundaries, and a team of three assigns
+    ! as one thread does
     subroutine test_assign_directions()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer, parameter :: NP      = 300, ND = 60
@@ -416,7 +416,7 @@ contains
         call assert_true(all(dirn == dir1), 'a team of three assigns the directions of one thread')
     end subroutine test_assign_directions
 
-    !> covariance state weights on a clearly bimodal embedding
+    ! covariance state weights on a clearly bimodal embedding
     subroutine test_state_weights()
         integer, parameter   :: NPC = 150, NP = 2*NPC, NC = 2, NST = 2
         real,    allocatable :: weights(:,:), targets(:,:), bandwidths(:), neff(:)
@@ -466,12 +466,12 @@ contains
             &'the state targets separate along the bimodal component')
     end subroutine test_state_weights
 
-    !> a two-component truth observed with heteroscedastic noise through a weak prior:
-    !! the noise scale calibrates to 1, the held-out rule picks K = 2 and the posterior
-    !! means are closer to the truth than the raw latents
+    ! a two-component truth observed with heteroscedastic noise through a weak prior:
+    ! the noise scale calibrates to 1, the held-out rule picks K = 2 and the posterior
+    ! means are closer to the truth than the raw latents
     subroutine test_deconvolution( n, smin, smax )
-        integer,  intent(in) :: n          !< particles; the K ladder runs to min(4, n/2000)
-        real(dp), intent(in) :: smin, smax !< per-axis noise variance drawn uniformly in [smin,smax]
+        integer,  intent(in) :: n          ! particles; the K ladder runs to min(4, n/2000)
+        real(dp), intent(in) :: smin, smax ! per-axis noise variance drawn uniformly in [smin,smax]
         integer,  parameter   :: D = 4
         real(dp), allocatable :: x(:,:), z(:,:), prec(:,:,:), zhalf(:,:,:), z0(:,:)
         real(dp)          :: prior(D), a, a_comp(D), s, g(D), mse_z, mse_x, mu_true(D,2), u
@@ -526,12 +526,12 @@ contains
 
     end subroutine test_deconvolution
 
-    !> The production hybrid former against two distinct references.  The strict oracle sums
-    !! the same polar sample positions directly, without the ring Gram/GEMV factorisation.  The
-    !! Cartesian comparison is a separately labelled phase-0 observation of quadrature error.
-    !! Both references intentionally gather from expanded cmat_exp with the same normalised KB
-    !! stencil as production: they guard ring algebra, indexing, half-plane and Friedel handling,
-    !! but do not independently validate expansion or the interpolation model.
+    ! The production hybrid former against two distinct references.  The strict oracle sums
+    ! the same polar sample positions directly, without the ring Gram/GEMV factorisation.  The
+    ! Cartesian comparison is a separately labelled phase-0 observation of quadrature error.
+    ! Both references intentionally gather from expanded cmat_exp with the same normalised KB
+    ! stencil as production: they guard ring algebra, indexing, half-plane and Friedel handling,
+    ! but do not independently validate expansion or the interpolation model.
     subroutine test_flex_estep_former( full_pass, ring_pass, low_pass, cart_linear_pass, ring_power_pass, &
         &full_rel, ring_rel, low_rel, linear_rel, cart_linear_rel, quad_rel, ring_fraction, &
         &full_tol, ring_tol, low_tol, linear_tol, ring_fraction_floor )
@@ -742,8 +742,8 @@ contains
             end do
         end function count_halfplane
 
-        !> Brute-force sum over the exact polar rows consumed by the former.  Unlike
-        !! polar_ring_gram + dgemv, this never forms ring Gram tables.
+        ! Brute-force sum over the exact polar rows consumed by the former.  Unlike
+        ! polar_ring_gram + dgemv, this never forms ring Gram tables.
         subroutine direct_polar_stats( Us, xws, wr, Go, bo, co, eo, myo )
             real,     intent(in)  :: Us(:,0:), xws(:)
             real(dp), intent(in)  :: wr(:)
@@ -776,8 +776,8 @@ contains
             end do
         end subroutine direct_polar_stats
 
-        !> the Cartesian statistics of the half-plane disc khi, one gather per lattice point (the oracle the
-        !! former's ring/exact split must reproduce)
+        ! the Cartesian statistics of the half-plane disc khi, one gather per lattice point (the oracle the
+        ! former's ring/exact split must reproduce)
         subroutine direct_cartesian_stats( rec0, recs, ori_here, plane, khi, &
             &Go, bo, co, eo, myo )
             type(flex_lattice_volume), intent(in)    :: rec0, recs(NC)

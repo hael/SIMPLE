@@ -14,32 +14,32 @@ public :: flex_cls_kernel, run_all_flex_cls_kernel_tests
 private
 #include "simple_local_flags.inc"
 
-real(dp), parameter :: TAUS(8)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, -1.d0] !< bandwidths in noise units; < 0: the class mean
-integer,  parameter :: RANKS(5) = [1, 2, 4, 8, 16] !< latent ranks the cross-validation tries
-integer,  parameter :: BLOCK    = 4                !< side of the Fourier blocks of the coefficient split
-integer,  parameter :: NSAMPLE  = 1000             !< validation members and candidate representatives, at most
-real(dp), parameter :: RIDGE    = 1.d-6            !< ridge of the ML latent system, relative to its largest diagonal
-real(dp), parameter :: WIENER   = 0.1d0            !< CV prediction denominator + this times the mean member density
-real(dp), parameter :: LWMIN    = -46.d0           !< log weights this far below the largest are zero
+real(dp), parameter :: TAUS(8)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, -1.d0] ! bandwidths in noise units; < 0: the class mean
+integer,  parameter :: RANKS(5) = [1, 2, 4, 8, 16] ! latent ranks the cross-validation tries
+integer,  parameter :: BLOCK    = 4                ! side of the Fourier blocks of the coefficient split
+integer,  parameter :: NSAMPLE  = 1000             ! validation members and candidate representatives, at most
+real(dp), parameter :: RIDGE    = 1.d-6            ! ridge of the ML latent system, relative to its largest diagonal
+real(dp), parameter :: WIENER   = 0.1d0            ! CV prediction denominator + this times the mean member density
+real(dp), parameter :: LWMIN    = -46.d0           ! log weights this far below the largest are zero
 
-!> One class: its members' latents in the directions the cross-validation chose, the pre-image bandwidth and the
-!! representatives' weights. new -> select -> average, preimage, labels -> kill
+! One class: its members' latents in the directions the cross-validation chose, the pre-image bandwidth and the
+! representatives' weights. new -> select -> average, preimage, labels -> kill
 type flex_cls_kernel
     private
     integer                  :: n      = 0, nk = 0, nn = 0, nsig = 0, nrep = 0, ncv = 0
     real(dp)                 :: tau_cv = -1.d0, tau = -1.d0, zscore = 0.d0, overlap = 0.d0
-    logical                  :: l_pre  = .false.       !< the representatives are pre-images (else the class mean)
+    logical                  :: l_pre  = .false.       ! the representatives are pre-images (else the class mean)
     logical                  :: exists = .false.
-    real(dp),    allocatable :: cv(:), cv_rank(:)      !< CV error per bandwidth at the chosen rank; best per rank
-    logical,     allocatable :: info(:)                !< (n) the members with a latent
-    real(dp),    allocatable :: cov(:,:,:), snz(:,:,:) !< full-model latent covariance and nuisance-latent block
-    real(dp),    allocatable :: wsig(:,:)              !< (nk,nsig) the chosen directions, zr = z wsig
-    real(dp),    allocatable :: zr(:,:), covr(:,:,:)   !< latents and covariances in them
-    real(dp),    allocatable :: covc(:,:)              !< a pre-image centre's covariance, the members' mean
-    integer,     allocatable :: fitidx(:)              !< the model's band, basis and nuisance columns (the Stein term)
+    real(dp),    allocatable :: cv(:), cv_rank(:)      ! CV error per bandwidth at the chosen rank; best per rank
+    logical,     allocatable :: info(:)                ! (n) the members with a latent
+    real(dp),    allocatable :: cov(:,:,:), snz(:,:,:) ! full-model latent covariance and nuisance-latent block
+    real(dp),    allocatable :: wsig(:,:)              ! (nk,nsig) the chosen directions, zr = z wsig
+    real(dp),    allocatable :: zr(:,:), covr(:,:,:)   ! latents and covariances in them
+    real(dp),    allocatable :: covc(:,:)              ! a pre-image centre's covariance, the members' mean
+    integer,     allocatable :: fitidx(:)              ! the model's band, basis and nuisance columns (the Stein term)
     complex(dp), allocatable :: basis(:,:), nuisance(:,:)
-    integer,     allocatable :: imem(:), lab(:)        !< (nrep) whose pre-image; (n) hard labels
-    real(dp),    allocatable :: kw(:,:)                !< (n,nrep) weights, a representative's largest 1
+    integer,     allocatable :: imem(:), lab(:)        ! (nrep) whose pre-image; (n) hard labels
+    real(dp),    allocatable :: kw(:,:)                ! (n,nrep) weights, a representative's largest 1
   contains
     procedure :: new
     procedure :: select
@@ -61,23 +61,23 @@ type flex_cls_kernel
 end type flex_cls_kernel
 
 interface
-    !> white-box tests (submodule simple_flex_cls_kernel_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_flex_cls_kernel_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_flex_cls_kernel_tests()
     end subroutine run_all_flex_cls_kernel_tests
 end interface
 
 contains
 
-    !> the class model's latents, the two coefficient-set models (seeded seed and seed + 1) and the
-    !! cross-validation of rank and bandwidth; without it (band too narrow for the split, too few latents) select
-    !! gives the class mean
+    ! the class model's latents, the two coefficient-set models (seeded seed and seed + 1) and the
+    ! cross-validation of rank and bandwidth; without it (band too narrow for the split, too few latents) select
+    ! gives the class mean
     subroutine new( self, model, nuis, y, c, w, wq, hidx, kidx, seed )
         class(flex_cls_kernel), intent(inout) :: self
         type(flex_cls_model),   intent(in)    :: model
-        complex(sp),            intent(in)    :: nuis(:,:)      !< (ncoeff,nnuis) the model's nuisance columns
-        complex(sp),            intent(in)    :: y(:,:)         !< (ncoeff,nptcls) coefficients in the class frame
-        real(sp),               intent(in)    :: c(:,:), w(:,:) !< (ncoeff,nptcls) CTF, inverse noise variance
-        real(sp),               intent(in)    :: wq(:)          !< (ncoeff) half-plane quadrature weight
+        complex(sp),            intent(in)    :: nuis(:,:)      ! (ncoeff,nnuis) the model's nuisance columns
+        complex(sp),            intent(in)    :: y(:,:)         ! (ncoeff,nptcls) coefficients in the class frame
+        real(sp),               intent(in)    :: c(:,:), w(:,:) ! (ncoeff,nptcls) CTF, inverse noise variance
+        real(sp),               intent(in)    :: wq(:)          ! (ncoeff) half-plane quadrature weight
         integer,                intent(in)    :: hidx(:), kidx(:), seed
         real(dp), allocatable :: z(:,:), wall(:,:)
         logical,  allocatable :: fitmask(:), seta(:), setb(:)
@@ -120,9 +120,9 @@ contains
         call whole(self)
     end subroutine new
 
-    !> the representatives: the pre-images of min(nsub, candidates) members, greedily by coverage of the members'
-    !! likelihoods (facility location), first among those holding minpop effective members; with nsub < 2 or
-    !! without a cross-validation, one: the class mean
+    ! the representatives: the pre-images of min(nsub, candidates) members, greedily by coverage of the members'
+    ! likelihoods (facility location), first among those holding minpop effective members; with nsub < 2 or
+    ! without a cross-validation, one: the class mean
     subroutine select( self, nsub, minpop )
         class(flex_cls_kernel), intent(inout) :: self
         integer,                intent(in)    :: nsub, minpop
@@ -202,14 +202,14 @@ contains
         end do
     end subroutine select
 
-    !> representative irep's kernel mean over the members in members
+    ! representative irep's kernel mean over the members in members
     subroutine average( self, irep, y, c, w, members, avg )
         class(flex_cls_kernel), intent(in)  :: self
         integer,                intent(in)  :: irep
-        complex(sp),            intent(in)  :: y(:,:)         !< (ncoeff,nptcls)
-        real(sp),               intent(in)  :: c(:,:), w(:,:) !< (ncoeff,nptcls)
-        logical,                intent(in)  :: members(:)     !< (nptcls)
-        complex(sp),            intent(out) :: avg(:)         !< (ncoeff)
+        complex(sp),            intent(in)  :: y(:,:)         ! (ncoeff,nptcls)
+        real(sp),               intent(in)  :: c(:,:), w(:,:) ! (ncoeff,nptcls)
+        logical,                intent(in)  :: members(:)     ! (nptcls)
+        complex(sp),            intent(out) :: avg(:)         ! (ncoeff)
         real(dp) :: cen(max(self%nsig,1))
         if( irep < 1 .or. irep > self%nrep ) THROW_HARD('flex_cls_kernel%average: representative index')
         cen = 0.d0
@@ -217,7 +217,7 @@ contains
         call self%kernel_mean(cen, self%kw(:,irep), y, c, w, members, avg, self%l_pre)
     end subroutine average
 
-    !> the generative model: member i's pre-image over the members in members (the class mean without pre-images)
+    ! the generative model: member i's pre-image over the members in members (the class mean without pre-images)
     subroutine preimage( self, i, y, c, w, members, avg )
         class(flex_cls_kernel), intent(in)  :: self
         integer,                intent(in)  :: i
@@ -242,14 +242,14 @@ contains
         call self%kernel_mean(cen, wts, y, c, w, members, avg, self%l_pre)
     end subroutine preimage
 
-    !> every member's hard label
+    ! every member's hard label
     function labels( self ) result( lab )
         class(flex_cls_kernel), intent(in) :: self
         integer, allocatable :: lab(:)
         lab = self%lab
     end function labels
 
-    !> Kish effective population of representative irep's weights, over the members in sel when present
+    ! Kish effective population of representative irep's weights, over the members in sel when present
     real(dp) function neff( self, irep, sel )
         class(flex_cls_kernel), intent(in) :: self
         integer,                intent(in) :: irep
@@ -266,20 +266,20 @@ contains
         get_nrep = self%nrep
     end function get_nrep
 
-    !> the member whose pre-image representative irep is (0: the class mean)
+    ! the member whose pre-image representative irep is (0: the class mean)
     integer function get_member( self, irep )
         class(flex_cls_kernel), intent(in) :: self
         integer,                intent(in) :: irep
         get_member = self%imem(irep)
     end function get_member
 
-    !> the z-score of the pre-images' CV gain over the class mean (below about 3: no variation the held-out data confirm)
+    ! the z-score of the pre-images' CV gain over the class mean (below about 3: no variation the held-out data confirm)
     real(dp) function get_zscore( self )
         class(flex_cls_kernel), intent(in) :: self
         get_zscore = self%zscore
     end function get_zscore
 
-    !> the cross-validation curves and the representatives, in the log
+    ! the cross-validation curves and the representatives, in the log
     subroutine report( self, cls_id )
         class(flex_cls_kernel), intent(in) :: self
         integer,                intent(in) :: cls_id
@@ -323,9 +323,9 @@ contains
 
     ! ===== private
 
-    !> Two-way coefficient-split CV: latents selected on one set predict the other set's coefficients, over the
-    !! leading RANKS directions and the bandwidths TAUS. Sets the rank (smallest error at a finite bandwidth), the CV
-    !! optimum, the best finite bandwidth (the pre-images') and the z-score of its paired gain over the class mean
+    ! Two-way coefficient-split CV: latents selected on one set predict the other set's coefficients, over the
+    ! leading RANKS directions and the bandwidths TAUS. Sets the rank (smallest error at a finite bandwidth), the CV
+    ! optimum, the best finite bandwidth (the pre-images') and the z-score of its paired gain over the class mean
     subroutine cross_validate( self, moda, modb, y, c, w, wq, seta, setb )
         class(flex_cls_kernel), intent(inout) :: self
         type(flex_cls_model),   intent(in)    :: moda, modb
@@ -385,12 +385,12 @@ contains
         endif
     end subroutine cross_validate
 
-    !> log N(zr_j; cen_l, covr_j + covc + tau^2 I) of every member for the locations cen, the constant dropped;
-    !! ok is false for a member without a latent or a positive-definite kernel covariance
+    ! log N(zr_j; cen_l, covr_j + covc + tau^2 I) of every member for the locations cen, the constant dropped;
+    ! ok is false for a member without a latent or a positive-definite kernel covariance
     subroutine logweights( self, cen, lw, ok )
         class(flex_cls_kernel), intent(in)  :: self
-        real(dp),               intent(in)  :: cen(:,:) !< (nsig,nloc)
-        real(dp),               intent(out) :: lw(:,:)  !< (n,nloc)
+        real(dp),               intent(in)  :: cen(:,:) ! (nsig,nloc)
+        real(dp),               intent(out) :: lw(:,:)  ! (n,nloc)
         logical, allocatable,   intent(out) :: ok(:)
         real(dp), allocatable :: prec(:,:,:), logdet(:)
         real(dp) :: d(self%nsig)
@@ -410,9 +410,9 @@ contains
         !$omp end parallel do
     end subroutine logweights
 
-    !> sum_j w_j c_j W_j y_j / sum_j w_j c_j^2 W_j per coefficient; with l_stein, on the fit band, Stein's correction
-    !! of the selection bias, -c w (U . cov g + N . snz g), g = wsig P_j (zr_j - cen), P_j the kernel's precision
-    !! (there the weights depend on the member's own noise)
+    ! sum_j w_j c_j W_j y_j / sum_j w_j c_j^2 W_j per coefficient; with l_stein, on the fit band, Stein's correction
+    ! of the selection bias, -c w (U . cov g + N . snz g), g = wsig P_j (zr_j - cen), P_j the kernel's precision
+    ! (there the weights depend on the member's own noise)
     subroutine kernel_mean( self, cen, wts, y, c, w, members, avg, l_stein )
         class(flex_cls_kernel), intent(in)  :: self
         real(dp),               intent(in)  :: cen(:), wts(:)
@@ -489,16 +489,16 @@ contains
         avg = cmplx(num, kind=sp)
     end subroutine kernel_mean
 
-    !> every member's ML latent under a model (no latent prior, the nuisance profiled out), its covariance and the
-    !! nuisance-latent block of the inverse; info is false where the joint system is not positive definite
+    ! every member's ML latent under a model (no latent prior, the nuisance profiled out), its covariance and the
+    ! nuisance-latent block of the inverse; info is false where the joint system is not positive definite
     subroutine ml_latents( model, y, c, w, wq, z, cov, info, snz )
         type(flex_cls_model),  intent(in)  :: model
         complex(sp),           intent(in)  :: y(:,:)
         real(sp),              intent(in)  :: c(:,:), w(:,:), wq(:)
-        real(dp),              intent(out) :: z(:,:)     !< (nptcls,ncomp)
-        real(dp),              intent(out) :: cov(:,:,:) !< (ncomp,ncomp,nptcls)
-        logical,  allocatable, intent(out) :: info(:)    !< (nptcls)
-        real(dp), optional,    intent(out) :: snz(:,:,:) !< (nnuis,ncomp,nptcls)
+        real(dp),              intent(out) :: z(:,:)     ! (nptcls,ncomp)
+        real(dp),              intent(out) :: cov(:,:,:) ! (ncomp,ncomp,nptcls)
+        logical,  allocatable, intent(out) :: info(:)    ! (nptcls)
+        real(dp), optional,    intent(out) :: snz(:,:,:) ! (nnuis,ncomp,nptcls)
         real(dp),    allocatable :: A(:,:), S(:,:), b(:)
         complex(dp), allocatable :: col(:)
         complex(dp) :: res
@@ -549,8 +549,8 @@ contains
         !$omp end parallel do
     end subroutine ml_latents
 
-    !> the fit band in two interleaved coefficient sets, BLOCK-pixel Fourier blocks in a checkerboard (blocks,
-    !! because the class-frame mask correlates neighbouring coefficients)
+    ! the fit band in two interleaved coefficient sets, BLOCK-pixel Fourier blocks in a checkerboard (blocks,
+    ! because the class-frame mask correlates neighbouring coefficients)
     pure subroutine coeff_sets( hidx, kidx, fitmask, seta, setb )
         integer, intent(in)  :: hidx(:), kidx(:)
         logical, intent(in)  :: fitmask(:)
@@ -564,12 +564,12 @@ contains
         end do
     end subroutine coeff_sets
 
-    !> the latent directions by scatter over noise: generalised eigenvectors of the informative members' latent
-    !! scatter against their mean covariance, normalised to whiten it, by decreasing eigenvalue
+    ! the latent directions by scatter over noise: generalised eigenvectors of the informative members' latent
+    ! scatter against their mean covariance, normalised to whiten it, by decreasing eigenvalue
     subroutine signal_space( z, cov, info, wall, ok )
         real(dp),              intent(in)  :: z(:,:), cov(:,:,:)
         logical,               intent(in)  :: info(:)
-        real(dp), allocatable, intent(out) :: wall(:,:) !< (k,k) the directions, by column
+        real(dp), allocatable, intent(out) :: wall(:,:) ! (k,k) the directions, by column
         logical,               intent(out) :: ok
         real(dp), allocatable :: cbar(:,:), scat(:,:), l(:,:), linv(:,:), m(:,:), v(:,:), d(:), zbar(:), e(:)
         integer :: k, j, q, nrot, ninfo
@@ -606,7 +606,7 @@ contains
         end do
     end subroutine signal_space
 
-    !> the latents and their covariances in the directions wsig
+    ! the latents and their covariances in the directions wsig
     subroutine project( z, cov, wsig, zr, covr )
         real(dp),              intent(in)  :: z(:,:), cov(:,:,:), wsig(:,:)
         real(dp), allocatable, intent(out) :: zr(:,:), covr(:,:,:)
@@ -620,8 +620,8 @@ contains
         !$omp end parallel do
     end subroutine project
 
-    !> One direction of the CV: the latents zs (selected on the other set) predict every validation member's
-    !! coefficients in valset, leaving it out; err(t,itau) the weighted squared error. l_mean: also the class mean
+    ! One direction of the CV: the latents zs (selected on the other set) predict every validation member's
+    ! coefficients in valset, leaving it out; err(t,itau) the weighted squared error. l_mean: also the class mean
     subroutine cv_errors( zs, covs, info, y, c, w, wq, valset, vinds, err, l_mean )
         real(dp),    intent(in)  :: zs(:,:), covs(:,:,:)
         logical,     intent(in)  :: info(:)
@@ -629,7 +629,7 @@ contains
         real(sp),    intent(in)  :: c(:,:), w(:,:), wq(:)
         logical,     intent(in)  :: valset(:)
         integer,     intent(in)  :: vinds(:)
-        real(dp),    intent(out) :: err(:,:) !< (size(vinds),size(TAUS))
+        real(dp),    intent(out) :: err(:,:) ! (size(vinds),size(TAUS))
         logical,     intent(in)  :: l_mean
         real(dp), allocatable :: are(:,:), aim(:,:), aden(:,:), eps(:), prec(:,:,:), logdet(:), lw(:), kw(:)
         real(dp), allocatable :: nre(:), nim(:), nden(:), covbar(:,:)
@@ -701,7 +701,7 @@ contains
         end do
     end subroutine cv_errors
 
-    !> one representative of unit weights, the class mean
+    ! one representative of unit weights, the class mean
     subroutine whole( self )
         class(flex_cls_kernel), intent(inout) :: self
         if( allocated(self%imem) ) deallocate(self%imem)
@@ -715,7 +715,7 @@ contains
         self%overlap = 0.d0
     end subroutine whole
 
-    !> (cov_j + add + tau^2 I)^-1 and its log determinant for every member; ok is false where not positive definite
+    ! (cov_j + add + tau^2 I)^-1 and its log determinant for every member; ok is false where not positive definite
     subroutine precisions( cov, tau, add, prec, logdet, ok )
         real(dp),             intent(in)  :: cov(:,:,:), tau, add(:,:)
         real(dp),             intent(out) :: prec(:,:,:), logdet(:)
@@ -736,7 +736,7 @@ contains
         !$omp end parallel do
     end subroutine precisions
 
-    !> the mean covariance of the members in sel
+    ! the mean covariance of the members in sel
     pure function mean_cov( covs, sel ) result( cbar )
         real(dp), intent(in) :: covs(:,:,:)
         logical,  intent(in) :: sel(:)

@@ -26,7 +26,7 @@ contains
         call test_full_pipe_drops_unbegun_frame()
     end subroutine run_all_framed_pipe_tests
 
-    !> a frame comes back whole; an empty non-blocking pipe has none yet
+    ! a frame comes back whole; an empty non-blocking pipe has none yet
     subroutine test_round_trip_and_none()
         type(framed_pipe) :: chan
         character(len=:), allocatable :: got
@@ -41,7 +41,7 @@ contains
         call close_pair(fds, chan)
     end subroutine test_round_trip_and_none
 
-    !> a header and a payload written in pieces make one frame once the last piece is in
+    ! a header and a payload written in pieces make one frame once the last piece is in
     subroutine test_split_header_and_payload()
         type(framed_pipe) :: chan
         character(len=:), allocatable :: got
@@ -61,7 +61,7 @@ contains
         call close_pair(fds, chan)
     end subroutine test_split_header_and_payload
 
-    !> complete frames are returned before the writer's end is reported, which is then a clean end
+    ! complete frames are returned before the writer's end is reported, which is then a clean end
     subroutine test_last_frame_then_eof()
         type(framed_pipe) :: chan
         character(len=:), allocatable :: got
@@ -79,7 +79,7 @@ contains
         call close_pair(fds, chan)
     end subroutine test_last_frame_then_eof
 
-    !> a writer that ends mid-frame leaves a truncated frame, not a clean end
+    ! a writer that ends mid-frame leaves a truncated frame, not a clean end
     subroutine test_truncated_frame()
         type(framed_pipe) :: chan
         character(len=:), allocatable :: got
@@ -96,7 +96,7 @@ contains
         call close_pair(fds, chan)
     end subroutine test_truncated_frame
 
-    !> a length of zero or beyond the bound is reported and the buffered bytes dropped, so a later frame is read
+    ! a length of zero or beyond the bound is reported and the buffered bytes dropped, so a later frame is read
     subroutine test_bad_lengths()
         type(framed_pipe) :: chan
         character(len=:), allocatable :: got
@@ -116,7 +116,7 @@ contains
         call close_pair(fds, chan)
     end subroutine test_bad_lengths
 
-    !> with no_sigpipe, a write to a pipe whose reader is gone is reported and the process goes on
+    ! with no_sigpipe, a write to a pipe whose reader is gone is reported and the process goes on
     subroutine test_reader_gone()
         type(framed_pipe) :: chan
         integer(c_int)    :: fds(2), rc
@@ -129,7 +129,7 @@ contains
         call close_pair(fds, chan)
     end subroutine test_reader_gone
 
-    !> a frame that cannot begin on a full non-blocking pipe is dropped whole after the retry budget
+    ! a frame that cannot begin on a full non-blocking pipe is dropped whole after the retry budget
     subroutine test_full_pipe_drops_unbegun_frame()
         integer, parameter :: BLOCK = 4096
         type(framed_pipe)    :: chan

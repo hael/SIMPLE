@@ -20,7 +20,7 @@ public :: tseries_prep4tracking_exec
 
 contains
 
-    !> Owns one project read and mic-segment write; original frame inputs are read-only.
+    ! Owns one project read and mic-segment write; original frame inputs are read-only.
     subroutine tseries_prep4tracking_exec( params )
         class(parameters), intent(in) :: params
         real,             parameter   :: SMPD_TARGET = 1.0
@@ -120,7 +120,7 @@ contains
         deallocate(framenames)
     contains
 
-        !> Reports global-average pixels beyond six standard deviations.
+        ! Reports global-average pixels beyond six standard deviations.
         subroutine write_outliers
             real, parameter :: OUTLIER_SIGMA = 6.0
             real    :: ave, sdev, maxv, minv, v, dead_t, hot_t

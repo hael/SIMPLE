@@ -27,7 +27,7 @@ public :: run_all_solve3D_symmetry_tests
 
 integer, parameter :: NPTCLS     = 128, BOX = FLEX_PHANTOM_BOX
 real,    parameter :: SMPD       = FLEX_PHANTOM_SMPD, MSKDIAM = FLEX_PHANTOM_MSKDIAM
-real,    parameter :: MAP_RELTOL = 256. * epsilon(1.) !< single-precision reduction and solve roundoff
+real,    parameter :: MAP_RELTOL = 256. * epsilon(1.) ! single-precision reduction and solve roundoff
 
 contains
 
@@ -36,9 +36,9 @@ contains
         call test_symmetry_trailing_handoff()
     end subroutine run_all_solve3D_symmetry_tests
 
-    !> A chain made before a nonidentity symmetry alignment must not enter the next fractional blend. Covered:
-    !! one state, equal stage crops; the stale old-frame chain is the negative control, and a run whose
-    !! next stage does not trail must leave no chain at all.
+    ! A chain made before a nonidentity symmetry alignment must not enter the next fractional blend. Covered:
+    ! one state, equal stage crops; the stale old-frame chain is the negative control, and a run whose
+    ! next stage does not trail must leave no chain at all.
     subroutine test_symmetry_trailing_handoff()
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
@@ -233,7 +233,7 @@ contains
         call cline%kill
     end subroutine reconstruct
 
-    !> Analytic C2 blobs about a rotated axis, offset from the box centre.
+    ! Analytic C2 blobs about a rotated axis, offset from the box centre.
     subroutine write_turned_c2_map()
         real, parameter   :: POS(3,3) = reshape([14.,4.,3., -5.,12.,-10., 9.,-7.,14.], [3,3])
         real, parameter   :: AMPS(3)  = [1.,0.7,0.9], OFFSET(3) = [4.,-3.,2.], SIGMA = 3.
@@ -267,7 +267,7 @@ contains
         call vol%kill
     end subroutine write_turned_c2_map
 
-    !> largest voxel difference of two maps relative to the largest magnitude of the second
+    ! largest voxel difference of two maps relative to the largest magnitude of the second
     real function map_reldiff( actual, expected ) result( reldiff )
         class(string), intent(in) :: actual, expected
         real, allocatable :: ra(:,:,:), rb(:,:,:)

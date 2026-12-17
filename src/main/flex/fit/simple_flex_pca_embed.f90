@@ -33,21 +33,21 @@ integer, parameter :: EMBED_STATS_VERSION     = 1
 
 contains
 
-    !> Contrast-aware MAP embedding (supplement S.E, eqs S.14-S.15).
+    ! Contrast-aware MAP embedding (supplement S.E, eqs S.14-S.15).
     subroutine embed_latents_with_contrast( params, build, plane_store, model, sel, latent, rounds, &
         &l_zhalf, stats_only, from_parts )
         type(flex_fit_model), intent(inout) :: model
         type(flex_selection), intent(in)    :: sel
-        type(flex_latent),    intent(inout) :: latent !< z, contrast, precision, residual energies, comp_rho (and zhalf when l_zhalf) written
-        !> keep the even/odd half solutions in latent%zhalf (the latent deconvolution calibrates its noise on them)
+        type(flex_latent),    intent(inout) :: latent ! z, contrast, precision, residual energies, comp_rho (and zhalf when l_zhalf) written
+        ! keep the even/odd half solutions in latent%zhalf (the latent deconvolution calibrates its noise on them)
         logical,                 intent(in)    :: l_zhalf
         class(flex_pca_rounds),  intent(inout) :: rounds
         class(parameters),       intent(inout) :: params
         type(builder),           intent(inout) :: build
         class(flex_plane_store), intent(inout) :: plane_store
-        !> worker: run the image pass over THIS part's particles, ship the sufficient statistics, stop
+        ! worker: run the image pass over THIS part's particles, ship the sufficient statistics, stop
         logical, optional, intent(in) :: stats_only
-        !> master: skip the image pass entirely, gather the parts, run the coupled phase
+        ! master: skip the image pass entirely, gather the parts, run the coupled phase
         logical, optional, intent(in) :: from_parts
         type(fplane_type), allocatable :: fpls(:)
         type(fplane_type), allocatable :: basis_fpls(:,:), mean_fpl(:), data_fpl(:)
@@ -435,9 +435,9 @@ contains
         if( allocated(gwork)  ) deallocate(gwork, gvec, gev, gspec_thr, gcnt_thr)
     end subroutine embed_latents_with_contrast
 
-    !> One part's embedding sufficient statistics (per-particle scalars, split-half latents, G/b/c
-    !! blocks). The master reduces zhalf over every particle, forms the prior once, then re-solves
-    !! each part's rows from these blocks without touching an image.
+    ! One part's embedding sufficient statistics (per-particle scalars, split-half latents, G/b/c
+    ! blocks). The master reduces zhalf over every particle, forms the prior once, then re-solves
+    ! each part's rows from these blocks without touching an image.
     subroutine write_embed_stats_part( fname, pinds, contrast, resid_energy, resid_mean_energy, &
         &Gcache, bcache, ccache, zhalf, nptcls, ncomp )
         class(string), intent(in) :: fname
@@ -466,13 +466,13 @@ contains
         call tmp_fname%kill
     end subroutine write_embed_stats_part
 
-    !> Pass 1: gather what the master needs before it can solve anything -- the split-half latents
-    !! that form rho, plus the per-particle scalars. Reads no Gram blocks and deletes nothing; the
-    !! files are consumed by read_embed_stats_part below.
-    !!
-    !! Splitting the reduce in two keeps the master's footprint flat in dataset size: holding every
-    !! part's Gcache at once costs ncomp^2 doubles per particle, one part at a time costs that
-    !! divided by nparts.
+    ! Pass 1: gather what the master needs before it can solve anything -- the split-half latents
+    ! that form rho, plus the per-particle scalars. Reads no Gram blocks and deletes nothing; the
+    ! files are consumed by read_embed_stats_part below.
+    !
+    ! Splitting the reduce in two keeps the master's footprint flat in dataset size: holding every
+    ! part's Gcache at once costs ncomp^2 doubles per particle, one part at a time costs that
+    ! divided by nparts.
     subroutine reduce_embed_zhalf_parts( params, rounds, gpinds, contrast, resid_energy, &
         &resid_mean_energy, zhalf, nptcls, ncomp )
         class(parameters),      intent(in)    :: params
@@ -527,8 +527,8 @@ contains
         call flush(logfhandle)
     end subroutine reduce_embed_zhalf_parts
 
-    !> Pass 2: one part's Gram blocks and its global row indices, so the caller can re-solve just
-    !! those particles and free the buffer before reading the next. Deletes the part file.
+    ! Pass 2: one part's Gram blocks and its global row indices, so the caller can re-solve just
+    ! those particles and free the buffer before reading the next. Deletes the part file.
     subroutine read_embed_stats_part( params, rounds, ipart, gpinds, rows, Gpart, bpart, cpart, pn, nptcls, ncomp )
         class(parameters),      intent(in)  :: params
         class(flex_pca_rounds), intent(in)  :: rounds

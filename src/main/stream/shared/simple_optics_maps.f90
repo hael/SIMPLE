@@ -40,8 +40,8 @@ private
 
 contains
 
-    !> Writes the optics groups of @p spproj as map @p id in @p dir, and removes map
-    !! @p id - @p nkeep, so the newest @p nkeep maps remain.
+    ! Writes the optics groups of spproj as map `id` in `dir`, and removes map
+    ! `id` - nkeep, so the newest nkeep maps remain.
     subroutine publish_optics_map( spproj, dir, id, nkeep )
         class(sp_project), intent(inout) :: spproj
         class(string),     intent(in)    :: dir
@@ -55,7 +55,7 @@ contains
         if( file_exists(prefix//METADATA_EXT) ) call del_file(prefix//METADATA_EXT)
     end subroutine publish_optics_map
 
-    !> Applies the newest map in @p dir to @p spproj; returns its id, 0 when there is none.
+    ! Applies the newest map in `dir` to spproj; returns its id, 0 when there is none.
     function import_latest_optics_map( spproj, dir ) result( id )
         class(sp_project), intent(inout) :: spproj
         class(string),     intent(in)    :: dir
@@ -64,11 +64,11 @@ contains
         if( id > 0 ) call spproj%import_optics_map(map_prefix(dir, id))
     end function import_latest_optics_map
 
-    !> Writes the project @p src as @p dst with the groups of the newest map in @p dir applied to
-    !! its micrographs, stacks and particles, and the map's optics segment; an exact copy when
-    !! there is no map yet. The groups are applied by import index, so a project merged from
-    !! several (whose group ids were offset per source) gets the map's ids back. The copy is
-    !! written as <dst stem>.tmp and renamed, so a stage watching for @p dst sees it whole.
+    ! Writes the project src as dst with the groups of the newest map in `dir` applied to
+    ! its micrographs, stacks and particles, and the map's optics segment; an exact copy when
+    ! there is no map yet. The groups are applied by import index, so a project merged from
+    ! several (whose group ids were offset per source) gets the map's ids back. The copy is
+    ! written as <dst stem>.tmp and renamed, so a stage watching for dst sees it whole.
     subroutine copy_project_with_optics_map( src, dst, dir )
         class(string), intent(in) :: src, dst, dir
         type(sp_project) :: spproj
@@ -86,8 +86,8 @@ contains
         call spproj%kill
     end subroutine copy_project_with_optics_map
 
-    !> The table of the newest map in @p dir: the import indices it lists and their group ids
-    !! (empty when there is no map, or it cannot be read). Returns the map's id, 0 when none.
+    ! The table of the newest map in `dir`: the import indices it lists and their group ids
+    ! (empty when there is no map, or it cannot be read). Returns the map's id, 0 when none.
     function latest_optics_map_table( dir, importinds, ogids ) result( id )
         class(string),        intent(in)  :: dir
         integer, allocatable, intent(out) :: importinds(:), ogids(:)
@@ -117,7 +117,7 @@ contains
         call mapfile%kill()
     end function latest_optics_map_table
 
-    !> The highest map id in @p dir, 0 when there is none.
+    ! The highest map id in `dir`, 0 when there is none.
     function latest_optics_map_id( dir ) result( id )
         class(string), intent(in) :: dir
         integer :: id

@@ -78,9 +78,9 @@ contains
     ! I/O
 
     subroutine open( self, fname, del_if_exists )
-        class(binoris),    intent(inout) :: self          !< instance
-        class(string),     intent(in)    :: fname         !< filename
-        logical, optional, intent(in)    :: del_if_exists !< If the file already exists on disk, replace
+        class(binoris),    intent(inout) :: self          ! instance
+        class(string),     intent(in)    :: fname         ! filename
+        logical, optional, intent(in)    :: del_if_exists ! If the file already exists on disk, replace
         integer(kind=8)            :: filesz
         integer(kind(ENUM_ORISEG)) :: isegment
         if( present(del_if_exists) )then
@@ -144,7 +144,7 @@ contains
     end subroutine clear_segments
 
     subroutine close( self )
-        class(binoris), intent(inout) :: self !< instance
+        class(binoris), intent(inout) :: self ! instance
         integer :: io_stat
         if( self%l_open )then
             io_stat = fsync(fnum(self%funit))
@@ -155,7 +155,7 @@ contains
     end subroutine close
 
     subroutine read_header( self )
-        class(binoris), intent(inout) :: self !< instance
+        class(binoris), intent(inout) :: self ! instance
         integer :: io_status
         if( .not. self%l_open ) THROW_HARD('file needs to be open')
         read(unit=self%funit,pos=1,iostat=io_status) self%header
@@ -163,7 +163,7 @@ contains
     end subroutine read_header
 
     subroutine write_header( self )
-        class(binoris), intent(inout) :: self !< instance
+        class(binoris), intent(inout) :: self ! instance
         integer :: io_status
         if( .not. self%l_open ) THROW_HARD('file needs to be open')
         write(unit=self%funit,pos=1,iostat=io_status) self%header
@@ -300,10 +300,10 @@ contains
         ! so no need to update header in file after this operation
     end subroutine write_segment_inside_strs
 
-    !> Drop the records of one segment from the open file, in place: the segments behind it move forward and
-    !! the header marks the segment empty. write_segment_inside leaves the file alone for an empty table,
-    !! because an unread segment looks the same in memory, so emptying a segment is this explicit call.
-    !! Bytes behind the new end of the data are ignored by every reader, as after a shrinking write.
+    ! Drop the records of one segment from the open file, in place: the segments behind it move forward and
+    ! the header marks the segment empty. write_segment_inside leaves the file alone for an empty table,
+    ! because an unread segment looks the same in memory, so emptying a segment is this explicit call.
+    ! Bytes behind the new end of the data are ignored by every reader, as after a shrinking write.
     subroutine empty_segment_inside( self, isegment )
         class(binoris),             intent(inout) :: self
         integer(kind(ENUM_ORISEG)), intent(in)    :: isegment
@@ -682,9 +682,9 @@ contains
         ibytes = ibytes + self%header(isegment)%n_bytes_per_record
     end subroutine read_record
 
-    !> Read one fixed-width particle record. Projects are user data that outlive releases:
-    !! a record narrower than the on-disk width (a project written by an earlier release)
-    !! reads with zeros in the slots it lacks; a wider one (a later release) is refused.
+    ! Read one fixed-width particle record. Projects are user data that outlive releases:
+    ! a record narrower than the on-disk width (a project written by an earlier release)
+    ! reads with zeros in the slots it lacks; a wider one (a later release) is refused.
     subroutine read_particle_record(self,isegment,ibytes,ptcl_record)
         class(binoris),             intent(inout) :: self
         integer(kind(ENUM_ORISEG)), intent(in)    :: isegment

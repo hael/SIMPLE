@@ -12,7 +12,7 @@ public :: rec_trail_store, run_all_rec_trail_store_tests, rec_trail_half_bytes
 private
 #include "simple_local_flags.inc"
 
-!> one half's raw records and the header they are written with
+! one half's raw records and the header they are written with
 type :: chain_half
     integer, allocatable :: lens(:,:)
     complex, allocatable :: bpack(:)
@@ -25,7 +25,7 @@ type :: chain_half
     logical              :: l_set      = .false.
 end type chain_half
 
-!> a state's pair, the manifest that publishes it and its provenance record as of its publication
+! a state's pair, the manifest that publishes it and its provenance record as of its publication
 type :: chain_state
     type(chain_half)       :: halves(2)
     type(provenance_stamp) :: stamp
@@ -55,7 +55,7 @@ type :: rec_trail_store
 end type rec_trail_store
 
 interface
-    !> white-box tests (submodule simple_rec_trail_store_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_rec_trail_store_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_rec_trail_store_tests()
     end subroutine run_all_rec_trail_store_tests
 end interface
@@ -71,7 +71,7 @@ contains
         self%nstates = nstates
     end subroutine new
 
-    !> the store holds a published pair of state
+    ! the store holds a published pair of state
     logical function holds( self, state )
         class(rec_trail_store), intent(in) :: self
         integer,                intent(in) :: state
@@ -80,8 +80,8 @@ contains
         holds = self%states(state)%l_published
     end function holds
 
-    !> the held pair of state may be blended at this geometry and identity: what a chain file on disk is checked
-    !! for (a crop no larger, the same field of view, provenance, weight set and state layout)
+    ! the held pair of state may be blended at this geometry and identity: what a chain file on disk is checked
+    ! for (a crop no larger, the same field of view, provenance, weight set and state layout)
     logical function compatible( self, state, box, smpd, provenance, wset_id, nstates ) result( l_ok )
         class(rec_trail_store), intent(in) :: self
         integer,                intent(in) :: state, box, nstates
@@ -127,7 +127,7 @@ contains
         get_gen = self%states(state)%gen
     end function get_gen
 
-    !> M(s), the mass the held pair represents, as its manifest reads it back
+    ! M(s), the mass the held pair represents, as its manifest reads it back
     real function get_mrep( self, state )
         class(rec_trail_store), intent(in) :: self
         integer,                intent(in) :: state
@@ -135,7 +135,7 @@ contains
         get_mrep = self%states(state)%mrep
     end function get_mrep
 
-    !> recop's open accumulators become half eo (0 even, 1 odd) of state, with the header a chain half file carries
+    ! recop's open accumulators become half eo (0 even, 1 odd) of state, with the header a chain half file carries
     subroutine put_half( self, state, eo, recop, nptcls, mass, wset_id, provenance )
         class(rec_trail_store), intent(inout) :: self
         integer,                intent(in)    :: state, eo, nptcls
@@ -165,8 +165,8 @@ contains
         end associate
     end subroutine put_half
 
-    !> adds weight times half eo of the held pair of state into recop's open accumulators; nptcls and mass are the
-    !! half's header values, rt_sum the seconds of the summation
+    ! adds weight times half eo of the held pair of state into recop's open accumulators; nptcls and mass are the
+    ! half's header values, rt_sum the seconds of the summation
     subroutine add_half( self, state, eo, recop, weight, nptcls, mass, rt_sum )
         use simple_timer, only: clock_count, clock_seconds_since
         class(rec_trail_store), intent(in)    :: self
@@ -192,7 +192,7 @@ contains
         end associate
     end subroutine add_half
 
-    !> both halves of state are in place: the numbers its manifest records and its provenance stamp
+    ! both halves of state are in place: the numbers its manifest records and its provenance stamp
     subroutine publish( self, state, gen, box, smpd, nptcls, nstates, mrep, ncontrib, wset_id, stamp )
         class(rec_trail_store), intent(inout) :: self
         integer,                intent(in)    :: state, gen, box, nptcls, nstates, ncontrib
@@ -215,7 +215,7 @@ contains
         self%states(state)%l_published = .true.
     end subroutine publish
 
-    !> half eo of state as a chain half file (part 1 of 1)
+    ! half eo of state as a chain half file (part 1 of 1)
     subroutine write_half( self, state, eo, fname )
         use simple_reconstructor, only: write_raw_records
         class(rec_trail_store), intent(in) :: self
@@ -247,8 +247,8 @@ contains
 
     end subroutine write_half
 
-    !> every published pair to disk as the master's last trailing iteration that published it would have left it: the
-    !! manifest deleted, both halves written, the manifest written last, then the chain's provenance record
+    ! every published pair to disk as the master's last trailing iteration that published it would have left it: the
+    ! manifest deleted, both halves written, the manifest written last, then the chain's provenance record
     subroutine write( self )
         use simple_trail_chain_manifest, only: trail_chain_manifest
         use simple_refine3D_fnames,      only: refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
@@ -317,8 +317,8 @@ contains
         h%provenance = ''
     end subroutine kill_half
 
-    !> the most bytes one half of a state's chain holds at the box: the row lengths and, every row kept whole, the
-    !! packed right-hand side and density
+    ! the most bytes one half of a state's chain holds at the box: the row lengths and, every row kept whole, the
+    ! packed right-hand side and density
     integer(int64) function rec_trail_half_bytes( box, smpd ) result( b )
         use simple_rec_lattice, only: rec_lattice
         integer, intent(in) :: box

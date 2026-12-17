@@ -10,9 +10,9 @@ private
 
 type :: online_var
     private
-    real(dp) :: cnt  = 0.d0 !< nr of observations
-    real(dp) :: mean = 0.d0 !< running mean
-    real(dp) :: var  = 0.d0 !< sum of squared deviations from the running mean
+    real(dp) :: cnt  = 0.d0 ! nr of observations
+    real(dp) :: mean = 0.d0 ! running mean
+    real(dp) :: var  = 0.d0 ! sum of squared deviations from the running mean
   contains
     procedure :: add
     procedure :: get_var
@@ -21,10 +21,10 @@ end type online_var
 
 contains
 
-    !>  \brief  updates the mean and variance
+    ! updates the mean and variance
     subroutine add( self, x )
         class(online_var), intent(inout) :: self
-        real(sp),          intent(in)    :: x !< new input
+        real(sp),          intent(in)    :: x ! new input
         real(dp) :: delta
         self%cnt  = self%cnt + 1.d0
         delta     = dble(x) - self%mean
@@ -32,14 +32,14 @@ contains
         self%var  = self%var + delta * (dble(x) - self%mean)
     end subroutine add
 
-    !>  \brief  the mean (0 without observations)
+    ! the mean (0 without observations)
     function get_mean( self ) result( mean )
         class(online_var), intent(in) :: self
         real(sp) :: mean
         mean = real(self%mean, kind=sp)
     end function get_mean
 
-    !>  \brief  the sample variance, n-1 in the denominator (0 below two observations)
+    ! the sample variance, n-1 in the denominator (0 below two observations)
     function get_var( self ) result( var )
         class(online_var), intent(in) :: self
         real(sp) :: var

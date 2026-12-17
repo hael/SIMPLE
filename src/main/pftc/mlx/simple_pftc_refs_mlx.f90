@@ -12,7 +12,7 @@ implicit none
 public :: pftc_refs_mlx, REFS_TILE
 private
 
-integer, parameter :: REFS_TILE = 250 !< references a tile
+integer, parameter :: REFS_TILE = 250 ! references a tile
 
 type :: pftc_refs_mlx
     private
@@ -37,9 +37,9 @@ end type pftc_refs_mlx
 
 contains
 
-    !> Uploads the terms (2nk, pftsz+1, nrefs, 2) as tiles and evaluates them. largest is the device's largest
-    !! buffer in bytes (-1: unknown). status 0: resident; otherwise nothing is held and message says why. ncalls
-    !! counts the calls made into the library
+    ! Uploads the terms (2nk, pftsz+1, nrefs, 2) as tiles and evaluates them. largest is the device's largest
+    ! buffer in bytes (-1: unknown). status 0: resident; otherwise nothing is held and message says why. ncalls
+    ! counts the calls made into the library
     subroutine new( self, pftsz, nk, nrefs, ref_terms, largest, status, message, ncalls )
         class(pftc_refs_mlx),          intent(inout) :: self
         integer,                       intent(in)    :: pftsz, nk, nrefs
@@ -119,7 +119,7 @@ contains
         is_loaded = self%loaded
     end function is_loaded
 
-    !> the bytes both halves' tiles hold on the device
+    ! the bytes both halves' tiles hold on the device
     integer(int64) function nbytes( self )
         class(pftc_refs_mlx), intent(in) :: self
         nbytes = 0_int64
@@ -147,7 +147,7 @@ contains
         get_nk = self%nk
     end function get_nk
 
-    !> tile t of half ih (1: even), (4nk, 2 rt, pftsz+1): a view of the resident tiles
+    ! tile t of half ih (1: even), (4nk, 2 rt, pftsz+1): a view of the resident tiles
     function tile( self, ih, t ) result( g )
         class(pftc_refs_mlx), intent(in) :: self
         integer,              intent(in) :: ih, t
@@ -157,7 +157,7 @@ contains
         call section%kill()
     end function tile
 
-    !> every tile of half ih (1: even), (4nk, 2 rt, pftsz+1, tiles): the resident array
+    ! every tile of half ih (1: even), (4nk, 2 rt, pftsz+1, tiles): the resident array
     function half( self, ih ) result( g )
         class(pftc_refs_mlx), intent(in) :: self
         integer,              intent(in) :: ih

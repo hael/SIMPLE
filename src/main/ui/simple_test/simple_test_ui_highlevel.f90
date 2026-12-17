@@ -684,7 +684,7 @@ contains
         call add_ui_program('flex_pca_blobs', flex_pca_blobs, tsttab, UI_CATEGORY)
     end subroutine new_flex_pca_blobs
 
-    !> manual test tools (not registered with CTest): state weight sets for weighted reconstruct3D runs
+    ! manual test tools (not registered with CTest): state weight sets for weighted reconstruct3D runs
     subroutine new_write_state_weights( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call write_state_weights_labels%new(&

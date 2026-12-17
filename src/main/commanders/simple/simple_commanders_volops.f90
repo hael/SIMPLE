@@ -66,7 +66,7 @@ end type commander_volops
 
 contains
 
-    !> centers a 3D volume and associated particle document
+    ! centers a 3D volume and associated particle document
     subroutine exec_centervol( self, cline )
         class(commander_centervol), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -154,8 +154,8 @@ contains
         call simple_end('**** SIMPLE_CENTER NORMAL STOP ****')
     end subroutine exec_centervol
 
-    !> The classical display of a raw volume with an even/odd pair, its B fitted inside the envelope of a docked
-    !! atomic model. The envelope masks a copy for the fit only: the display keeps the window of its reconstruction.
+    ! The classical display of a raw volume with an even/odd pair, its B fitted inside the envelope of a docked
+    ! atomic model. The envelope masks a copy for the fit only: the display keeps the window of its reconstruction.
     subroutine exec_postprocess_pdb( self, cline )
         use simple_imghead,             only: find_img_smpd
         use simple_atoms,               only: atoms
@@ -352,7 +352,7 @@ contains
             verbose_exit=trim(params%verbose_exit).eq.'yes', verbose_exit_fname=params%verbose_exit_fname)
     end subroutine exec_volcluster
 
-    !> volume calculations and operations - incl Guinier, snr, mirror or b-factor
+    ! volume calculations and operations - incl Guinier, snr, mirror or b-factor
     subroutine exec_volops( self, cline )
         use simple_image_msk, only: image_msk
         class(commander_volops), intent(inout) :: self
@@ -512,7 +512,7 @@ contains
             verbose_exit=l_verbose_exit, verbose_exit_fname=params%verbose_exit_fname)
     end subroutine exec_dock_volpair
 
-    !> for identification of the principal symmetry axis
+    ! for identification of the principal symmetry axis
     subroutine exec_symaxis_search( self, cline )
         use simple_volpft_symsrch
         class(commander_symaxis_search), intent(inout) :: self

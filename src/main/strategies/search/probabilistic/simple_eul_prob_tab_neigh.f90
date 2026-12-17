@@ -39,16 +39,16 @@ integer, parameter :: MIN_STOCH_FINE_REFS = 5
 
 type, extends(eul_prob_tab) :: eul_prob_tab_neigh
     type(prob_candidate_store)               :: candidate_store
-    type(prob_candidate_buffer), allocatable :: candidate_buffers(:)     !< per thread; the batch's store at the assignment
+    type(prob_candidate_buffer), allocatable :: candidate_buffers(:)     ! per thread; the batch's store at the assignment
     integer,                     allocatable :: candidate_fill_counts(:)
-    real,                        allocatable :: cell_radius(:)           !< geom: degrees from each subspace's representative to its farthest member
-    type(view_solve),            allocatable :: view_solves(:,:)         !< the solve of each active state's drawn seed, in the seed's slot
+    real,                        allocatable :: cell_radius(:)           ! geom: degrees from each subspace's representative to its farthest member
+    type(view_solve),            allocatable :: view_solves(:,:)         ! the solve of each active state's drawn seed, in the seed's slot
     integer,                     allocatable :: view_refs(:,:), view_inpls(:,:)
-    integer,                     allocatable :: view_pick(:)             !< the committed solve's slot, 0 when the particle keeps its pose
+    integer,                     allocatable :: view_pick(:)             ! the committed solve's slot, 0 when the particle keeps its pose
     integer,                     allocatable :: view_grid_state(:)
     real,                        allocatable :: view_coords(:,:), view_shifts(:,:,:), view_sdev(:,:)
     logical                                  :: l_direct_stoch_neigh = .false.
-    integer                                  :: nkept                = 0 !< particles without a valid candidate, orientation kept (the assignment's count)
+    integer                                  :: nkept                = 0 ! particles without a valid candidate, orientation kept (the assignment's count)
   contains
     procedure          :: new_neigh_pipeline
     procedure          :: set_model_from_field => set_model_from_field_neigh
@@ -95,9 +95,9 @@ end type coarse_search_ws
 
 contains
 
-    !> the pipeline's neighbourhood table of a part (the shared-memory matcher): the assignment map, the thread
-    !! buffers the fill keeps for the batch's own selection (assign_batch); no part file. The state mode scores the
-    !! subspace representatives with the block kernel
+    ! the pipeline's neighbourhood table of a part (the shared-memory matcher): the assignment map, the thread
+    ! buffers the fill keeps for the batch's own selection (assign_batch); no part file. The state mode scores the
+    ! subspace representatives with the block kernel
     subroutine new_neigh_pipeline( self, params, build, pinds )
         class(eul_prob_tab_neigh), intent(inout) :: self
         class(parameters), target, intent(in)    :: params
@@ -109,14 +109,14 @@ contains
         if( self%p_ptr%prob_neigh_mode == 'geom' .and. .not. self%p_ptr%l_cont_view ) call set_cell_radii(self)
     end subroutine new_neigh_pipeline
 
-    !> geom's cone prefilter: per subspace, the view distance from its representative to its farthest member
+    ! geom's cone prefilter: per subspace, the view distance from its representative to its farthest member
     subroutine set_cell_radii( self )
         class(eul_prob_tab_neigh), intent(inout) :: self
         call cone_cell_radii(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, self%b_ptr%subspace_inds, &
             &self%b_ptr%subspace_full2sub_map, self%cell_radius)
     end subroutine set_cell_radii
 
-    !> the neighbourhood fill has no refined-reference budget; the shift prior's width from the complete incoming field
+    ! the neighbourhood fill has no refined-reference budget; the shift prior's width from the complete incoming field
     subroutine set_model_from_field_neigh( self )
         class(eul_prob_tab_neigh), intent(inout) :: self
         real :: sigma2_prior
@@ -168,9 +168,9 @@ contains
         end select
     end subroutine fill_tab_neigh_range
 
-    !> Solve one proposal per active state on the prepared batch, using the particle's own half-map: the seed is one
-    !! keyed draw among the state's up to topk seeds. With the view cost's device the batch's solves run as lanes:
-    !! begun by the team, evaluated together round by round on the device, ended by the team.
+    ! Solve one proposal per active state on the prepared batch, using the particle's own half-map: the seed is one
+    ! keyed draw among the state's up to topk seeds. With the view cost's device the batch's solves run as lanes:
+    ! begun by the team, evaluated together round by round on the device, ended by the team.
     subroutine fill_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -300,8 +300,8 @@ contains
         enddo
     end subroutine fill_batch_views
 
-    !> The lanes' solves, round by round: every lane that waits for terms is evaluated in one call of the view
-    !! calculator (its device, or its team when the device failed) and moves to its next point or its end
+    ! The lanes' solves, round by round: every lane that waits for terms is evaluated in one call of the view
+    ! calculator (its device, or its team when the device failed) and moves to its next point or its end
     subroutine solve_view_lanes( self, lanes )
         class(eul_prob_tab_neigh), intent(inout) :: self
         type(pftc_view_lane),      intent(inout) :: lanes(:,:)
@@ -339,7 +339,7 @@ contains
         enddo
     end subroutine solve_view_lanes
 
-    !> Rank the image-scored candidates separately in each state's contiguous block of solve slots.
+    ! Rank the image-scored candidates separately in each state's contiguous block of solve slots.
     subroutine select_state_view_seeds( self, i, kcap, losses )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i, kcap
@@ -366,11 +366,11 @@ contains
         enddo
     end subroutine select_state_view_seeds
 
-    !> One keyed draw per state among its seeds, from the posterior of their losses at temperature temp (equal
-    !! losses draw uniformly). Every state draws with the particle's one variate over its seeds ranked by loss
-    !! (ties in slot order): states whose seeds rank alike start from seeds of the same rank, so the state draw
-    !! that follows weighs the states rather than the luck of independent seed draws. Each state's own seed law
-    !! is unchanged. The seeds not drawn are cleared, so each state gets one solve.
+    ! One keyed draw per state among its seeds, from the posterior of their losses at temperature temp (equal
+    ! losses draw uniformly). Every state draws with the particle's one variate over its seeds ranked by loss
+    ! (ties in slot order): states whose seeds rank alike start from seeds of the same rank, so the state draw
+    ! that follows weighs the states rather than the luck of independent seed draws. Each state's own seed law
+    ! is unchanged. The seeds not drawn are cleared, so each state gets one solve.
     subroutine draw_state_view_seeds( self, i, kcap, losses, temp )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i, kcap
@@ -411,13 +411,13 @@ contains
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
+        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) ! the disk's (shift_sigma > 0)
         integer,                allocatable :: direct_srch_order(:,:)
         real,                   allocatable :: corrs_inpl(:,:)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
+        complex(sp),            allocatable :: seed_bank(:,:,:)            ! per thread: the seed-shifted particle memo
         type(eval_ws)  :: eval_work
         integer        :: i, ithr, max_refs_to_refine, nfull_refs
-        real           :: sigma2_prior !< the shift prior's variance per axis (shift_prior=yes)
+        real           :: sigma2_prior ! the shift prior's variance per axis (shift_prior=yes)
         integer        :: iptcl, i_from, i_to, nrots
         real           :: lims(2,2), lims_init(2,2), shift_seed(3)
         logical        :: l_shc_neigh, l_snhc_neigh, l_seed_sh_first, l_bank(nthr_glob), l_map
@@ -669,18 +669,18 @@ contains
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob)            !< the disk's (shift_sigma > 0)
-        complex(sp),            allocatable :: seed_bank(:,:,:,:)                     !< per thread: the seed-shifted particle memos of a block's slots
-        logical,                allocatable :: l_bank(:,:)                            !< per thread: which slots hold one
-        real(sp),               allocatable :: dists_blk(:,:)                         !< per thread: the block kernel's drawn distances (representatives x block)
-        integer,                allocatable :: irots_blk(:,:)                         !< per thread: its drawn in-plane indices
-        integer,                allocatable :: rep_full(:), rep_isub(:), rep_state(:) !< the representatives the state mode scores, in order
-        integer,                allocatable :: prev_projs(:)                          !< the batch's previous directions (state mode)
-        integer,                allocatable :: porder(:), blocks(:,:)                 !< the batch by half and previous cell, its blocks in porder
+        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob)            ! the disk's (shift_sigma > 0)
+        complex(sp),            allocatable :: seed_bank(:,:,:,:)                     ! per thread: the seed-shifted particle memos of a block's slots
+        logical,                allocatable :: l_bank(:,:)                            ! per thread: which slots hold one
+        real(sp),               allocatable :: dists_blk(:,:)                         ! per thread: the block kernel's drawn distances (representatives x block)
+        integer,                allocatable :: irots_blk(:,:)                         ! per thread: its drawn in-plane indices
+        integer,                allocatable :: rep_full(:), rep_isub(:), rep_state(:) ! the representatives the state mode scores, in order
+        integer,                allocatable :: prev_projs(:)                          ! the batch's previous directions (state mode)
+        integer,                allocatable :: porder(:), blocks(:,:)                 ! the batch by half and previous cell, its blocks in porder
         type(coarse_search_ws) :: coarse_ws
         type(eval_ws)          :: eval_work
         integer                :: i, ithr, max_refs_to_refine, nsubs, npeak_target, npooled_capacity, nteam, nrep, nblocks, ib, nslots
-        real                   :: sigma2_prior !< the shift prior's variance per axis (shift_prior=yes)
+        real                   :: sigma2_prior ! the shift prior's variance per axis (shift_prior=yes)
         integer                :: iptcl, i_from, i_to, nrots, kfromto_loc(2)
         real                   :: lims(2,2), lims_init(2,2), shift_seed(3)
         logical                :: l_state_neigh, l_seed_sh_first, l_map
@@ -818,10 +818,10 @@ contains
 
     contains
 
-        !> the state mode's blocks: the batch's previous directions (in parallel, as each particle's seed reads them),
-        !! its particles by half and then by the subspace cell of the previous direction, so that a block's particles
-        !! share pooled cells whose members one thread then scores in turn, each half in blocks of
-        !! min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam)))
+        ! the state mode's blocks: the batch's previous directions (in parallel, as each particle's seed reads them),
+        ! its particles by half and then by the subspace cell of the previous direction, so that a block's particles
+        ! share pooled cells whose members one thread then scores in turn, each half in blocks of
+        ! min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam)))
         subroutine cut_blocks_state
             type(ori), allocatable :: o_thr(:)
             integer,   allocatable :: cell(:)
@@ -871,10 +871,10 @@ contains
             deallocate(cell, o_thr)
         end subroutine cut_blocks_state
 
-        !> one block of the state mode, porder(j0:j1): each particle's seed and seed bank (in the block's slots), every
-        !! active state's representatives scored for the block at once (score_block_posterior: the keyed in-plane draw
-        !! of every pair over every grid rotation, through the particle's bank where it has one), then each particle in
-        !! turn: the representatives' entries and its peaks, its pool, its members per pair, its refinement
+        ! one block of the state mode, porder(j0:j1): each particle's seed and seed bank (in the block's slots), every
+        ! active state's representatives scored for the block at once (score_block_posterior: the keyed in-plane draw
+        ! of every pair over every grid rotation, through the particle's bank where it has one), then each particle in
+        ! turn: the representatives' entries and its peaks, its pool, its members per pair, its refinement
         subroutine process_block_state( j0, j1, ithr_loc )
             integer, intent(in) :: j0, j1, ithr_loc
             real     :: shift_seed_b(3,PFTC_BLOCK_NB)
@@ -913,8 +913,8 @@ contains
             enddo
         end subroutine process_block_state
 
-        !> a state-mode particle's seed: the shift seed from the previous pose and, when it moves the particle, its
-        !! seed bank in the block's slot ib_loc; the particle's temperature; its polar shift map's flags
+        ! a state-mode particle's seed: the shift seed from the previous pose and, when it moves the particle, its
+        ! seed bank in the block's slot ib_loc; the particle's temperature; its polar shift map's flags
         subroutine seed_particle_state( ib_loc, i_loc, iptcl_loc, ithr_loc, shift_seed_loc, l_disk, l_prior )
             integer, intent(in)  :: ib_loc, i_loc, iptcl_loc, ithr_loc
             real,    intent(out) :: shift_seed_loc(3)
@@ -944,8 +944,8 @@ contains
             call o_prev%kill
         end subroutine seed_particle_state
 
-        !> a state-mode particle after its block's scores: the representatives' entries recorded and the top npeaks of
-        !! each active state kept, in subspace order, the pool, the members of the pooled cells per pair, the refinement
+        ! a state-mode particle after its block's scores: the representatives' entries recorded and the top npeaks of
+        ! each active state kept, in subspace order, the pool, the members of the pooled cells per pair, the refinement
         subroutine finish_particle_state( ib_loc, i_loc, iptcl_loc, ithr_loc, shift_seed_loc, l_disk, l_prior )
             integer, intent(in) :: ib_loc, i_loc, iptcl_loc, ithr_loc
             real,    intent(in) :: shift_seed_loc(3)
@@ -1223,10 +1223,10 @@ contains
 
     ! Sparse graph traversal on-the-fly for reference assignment
 
-    !> the assignment opened: the weighted insertion's table and its cone's geometry (topk > 1, the modes whose
-    !! candidates are shift-refined), the n_eff readout over the rows of the global sample (nglob its size, rank0 the
-    !! rank before this table's first row: a part's offset), the draws' scope on the table and the calculator (the
-    !! fallback's in-plane draw), the counts close_assignment reports
+    ! the assignment opened: the weighted insertion's table and its cone's geometry (topk > 1, the modes whose
+    ! candidates are shift-refined), the n_eff readout over the rows of the global sample (nglob its size, rank0 the
+    ! rank before this table's first row: a part's offset), the draws' scope on the table and the calculator (the
+    ! fallback's in-plane draw), the counts close_assignment reports
     subroutine open_assignment_neigh( self, nglob, rank0 )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer, optional,         intent(in)    :: nglob, rank0
@@ -1268,8 +1268,8 @@ contains
         self%l_assign_open = .true.
     end subroutine open_assignment_neigh
 
-    !> the batch's selection: the candidates the fill kept in its thread buffers become the batch's store, in their
-    !! append order, then the rows are assigned and the store released
+    ! the batch's selection: the candidates the fill kept in its thread buffers become the batch's store, in their
+    ! append order, then the rows are assigned and the store released
     subroutine assign_batch_neigh( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -1287,8 +1287,8 @@ contains
         call self%candidate_store%kill
     end subroutine assign_batch_neigh
 
-    !> One keyed draw per particle over its states' solutions, from their posterior at the tempered temperature. The
-    !! drawn solution is committed with the particle's whole weight; a particle without a solution keeps its pose.
+    ! One keyed draw per particle over its states' solutions, from their posterior at the tempered temperature. The
+    ! drawn solution is committed with the particle's whole weight; a particle without a solution keeps its pose.
     subroutine assign_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -1351,8 +1351,8 @@ contains
         enddo
     end subroutine assign_batch_views
 
-    !> the thread buffers of the batch as the candidate store of the part: the particles outside the batch hold no
-    !! candidate; a particle's candidates come in its thread's append order
+    ! the thread buffers of the batch as the candidate store of the part: the particles outside the batch hold no
+    ! candidate; a particle's candidates come in its thread's append order
     subroutine batch_store_from_buffers( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -1383,8 +1383,8 @@ contains
         deallocate(counts, filled)
     end subroutine batch_store_from_buffers
 
-    !> the assignment closed: its readouts as a record, published by a distributed part or reported by the owner (the
-    !! "no FSC yet" line only when no cone is open: the shc/snhc neighbourhood stages insert the committed pose alone)
+    ! the assignment closed: its readouts as a record, published by a distributed part or reported by the owner (the
+    ! "no FSC yet" line only when no cone is open: the shc/snhc neighbourhood stages insert the committed pose alone)
     subroutine close_assignment_neigh( self )
         class(eul_prob_tab_neigh), intent(inout) :: self
         type(prob_readout) :: rec
@@ -1416,14 +1416,14 @@ contains
         self%l_assign_open = .false.
     end subroutine close_assignment_neigh
 
-    !> ptcl -> (proj, state) over the rows i_first..i_last of the batch's candidate store, by one draw per particle
-    !! from its tempered posterior over its valid candidates of every state (an active reference with an in-plane
-    !! index), p_c proportional to exp(-T_i (L_c - L_min)), T_i the particle's temperature from the fill scaled by
-    !! prob_beta: the state and the direction are drawn together, as the dense table draws them. The drawn candidate is
-    !! committed with its shift, the seed shift recorded, frac the evaluated fraction; the extras come from the drawn
-    !! state's candidates. A particle without a valid candidate (a state emptied mid-run) is first re-seeded at its
-    !! previous orientation when its state is active, else keeps its orientation; one without a temperature (none
-    !! expected) takes its argmin. The draws are keyed on the particle.
+    ! ptcl -> (proj, state) over the rows i_first..i_last of the batch's candidate store, by one draw per particle
+    ! from its tempered posterior over its valid candidates of every state (an active reference with an in-plane
+    ! index), p_c proportional to exp(-T_i (L_c - L_min)), T_i the particle's temperature from the fill scaled by
+    ! prob_beta: the state and the direction are drawn together, as the dense table draws them. The drawn candidate is
+    ! committed with its shift, the seed shift recorded, frac the evaluated fraction; the extras come from the drawn
+    ! state's candidates. A particle without a valid candidate (a state emptied mid-run) is first re-seeded at its
+    ! previous orientation when its state is active, else keeps its orientation; one without a temperature (none
+    ! expected) takes its argmin. The draws are keyed on the particle.
     subroutine assign_rows_neigh( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -1439,11 +1439,11 @@ contains
 
     contains
 
-        !> ptcl -> (proj, state) by one draw per particle from its tempered posterior over its pooled row (the valid
-        !! candidates of every state, in store order); the mean n_eff of a subsample of the rows at the draw's factor
-        !! and at beta 1 is logged (prob_neff_readout), beside the state readout of the draw. The extras' selection
-        !! takes the committed candidate by its store position. A particle without a valid candidate (a state emptied
-        !! mid-run) keeps its orientation; one without a temperature (none expected) takes its argmin with a warning
+        ! ptcl -> (proj, state) by one draw per particle from its tempered posterior over its pooled row (the valid
+        ! candidates of every state, in store order); the mean n_eff of a subsample of the rows at the draw's factor
+        ! and at beta 1 is logged (prob_neff_readout), beside the state readout of the draw. The extras' selection
+        ! takes the committed candidate by its store position. A particle without a valid candidate (a state emptied
+        ! mid-run) keeps its orientation; one without a temperature (none expected) takes its argmin with a warning
         subroutine assign_particles_posterior()
             real,    allocatable :: w(:), dists_c(:)
             integer, allocatable :: pos_c(:), which_pos(:), states_c(:)
@@ -1506,16 +1506,16 @@ contains
             if( allocated(l_refined) ) deallocate(l_refined, which_pos)
         end subroutine assign_particles_posterior
 
-        !> the extras of the weighted insertion: for every particle whose committed candidate (which_pos, its store
-        !! position) is refined, the refined candidates of the committed state's row whose pose lies within the
-        !! insertion cone of the committed one (the rotation
-        !! modulo the point group and the shift together moving the rim by less than the map resolves), the kmax - 1 of
-        !! highest posterior at the particle's own temperature, with the weights that posterior renormalised over the
-        !! kept set (top_posterior_extras): the draw decides the hypothesis, the extras only spread the particle over
-        !! the poses the map resolves alike. Under the map the refined candidates are weighed by the dense table's
-        !! insertion loss (insert_pose_loss: the map's prior on the pose's increment), not their data term alone.
-        !! Deterministic given the committed poses, so the particles run in parallel after the draws, each thread
-        !! gathering the row again on its own arrays; the table takes the result in particle order
+        ! the extras of the weighted insertion: for every particle whose committed candidate (which_pos, its store
+        ! position) is refined, the refined candidates of the committed state's row whose pose lies within the
+        ! insertion cone of the committed one (the rotation
+        ! modulo the point group and the shift together moving the rim by less than the map resolves), the kmax - 1 of
+        ! highest posterior at the particle's own temperature, with the weights that posterior renormalised over the
+        ! kept set (top_posterior_extras): the draw decides the hypothesis, the extras only spread the particle over
+        ! the poses the map resolves alike. Under the map the refined candidates are weighed by the dense table's
+        ! insertion loss (insert_pose_loss: the map's prior on the pose's increment), not their data term alone.
+        ! Deterministic given the committed poses, so the particles run in parallel after the draws, each thread
+        ! gathering the row again on its own arrays; the table takes the result in particle order
         subroutine select_extras( kmax, l_refined, which_pos, maxcand )
             integer, intent(in) :: kmax, maxcand
             integer, intent(in) :: which_pos(i_first:i_last)
@@ -1582,8 +1582,8 @@ contains
             deallocate(kpos, kinds, nkeep, nelig, pos_c, kw, dists_c, eligible)
         end subroutine select_extras
 
-        !> the particle's pooled row: into dists_row/pos_row its valid candidates of every state in store order, with
-        !! the position of the best (the first of equal minima); none without a valid candidate
+        ! the particle's pooled row: into dists_row/pos_row its valid candidates of every state in store order, with
+        ! the position of the best (the first of equal minima); none without a valid candidate
         subroutine gather_pooled_row( i_row, dists_row, pos_row, n_row, ibest_row )
             integer, intent(in)    :: i_row
             real,    intent(inout) :: dists_row(:)
@@ -1592,8 +1592,8 @@ contains
             call gather_row(i_row, 0, dists_row, pos_row, n_row, ibest_row)
         end subroutine gather_pooled_row
 
-        !> the particle's row of state istate_row: its valid candidates of that state in store order, with the position
-        !! of the best
+        ! the particle's row of state istate_row: its valid candidates of that state in store order, with the position
+        ! of the best
         subroutine gather_state_row( i_row, istate_row, dists_row, pos_row, n_row, ibest_row )
             integer, intent(in)    :: i_row, istate_row
             real,    intent(inout) :: dists_row(:)
@@ -1602,7 +1602,7 @@ contains
             call gather_row(i_row, istate_row, dists_row, pos_row, n_row, ibest_row)
         end subroutine gather_state_row
 
-        !> the valid candidates of the particle's store of state istate_row (0: every state)
+        ! the valid candidates of the particle's store of state istate_row (0: every state)
         subroutine gather_row( i_row, istate_row, dists_row, pos_row, n_row, ibest_row )
             integer, intent(in)    :: i_row, istate_row
             real,    intent(inout) :: dists_row(:)
@@ -1629,8 +1629,8 @@ contains
             enddo
         end subroutine gather_row
 
-        !> the compact reference of a store entry when it is a valid candidate (an active reference with an
-        !! in-plane index), 0 otherwise
+        ! the compact reference of a store entry when it is a valid candidate (an active reference with an
+        ! in-plane index), 0 otherwise
         integer function valid_compact_ref( pos_loc ) result(ri_loc)
             integer, intent(in) :: pos_loc
             ri_loc = self%full_to_compact_ref(self%candidate_store%candidates(pos_loc)%iref)
@@ -1641,7 +1641,7 @@ contains
             if( self%candidate_store%candidates(pos_loc)%inpl <= 0 ) ri_loc = 0
         end function valid_compact_ref
 
-        !> the particle holds at least one valid candidate
+        ! the particle holds at least one valid candidate
         logical function has_valid_candidate( iptcl_loc ) result( l_valid )
             integer, intent(in) :: iptcl_loc
             integer :: pos_loc
@@ -1687,8 +1687,8 @@ contains
             enddo
         end function find_candidate_position
 
-        !> a particle without a valid candidate is re-seeded at its previous orientation (its state's reference
-        !! at its closest direction), scored at the seed shift with the posterior in-plane draw of the fill
+        ! a particle without a valid candidate is re-seeded at its previous orientation (its state's reference
+        ! at its closest direction), scored at the seed shift with the posterior in-plane draw of the fill
         subroutine seed_fallback_if_empty(iptcl_loc)
             integer, intent(in) :: iptcl_loc
             type(ori) :: o_prev
@@ -1777,9 +1777,9 @@ contains
     end subroutine record_sparse_eval
 
     ! Minimizes shift at the previous best orientation
-    !> the cost record of one neighbourhood fill (bench file): the wall time of the parallel region, thread-seconds of
-    !! the seed, the score loop and the refinement, references scored, shifted particle memos built, and the search
-    !! objects' counters
+    ! the cost record of one neighbourhood fill (bench file): the wall time of the parallel region, thread-seconds of
+    ! the seed, the score loop and the refinement, references scored, shifted particle memos built, and the search
+    ! objects' counters
     subroutine record_neigh_fill_profile( self, grad_obj, wall, ts_seed, ts_score, ts_refine, nscored, nbank, nfilled,&
         &grad_disk )
         class(eul_prob_tab_neigh),        intent(inout) :: self
@@ -1859,10 +1859,10 @@ contains
         endif
     end subroutine estimate_shift_seed
 
-    !> the per-thread memo of the particle shifted by its particle-frame seed, which every reference of the particle is
-    !! scored against (a seed below SHERRSQ scores against the plain particle memo)
-    !> the coarse maps of a fill (shift_sigma > 0): the disk of three sigma (disk_radius_px) and the window of trs,
-    !! with each map's radial step, the box of the refinement about a cell
+    ! the per-thread memo of the particle shifted by its particle-frame seed, which every reference of the particle is
+    ! scored against (a seed below SHERRSQ scores against the plain particle memo)
+    ! the coarse maps of a fill (shift_sigma > 0): the disk of three sigma (disk_radius_px) and the window of trs,
+    ! with each map's radial step, the box of the refinement about a cell
     subroutine setup_shiftmap_neigh( self, prior_w, k_joint_inpl_screen, step_win, step_disk )
         class(eul_prob_tab_neigh), intent(inout) :: self
         real(dp),                  intent(out)   :: prior_w
@@ -1887,7 +1887,7 @@ contains
         allocate(seed_bank(2*(kfromto(2)-kfromto(1)+1), self%b_ptr%pftc%get_pftsz()+1, nthr_glob))
     end subroutine alloc_seed_bank
 
-    !> shifts the particle once by its seed (l_bank: the bank holds it) and counts the memos built
+    ! shifts the particle once by its seed (l_bank: the bank holds it) and counts the memos built
     subroutine memoize_seed_bank( self, iptcl, shift_seed, bank, l_bank, nbank )
         class(eul_prob_tab_neigh), intent(in)    :: self
         integer,                   intent(in)    :: iptcl
@@ -1901,11 +1901,11 @@ contains
         nbank = nbank + 1_int64
     end subroutine memoize_seed_bank
 
-    !> one reference scored against the particle shifted by shift_xy (particle frame): from the seed bank when it holds
-    !! the shifted particle, with the angular Nyquist bin, otherwise by the shifted-reference kernel. The in-plane
-    !! rotation is drawn from the row's tempered posterior at the particle's temperature over every grid rotation;
-    !! corr is exp(-dist); dmin is the row's least loss over the rotations (under the map path, where the particle is
-    !! not shifted, the stored shift's best that minimize_in_cell compares with: its origin_corr)
+    ! one reference scored against the particle shifted by shift_xy (particle frame): from the seed bank when it holds
+    ! the shifted particle, with the angular Nyquist bin, otherwise by the shifted-reference kernel. The in-plane
+    ! rotation is drawn from the row's tempered posterior at the particle's temperature over every grid rotation;
+    ! corr is exp(-dist); dmin is the row's least loss over the rotations (under the map path, where the particle is
+    ! not shifted, the stored shift's best that minimize_in_cell compares with: its origin_corr)
     subroutine score_seeded_ref( self, full_ref, iptcl, shift_xy, bank, l_bank, dist, corr, irot, dmin )
         class(eul_prob_tab_neigh), intent(in)  :: self
         integer,                   intent(in)  :: full_ref, iptcl
@@ -1926,11 +1926,11 @@ contains
     end subroutine score_seeded_ref
 
     ! Optimizes shift & rotation on the top-npeaks_inpl references
-    !> the shifts of the best candidates per state: the windowed refinement from the seed, or under the key (l_map)
-    !! the refinement in a box about a coarse map's optimum (kept if it beat the origin, or the cell if it beats the
-    !! candidate's row): the window map at the best candidates; for a particle on the disk (l_disk) the joint in-plane screen of the
-    !! state's candidates holding JOINT_INPL_SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior,
-    !! the best of the joint in-plane screen refined in the disk's search object
+    ! the shifts of the best candidates per state: the windowed refinement from the seed, or under the key (l_map)
+    ! the refinement in a box about a coarse map's optimum (kept if it beat the origin, or the cell if it beats the
+    ! candidate's row): the window map at the best candidates; for a particle on the disk (l_disk) the joint in-plane screen of the
+    ! state's candidates holding JOINT_INPL_SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior,
+    ! the best of the joint in-plane screen refined in the disk's search object
     subroutine refine_best_neighbors( self, ew, grad_obj, l_seed_sh_first, max_refs_to_refine,&
         &i, ithr, iptcl, shift_seed, neval, l_map, k_joint_inpl_screen, step_win, step_disk, l_disk, l_prior, grad_disk, prior_w)
         class(eul_prob_tab_neigh),      intent(inout) :: self
@@ -2062,9 +2062,9 @@ contains
 
     contains
 
-        !> the stored shift's best over the rotations of an evaluated candidate, from the row its scoring kept (under
-        !! the map path the candidates are scored unshifted: no seed): exp(-loss) as minimize_in_cell's scan gives it,
-        !! a negative loss being rounding
+        ! the stored shift's best over the rotations of an evaluated candidate, from the row its scoring kept (under
+        ! the map path the candidates are scored unshifted: no seed): exp(-loss) as minimize_in_cell's scan gives it,
+        ! a negative loss being rounding
         real function origin_best( slot )
             integer, intent(in) :: slot
             origin_best = eulprob_corr_switch(max(0., ew%evaluated_ref_dmins(slot,ithr)), self%p_ptr%cc_objfun)

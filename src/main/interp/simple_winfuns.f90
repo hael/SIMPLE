@@ -5,16 +5,16 @@ implicit none
 
 public :: winfuns
 private
-!>  window function stuct and operations
+!  window function stuct and operations
 type :: winfuns
     private
-    character(len=STDLEN)            :: wfun_str  = ''      !< wfun string descriptor
-    procedure(wfun), pointer, nopass :: apod_fun  => null() !< apodization function
-    procedure(ifun), pointer, nopass :: instr_fun => null() !< instrument function
-    real                             :: Whalf     = 0.      !< window halfwidth
-    real                             :: alpha     = 0.      !< oversampling (padding) factor
-    real                             :: W         = 0.      !< window fullwidth
-    real                             :: beta      = 0.      !< KB shape factor
+    character(len=STDLEN)            :: wfun_str  = ''      ! wfun string descriptor
+    procedure(wfun), pointer, nopass :: apod_fun  => null() ! apodization function
+    procedure(ifun), pointer, nopass :: instr_fun => null() ! instrument function
+    real                             :: Whalf     = 0.      ! window halfwidth
+    real                             :: alpha     = 0.      ! oversampling (padding) factor
+    real                             :: W         = 0.      ! window fullwidth
+    real                             :: beta      = 0.      ! KB shape factor
     real                             :: betasq, twooW, twoW, oneoW, piW, pioW
     real                             :: bmanc1, bmanc2, bmanc3, bmanc4, bmanc5, bmanc6, bmanc7
   contains
@@ -36,7 +36,7 @@ type :: winfuns
     procedure, private :: sinc_instr
 end type winfuns
 
-!>  \brief  defines the interface for the window
+! defines the interface for the window
 abstract interface
     function wfun( self, x ) result( w )
         import winfuns
@@ -46,7 +46,7 @@ abstract interface
     end function
 end interface
 
-!>  \brief  defines the interface for the instrument function
+! defines the interface for the instrument function
 abstract interface
     function ifun( self, x ) result( w )
         import winfuns
@@ -68,7 +68,7 @@ double precision, parameter :: thresh = 3.75d0
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     function constructor( wfun_str, Whalf, alpha ) result( self )
         character(len=*), intent(in) :: wfun_str
         real,             intent(in) :: Whalf, alpha
@@ -125,21 +125,21 @@ contains
         end select
     end function
 
-    !> \brief  2 check which window function
+    ! 2 check which window function
     function which( self ) result( this )
         class(winfuns), intent(in) :: self
         character(len=STDLEN) :: this
         this = self%wfun_str
     end function
 
-    !> \brief  2 get window half-width
+    ! 2 get window half-width
     function get_Whalf( self ) result( Whalf )
         class(winfuns), intent(in) :: self
         real :: Whalf
         Whalf = self%Whalf
     end function
 
-    !> \brief  2 evaluate the apodization function
+    ! 2 evaluate the apodization function
     function eval_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -147,7 +147,7 @@ contains
         r = self%apod_fun(self,x)
     end function
 
-    !> \brief  2 evaluate the instrument function
+    ! 2 evaluate the instrument function
     function eval_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -159,7 +159,7 @@ contains
 
     ! BLACKMANN
 
-    !>  \brief  is the Blackmann apodization function
+    ! is the Blackmann apodization function
     function bman_apod( self, x ) result( r ) ! OK
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -171,7 +171,7 @@ contains
         r = self%bmanc1+0.5*cos(self%bmanc3*x)+self%bmanc2*cos(self%bmanc4*x)
     end function
 
-    !>  \brief  is the Blackmann instrument function
+    ! is the Blackmann instrument function
     function bman_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -194,7 +194,7 @@ contains
 
     ! HANNING
 
-    !>  \brief  is the Hanning apodization function
+    ! is the Hanning apodization function
     function hann_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -207,7 +207,7 @@ contains
         r = r*r
     end function
 
-    !>  \brief  is the Hanning instrument function
+    ! is the Hanning instrument function
     function hann_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -230,7 +230,7 @@ contains
 
     ! KAISER-BESSEL
 
-    !>  \brief  is the Kaiser-Bessel apodization function, abs(x) <= Whalf
+    ! is the Kaiser-Bessel apodization function, abs(x) <= Whalf
     function kb_apod( self, x ) result( r ) ! OK
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -244,7 +244,7 @@ contains
         r = self%oneoW*bessi0(self%beta*sqrt(arg))
     end function
 
-    !>  \brief  is the Kaiser-Bessel instrument function
+    ! is the Kaiser-Bessel instrument function
     function kb_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -265,9 +265,9 @@ contains
 
     ! LINEAR
 
-    !>  \brief  returns the normalized linear apodization function of x
-    !!          if x = 0., linear = 1. if x .ge. 1.0, linear = 0.
-    !!          also called Bartlett window
+    ! returns the normalized linear apodization function of x
+    ! if x = 0., linear = 1. if x .ge. 1.0, linear = 0.
+    ! also called Bartlett window
     function lin_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -280,7 +280,7 @@ contains
         endif
     end function
 
-    !>  \brief  the instrument function to linear interpolation kernel
+    ! the instrument function to linear interpolation kernel
     function lin_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -291,8 +291,8 @@ contains
 
     ! NEAREST NEIGHBOR
 
-    !>  \brief  nearest neighbor apodization function, returns 0.0 if abs(x) .gt. 0.5, else 1.0
-    !!          warning: make sure that x is positive!
+    ! nearest neighbor apodization function, returns 0.0 if abs(x) .gt. 0.5, else 1.0
+    ! warning: make sure that x is positive!
     function nn_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -304,7 +304,7 @@ contains
         endif
     end function
 
-    !>  \brief  instrument fun of nearest neighbor kernel
+    ! instrument fun of nearest neighbor kernel
     function nn_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -314,7 +314,7 @@ contains
 
     ! SINC
 
-    !>  \brief  is a normalized sinc apodization function
+    ! is a normalized sinc apodization function
     function sinc_apod( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -331,7 +331,7 @@ contains
         endif
     end function
 
-    !>  \brief  returns the instrument function to sinc, which is a rectangle
+    ! returns the instrument function to sinc, which is a rectangle
     function sinc_instr( self, x ) result( r )
         class(winfuns), intent(in) :: self
         real,           intent(in) :: x
@@ -345,7 +345,7 @@ contains
 
     ! BESSEL FUNCTION FOR THE KAISER-BESSEL WINDOW
 
-    !>  \brief returns the modified Bessel function I0(x) for any real x
+    ! returns the modified Bessel function I0(x) for any real x
     elemental function bessi0(x) result(bess)
         real, intent(in) :: x
         real             :: bess

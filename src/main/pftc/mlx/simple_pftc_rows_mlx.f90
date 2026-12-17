@@ -17,9 +17,9 @@ implicit none
 public :: pftc_rows_mlx, ROWS_TILE
 private
 
-integer,          parameter :: ROWS_TILE   = 64 !< particles a tile of the engine
+integer,          parameter :: ROWS_TILE   = 64 ! particles a tile of the engine
 integer,          parameter :: THREADGROUP = 64
-integer,          parameter :: SUMS_BLOCK  = 4  !< the sums' kernel: a thread's block of particles and of reference rows
+integer,          parameter :: SUMS_BLOCK  = 4  ! the sums' kernel: a thread's block of particles and of reference rows
 character(len=1), parameter :: NL          = achar(10)
 ! the draw's target is never below the smallest real. The host's rules the kernel takes with it are the defs
 ! modules': the distances' ceiling, the invalid distance and the bound below which one is valid
@@ -131,13 +131,13 @@ character(len=*), parameter :: CUDA_P    = 'float dp = fmaf(raw[base + pick], w,
 
 type :: pftc_rows_mlx
     private
-    type(mlx_custom_kernel) :: sums_kernel  !< each pair's sums over the band
-    type(mlx_custom_kernel) :: kernel       !< each pair's draw from its row
-    type(mlx_array)         :: par          !< the kernel's constants
-    type(mlx_array)         :: half_weights !< (pftsz+1, 1, 1): what each bin of a half spectrum counts in the real transform
+    type(mlx_custom_kernel) :: sums_kernel  ! each pair's sums over the band
+    type(mlx_custom_kernel) :: kernel       ! each pair's draw from its row
+    type(mlx_array)         :: par          ! the kernel's constants
+    type(mlx_array)         :: half_weights ! (pftsz+1, 1, 1): what each bin of a half spectrum counts in the real transform
     integer                 :: pftsz  = 0
     integer                 :: nrots  = 0
-    integer                 :: rt     = 0   !< references a tile
+    integer                 :: rt     = 0   ! references a tile
     logical                 :: exists = .false.
   contains
     procedure :: new
@@ -149,7 +149,7 @@ end type pftc_rows_mlx
 
 contains
 
-    !> the kernel for tiles of ROWS_TILE particles by rt references of pftsz bins; status 0, or the library's refusal
+    ! the kernel for tiles of ROWS_TILE particles by rt references of pftsz bins; status 0, or the library's refusal
     subroutine new( self, pftsz, rt, status, message, ncalls )
         class(pftc_rows_mlx),          intent(inout) :: self
         integer,                       intent(in)    :: pftsz, rt
@@ -217,9 +217,9 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> Scores one tile of zero particles against the reference tile g (nk shells) and evaluates it: the kernels'
-    !! sources are compiled at their first evaluation, so this is where a driver that refuses one says so. status
-    !! 0, or the library's message; nothing of the trial stays on the device
+    ! Scores one tile of zero particles against the reference tile g (nk shells) and evaluates it: the kernels'
+    ! sources are compiled at their first evaluation, so this is where a driver that refuses one says so. status
+    ! 0, or the library's message; nothing of the trial stays on the device
     subroutine prove( self, nk, g, status, message, ncalls )
         class(pftc_rows_mlx),          intent(inout) :: self
         integer,                       intent(in)    :: nk
@@ -250,7 +250,7 @@ contains
         call dmins%kill()
     end subroutine prove
 
-    !> the kernel's text of one backend, from the shared pieces and that backend's five spellings
+    ! the kernel's text of one backend, from the shared pieces and that backend's five spellings
     function kernel_source( e, d, y, t, p ) result( src )
         character(len=*), intent(in) :: e, d, y, t, p
         character(len=:), allocatable :: src
@@ -258,10 +258,10 @@ contains
             &SRC_PICK//p//SRC_RESULT
     end function kernel_source
 
-    !> One tile of particles against one tile of references, queued on the device: pt the particles' packed terms
-    !! (1, 4nk, pftsz+1, ROWS_TILE), g the references' tile (4nk, 2 rt, pftsz+1), iw the particles' inverse
-    !! normalisations and temps their temperatures (1, 1, ROWS_TILE), u the pairs' variates (rt, ROWS_TILE). Each
-    !! result is (rt, ROWS_TILE): the drawn distance, the drawn rotation, the row minimum
+    ! One tile of particles against one tile of references, queued on the device: pt the particles' packed terms
+    ! (1, 4nk, pftsz+1, ROWS_TILE), g the references' tile (4nk, 2 rt, pftsz+1), iw the particles' inverse
+    ! normalisations and temps their temperatures (1, 1, ROWS_TILE), u the pairs' variates (rt, ROWS_TILE). Each
+    ! result is (rt, ROWS_TILE): the drawn distance, the drawn rotation, the row minimum
     subroutine score( self, pt, g, iw, temps, u, dists, irots, dmins, status )
         class(pftc_rows_mlx), intent(inout) :: self
         type(mlx_array),      intent(in)    :: pt, g, iw, temps, u
@@ -319,11 +319,11 @@ contains
         end subroutine release
     end subroutine score
 
-    !> the bytes one engine tile scored against one reference tile may hold on the device while it is evaluated,
-    !! every array of score counted as if all were alive at once: a pair's sums (8 a bin), their complex bins, a
-    !! contiguous copy of them and the weighted ones (8 a bin each), the full-length complex transform (8 a
-    !! rotation) and its real part (4 a rotation), the variates' contiguous copy (4) and the results (12); and a
-    !! contiguous copy of the engine tile's particle terms
+    ! the bytes one engine tile scored against one reference tile may hold on the device while it is evaluated,
+    ! every array of score counted as if all were alive at once: a pair's sums (8 a bin), their complex bins, a
+    ! contiguous copy of them and the weighted ones (8 a bin each), the full-length complex transform (8 a
+    ! rotation) and its real part (4 a rotation), the variates' contiguous copy (4) and the results (12); and a
+    ! contiguous copy of the engine tile's particle terms
     integer(int64) function transient_bytes( self, nk )
         class(pftc_rows_mlx), intent(in) :: self
         integer,              intent(in) :: nk

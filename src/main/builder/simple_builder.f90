@@ -21,36 +21,36 @@ private
 
 type :: builder
     ! GENERAL TOOLBOX
-    type(sp_project)                     :: spproj   !< centralised single-particle project meta-data handler
-    class(oris),             pointer     :: spproj_field => null() !< pointer to field in spproj
-    type(oris)                           :: eulspace !< discrete projection direction search space
-    type(sym)                            :: pgrpsyms !< symmetry elements object
-    type(euclid_sigma2)                  :: esig     !< sigma2 noise variance
-    type(polarft_calc)                   :: pftc     !< object for polar Fourier transform calculations
-    type(cartft_calc)                    :: cftc     !< Cartesian Fourier calculator of continuous pose refinement
-    type(polarft_cont_calc), allocatable :: pcont    !< continuous view refinement on polar sections of pftc and cftc (cont_view)
-    type(image)                          :: img      !< individual image/projector objects
-    type(image)                          :: img_crop !< for cropped image
-    type(image)                          :: img_pad  !< -"-
+    type(sp_project)                     :: spproj   ! centralised single-particle project meta-data handler
+    class(oris),             pointer     :: spproj_field => null() ! pointer to field in spproj
+    type(oris)                           :: eulspace ! discrete projection direction search space
+    type(sym)                            :: pgrpsyms ! symmetry elements object
+    type(euclid_sigma2)                  :: esig     ! sigma2 noise variance
+    type(polarft_calc)                   :: pftc     ! object for polar Fourier transform calculations
+    type(cartft_calc)                    :: cftc     ! Cartesian Fourier calculator of continuous pose refinement
+    type(polarft_cont_calc), allocatable :: pcont    ! continuous view refinement on polar sections of pftc and cftc (cont_view)
+    type(image)                          :: img      ! individual image/projector objects
+    type(image)                          :: img_crop ! for cropped image
+    type(image)                          :: img_pad  ! -"-
     type(projector)                      :: vol, vol_odd
     type(projector)                      :: vol_pad, vol_odd_pad
-    type(image)                          :: vol2     !< -"-
-    type(image)                          :: mskvol   !< envelope mask volume
-    type(image),             allocatable :: imgbatch(:)              !< batch of images
-    type(image),             allocatable :: img_pad_heap(:)          !< heap of padded images for use in norm_noise_taper_edge_pad_fft_gen_fplane4rec
+    type(image)                          :: vol2     ! -"-
+    type(image)                          :: mskvol   ! envelope mask volume
+    type(image),             allocatable :: imgbatch(:)              ! batch of images
+    type(image),             allocatable :: img_pad_heap(:)          ! heap of padded images for use in norm_noise_taper_edge_pad_fft_gen_fplane4rec
     ! neighborhood structures
-    integer,                 allocatable :: subspace_inds(:)         !< indices of eulspace_sub in eulspace
-    integer,                 allocatable :: subspace_full2sub_map(:) !< labels of eulspace in eulspace_sub
+    integer,                 allocatable :: subspace_inds(:)         ! indices of eulspace_sub in eulspace
+    integer,                 allocatable :: subspace_full2sub_map(:) ! labels of eulspace in eulspace_sub
 
     ! STRATEGY2D TOOLBOX
-    type(class_frcs)     :: clsfrcs          !< projection FRC's used refine2D
+    type(class_frcs)     :: clsfrcs          ! projection FRC's used refine2D
     ! STRATEGY3D TOOLBOX
-    real,    allocatable :: fsc(:,:)         !< Fourier Shell Correlation
-    real,    allocatable :: inpl_rots(:)     !< in-plane rotations
-    logical, allocatable :: lmsk(:,:,:)      !< logical circular 2D mask
-    logical, allocatable :: lmsk_box(:,:,:)  !< the box's (shift_sigma > 0: a particle on the disk)
-    integer, allocatable :: obs_mask(:)      !< per particle, the mask its preparation in this process normalised it under (-1 none, 0 lmsk, 1 lmsk_box)
-    logical, allocatable :: lmsk_crop(:,:,:) !< logical circular 2D mask for cropped image
+    real,    allocatable :: fsc(:,:)         ! Fourier Shell Correlation
+    real,    allocatable :: inpl_rots(:)     ! in-plane rotations
+    logical, allocatable :: lmsk(:,:,:)      ! logical circular 2D mask
+    logical, allocatable :: lmsk_box(:,:,:)  ! the box's (shift_sigma > 0: a particle on the disk)
+    integer, allocatable :: obs_mask(:)      ! per particle, the mask its preparation in this process normalised it under (-1 none, 0 lmsk, 1 lmsk_box)
+    logical, allocatable :: lmsk_crop(:,:,:) ! logical circular 2D mask for cropped image
 
     ! PRIVATE EXISTENCE VARIABLES
     logical, private :: general_tbox_exists    = .false.
@@ -246,7 +246,7 @@ contains
         logical,        optional, intent(in)    :: do3d
         real, allocatable :: sub_distmat(:,:)
         type(srchspace_map) :: sub_mapper
-        type(oris)          :: eulspace_sub !< discrete projection direction search space, reduced
+        type(oris)          :: eulspace_sub ! discrete projection direction search space, reduced
         type(image)         :: mskimg
         integer             :: lfny, iproj
         logical             :: ddo3d, l_direct_prob_neigh
@@ -330,9 +330,9 @@ contains
         if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') '>>> DONE BUILDING GENERAL TOOLBOX'
     end subroutine build_general_tbox
 
-    !> the discrete projection direction space: nspace directions, the point group's spiral; the general toolbox
-    !! builds it with its 3D part, and the probabilistic alignment's masters, which build the toolbox without 3D,
-    !! build it on their own since the weighted insertion measures its candidates' poses in it
+    ! the discrete projection direction space: nspace directions, the point group's spiral; the general toolbox
+    ! builds it with its 3D part, and the probabilistic alignment's masters, which build the toolbox without 3D,
+    ! build it on their own since the weighted insertion measures its candidates' poses in it
     subroutine build_eulspace( self, params )
         class(builder),    intent(inout) :: self
         class(parameters), intent(in)    :: params
@@ -341,7 +341,7 @@ contains
         call self%pgrpsyms%build_refspiral(self%eulspace)
     end subroutine build_eulspace
 
-    !> the general toolbox's volumes at box_crop, made again after a reprojection model's clean-up released them
+    ! the general toolbox's volumes at box_crop, made again after a reprojection model's clean-up released them
     subroutine new_vols( self, params )
         class(builder),    intent(inout) :: self
         class(parameters), intent(in)    :: params
@@ -442,9 +442,9 @@ contains
         endif
     end subroutine kill_strategy3D_tbox
 
-    !> The mask particle iptcl's preparation normalised it under (the box's for a particle on the disk), so the
-    !! reconstructions and the class sums of this process re-prepare it the same way whether or not its record is
-    !! kept; distinct particles from parallel threads
+    ! The mask particle iptcl's preparation normalised it under (the box's for a particle on the disk), so the
+    ! reconstructions and the class sums of this process re-prepare it the same way whether or not its record is
+    ! kept; distinct particles from parallel threads
     subroutine note_obs_mask( self, iptcl, l_box )
         class(builder), intent(inout) :: self
         integer,        intent(in)    :: iptcl
@@ -454,8 +454,8 @@ contains
         self%obs_mask(iptcl) = merge(1, 0, l_box)
     end subroutine note_obs_mask
 
-    !> whether particle iptcl's observation is normalised under the box's mask: its preparation's choice in this
-    !! process (note_obs_mask), the ordinary mask without one
+    ! whether particle iptcl's observation is normalised under the box's mask: its preparation's choice in this
+    ! process (note_obs_mask), the ordinary mask without one
     pure logical function obs_on_box( self, iptcl )
         class(builder), intent(in) :: self
         integer,        intent(in) :: iptcl

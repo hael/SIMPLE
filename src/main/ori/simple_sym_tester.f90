@@ -651,8 +651,8 @@ contains
 
     !---------------- the subspace distance table ----------------
 
-    !> sym_dist_table against sym_dists pair by pair, in every point group: the same distances and the same nearest
-    !! neighbours in both directions (what the subspace map of the 3D toolbox takes from the table)
+    ! sym_dist_table against sym_dists pair by pair, in every point group: the same distances and the same nearest
+    ! neighbours in both directions (what the subspace map of the 3D toolbox takes from the table)
     subroutine test_sym_dist_table()
         integer, parameter :: NREF = 24, NASYM = 90
         type(sym)  :: se
@@ -698,8 +698,8 @@ contains
         call osym%kill
     end subroutine test_sym_dist_table
 
-    !> sym_dists on the c4 axis: two orientations at the north pole view along it, and their in-plane distance is the
-    !! difference of their whole in-plane angles modulo the 90-degree symmetry (set_euler leaves e3 at 0 there)
+    ! sym_dists on the c4 axis: two orientations at the north pole view along it, and their in-plane distance is the
+    ! difference of their whole in-plane angles modulo the 90-degree symmetry (set_euler leaves e3 at 0 there)
     subroutine test_sym_dists_pole()
         type(sym) :: se
         type(ori) :: oref, oasym, osym

@@ -21,39 +21,39 @@ public :: POSE_STUDENT_VERSION, run_all_pose_student_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: POSE_STUDENT_VERSION = 4    !< 4: the weights a file name beside the header, the threshold written to round-trip
-real(sp),         parameter :: CONE_MASS            = 0.99 !< the cone holds this share of the posterior
+integer,          parameter :: POSE_STUDENT_VERSION = 4    ! 4: the weights a file name beside the header, the threshold written to round-trip
+real(sp),         parameter :: CONE_MASS            = 0.99 ! the cone holds this share of the posterior
 character(len=*), parameter :: MODEL_TITLE          = 'pose student model'
 
-!> the record of one prediction on the folded sphere (a direction and its mirror partner, the antipode,
-!! are one class to the Friedel-symmetric student, so their masses are summed before the cone is read): the mode,
-!! the cone (the smallest set of folded directions holding CONE_MASS, at most KMAX_STUDENT), its mass and its
-!! angular radius about the mode (the spread on the folded sphere). mode and cone(:) name the partner of larger mass
+! the record of one prediction on the folded sphere (a direction and its mirror partner, the antipode,
+! are one class to the Friedel-symmetric student, so their masses are summed before the cone is read): the mode,
+! the cone (the smallest set of folded directions holding CONE_MASS, at most KMAX_STUDENT), its mass and its
+! angular radius about the mode (the spread on the folded sphere). mode and cone(:) name the partner of larger mass
 type :: student_pred
-    integer  :: mode               = 0  !< the direction of largest folded mass (its heavier partner)
-    real(sp) :: pmax               = 0. !< the folded mass of the mode
-    integer  :: k99                = 0  !< folded directions holding CONE_MASS
-    integer  :: ncone              = 0  !< searched pairs, fixed K when requested or k99 capped
-    real(sp) :: conf               = 0. !< the folded mass in the calibrated cone
-    real(sp) :: radius             = 0. !< the calibrated cone's angular radius about the mode on the folded sphere (degrees)
+    integer  :: mode               = 0  ! the direction of largest folded mass (its heavier partner)
+    real(sp) :: pmax               = 0. ! the folded mass of the mode
+    integer  :: k99                = 0  ! folded directions holding CONE_MASS
+    integer  :: ncone              = 0  ! searched pairs, fixed K when requested or k99 capped
+    real(sp) :: conf               = 0. ! the folded mass in the calibrated cone
+    real(sp) :: radius             = 0. ! the calibrated cone's angular radius about the mode on the folded sphere (degrees)
     integer  :: cone(KMAX_STUDENT) = 0
 end type student_pred
 
 type :: pose_student
     private
-    type(polar_student), allocatable :: core              !< the network, the features, the band, the training, the common model file
+    type(polar_student), allocatable :: core              ! the network, the features, the band, the training, the common model file
     character(len=8)                 :: arch   = 'hhcnn'
     integer                          :: nspace = 0
     character(len=:),    allocatable :: pgrp
     type(oris),          allocatable :: grid
-    real(sp),            allocatable :: grid_normals(:,:) !< direction cosines for finding the reference pair across the point group
-    integer,             allocatable :: mirr(:)           !< the grid's mirror partner per direction (the antipode's class)
-    integer,             allocatable :: rep(:)            !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
-    integer,             allocatable :: pair_of(:)        !< (nspace) the class of each direction, the pair it belongs to
-    real(sp),            allocatable :: frame(:)          !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
+    real(sp),            allocatable :: grid_normals(:,:) ! direction cosines for finding the reference pair across the point group
+    integer,             allocatable :: mirr(:)           ! the grid's mirror partner per direction (the antipode's class)
+    integer,             allocatable :: rep(:)            ! (nspace/2) the network's classes: the unmirrored direction of each mirror pair
+    integer,             allocatable :: pair_of(:)        ! (nspace) the class of each direction, the pair it belongs to
+    real(sp),            allocatable :: frame(:)          ! (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
     integer                          :: nclass = 0
     type(sym),           allocatable :: symop
-    real(sp)                         :: cone_bound = 0.   !< the route's bound on the folded cone's radius (degrees; the dense search's cell), recorded with the threshold it was calibrated with
+    real(sp)                         :: cone_bound = 0.   ! the route's bound on the folded cone's radius (degrees; the dense search's cell), recorded with the threshold it was calibrated with
     integer(int64)                   :: vol1_hash  = 0_int64
     logical                          :: exists     = .false.
   contains
@@ -107,10 +107,10 @@ end interface
 
 contains
 
-    !> A student for training: the calculator's geometry (pftsz over the half ring, the band kfromto, the box the
-    !! shifts are measured in and the cropped box), the band's low-pass lp, the sampling, the mask, the point group,
-    !! the grid's size, the shell weights wk the rows were whitened with (frozen), whether the CTF is applied, the
-    !! network's width, and the seed its weights start from
+    ! A student for training: the calculator's geometry (pftsz over the half ring, the band kfromto, the box the
+    ! shifts are measured in and the cropped box), the band's low-pass lp, the sampling, the mask, the point group,
+    ! the grid's size, the shell weights wk the rows were whitened with (frozen), whether the CTF is applied, the
+    ! network's width, and the seed its weights start from
     subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, pgrp, nspace, lp, wk, with_ctf, width, seed, arch )
         class(pose_student),        intent(inout) :: self
         integer,                    intent(in)    :: pftsz, kfromto(2), box, box_crop, nspace, width
@@ -181,9 +181,9 @@ contains
         call self%core%setup_sections(rotations)
     end subroutine setup_sections
 
-    !> the readout's templates from the classes' reprojections: xrefs(pftsz_net, nk, planes, nspace) the tensors
-    !! of the grid's references through the features (no CTF: the ring-averaged CTF squared one); done on every new
-    !! network before its training
+    ! the readout's templates from the classes' reprojections: xrefs(pftsz_net, nk, planes, nspace) the tensors
+    ! of the grid's references through the features (no CTF: the ring-averaged CTF squared one); done on every new
+    ! network before its training
     subroutine init_readout( self, xrefs )
         class(pose_student), intent(inout) :: self
         real(sp),            intent(in)    :: xrefs(:,:,:,:)
@@ -194,9 +194,9 @@ contains
         call self%core%init_templates(xrefs(:,:,:,self%rep))
     end subroutine init_readout
 
-    !> The training on the teacher's rows of n particles (the core's training, simple_polar_student): x(pftsz_net, nk,
-    !! planes, n) the packed tensors, ctf2(nk, n), side(n), dists(nspace, n) the rows' losses and temps(n) their
-    !! temperatures, whose posterior over the grid folded onto the mirror pairs is each row's soft target
+    ! The training on the teacher's rows of n particles (the core's training, simple_polar_student): x(pftsz_net, nk,
+    ! planes, n) the packed tensors, ctf2(nk, n), side(n), dists(nspace, n) the rows' losses and temps(n) their
+    ! temperatures, whose posterior over the grid folded onto the mirror pairs is each row's soft target
     subroutine train( self, n, x, ctf2, side, dists, temps, held, prob_beta, shift_aug_px, max_epochs, patience, &
         &nthr, log_unit )
         class(pose_student), intent(inout) :: self
@@ -224,9 +224,9 @@ contains
         deallocate(targets)
     end subroutine train
 
-    !> The physical teacher's audit of a row: the training's targets from dists at temp against exp(-tphys (L - Lmin))
-    !! normalised over the valid entries; dev(1) the largest mass difference, dev(2) its ratio to the rounding bound of
-    !! the single-precision losses (each carries half its spacing)
+    ! The physical teacher's audit of a row: the training's targets from dists at temp against exp(-tphys (L - Lmin))
+    ! normalised over the valid entries; dev(1) the largest mass difference, dev(2) its ratio to the rounding bound of
+    ! the single-precision losses (each carries half its spacing)
     subroutine physical_row_audit( n, dists, temp, tphys, dev )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         integer,  intent(in)  :: n
@@ -260,7 +260,7 @@ contains
         dev(2) = dev(1) / bound
     end subroutine physical_row_audit
 
-    !> the workspaces of a team of nthr threads for predict_feat
+    ! the workspaces of a team of nthr threads for predict_feat
     subroutine prepare_predict( self, nthr )
         class(pose_student), intent(inout) :: self
         integer,             intent(in)    :: nthr
@@ -268,7 +268,7 @@ contains
         call self%core%prepare_predict(nthr)
     end subroutine prepare_predict
 
-    !> the posterior over the grid of one feature (built with this student's geometry and weights) on thread ithr
+    ! the posterior over the grid of one feature (built with this student's geometry and weights) on thread ithr
     subroutine predict_feat( self, ithr, feat, prob )
         class(pose_student), intent(inout) :: self
         integer,             intent(in)    :: ithr
@@ -277,8 +277,8 @@ contains
         call self%predict_tensor(ithr, feat%x, feat%ctf2, feat%logpow, prob)
     end subroutine predict_feat
 
-    !> the posterior of a packed tensor with its ring-averaged CTF squared and raw side scalar (the training rows'
-    !! standardisation applied by the core)
+    ! the posterior of a packed tensor with its ring-averaged CTF squared and raw side scalar (the training rows'
+    ! standardisation applied by the core)
     subroutine predict_tensor( self, ithr, x, ctf2, side, prob )
         class(pose_student), intent(inout) :: self
         integer,             intent(in)    :: ithr
@@ -293,7 +293,7 @@ contains
         prob(self%rep) = pc
     end subroutine predict_tensor
 
-    !> the readout map of thread ithr's last prediction, flattened (the shift check reads it)
+    ! the readout map of thread ithr's last prediction, flattened (the shift check reads it)
     subroutine get_features( self, ithr, f )
         class(pose_student), intent(in)  :: self
         integer,             intent(in)  :: ithr
@@ -301,7 +301,7 @@ contains
         call self%core%get_features(ithr, f)
     end subroutine get_features
 
-    !> the readout map's size
+    ! the readout map's size
     integer function get_nfeat( self )
         class(pose_student), intent(in) :: self
         get_nfeat = self%core%get_nfeat()
@@ -361,7 +361,7 @@ contains
 
     contains
 
-        !> the folded masses of the pairs' representatives sorted ascending with their indices
+        ! the folded masses of the pairs' representatives sorted ascending with their indices
         subroutine sort_pairs
             real(sp) :: wsort(npair)
             integer  :: ii
@@ -373,15 +373,15 @@ contains
 
     end subroutine cone_of
 
-    !> the full pose the readout of thread ithr's last prediction gives a direction's pair, without any search: the
-    !! readout turns the sample's map by ang from the template (the unmirrored direction's reprojection at e3 = 0), so
-    !! the unmirrored direction with e3 = 360 - ang, as the search's rotation index; scored by the reflected map, the
-    !! mirror partner with e3 = ang + the pair's frame angle (the reflection that mirror_ref_bank applies)
+    ! the full pose the readout of thread ithr's last prediction gives a direction's pair, without any search: the
+    ! readout turns the sample's map by ang from the template (the unmirrored direction's reprojection at e3 = 0), so
+    ! the unmirrored direction with e3 = 360 - ang, as the search's rotation index; scored by the reflected map, the
+    ! mirror partner with e3 = ang + the pair's frame angle (the reflection that mirror_ref_bank applies)
     subroutine pose_of( self, ithr, iproj, euls, iproj_pose )
         class(pose_student), intent(in)  :: self
         integer,             intent(in)  :: ithr, iproj
         real(sp),            intent(out) :: euls(3)
-        integer,             intent(out) :: iproj_pose !< the grid direction of the pose (the pair's member)
+        integer,             intent(out) :: iproj_pose ! the grid direction of the pose (the pair's member)
         real(sp) :: ang
         integer  :: ic
         logical  :: refl
@@ -398,21 +398,21 @@ contains
         endif
     end subroutine pose_of
 
-    !> the folded sphere's class of a direction: the smaller index of the direction and its mirror partner
+    ! the folded sphere's class of a direction: the smaller index of the direction and its mirror partner
     pure integer function fold_index( self, iproj )
         class(pose_student), intent(in) :: self
         integer,             intent(in) :: iproj
         fold_index = min(iproj, self%mirr(iproj))
     end function fold_index
 
-    !> the mirror partner of a direction on the grid (the antipode's class under the point group)
+    ! the mirror partner of a direction on the grid (the antipode's class under the point group)
     pure integer function mirror_of( self, iproj )
         class(pose_student), intent(in) :: self
         integer,             intent(in) :: iproj
         mirror_of = self%mirr(iproj)
     end function mirror_of
 
-    !> of a direction and its mirror partner, the one of larger mass
+    ! of a direction and its mirror partner, the one of larger mass
     pure integer function heavier( self, iproj, prob )
         class(pose_student), intent(in) :: self
         integer,             intent(in) :: iproj
@@ -423,8 +423,8 @@ contains
 
     ! ===== THE MODEL FILE =====
 
-    !> the header fname (key=value) and the weights beside it (the core's model file), with the grid's keys and the
-    !! caller's after the core's
+    ! the header fname (key=value) and the weights beside it (the core's model file), with the grid's keys and the
+    ! caller's after the core's
     subroutine write( self, fname, extra_keys, extra_vals )
         class(pose_student),        intent(in) :: self
         class(string),              intent(in) :: fname
@@ -456,8 +456,8 @@ contains
         deallocate(allkeys, allvals)
     end subroutine write
 
-    !> the student from its header and the weights the header names beside it; the weights must be the network the
-    !! header describes
+    ! the student from its header and the weights the header names beside it; the weights must be the network the
+    ! header describes
     subroutine read( self, fname )
         class(pose_student), intent(inout) :: self
         class(string),       intent(in)    :: fname
@@ -555,7 +555,7 @@ contains
         call self%core%get_weights(wk)
     end subroutine get_weights
 
-    !> the direction grid
+    ! the direction grid
     subroutine get_grid( self, grid )
         class(pose_student), intent(in)    :: self
         type(oris),          intent(inout) :: grid
@@ -569,7 +569,7 @@ contains
         euls = self%grid%get_euler(iproj)
     end function grid_euler
 
-    !> the grid direction nearest an orientation
+    ! the grid direction nearest an orientation
     integer function grid_closest( self, o )
         use simple_ori, only: ori
         class(pose_student), intent(in) :: self
@@ -581,7 +581,7 @@ contains
         endif
     end function grid_closest
 
-    !> the grid's spacing: the angle (degrees) from the first direction to its nearest neighbour across the point group
+    ! the grid's spacing: the angle (degrees) from the first direction to its nearest neighbour across the point group
     real(sp) function grid_spacing( self )
         class(pose_student), intent(in) :: self
         real(sp) :: euls1(3), d
@@ -594,7 +594,7 @@ contains
         enddo
     end function grid_spacing
 
-    !> the angle (degrees) between a grid direction and an orientation across the point group
+    ! the angle (degrees) between a grid direction and an orientation across the point group
     real(sp) function angle_between( self, iproj, euls_ref )
         class(pose_student), intent(in) :: self
         integer,             intent(in) :: iproj
@@ -604,9 +604,9 @@ contains
         call self%symop%sym_dists(euls, euls_ref, euls_sym, angle_between, inpldist)
     end function angle_between
 
-    !> the confidence threshold set on the held-out rows: above it the teacher's direction lies inside the cone in
-    !! conf_fraction of the held-out particles; heldout_seeded the held-out fraction above it with a cone within the
-    !! cap, heldout_recovered the in-cone fraction among those
+    ! the confidence threshold set on the held-out rows: above it the teacher's direction lies inside the cone in
+    ! conf_fraction of the held-out particles; heldout_seeded the held-out fraction above it with a cone within the
+    ! cap, heldout_recovered the in-cone fraction among those
     subroutine set_threshold( self, conf_threshold, conf_fraction, heldout_seeded, heldout_recovered )
         class(pose_student), intent(inout) :: self
         real(sp),            intent(in)    :: conf_threshold, conf_fraction, heldout_seeded, heldout_recovered
@@ -619,7 +619,7 @@ contains
         call self%core%get_threshold(conf_threshold, conf_fraction, heldout_seeded, heldout_recovered)
     end subroutine get_threshold
 
-    !> the route's bound on the folded cone's radius (degrees), set with the threshold it is calibrated with
+    ! the route's bound on the folded cone's radius (degrees), set with the threshold it is calibrated with
     subroutine set_cone_bound( self, cone_bound )
         class(pose_student), intent(inout) :: self
         real(sp),            intent(in)    :: cone_bound
@@ -631,7 +631,7 @@ contains
         get_cone_bound = self%cone_bound
     end function get_cone_bound
 
-    !> the teacher's provenance, recorded in the model file: the core's and the map the rows came from
+    ! the teacher's provenance, recorded in the model file: the core's and the map the rows came from
     subroutine set_provenance( self, teacher_project, selection_hash, vol1_hash, holdout_rule )
         class(pose_student), intent(inout) :: self
         character(len=*),    intent(in)    :: teacher_project, holdout_rule
@@ -640,7 +640,7 @@ contains
         self%vol1_hash = vol1_hash
     end subroutine set_provenance
 
-    !> the training record for the caller's reports
+    ! the training record for the caller's reports
     subroutine get_record( self, nptcls_train, nheldout, epochs_run, best_epoch, loss_train, loss_held, mode_held, &
         &time_train_s, nweights )
         class(pose_student), intent(in)  :: self
@@ -650,7 +650,7 @@ contains
             &time_train_s, nweights)
     end subroutine get_record
 
-    !> the cost record of the last training
+    ! the cost record of the last training
     function get_train_profile( self ) result( prof )
         class(pose_student), intent(in) :: self
         type(student_train_profile) :: prof

@@ -22,23 +22,23 @@ public :: run_all_polar_student_tests
 private
 #include "simple_local_flags.inc"
 
-integer,  parameter :: RECORD_CHUNK  = 1024 !< the header reader's unit: a record of any length is read in pieces of this many characters
-integer,  parameter :: BATCH_MAX     = 256  !< the batch: a sixteenth of the training rows within these bounds
+integer,  parameter :: RECORD_CHUNK  = 1024 ! the header reader's unit: a record of any length is read in pieces of this many characters
+integer,  parameter :: BATCH_MAX     = 256  ! the batch: a sixteenth of the training rows within these bounds
 integer,  parameter :: BATCH_MIN     = 16
 integer,  parameter :: BATCH_FRAC    = 16
-integer,  parameter :: MAX_EXTRA     = 64   !< the header keys the core leaves to its owner
+integer,  parameter :: MAX_EXTRA     = 64   ! the header keys the core leaves to its owner
 real(sp), parameter :: LEARNING_RATE = 1.e-3
 real(sp), parameter :: WEIGHT_DECAY  = 1.e-5
 
-!> the cost record of the last training: wall seconds of the batch assembly (the shift augmentation, the targets),
-!! the network's own record (the gradients, the optimiser steps, the held-out evaluations) and the epochs
+! the cost record of the last training: wall seconds of the batch assembly (the shift augmentation, the targets),
+! the network's own record (the gradients, the optimiser steps, the held-out evaluations) and the epochs
 type :: student_train_profile
     real(dp)            :: rt_assemble = 0.d0, rt_total = 0.d0
     integer             :: epochs      = 0, batch_size = 0, nbatches_epoch = 0
     type(hhcnn_profile) :: net
 end type student_train_profile
 
-!> a model header's values: the core's keys, the shell weights, and the keys it does not know, for its owner
+! a model header's values: the core's keys, the shell weights, and the keys it does not know, for its owner
 type :: polar_student_header
     integer                       :: version        = -1, pftsz = 0, nrots = 0, kfromto(2) = 0, box = 0, box_crop = 0, width = 0, nweights = 0
     integer                       :: nptcls_train   = 0, nheldout = 0, batch_size = 0, epochs_run = 0, best_epoch = 0, nextra = 0
@@ -64,20 +64,20 @@ type :: polar_student
     integer                       :: nclass   = 0, nweights = 0
     real(sp)                      :: lp       = 0., smpd = 0., mskdiam = 0.
     logical                       :: with_ctf = .true.
-    logical                       :: l_refl   = .true.                 !< the classes score the reflected map too (the pose student's mirror pairs)
-    logical                       :: l_lse    = .false.                !< the log-sum-exp readout: a class's logit is its in-plane marginal
-    real(sp),         allocatable :: wk(:,:)                           !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
+    logical                       :: l_refl   = .true.                 ! the classes score the reflected map too (the pose student's mirror pairs)
+    logical                       :: l_lse    = .false.                ! the log-sum-exp readout: a class's logit is its in-plane marginal
+    real(sp),         allocatable :: wk(:,:)                           ! (kfromto(1):kfromto(2), 2) the frozen shell weights per half
     type(polar_feats)             :: feats
     type(hhcnn),      allocatable :: net
     ! the teacher and the training record
     real(sp)                      :: prob_beta    = 0.
     real(sp)                      :: shift_aug_px = 0.
-    real(sp)                      :: side_mean      = 0., side_sd = 1. !< the side scalar's standardisation over the training rows
+    real(sp)                      :: side_mean      = 0., side_sd = 1. ! the side scalar's standardisation over the training rows
     integer(int64)                :: seed           = 0_int64
     integer                       :: nptcls_train   = 0, nheldout = 0, batch_size = 0, epochs_run = 0, best_epoch = 0
     real(sp)                      :: loss_train     = 0., loss_held = 0., mode_held = 0., time_train_s = 0.
-    real(dp)                      :: rt_assemble    = 0.d0             !< the last training's batch assembly (wall seconds)
-    real(sp)                      :: conf_threshold = 0., conf_fraction = 0., heldout_seeded = 0., heldout_recovered = 0. !< the confidence threshold (0: none), the declared fraction above it, the held-out fraction seeded and, of the seeded, recovered
+    real(dp)                      :: rt_assemble    = 0.d0             ! the last training's batch assembly (wall seconds)
+    real(sp)                      :: conf_threshold = 0., conf_fraction = 0., heldout_seeded = 0., heldout_recovered = 0. ! the confidence threshold (0: none), the declared fraction above it, the held-out fraction seeded and, of the seeded, recovered
     integer(int64)                :: selection_hash = 0_int64
     character(len=:), allocatable :: teacher_project, holdout_rule
     logical                       :: exists = .false.
@@ -127,9 +127,9 @@ end interface
 
 contains
 
-    !> A core for training: the calculator's geometry (half ring, band, box and crop), sampling, mask, low-pass, the
-    !! frozen shell weights wk, the CTF treatment, the classes, whether they score the reflected map, the network's width
-    !! and seed, and the readout the owner chooses (lse: the log-sum-exp over the rotations; the maximum without it)
+    ! A core for training: the calculator's geometry (half ring, band, box and crop), sampling, mask, low-pass, the
+    ! frozen shell weights wk, the CTF treatment, the classes, whether they score the reflected map, the network's width
+    ! and seed, and the readout the owner chooses (lse: the log-sum-exp over the rotations; the maximum without it)
     subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, nclass, reflect, width, seed, lse, arch )
         class(polar_student),       intent(inout) :: self
         integer,                    intent(in)    :: pftsz, kfromto(2), box, box_crop, nclass, width
@@ -176,8 +176,8 @@ contains
         self%nweights = self%net%get_nweights()
     end subroutine setup_sections
 
-    !> the readout's templates from the classes' references: xtmpl(pftsz_net, nk, 2, nclass) their tensors through the
-    !! features (no CTF: the ring-averaged CTF squared one); done on every new network before its training
+    ! the readout's templates from the classes' references: xtmpl(pftsz_net, nk, 2, nclass) their tensors through the
+    ! features (no CTF: the ring-averaged CTF squared one); done on every new network before its training
     subroutine init_templates( self, xtmpl )
         class(polar_student), intent(inout) :: self
         real(sp),             intent(in)    :: xtmpl(self%pftsz_net, self%nk, self%planes, self%nclass)
@@ -187,7 +187,7 @@ contains
         call self%net%init_templates(xtmpl, g)
     end subroutine init_templates
 
-    !> the soft targets of a row: the posterior exp(-temp (L - L_min)) over the valid losses, normalised
+    ! the soft targets of a row: the posterior exp(-temp (L - L_min)) over the valid losses, normalised
     subroutine polar_student_targets( n, dists, temp, t )
         integer,  intent(in)  :: n
         real(sp), intent(in)  :: dists(n), temp
@@ -224,9 +224,9 @@ contains
         if( z > 0.d0 ) t = real(real(t,dp) / z)
     end subroutine polar_student_targets
 
-    !> the readout's rotation (1..nrots of its grid) whose read-out pose is the teacher's in-plane rotation at angle
-    !! ang_t (e3 = 360 - ang_t, the search's convention), to the nearest rotation: the map's turn ang_t, or a mirror
-    !! pair's reflected member's 360 - ang_t - frame (the pose student's readout_e3 inverted)
+    ! the readout's rotation (1..nrots of its grid) whose read-out pose is the teacher's in-plane rotation at angle
+    ! ang_t (e3 = 360 - ang_t, the search's convention), to the nearest rotation: the map's turn ang_t, or a mirror
+    ! pair's reflected member's 360 - ang_t - frame (the pose student's readout_e3 inverted)
     pure integer function teacher_rot_bin( ang_t, frame, refl, nrots ) result( b )
         real(sp), intent(in) :: ang_t, frame
         logical,  intent(in) :: refl
@@ -240,7 +240,7 @@ contains
         b = 1 + modulo(nint(ang * real(nrots) / 360.), nrots)
     end function teacher_rot_bin
 
-    !> two uniforms in (0,1) keyed on (seed, epoch, sample) through a Lehmer generator warmed over the key
+    ! two uniforms in (0,1) keyed on (seed, epoch, sample) through a Lehmer generator warmed over the key
     subroutine keyed_uniforms( seed, epoch, isample, u1, u2 )
         integer(int64), intent(in)  :: seed
         integer,        intent(in)  :: epoch, isample
@@ -259,7 +259,7 @@ contains
         u2 = real(s,dp) / real(M,dp)
     end subroutine keyed_uniforms
 
-    !> a shift drawn uniformly in the disk of radius r (pixels)
+    ! a shift drawn uniformly in the disk of radius r (pixels)
     subroutine disk_shift( seed, epoch, isample, r, shift )
         integer(int64), intent(in)  :: seed
         integer,        intent(in)  :: epoch, isample
@@ -272,7 +272,7 @@ contains
         shift = [real(rho * cos(phi)), real(rho * sin(phi))]
     end subroutine disk_shift
 
-    !> A permutation of 1..n keyed on (seed, epoch): a Fisher-Yates shuffle on the keyed generator
+    ! A permutation of 1..n keyed on (seed, epoch): a Fisher-Yates shuffle on the keyed generator
     subroutine keyed_permutation( seed, epoch, n, perm )
         integer(int64), intent(in)  :: seed
         integer,        intent(in)  :: epoch, n
@@ -295,11 +295,11 @@ contains
         enddo
     end subroutine keyed_permutation
 
-    !> The training on n rows' tensors and soft class targets, held(n) the early stopping's rows: every epoch shifts each
-    !! training row by a keyed draw in the disk of shift_aug_px; Adam on batches until the held-out loss (the class
-    !! cross-entropy) has not improved for patience epochs (at most max_epochs), the best epoch's weights kept. With
-    !! the log-sum-exp readout, rot_targets(get_nrot_targets, kq, n) the rows' rotation targets of the classes
-    !! rot_classes(kq, n) (0 for none) add their cross-entropy to the training loss
+    ! The training on n rows' tensors and soft class targets, held(n) the early stopping's rows: every epoch shifts each
+    ! training row by a keyed draw in the disk of shift_aug_px; Adam on batches until the held-out loss (the class
+    ! cross-entropy) has not improved for patience epochs (at most max_epochs), the best epoch's weights kept. With
+    ! the log-sum-exp readout, rot_targets(get_nrot_targets, kq, n) the rows' rotation targets of the classes
+    ! rot_classes(kq, n) (0 for none) add their cross-entropy to the training loss
     subroutine train( self, n, x, ctf2, side, targets, held, prob_beta, shift_aug_px, max_epochs, patience, nthr, &
         &log_unit, rot_targets, rot_classes )
         class(polar_student), intent(inout) :: self
@@ -416,7 +416,7 @@ contains
 
     contains
 
-        !> the batch's tensors: each row shifted by its keyed draw, its weights times CTF squared, its targets
+        ! the batch's tensors: each row shifted by its keyed draw, its weights times CTF squared, its targets
         subroutine assemble_batch( nb_here, inds, epoch_here )
             integer, intent(in) :: nb_here, inds(nb_here), epoch_here
             integer  :: ii, isample
@@ -441,7 +441,7 @@ contains
             !$omp end parallel do
         end subroutine assemble_batch
 
-        !> the held-out rows' mean loss and mode agreement, each row at its own keyed shift (epoch 0)
+        ! the held-out rows' mean loss and mode agreement, each row at its own keyed shift (epoch 0)
         subroutine evaluate_held( loss_mean, frac_mode )
             real(sp), intent(out) :: loss_mean, frac_mode
             real(dp) :: lsum, fsum
@@ -466,7 +466,7 @@ contains
 
     end subroutine train
 
-    !> the workspaces of a team of nthr threads for predict_tensor
+    ! the workspaces of a team of nthr threads for predict_tensor
     subroutine prepare_predict( self, nthr )
         class(polar_student), intent(inout) :: self
         integer,              intent(in)    :: nthr
@@ -474,8 +474,8 @@ contains
         call self%net%prepare_work(nthr)
     end subroutine prepare_predict
 
-    !> the class posterior of a packed tensor with its ring-averaged CTF squared and raw side scalar (the training
-    !! rows' standardisation applied here), on thread ithr
+    ! the class posterior of a packed tensor with its ring-averaged CTF squared and raw side scalar (the training
+    ! rows' standardisation applied here), on thread ithr
     subroutine predict_tensor( self, ithr, x, ctf2, side, pc )
         class(polar_student), intent(inout) :: self
         integer,              intent(in)    :: ithr
@@ -484,7 +484,7 @@ contains
         call self%net%predict(ithr, x, ctf2, (side - self%side_mean) / self%side_sd, pc)
     end subroutine predict_tensor
 
-    !> the readout map of thread ithr's last prediction, flattened
+    ! the readout map of thread ithr's last prediction, flattened
     subroutine get_features( self, ithr, f )
         class(polar_student), intent(in)  :: self
         integer,              intent(in)  :: ithr
@@ -492,15 +492,15 @@ contains
         call self%net%get_features(ithr, f)
     end subroutine get_features
 
-    !> the readout map's size
+    ! the readout map's size
     integer function get_nfeat( self )
         class(polar_student), intent(in) :: self
         integer :: pftsz, nk, nclasses, width
         call self%net%get_shape(pftsz, nk, nclasses, width, get_nfeat)
     end function get_nfeat
 
-    !> the readout's turn (degrees) of class ic's template in thread ithr's last prediction, and whether the reflected
-    !! map scored it
+    ! the readout's turn (degrees) of class ic's template in thread ithr's last prediction, and whether the reflected
+    ! map scored it
     subroutine class_rotation( self, ithr, ic, ang, refl )
         class(polar_student), intent(in)  :: self
         integer,              intent(in)  :: ithr, ic
@@ -509,7 +509,7 @@ contains
         call self%net%get_class_rotation(ithr, ic, ang, refl)
     end subroutine class_rotation
 
-    !> the packed tensor shifted by shift (pixels of the box) through the features' phase ramp
+    ! the packed tensor shifted by shift (pixels of the box) through the features' phase ramp
     subroutine shift_feat( self, x, shift, x_sh )
         class(polar_student), intent(in)  :: self
         real(sp),             intent(in)  :: x(self%pftsz_net, self%nk, self%planes), shift(2)
@@ -519,8 +519,8 @@ contains
 
     ! ===== THE MODEL FILE =====
 
-    !> the header fname (key=value) and the weights beside it (<base>_weights.bin), named in the header by their file
-    !! name alone: the title line, the version, the core's keys and shell weights, then the owner's keys
+    ! the header fname (key=value) and the weights beside it (<base>_weights.bin), named in the header by their file
+    ! name alone: the title line, the version, the core's keys and shell weights, then the owner's keys
     subroutine write( self, fname, title, version, extra_keys, extra_vals )
         class(polar_student),       intent(in) :: self
         class(string),              intent(in) :: fname
@@ -593,7 +593,7 @@ contains
         call wname%kill
     end subroutine write
 
-    !> the weights file's name beside the header: <base>_weights.bin
+    ! the weights file's name beside the header: <base>_weights.bin
     function weights_fname( fname ) result( wfile )
         class(string), intent(in) :: fname
         character(len=:), allocatable :: s
@@ -607,8 +607,8 @@ contains
         wfile = trim(s)//'_weights.bin'
     end function weights_fname
 
-    !> the weights file a header fname names (wname, a file name without a directory), in the header's directory;
-    !! msg says why the name is refused, empty otherwise
+    ! the weights file a header fname names (wname, a file name without a directory), in the header's directory;
+    ! msg says why the name is refused, empty otherwise
     subroutine header_weights_path( fname, wname, wfile, msg )
         class(string),                 intent(in)  :: fname
         character(len=*),              intent(in)  :: wname
@@ -627,8 +627,8 @@ contains
         endif
     end subroutine header_weights_path
 
-    !> empty when the network read from a weights file is the one a header describes (its half ring, rings, classes,
-    !! width, seed and weight count), else what differs
+    ! empty when the network read from a weights file is the one a header describes (its half ring, rings, classes,
+    ! width, seed and weight count), else what differs
     function weights_header_mismatch( net, pftsz, nk, nclass, width, seed, nweights ) result( msg )
         type(hhcnn),    intent(in) :: net
         integer,        intent(in) :: pftsz, nk, nclass, width, nweights
@@ -646,7 +646,7 @@ contains
         endif
     end function weights_header_mismatch
 
-    !> one record of a text file, of any length (the header's shell weights grow with the band)
+    ! one record of a text file, of any length (the header's shell weights grow with the band)
     subroutine read_record( funit, line, io_stat )
         integer,                       intent(in)  :: funit
         character(len=:), allocatable, intent(out) :: line
@@ -663,8 +663,8 @@ contains
         if( is_iostat_end(io_stat) .and. len(line) > 0 ) io_stat = 0
     end subroutine read_record
 
-    !> A model header's values: the core's keys in a first pass (the shell weights' array needs the band), the shell
-    !! weights in a second; the keys the core does not know are kept, in order, for the header's owner
+    ! A model header's values: the core's keys in a first pass (the shell weights' array needs the band), the shell
+    ! weights in a second; the keys the core does not know are kept, in order, for the header's owner
     subroutine header_read( self, fname )
         class(polar_student_header), intent(inout) :: self
         class(string),               intent(in)    :: fname
@@ -770,8 +770,8 @@ contains
         self%version = -1
     end subroutine header_kill
 
-    !> after new with a header's geometry: the weights the header fname names beside it, which must be the network the
-    !! header describes, and the header's records
+    ! after new with a header's geometry: the weights the header fname names beside it, which must be the network the
+    ! header describes, and the header's records
     subroutine load( self, hdr, fname )
         class(polar_student),       intent(inout) :: self
         type(polar_student_header), intent(in)    :: hdr
@@ -836,7 +836,7 @@ contains
         get_nclass = self%nclass
     end function get_nclass
 
-    !> the length of a class's rotation targets: the network's rotations, then the reflection's where it has them
+    ! the length of a class's rotation targets: the network's rotations, then the reflection's where it has them
     pure integer function get_nrot_targets( self )
         class(polar_student), intent(in) :: self
         get_nrot_targets = merge(2, 1, self%l_refl) * self%nrots
@@ -888,7 +888,7 @@ contains
         get_seed = self%seed
     end function get_seed
 
-    !> the training record for the caller's reports
+    ! the training record for the caller's reports
     subroutine get_record( self, nptcls_train, nheldout, epochs_run, best_epoch, loss_train, loss_held, mode_held, &
         &time_train_s, nweights )
         class(polar_student), intent(in)  :: self
@@ -905,7 +905,7 @@ contains
         nweights     = self%nweights
     end subroutine get_record
 
-    !> the cost record of the last training (the network's since its construction or the training's start)
+    ! the cost record of the last training (the network's since its construction or the training's start)
     function get_train_profile( self ) result( prof )
         class(polar_student), intent(in) :: self
         type(student_train_profile) :: prof
@@ -918,7 +918,7 @@ contains
         prof%net            = self%net%get_profile()
     end function get_train_profile
 
-    !> the teacher's provenance, recorded in the model file
+    ! the teacher's provenance, recorded in the model file
     subroutine set_provenance( self, teacher_project, selection_hash, holdout_rule )
         class(polar_student), intent(inout) :: self
         character(len=*),     intent(in)    :: teacher_project, holdout_rule
@@ -928,9 +928,9 @@ contains
         self%holdout_rule    = trim(holdout_rule)
     end subroutine set_provenance
 
-    !> the confidence threshold set on the held-out rows: above it the teacher's class lies among the candidates in
-    !! conf_fraction of the held-out particles; heldout_seeded the held-out fraction above it within the owner's
-    !! bounds, heldout_recovered the recovered fraction among those
+    ! the confidence threshold set on the held-out rows: above it the teacher's class lies among the candidates in
+    ! conf_fraction of the held-out particles; heldout_seeded the held-out fraction above it within the owner's
+    ! bounds, heldout_recovered the recovered fraction among those
     subroutine set_threshold( self, conf_threshold, conf_fraction, heldout_seeded, heldout_recovered )
         class(polar_student), intent(inout) :: self
         real(sp),             intent(in)    :: conf_threshold, conf_fraction, heldout_seeded, heldout_recovered

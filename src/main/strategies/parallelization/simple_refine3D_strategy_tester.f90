@@ -7,7 +7,7 @@ implicit none
 integer, parameter :: BOX  = 16
 real,    parameter :: SMPD = 1.5
 
-!> a process that builds refine3D parameters from its command line and rebuilds the startup FSC from particles
+! a process that builds refine3D parameters from its command line and rebuilds the startup FSC from particles
 type, extends(forked_process) :: startup_run
   contains
     procedure :: execute => run_spherical_startup
@@ -29,8 +29,8 @@ contains
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_staging_tests
 
-    !> A fresh refinement under envfsc=yes rebuilds its startup FSC on the sphere: the reconstruction child
-    !! runs automsk=no, which validation accepts only with envfsc=no
+    ! A fresh refinement under envfsc=yes rebuilds its startup FSC on the sphere: the reconstruction child
+    ! runs automsk=no, which validation accepts only with envfsc=no
     subroutine test_startup_child_envfsc()
         use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture, build_flex_pca_phantom_project, &
             &FLEX_PHANTOM_BOX, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
@@ -72,9 +72,9 @@ contains
         call simple_chdir(saved, status)
     end subroutine test_startup_child_envfsc
 
-    !> Local staging reuses a saved FSC only on the run's own mask convention: a direct certificate (a legacy one
-    !! included) serves envfsc=no, a masked one (a guarded outcome records its mask too) only that mask; the producer's
-    !! verified nu envelope is staged even when its FSC is declined, and an unverified one is removed
+    ! Local staging reuses a saved FSC only on the run's own mask convention: a direct certificate (a legacy one
+    ! included) serves envfsc=no, a masked one (a guarded outcome records its mask too) only that mask; the producer's
+    ! verified nu envelope is staged even when its FSC is declined, and an unverified one is removed
     subroutine test_staging_conventions()
         use simple_halfmap_diagnostics, only: certify_spherical_fsc
         use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set, refine3D_provenance
@@ -200,7 +200,7 @@ contains
         call project%kill
     end subroutine run_spherical_startup
 
-    !> Reconstruction children must not inherit pose regularization controls.
+    ! Reconstruction children must not inherit pose regularization controls.
     subroutine test_prior_child_scope()
         use simple_chash, only: chash
         class(cmdline), allocatable :: cline

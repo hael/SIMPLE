@@ -15,8 +15,8 @@ contains
         call test_fall_back_and_no_form()
     end subroutine run_all_compute_route_tests
 
-    !> This node under the key: with a usable GPU the route is the GPU; without one, or in a build without MLX,
-    !! mlx=auto is the CPU route and says why, and mlx=yes fails the test
+    ! This node under the key: with a usable GPU the route is the GPU; without one, or in a build without MLX,
+    ! mlx=auto is the CPU route and says why, and mlx=yes fails the test
     subroutine test_gpu_node( node_key )
         character(len=*), intent(in) :: node_key
         type(compute_route) :: r
@@ -39,9 +39,9 @@ contains
         call r%kill
     end subroutine test_gpu_node
 
-    !> The look's kernel cache line in this process: none on a backend without a cache; on CUDA the directory MLX's
-    !! variable names, else <installation>/mlx_kernels (the environment's SIMPLE_PATH when absolute, else the one
-    !! compiled in) as a directory, else none with a reason
+    ! The look's kernel cache line in this process: none on a backend without a cache; on CUDA the directory MLX's
+    ! variable names, else <installation>/mlx_kernels (the environment's SIMPLE_PATH when absolute, else the one
+    ! compiled in) as a directory, else none with a reason
     subroutine check_kernel_cache( gpu )
         use simple_defs,       only: SIMPLE_PATH
         use simple_defs_fname, only: NIL
@@ -80,8 +80,8 @@ contains
         endif
     end subroutine check_kernel_cache
 
-    !> the key (no, yes, auto) by the build (with or without MLX) by the node (usable or not, with or without
-    !! custom kernels): the route, whether it waits for a look, whether the owner stops, and what it says
+    ! the key (no, yes, auto) by the build (with or without MLX) by the node (usable or not, with or without
+    ! custom kernels): the route, whether it waits for a look, whether the owner stops, and what it says
     subroutine test_route_table()
         type(compute_route) :: r
         write(*,'(A)') 'test_route_table'
@@ -129,8 +129,8 @@ contains
         call assert_false(r%on_gpu() .or. r%needs_look() .or. r%refused() .or. r%required(), 'a killed route is nothing')
     end subroutine test_route_table
 
-    !> a GPU route that could not be built falls back under auto and is refused under yes; a step without a GPU
-    !! form is the CPU route under any key
+    ! a GPU route that could not be built falls back under auto and is refused under yes; a step without a GPU
+    ! form is the CPU route under any key
     subroutine test_fall_back_and_no_form()
         type(compute_route) :: r
         write(*,'(A)') 'test_fall_back_and_no_form'

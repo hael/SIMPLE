@@ -44,7 +44,7 @@ contains
         self%exists             = .true.
     end subroutine new
 
-    !> One image; a stack other than the open one is opened first (serialized inside parallel regions)
+    ! One image; a stack other than the open one is opened first (serialized inside parallel regions)
     subroutine read( self, stkname, ind_in_stk, img )
         class(dstack_io), intent(inout) :: self
         class(string),    intent(in)    :: stkname
@@ -87,7 +87,7 @@ contains
         endif
     end subroutine check_index
 
-    !> Opens a stack read-only; the header the open reads gives its dimensions and image count
+    ! Opens a stack read-only; the header the open reads gives its dimensions and image count
     subroutine open_1( self, stkname )
         class(dstack_io), intent(inout) :: self
         class(string),    intent(in)    :: stkname

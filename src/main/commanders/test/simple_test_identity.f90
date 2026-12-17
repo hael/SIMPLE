@@ -15,14 +15,14 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: MANIFEST_FNAME         = 'solve3D_manifest.txt'
-character(len=*), parameter :: RUN_ID_KEY             = 'solve3D_run_id' !< projinfo's copy of the manifest's run_id
-integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128]       !< after the 16-byte magic, word 14 of 8 bytes
+character(len=*), parameter :: RUN_ID_KEY             = 'solve3D_run_id' ! projinfo's copy of the manifest's run_id
+integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128]       ! after the 16-byte magic, word 14 of 8 bytes
 
 contains
 
-    !> Compares the files the patterns (blank-separated, relative to the run directories) select in
-    !! dir1 and in dir2; one SAME or DIFF line per file goes to report. ndiff counts the files that
-    !! differ or exist in one directory only.
+    ! Compares the files the patterns (blank-separated, relative to the run directories) select in
+    ! dir1 and in dir2; one SAME or DIFF line per file goes to report. ndiff counts the files that
+    ! differ or exist in one directory only.
     subroutine compare_run_dirs( dir1, dir2, patterns, report, nsame, ndiff )
         use simple_syslib,       only: simple_list_files
         use simple_string_utils, only: parsestr
@@ -96,8 +96,8 @@ contains
 
     end subroutine compare_run_dirs
 
-    !> the comparison rule of the file's name; dir1 and dir2 are the run directories the two files
-    !! lie in, whose prefixes the records and lines of projects and text files are compared without
+    ! the comparison rule of the file's name; dir1 and dir2 are the run directories the two files
+    ! lie in, whose prefixes the records and lines of projects and text files are compared without
     logical function same_file( f1, f2, dir1, dir2 )
         use simple_fileio, only: basename
         character(len=*), intent(in) :: f1, f2, dir1, dir2
@@ -122,7 +122,7 @@ contains
         endif
     end function same_file
 
-    !> byte identity, bytes skip(1) to skip(2) (1-based) excepted
+    ! byte identity, bytes skip(1) to skip(2) (1-based) excepted
     logical function same_bytes( f1, f2, skip )
         character(len=*),  intent(in) :: f1, f2
         integer, optional, intent(in) :: skip(2)
@@ -164,7 +164,7 @@ contains
         if( ios2 == 0 ) close(u2)
     end function same_bytes
 
-    !> the manifests agree line by line, the run-specific lines and the artifact paths left out
+    ! the manifests agree line by line, the run-specific lines and the artifact paths left out
     logical function same_manifest( f1, f2 )
         character(len=*), intent(in) :: f1, f2
         character(len=4096) :: l1, l2
@@ -203,7 +203,7 @@ contains
 
     end function same_manifest
 
-    !> false for a run-specific manifest line; an artifact line loses its path (its last field)
+    ! false for a run-specific manifest line; an artifact line loses its path (its last field)
     logical function manifest_line_kept( line )
         character(len=*), intent(inout) :: line
         character(len=32) :: key
@@ -223,7 +223,7 @@ contains
         end select
     end function manifest_line_kept
 
-    !> a store the sigma2 owner reads; any other file of that name is compared whole
+    ! a store the sigma2 owner reads; any other file of that name is compared whole
     logical function is_sigma2_store( f )
         character(len=*), intent(in) :: f
         type(sigma2_state_header) :: header
@@ -233,8 +233,8 @@ contains
         is_sigma2_store = status == 0
     end function is_sigma2_store
 
-    !> every segment of two projects agrees, record by record, with each run directory's prefix
-    !! removed from the records
+    ! every segment of two projects agrees, record by record, with each run directory's prefix
+    ! removed from the records
     logical function same_project_records( f1, f2, dir1, dir2 )
         use simple_sp_project, only: sp_project
         use simple_oris,       only: oris
@@ -303,7 +303,7 @@ contains
 
     end function same_project_records
 
-    !> two text files agree line by line, each run directory's prefix removed from its lines
+    ! two text files agree line by line, each run directory's prefix removed from its lines
     logical function same_text_lines( f1, f2, dir1, dir2 )
         character(len=*), intent(in) :: f1, f2, dir1, dir2
         character(len=4096) :: l1, l2

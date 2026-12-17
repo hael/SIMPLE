@@ -9,8 +9,8 @@ public :: matcher_memory_terms, matcher_batch_capacity, matcher_block_kernel_byt
 
 contains
 
-    !> Dominant alignment arrays, including interpolation shells, scratch and pending candidates.
-    !! The remaining process memory is reserved for project state, library plans and reconstruction.
+    ! Dominant alignment arrays, including interpolation shells, scratch and pending candidates.
+    ! The remaining process memory is reserved for project state, library plans and reconstruction.
     subroutine matcher_memory_terms( params, nrefs, nptcls, nthreads, box_sums, fixed_bytes, particle_bytes )
         use simple_defs,            only: OSMPL_PAD_FAC
         use simple_strategy3D_srch, only: view_solve
@@ -55,8 +55,8 @@ contains
         endif
     end subroutine matcher_memory_terms
 
-    !> The block kernel's memory, for a table that scores with it: each thread's particle terms, gathered tile,
-    !! products, transposed products, transforms and double-precision particle normalizers
+    ! The block kernel's memory, for a table that scores with it: each thread's particle terms, gathered tile,
+    ! products, transposed products, transforms and double-precision particle normalizers
     pure integer(int64) function matcher_block_kernel_bytes( params, nthreads ) result( nbytes )
         use simple_polarft_calc, only: PFTC_BLOCK_NB, PFTC_BLOCK_NR
         class(parameters), intent(in) :: params
@@ -70,8 +70,8 @@ contains
             &8_int64 * (p1 - 1_int64) * nr * nb + 8_int64 * nb)
     end function matcher_block_kernel_bytes
 
-    !> The polar shift maps' per-thread work of a pass that centres: the neighbourhood table's two maps, or with
-    !! l_rows the dense fill's three maps and their rows
+    ! The polar shift maps' per-thread work of a pass that centres: the neighbourhood table's two maps, or with
+    ! l_rows the dense fill's three maps and their rows
     integer(int64) function matcher_shiftmap_bytes( params, nthreads, l_rows ) result( nbytes )
         use simple_defs,               only: dp
         use simple_polarft_calc,       only: shiftmap_work_bytes
@@ -85,12 +85,12 @@ contains
             &real(disk_radius_px(params%shift_sigma, params%smpd, params%box),dp), real(params%trs,dp), nthreads, l_rows)
     end function matcher_shiftmap_bytes
 
-    !> Keep the preferred capacity when it fits; an empty part still needs one calculator slot.
-    !! A missing budget leaves capacity unchanged. A tight budget never reduces it below one particle
-    !! per thread (within the sample and the preferred batch): a batch's parallel loops give each
-    !! thread a particle, and the fixed storage does not scale with the batch, so a smaller batch
-    !! saves a few slots of memory and idles the rest of the team. Fixed storage over budget leaves
-    !! that floor and no cache.
+    ! Keep the preferred capacity when it fits; an empty part still needs one calculator slot.
+    ! A missing budget leaves capacity unchanged. A tight budget never reduces it below one particle
+    ! per thread (within the sample and the preferred batch): a batch's parallel loops give each
+    ! thread a particle, and the fixed storage does not scale with the batch, so a smaller batch
+    ! saves a few slots of memory and idles the rest of the team. Fixed storage over budget leaves
+    ! that floor and no cache.
     pure integer function matcher_batch_capacity( nptcls, preferred, nthreads, budget, fixed_bytes, particle_bytes ) &
         &result(capacity)
         integer,        intent(in) :: nptcls, preferred, nthreads

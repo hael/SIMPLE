@@ -15,13 +15,13 @@ private
 public :: fplane_grid
 
 type :: fplane_grid
-    integer              :: box_croppd = 0  !< padded box of the plane grid
-    integer              :: nyq        = 0  !< its Nyquist shell, box_croppd/2
-    integer              :: max_r2     = -1 !< largest h*h+k*k the shell table covers
-    integer              :: kfrom      = 0  !< lowest shell of the attached spectra (lower shells take its value)
-    integer, allocatable :: shell_lut(:)    !< nint(sqrt(r2)) for r2 = 0:max_r2
-    real,    allocatable :: inv_sig2(:,:)   !< 1/sigma2 at the padded shells 0:nyq, per half (column 1 even, 2 odd)
-    real,    allocatable :: rsqrt_sig2(:,:) !< 1/sqrt(sigma2), same layout
+    integer              :: box_croppd = 0  ! padded box of the plane grid
+    integer              :: nyq        = 0  ! its Nyquist shell, box_croppd/2
+    integer              :: max_r2     = -1 ! largest h*h+k*k the shell table covers
+    integer              :: kfrom      = 0  ! lowest shell of the attached spectra (lower shells take its value)
+    integer, allocatable :: shell_lut(:)    ! nint(sqrt(r2)) for r2 = 0:max_r2
+    real,    allocatable :: inv_sig2(:,:)   ! 1/sigma2 at the padded shells 0:nyq, per half (column 1 even, 2 odd)
+    real,    allocatable :: rsqrt_sig2(:,:) ! 1/sqrt(sigma2), same layout
   contains
     procedure :: new
     procedure :: set_sigma2
@@ -32,7 +32,7 @@ end type fplane_grid
 
 contains
 
-    !> the grid of a padded plane of box box_croppd: its shell table, without spectra
+    ! the grid of a padded plane of box box_croppd: its shell table, without spectra
     subroutine new( self, box_croppd )
         class(fplane_grid), intent(inout) :: self
         integer,            intent(in)    :: box_croppd
@@ -49,9 +49,9 @@ contains
         end do
     end subroutine new
 
-    !> attaches the two spectra sigma2(kstart:,1:2) (native shells, column = half) as gen_fplane4rec resampled
-    !! them: shells kfrom up to the native Nyquist box_croppd/(2*OSMPL_PAD_FAC), stretched over the padded
-    !! shells 0:nyq, shells below kfrom taking the value at kfrom
+    ! attaches the two spectra sigma2(kstart:,1:2) (native shells, column = half) as gen_fplane4rec resampled
+    ! them: shells kfrom up to the native Nyquist box_croppd/(2*OSMPL_PAD_FAC), stretched over the padded
+    ! shells 0:nyq, shells below kfrom taking the value at kfrom
     subroutine set_sigma2( self, kstart, sigma2, kfrom )
         class(fplane_grid), intent(inout) :: self
         integer,            intent(in)    :: kstart
@@ -85,7 +85,7 @@ contains
         has_sigma2 = allocated(self%inv_sig2)
     end function has_sigma2
 
-    !> the grid of a padded box with the spectra attached from shell kfrom
+    ! the grid of a padded box with the spectra attached from shell kfrom
     logical function matches( self, box_croppd, kfrom )
         class(fplane_grid), intent(in) :: self
         integer,            intent(in) :: box_croppd, kfrom

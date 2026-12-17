@@ -22,10 +22,10 @@ contains
         call test_rec_extra_entries()
     end subroutine run_all_rec3D_strategy_tests
 
-    !> The PCG worker's weighted insertion: the extra poses as entries after the committed ones, each from its
-    !! particle's observation. The arrays a selection gives accumulate as the selection does; extras at the committed
-    !! pose with weights summing to one reproduce the plain accumulation, in one batch and in two; an extra moved off
-    !! the committed pose changes it
+    ! The PCG worker's weighted insertion: the extra poses as entries after the committed ones, each from its
+    ! particle's observation. The arrays a selection gives accumulate as the selection does; extras at the committed
+    ! pose with weights summing to one reproduce the plain accumulation, in one batch and in two; an extra moved off
+    ! the committed pose changes it
     subroutine test_rec_extra_entries()
         integer,         parameter   :: NP   = 4, BOX = 32
         real,            parameter   :: SMPD = 2.
@@ -112,7 +112,7 @@ contains
 
     contains
 
-        !> the committed poses of the selection as arrays, the values prep_particles takes from it
+        ! the committed poses of the selection as arrays, the values prep_particles takes from it
         subroutine selection_arrays
             type(ori) :: e
             integer   :: j
@@ -141,7 +141,7 @@ contains
             call op%kill
         end subroutine accumulate_plain
 
-        !> the committed and the extra entries in batches of the given size (bsz(1)) over the NP particles
+        ! the committed and the extra entries in batches of the given size (bsz(1)) over the NP particles
         subroutine accumulate_entries( bsz, be, de )
             integer,              intent(in)  :: bsz(2)
             complex, allocatable, intent(out) :: be(:,:,:)
@@ -161,7 +161,7 @@ contains
 
     end subroutine test_rec_extra_entries
 
-    !> the dynamic type of a strategy as a small integer
+    ! the dynamic type of a strategy as a small integer
     integer function strategy_kind( strategy )
         class(rec3D_strategy), intent(in) :: strategy
         select type(strategy)

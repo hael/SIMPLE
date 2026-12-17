@@ -424,7 +424,7 @@ contains
         deallocate(msk, pos, imat_cc)
     end subroutine diameter_cc
 
-    !>  Returns the center of a CC in pixel coordinates with respect to image center
+    !  Returns the center of a CC in pixel coordinates with respect to image center
     subroutine masscen_cc( self, label, xy )
         class(image_bin), intent(inout) :: self
         integer,          intent(in)    :: label
@@ -530,14 +530,14 @@ contains
         call self%update_img_rmat
     end subroutine cc2bin
 
-    !> Shape descriptors of @p vol, low-passed to @p lp (A) and binarised (Otsu twice, both
-    !! thresholds from the voxels inside the mask sphere of radius @p msk (voxels, around the box
-    !! centre), so the solvent outside does not drive them; only what lies inside is kept), logged.
-    !! @p nccs is the number of connected components that, with @p min_frac, hold at least that
-    !! fraction of the largest one's voxels, so a speck of noise does not make a second object;
-    !! @p dominant_frac is the largest component's share of the foreground voxels (0 for an empty
-    !! binarisation), near 1 for one object whatever specks or small splits come with it. The
-    !! binarised volume and the components are written as vol_binarized<tag>.mrc and vol_cc<tag>.mrc.
+    ! Shape descriptors of `vol`, low-passed to lp (A) and binarised (Otsu twice, both
+    ! thresholds from the voxels inside the mask sphere of radius msk (voxels, around the box
+    ! centre), so the solvent outside does not drive them; only what lies inside is kept), logged.
+    ! nccs is the number of connected components that, with min_frac, hold at least that
+    ! fraction of the largest one's voxels, so a speck of noise does not make a second object;
+    ! dominant_frac is the largest component's share of the foreground voxels (0 for an empty
+    ! binarisation), near 1 for one object whatever specks or small splits come with it. The
+    ! binarised volume and the components are written as vol_binarized<tag>.mrc and vol_cc<tag>.mrc.
     subroutine vol_shape_descr( self, vol, lp, msk, nccs, min_frac, tag, dominant_frac )
         class(image_bin),           intent(inout) :: self
         class(image),               intent(in)    :: vol
@@ -656,7 +656,7 @@ contains
         call self%update_img_rmat
     end subroutine erode
 
-    !>  \brief inv_bimg inverts a binary image
+    ! inv_bimg inverts a binary image
     subroutine inv_bimg( self )
         class(image_bin), intent(inout) :: self
         self%bimat = -1 * (self%bimat - 1)
@@ -785,7 +785,7 @@ contains
         call self%update_img_rmat
     end subroutine set_edgecc2background
 
-    !> \brief grow_bins adds nlayers of pixels bordering the background in a binary image
+    ! grow_bins adds nlayers of pixels bordering the background in a binary image
     subroutine grow_bins( self, nlayers )
         class(image_bin), intent(inout) :: self
         integer,          intent(in)    :: nlayers
@@ -850,7 +850,7 @@ contains
         call self%update_img_rmat
     end subroutine grow_bins
 
-    !>  \brief cos_edge applies cosine squared edge to a binary image
+    ! cos_edge applies cosine squared edge to a binary image
     subroutine cos_edge( self, falloff, cos_img )
         class(image_bin),       intent(inout) :: self    ! input
         integer,                intent(in)    :: falloff
@@ -924,7 +924,7 @@ contains
         prmat(:self%bldim(1),:self%bldim(2),:self%bldim(3)) = rmat
     contains
 
-        !> updates neighbours with cosine weight
+        ! updates neighbours with cosine weight
         subroutine update_mask_2d
             integer :: ii, jj, di_sq, dist_sq
             do ii=il,ir
@@ -938,7 +938,7 @@ contains
             enddo
         end subroutine update_mask_2d
 
-        !> updates neighbours with cosine weight
+        ! updates neighbours with cosine weight
         subroutine update_mask_3d
             integer :: ii, jj, kk, di_sq, dij_sq, dist_sq
             do ii=il,ir
@@ -954,7 +954,7 @@ contains
             enddo
         end subroutine update_mask_3d
 
-        !> Local elemental cosine edge function
+        ! Local elemental cosine edge function
         elemental real function local_versine( r_sq )result( c )
             real, intent(in) :: r_sq
             c = 0.5 * (1. - cos(scalefactor*(sqrt(r_sq)-rfalloff)) )

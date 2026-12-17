@@ -16,7 +16,7 @@ private
 type kcenter
     private
     integer               :: n      = 0, d = 0, k = 0
-    real(dp), allocatable :: X(:,:) !< (n,d) points
+    real(dp), allocatable :: X(:,:) ! (n,d) points
     logical               :: exists = .false.
   contains
     procedure :: new
@@ -26,11 +26,11 @@ end type kcenter
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new( self, X, k )
         class(kcenter), intent(inout) :: self
-        real(dp),       intent(in)    :: X(:,:) !< (n,d) points
-        integer,        intent(in)    :: k      !< nr of centers
+        real(dp),       intent(in)    :: X(:,:) ! (n,d) points
+        integer,        intent(in)    :: k      ! nr of centers
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)
@@ -41,11 +41,11 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !>  \brief  chooses the centers and assigns every point to its nearest one
+    ! chooses the centers and assigns every point to its nearest one
     subroutine cluster( self, centers, labels )
         class(kcenter), intent(inout) :: self
-        integer,        intent(out)   :: centers(:) !< (k) point index of every center, by label
-        integer,        intent(out)   :: labels(:)  !< (n) cluster labels, 1 the most populated
+        integer,        intent(out)   :: centers(:) ! (k) point index of every center, by label
+        integer,        intent(out)   :: labels(:)  ! (n) cluster labels, 1 the most populated
         real(dp), allocatable :: xbar(:)
         integer,  allocatable :: seeds(:), memb(:), cnt(:), first_member(:), order(:), newlab(:)
         real(dp) :: d2, best

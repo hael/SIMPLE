@@ -11,8 +11,8 @@ public :: write_class_samples, read_class_samples, deallocate_class_samples
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: NHEAD = 4 !< per record: clsind, pop, nsample, group, then pinds (no scores: the units
-!! of 3D sampling carry no per-particle objective values)
+integer, parameter :: NHEAD = 4 ! per record: clsind, pop, nsample, group, then pinds (no scores: the units
+! of 3D sampling carry no per-particle objective values)
 
 contains
     

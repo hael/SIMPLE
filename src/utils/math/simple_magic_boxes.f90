@@ -27,7 +27,7 @@ integer, parameter :: MIN_PFTSZ = 36
 
 contains
 
-    !>  For finding fftw-friendly dimension for polar representation from mask radius
+    !  For finding fftw-friendly dimension for polar representation from mask radius
     pure integer function magic_pftsz_msk( msk )
         real, intent(in) :: msk
         real    :: a
@@ -43,7 +43,7 @@ contains
         magic_pftsz_msk = max(MIN_PFTSZ, magic_pftsz_msk)
     end function magic_pftsz_msk
 
-    !> Radius of the native sphere on the working grid, including room for its soft edge.
+    ! Radius of the native sphere on the working grid, including room for its soft edge.
     pure real function cropped_mask_radius(msk,box,box_crop)
         real,    intent(in) :: msk
         integer, intent(in) :: box,box_crop
@@ -51,7 +51,7 @@ contains
             &round2even(msk*real(box_crop)/real(box)))
     end function cropped_mask_radius
 
-    !>  For finding fftw-friendly dimension for polar representation
+    !  For finding fftw-friendly dimension for polar representation
     !   from original mask radius & image sizes
     pure integer function magic_pftsz_crop( msk, box, box_crop )
         real,    intent(in) :: msk

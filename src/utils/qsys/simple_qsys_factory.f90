@@ -25,11 +25,11 @@ end type qsys_factory
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new( self, which, ptr )
-        class(qsys_factory), target, intent(inout) :: self  !< instance
-        class(string),               intent(in)    :: which !< which qsys
-        class(qsys_base), pointer :: ptr !< pointer to constructed object
+        class(qsys_factory), target, intent(inout) :: self  ! instance
+        class(string),               intent(in)    :: which ! which qsys
+        class(qsys_base), pointer :: ptr ! pointer to constructed object
         ptr => null()
         call self%kill
         select case(which%to_char())
@@ -54,7 +54,7 @@ contains
         ptr => self%qsys_base_type
     end subroutine new
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill( self )
         class(qsys_factory), intent(inout) :: self
         if( allocated(self%qsys_base_type) )then

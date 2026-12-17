@@ -21,41 +21,41 @@ private
 public :: wave_projector
 public :: run_all_wave_projector_tests
 
-!> one thread's work arrays of a pass, allocated once (the cubes only for multislice, ct only for line_losses)
+! one thread's work arrays of a pass, allocated once (the cubes only for multislice, ct only for line_losses)
 type :: pass_work
     complex, allocatable :: s(:,:), ihat(:,:), q(:,:), sadj(:,:), ds(:,:), dihat(:,:), plane(:,:)
     complex, allocatable :: cx(:,:,:), cd(:,:,:), ct(:,:,:)
-    complex, allocatable :: phh(:), phk(:) !< the separable shift phase of the current particle
+    complex, allocatable :: phh(:), phk(:) ! the separable shift phase of the current particle
 end type pass_work
 
-!> The image p_i = -g ihat_i / nat^2 a wave model predicts of each particle of a selection from a potential in volts,
-!! its derivative and exact transpose, the misfit 1/2 sum w |y - p|^2 and its gradient; it runs its own parallel
-!! regions, results independent of the threads
+! The image p_i = -g ihat_i / nat^2 a wave model predicts of each particle of a selection from a potential in volts,
+! its derivative and exact transpose, the misfit 1/2 sum w |y - p|^2 and its gradient; it runs its own parallel
+! regions, results independent of the threads
 type, extends(rec_lattice) :: wave_projector
     private
     integer                            :: model        = 0
-    integer                            :: kappa        = 0   !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
-    integer                            :: osf          = 2   !< oversampling of the image formation
-    real                               :: gain         = 1.0 !< g = sqrt(dose a^2)
-    real                               :: bfac         = 0.0 !< B-factor of the lens envelope (A^2), unless per particle
+    integer                            :: kappa        = 0   ! -1, 0, +1 for ewald=neg, no, pos (projection: 0)
+    integer                            :: osf          = 2   ! oversampling of the image formation
+    real                               :: gain         = 1.0 ! g = sqrt(dose a^2)
+    real                               :: bfac         = 0.0 ! B-factor of the lens envelope (A^2), unless per particle
     integer                            :: fft_nthreads = 1
-    type(image)                        :: wimg               !< persistent padded work image (keeps its FFTW plans)
-    complex,               allocatable :: cmat_x(:,:,:)      !< packed transform of the current volume
-    complex,               allocatable :: cmat_d(:,:,:)      !< packed transform of the search direction
-    real,                  allocatable :: invenv(:,:,:)      !< KB deapodisation of the native box
+    type(image)                        :: wimg               ! persistent padded work image (keeps its FFTW plans)
+    complex,               allocatable :: cmat_x(:,:,:)      ! packed transform of the current volume
+    complex,               allocatable :: cmat_d(:,:,:)      ! packed transform of the search direction
+    real,                  allocatable :: invenv(:,:,:)      ! KB deapodisation of the native box
     integer                            :: nsym = 1
-    real,                  allocatable :: symmats(:,:,:)     !< (3,3,nsym), symmats(:,:,1) = I
+    real,                  allocatable :: symmats(:,:,:)     ! (3,3,nsym), symmats(:,:,1) = I
     ! ---- particles ----
     integer                            :: nptcls = 0
-    real,                  allocatable :: rotmats(:,:,:)     !< (3,3,nptcls)
-    real,                  allocatable :: shifts(:,:)        !< (2,nptcls), native pixels
-    real,                  allocatable :: curvs(:)           !< (nptcls) paraboloid coefficient
-    type(ctfparams),       allocatable :: ctfparms(:)        !< (nptcls), at the native sampling
-    real,                  allocatable :: wts(:)             !< (nptcls) particle weights
-    real,                  allocatable :: bfacs(:)           !< (nptcls) lens B-factors (A^2)
-    type(wave_imaging),    allocatable :: imgs(:)            !< one per thread (the single-scatter models)
-    type(wave_multislice), allocatable :: ms(:)              !< one per thread (multislice)
-    type(pass_work),       allocatable :: work(:)            !< one per thread
+    real,                  allocatable :: rotmats(:,:,:)     ! (3,3,nptcls)
+    real,                  allocatable :: shifts(:,:)        ! (2,nptcls), native pixels
+    real,                  allocatable :: curvs(:)           ! (nptcls) paraboloid coefficient
+    type(ctfparams),       allocatable :: ctfparms(:)        ! (nptcls), at the native sampling
+    real,                  allocatable :: wts(:)             ! (nptcls) particle weights
+    real,                  allocatable :: bfacs(:)           ! (nptcls) lens B-factors (A^2)
+    type(wave_imaging),    allocatable :: imgs(:)            ! one per thread (the single-scatter models)
+    type(wave_multislice), allocatable :: ms(:)              ! one per thread (multislice)
+    type(pass_work),       allocatable :: work(:)            ! one per thread
     ! ---- gradient accumulator ----
     complex,               allocatable :: gacc(:,:,:)
     logical                            :: l_vol = .false., l_dir = .false., l_grad = .false., exists = .false.
@@ -94,16 +94,16 @@ integer, parameter :: PASS_LOSS_GRAD = 1, PASS_ADJOINT = 2, PASS_CURVATURE = 3, 
 integer, parameter :: PASS_GAIN = 6
 
 interface
-    !> white-box tests (submodule simple_wave_projector_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_wave_projector_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_wave_projector_tests()
     end subroutine run_all_wave_projector_tests
 end interface
 
 contains
 
-    !> box, smpd: the native box and sampling; model one of WAVE_*; kappa -1, 0, +1 (ewald neg, no, pos;
-    !! forced to 0 for projection); gain g = sqrt(dose a^2); osf the oversampling (2 unless measuring);
-    !! bfac the lens B-factor (A^2, 0 by default)
+    ! box, smpd: the native box and sampling; model one of WAVE_*; kappa -1, 0, +1 (ewald neg, no, pos;
+    ! forced to 0 for projection); gain g = sqrt(dose a^2); osf the oversampling (2 unless measuring);
+    ! bfac the lens B-factor (A^2, 0 by default)
     subroutine new( self, box, smpd, model, kappa, gain, osf, bfac, fft_nthreads, winsz )
         use simple_rnd, only: has_global_seed
         class(wave_projector), intent(inout) :: self
@@ -157,7 +157,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> point-group replication: the model sees the symmetrised volume, the mean of the sections at R_i S_g
+    ! point-group replication: the model sees the symmetrised volume, the mean of the sections at R_i S_g
     subroutine set_sym( self, pgrpsyms )
         class(wave_projector), intent(inout) :: self
         class(sym),            intent(in)    :: pgrpsyms
@@ -170,9 +170,9 @@ contains
         end do
     end subroutine set_sym
 
-    !> the particles' orientations, shifts (native pixels) and CTF (at the native sampling) from os, as
-    !! rec_obs_oris gives them; weights (the loss weights) and bfacs (the lens B-factors, the operator's
-    !! by default) one per particle
+    ! the particles' orientations, shifts (native pixels) and CTF (at the native sampling) from os, as
+    ! rec_obs_oris gives them; weights (the loss weights) and bfacs (the lens B-factors, the operator's
+    ! by default) one per particle
     subroutine prep_particles( self, os, weights, bfacs )
         class(wave_projector), intent(inout) :: self
         class(oris),           intent(inout) :: os
@@ -225,7 +225,7 @@ contains
         endif
     end subroutine prep_particles
 
-    !> the current point: the potential in volts on the native box
+    ! the current point: the potential in volts on the native box
     subroutine set_volume( self, v )
         class(wave_projector), intent(inout) :: self
         real,                  intent(in)    :: v(self%box,self%box,self%box)
@@ -234,7 +234,7 @@ contains
         self%l_vol = .true.
     end subroutine set_volume
 
-    !> the search direction d (volts) for curvature and line_losses
+    ! the search direction d (volts) for curvature and line_losses
     subroutine set_direction( self, d )
         class(wave_projector), intent(inout) :: self
         real,                  intent(in)    :: d(self%box,self%box,self%box)
@@ -243,9 +243,9 @@ contains
         self%l_dir = .true.
     end subroutine set_direction
 
-    !> the deapodised volume centred in the padded box, transformed, its packed transform copied into
-    !! cmat. In place through the work image's pointers (image%get_cmat_ptr states the contract): the
-    !! copies of set_rmat/get_cmat and the padded temporary cost more than the transform
+    ! the deapodised volume centred in the padded box, transformed, its packed transform copied into
+    ! cmat. In place through the work image's pointers (image%get_cmat_ptr states the contract): the
+    ! copies of set_rmat/get_cmat and the padded temporary cost more than the transform
     subroutine transform( self, v, cmat )
         class(wave_projector), intent(inout) :: self
         real,                  intent(in)    :: v(self%box,self%box,self%box)
@@ -286,7 +286,7 @@ contains
         !$omp end parallel do
     end subroutine transform
 
-    !> zeroes the gradient accumulator
+    ! zeroes the gradient accumulator
     subroutine begin_grad( self )
         class(wave_projector), intent(inout) :: self
         !$omp parallel workshare proc_bind(close)
@@ -295,8 +295,8 @@ contains
         self%l_grad = .true.
     end subroutine begin_grad
 
-    !> the accumulated gradient in volts: the transpose of the volume-to-plane map applied to the
-    !! scattered planes (Hermitian fold, inverse transform, 1/boxpd^3, deapodisation)
+    ! the accumulated gradient in volts: the transpose of the volume-to-plane map applied to the
+    ! scattered planes (Hermitian fold, inverse transform, 1/boxpd^3, deapodisation)
     subroutine get_grad( self, g )
         class(wave_projector), intent(inout) :: self
         real,                  intent(out)   :: g(self%box,self%box,self%box)
@@ -305,8 +305,8 @@ contains
         g = g * self%invenv / real(self%boxpd)**3
     end subroutine get_grad
 
-    !> s_i of the current volume (l_dir = .false.) or of the direction (.true.), on the native disk; plane a
-    !! work plane, phh and phk the particle's shift phase (shift_vectors)
+    ! s_i of the current volume (l_dir = .false.) or of the direction (.true.), on the native disk; plane a
+    ! work plane, phh and phk the particle's shift phase (shift_vectors)
     subroutine spectrum( self, i, l_dir, s, plane, phh, phk )
         class(wave_projector), intent(in)  :: self
         integer,               intent(in)  :: i
@@ -335,7 +335,7 @@ contains
         end do
     end subroutine spectrum
 
-    !> C_i of the current volume (l_dir = .false.) or of the direction (.true.): the rotated cube's spectrum
+    ! C_i of the current volume (l_dir = .false.) or of the direction (.true.): the rotated cube's spectrum
     subroutine spectrum_cube( self, i, l_dir, cube, phh, phk )
         class(wave_projector), intent(in)  :: self
         integer,               intent(in)  :: i
@@ -390,8 +390,8 @@ contains
         call self%imgs(ithr)%set_optics(self%ctfparms(i), self%bfacs(i), depth)
     end subroutine prep_optics
 
-    !> one wave_imaging per thread, sized at the point of use; every threaded entry passes here first, so the
-    !! check that no caller's parallel region encloses the operator's own lives here
+    ! one wave_imaging per thread, sized at the point of use; every threaded entry passes here first, so the
+    ! check that no caller's parallel region encloses the operator's own lives here
     subroutine ensure_imgs( self )
         class(wave_projector), intent(inout) :: self
         integer :: nthr, t
@@ -426,8 +426,8 @@ contains
         end do
     end subroutine ensure_imgs
 
-    !> one pass_work per thread (at least nthr), its planes sized at the point of use; the cubes are zero-sized
-    !! until ensure_cubes gives them the multislice extent
+    ! one pass_work per thread (at least nthr), its planes sized at the point of use; the cubes are zero-sized
+    ! until ensure_cubes gives them the multislice extent
     subroutine ensure_work( self, nthr )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nthr
@@ -447,7 +447,7 @@ contains
         end do
     end subroutine ensure_work
 
-    !> gives the threads' cubes the multislice extent: cx always, cd for the direction, ct for line_losses
+    ! gives the threads' cubes the multislice extent: cx always, cd for the direction, ct for line_losses
     subroutine ensure_cubes( self, l_cd, l_ct )
         class(wave_projector), intent(inout) :: self
         logical,               intent(in)    :: l_cd, l_ct
@@ -471,7 +471,7 @@ contains
 
     end subroutine ensure_cubes
 
-    !> the separable shift phase of particle i, exp(+2 pi i (h sx + k sy) / box) = phh(h) phk(k), box the native box
+    ! the separable shift phase of particle i, exp(+2 pi i (h sx + k sy) / box) = phh(h) phk(k), box the native box
     pure subroutine shift_vectors( self, i, phh, phk )
         class(wave_projector), intent(in)  :: self
         integer,               intent(in)  :: i
@@ -488,7 +488,7 @@ contains
         end do
     end subroutine shift_vectors
 
-    !> p_i of particles ifrom..ifrom+nb-1 of the selection at the current volume
+    ! p_i of particles ifrom..ifrom+nb-1 of the selection at the current volume
     subroutine predict( self, nb, ifrom, planes )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -497,7 +497,7 @@ contains
         call self%pass(PASS_PREDICT, nb, ifrom, dummy, pout=planes)
     end subroutine predict
 
-    !> the misfit of the batch at the current volume, its gradient planes scattered into the accumulator
+    ! the misfit of the batch at the current volume, its gradient planes scattered into the accumulator
     real(dp) function loss_grad( self, y_batch, nb, ifrom ) result( loss )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -511,8 +511,8 @@ contains
         end do
     end function loss_grad
 
-    !> J_i^T q_i for particles ifrom..ifrom+nb-1 at the current volume (q in the units of p, real inner
-    !! product), scattered into the accumulator
+    ! J_i^T q_i for particles ifrom..ifrom+nb-1 at the current volume (q in the units of p, real inner
+    ! product), scattered into the accumulator
     subroutine adjoint_planes( self, q_batch, nb, ifrom )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -521,7 +521,7 @@ contains
         call self%pass(PASS_ADJOINT, nb, ifrom, dummy, yin=q_batch)
     end subroutine adjoint_planes
 
-    !> the Gauss-Newton curvature of the batch's misfit along the direction: sum_i sum w_i |J_i d|^2
+    ! the Gauss-Newton curvature of the batch's misfit along the direction: sum_i sum w_i |J_i d|^2
     real(dp) function curvature( self, nb, ifrom ) result( curv )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -534,7 +534,7 @@ contains
         end do
     end function curvature
 
-    !> J_i d of particles ifrom..ifrom+nb-1: the change of p_i along the direction, at the current volume
+    ! J_i d of particles ifrom..ifrom+nb-1: the change of p_i along the direction, at the current volume
     subroutine linearize_planes( self, nb, ifrom, planes )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -543,8 +543,8 @@ contains
         call self%pass(PASS_LINEAR, nb, ifrom, dummy, pout=planes)
     end subroutine linearize_planes
 
-    !> the batch's misfit at x + t(j) d for every step t(j): the sections are linear in the volume, so
-    !! s(x + t d) = s(x) + t s(d) without a new transform
+    ! the batch's misfit at x + t(j) d for every step t(j): the sections are linear in the volume, so
+    ! s(x + t d) = s(x) + t s(d) without a new transform
     subroutine line_losses( self, y_batch, nb, ifrom, t, losses )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -598,9 +598,9 @@ contains
         end do
     end subroutine line_losses
 
-    !> The terms of the fitted gain: with l_i the linear part of p_i and
-    !! q_i = p_i - l_i, num(ib) = sum w Re(conj(y_i - l_i) q_i) and den(ib) = sum w |q_i|^2; the gain the data
-    !! prefer is g sum(den) / sum(num)
+    ! The terms of the fitted gain: with l_i the linear part of p_i and
+    ! q_i = p_i - l_i, num(ib) = sum w Re(conj(y_i - l_i) q_i) and den(ib) = sum w |q_i|^2; the gain the data
+    ! prefer is g sum(den) / sum(num)
     subroutine gain_terms( self, y_batch, nb, ifrom, num, den )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: nb, ifrom
@@ -609,7 +609,7 @@ contains
         call self%pass(PASS_GAIN, nb, ifrom, num, yin=y_batch, vals2=den)
     end subroutine gain_terms
 
-    !> the fine-grid exit wave psi of particle i at the current volume (real space, origin at its first point)
+    ! the fine-grid exit wave psi of particle i at the current volume (real space, origin at its first point)
     subroutine get_exit_wave( self, i, psi )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: i
@@ -638,9 +638,9 @@ contains
         endif
     end subroutine get_exit_wave
 
-    !> one pass over a batch: each particle's chain on its thread, then the gradient's scatter in particle order;
-    !! yin holds y (loss_grad) or q (adjoint), pout receives p (predict) or J d (linearize_planes); multislice runs
-    !! chunks of one particle per thread, which bounds the gradient cubes held for the scatter
+    ! one pass over a batch: each particle's chain on its thread, then the gradient's scatter in particle order;
+    ! yin holds y (loss_grad) or q (adjoint), pout receives p (predict) or J d (linearize_planes); multislice runs
+    ! chunks of one particle per thread, which bounds the gradient cubes held for the scatter
     subroutine pass( self, mode, nb, ifrom, vals, yin, pout, vals2 )
         class(wave_projector), intent(inout) :: self
         integer,               intent(in)    :: mode, nb, ifrom
@@ -818,7 +818,7 @@ contains
         if( allocated(gcubes)  ) deallocate(gcubes)
     end subroutine pass
 
-    !> the loss weight of plane point (h,k) of particle i: w_i, zero at the origin
+    ! the loss weight of plane point (h,k) of particle i: w_i, zero at the origin
     pure real function weight( self, i, h, k )
         class(wave_projector), intent(in) :: self
         integer,               intent(in) :: i, h, k
@@ -829,7 +829,7 @@ contains
         endif
     end function weight
 
-    !> 1/2 sum w |y - p|^2 in double precision, p = -g ihat / nat^2
+    ! 1/2 sum w |y - p|^2 in double precision, p = -g ihat / nat^2
     real(dp) function misfit( self, i, y, ihat )
         class(wave_projector), intent(in) :: self
         integer,               intent(in) :: i
@@ -848,7 +848,7 @@ contains
         misfit = 0.5_dp * misfit
     end function misfit
 
-    !> the relative intensity of a predicted plane (p = -g ihat / nat^2) as a real-space image of the native box
+    ! the relative intensity of a predicted plane (p = -g ihat / nat^2) as a real-space image of the native box
     subroutine plane_to_image( self, plane, img )
         class(wave_projector), intent(in)    :: self
         complex,               intent(in)    :: plane(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2))
@@ -876,7 +876,7 @@ contains
         get_model = self%model
     end function get_model
 
-    !> idempotent
+    ! idempotent
     subroutine kill( self )
         class(wave_projector), intent(inout) :: self
         integer :: t

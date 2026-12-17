@@ -25,7 +25,7 @@ contains
         call test_copy_with_optics_map()
     end subroutine run_all_optics_maps_tests
 
-    !> seven publications with nkeep=5 leave maps 3 to 7
+    ! seven publications with nkeep=5 leave maps 3 to 7
     subroutine test_publish_keeps_newest()
         type(sp_project) :: spproj
         type(string)     :: dir
@@ -47,7 +47,7 @@ contains
         call simple_rmdir(dir)
     end subroutine test_publish_keeps_newest
 
-    !> a project with the same import indices and no groups takes the groups of the newest map
+    ! a project with the same import indices and no groups takes the groups of the newest map
     subroutine test_import_latest()
         type(sp_project) :: spproj, reader
         type(string)     :: dir
@@ -85,8 +85,8 @@ contains
         call simple_rmdir(dir)
     end subroutine test_empty_directory
 
-    !> a project copied with a map takes its groups on every segment; without a map it is copied
-    !! unchanged; both copies are renamed into place from their .tmp
+    ! a project copied with a map takes its groups on every segment; without a map it is copied
+    ! unchanged; both copies are renamed into place from their .tmp
     subroutine test_copy_with_optics_map()
         integer, parameter :: STKINDS(4) = [1, 1, 2, 3]
         type(sp_project) :: spproj, src, copied

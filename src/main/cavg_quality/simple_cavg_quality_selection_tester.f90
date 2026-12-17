@@ -22,7 +22,7 @@ contains
         call test_selection_stacks_replace_existing()
     end subroutine run_all_cavg_quality_selection_tests
 
-    !> classes 1 and 3 selected: the selected stack holds them in order, the rejected stack 2 and 4
+    ! classes 1 and 3 selected: the selected stack holds them in order, the rejected stack 2 and 4
     subroutine test_selection_stacks_split_and_order()
         type(image)  :: imgs(NCLS)
         type(string) :: fsel, frej
@@ -35,7 +35,7 @@ contains
         call cleanup(imgs, fsel, frej)
     end subroutine test_selection_stacks_split_and_order
 
-    !> a second call replaces the stacks instead of appending to them
+    ! a second call replaces the stacks instead of appending to them
     subroutine test_selection_stacks_replace_existing()
         type(image)  :: imgs(NCLS)
         type(string) :: fsel, frej

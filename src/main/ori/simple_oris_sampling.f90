@@ -61,7 +61,7 @@ contains
         end do
     end subroutine get_state_rec_pops
 
-    !> Population rule of one group with integer populations (row counts); see population_blend_weights_mass
+    ! Population rule of one group with integer populations (row counts); see population_blend_weights_mass
     elemental module subroutine population_blend_weights_counts( nrep, nsmp, mrep, s, w, mnew, ufrac )
         integer,        intent(in)  :: nrep, nsmp
         real,           intent(in)  :: mrep
@@ -74,10 +74,10 @@ contains
         endif
     end subroutine population_blend_weights_counts
 
-    !> Population-rule weights of one group: new = s*current + w*previous, f = n/N, u = ufrac (in [0,1]) or f,
-    !! s = u/f, w = (1-u)*N/M (0 if M = 0), mnew = s*n + w*M (= N when M > 0). n = 0 keeps the previous sums
-    !! (s = 0, w = N/M); N = 0 gives zeros. N = applied mass of the active updated rows (their count under
-    !! hard labels), n = that of the sampled rows, mrep = M the mass the stored sums represent.
+    ! Population-rule weights of one group: new = s*current + w*previous, f = n/N, u = ufrac (in [0,1]) or f,
+    ! s = u/f, w = (1-u)*N/M (0 if M = 0), mnew = s*n + w*M (= N when M > 0). n = 0 keeps the previous sums
+    ! (s = 0, w = N/M); N = 0 gives zeros. N = applied mass of the active updated rows (their count under
+    ! hard labels), n = that of the sampled rows, mrep = M the mass the stored sums represent.
     elemental module subroutine population_blend_weights_mass( nrep, nsmp, mrep, s, w, mnew, ufrac )
         real,           intent(in)  :: nrep, nsmp
         real,           intent(in)  :: mrep
@@ -167,8 +167,8 @@ contains
         call self%incr_sampled_updatecnt(inds, incr_sampled)
     end subroutine sample4update_rnd
 
-    !> the sampler's shuffle number ishuffle of arr's first nshuffle positions: keyed on the key's reference lane
-    !! when a key is given, on the intrinsic stream otherwise
+    ! the sampler's shuffle number ishuffle of arr's first nshuffle positions: keyed on the key's reference lane
+    ! when a key is given, on the intrinsic stream otherwise
     subroutine keyed_or_intrinsic_partial_shuffle( arr, nshuffle, ishuffle, key )
         integer,                 intent(inout) :: arr(:)
         integer,                 intent(in)    :: nshuffle, ishuffle
@@ -183,7 +183,7 @@ contains
         endif
     end subroutine keyed_or_intrinsic_partial_shuffle
 
-    !> the rows of arr reordered by score (scores holds one per row of the field), best first
+    ! the rows of arr reordered by score (scores holds one per row of the field), best first
     subroutine order_best_first( arr, scores )
         integer, intent(inout) :: arr(:)
         real,    intent(in)    :: scores(:)
@@ -193,8 +193,8 @@ contains
         call hpsort(keys, arr)
     end subroutine order_best_first
 
-    !> Without scores: lowest update-count tiers first, the cutoff tier drawn uniformly without replacement. With
-    !! scores (one per row of self, larger is better): the best-scoring active rows, whatever their update counts.
+    ! Without scores: lowest update-count tiers first, the cutoff tier drawn uniformly without replacement. With
+    ! scores (one per row of self, larger is better): the best-scoring active rows, whatever their update counts.
     module subroutine sample4update_cnt( self, fromto, update_frac, nsamples, inds, incr_sampled, allow_empty, key, &
         &scores )
         class(oris),                intent(inout) :: self
@@ -264,11 +264,11 @@ contains
         call self%incr_sampled_updatecnt(inds, incr_sampled)
     end subroutine sample4update_cnt
 
-    !> Nested equal quota: nint(update_frac * active) is shared equally over the groups (capped at their
-    !! populations), each group's share equally over its units (the remainder to the least-updated units).
-    !! Without scores a unit draws its quota from the whole class, lowest updatecnt first, shuffled within a
-    !! tier, and no per-particle score enters the draw. With scores (one per row of self, larger is better) a
-    !! unit takes its best-scoring particles, whatever their update counts; the quotas are the same.
+    ! Nested equal quota: nint(update_frac * active) is shared equally over the groups (capped at their
+    ! populations), each group's share equally over its units (the remainder to the least-updated units).
+    ! Without scores a unit draws its quota from the whole class, lowest updatecnt first, shuffled within a
+    ! tier, and no per-particle score enters the draw. With scores (one per row of self, larger is better) a
+    ! unit takes its best-scoring particles, whatever their update counts; the quotas are the same.
     module subroutine sample4update_class( self, clssmp, fromto, update_frac, nsamples, inds, incr_sampled, &
         &allow_empty, key, scores )
         class(oris),                intent(inout) :: self
@@ -344,8 +344,8 @@ contains
         call self%incr_sampled_updatecnt(inds, incr_sampled)
     end subroutine sample4update_class
 
-    !> the sampler's full shuffle number ishuffle: keyed when a key is given (every position swapped, front to
-    !! back), on the intrinsic stream otherwise
+    ! the sampler's full shuffle number ishuffle: keyed when a key is given (every position swapped, front to
+    ! back), on the intrinsic stream otherwise
     subroutine keyed_or_intrinsic_shuffle( arr, ishuffle, key )
         integer,                 intent(inout) :: arr(:)
         integer,                 intent(in)    :: ishuffle
@@ -357,9 +357,9 @@ contains
         endif
     end subroutine keyed_or_intrinsic_shuffle
 
-    !> Integer unit quotas (clssmp%nsample) of the nested equal quota. Inside a group the remainder of
-    !! the equal split goes to the units with the lowest mean updatecnt (ties: larger population, then
-    !! lower index), so it is the same in every partition and rotates over the iterations.
+    ! Integer unit quotas (clssmp%nsample) of the nested equal quota. Inside a group the remainder of
+    ! the equal split goes to the units with the lowest mean updatecnt (ties: larger population, then
+    ! lower index), so it is the same in every partition and rotates over the iterations.
     subroutine alloc_unit_quotas( self, clssmp, ntarget )
         class(oris),        intent(in)    :: self
         type(class_sample), intent(inout) :: clssmp(:)
@@ -427,7 +427,7 @@ contains
 
     end subroutine alloc_unit_quotas
 
-    !> group index of every unit; a unit with group 0 is a group of its own
+    ! group index of every unit; a unit with group 0 is a group of its own
     subroutine unit_groups( clssmp, gind, ngroups )
         type(class_sample), intent(in)  :: clssmp(:)
         integer,            intent(out) :: gind(size(clssmp)), ngroups
@@ -450,8 +450,8 @@ contains
         ngroups = size(labels)
     end subroutine unit_groups
 
-    !> equal group quotas capped at the group populations; every open group gets one more particle
-    !! per round, so the total may exceed ntarget by fewer than the number of groups
+    ! equal group quotas capped at the group populations; every open group gets one more particle
+    ! per round, so the total may exceed ntarget by fewer than the number of groups
     subroutine group_quotas( clssmp, gind, ngroups, ntarget, gquota )
         type(class_sample),   intent(in)    :: clssmp(:)
         integer,              intent(in)    :: gind(:), ngroups, ntarget
@@ -516,10 +516,10 @@ contains
         end do
     end function class_sample_sweep
 
-    !> The particles of fromto the previous sampling selected. allow_empty
-    !! accepts a range without any (a distributed partition of state-0 rows
-    !! only, e.g. the frozen rows of solve3D_addon): nsamples is 0 and inds
-    !! empty, for a caller that emits empty partition outputs
+    ! The particles of fromto the previous sampling selected. allow_empty
+    ! accepts a range without any (a distributed partition of state-0 rows
+    ! only, e.g. the frozen rows of solve3D_addon): nsamples is 0 and inds
+    ! empty, for a caller that emits empty partition outputs
     module subroutine sample4update_reprod( self, fromto, nsamples, inds, allow_empty )
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: fromto(2)
@@ -544,8 +544,8 @@ contains
         inds     = pack(inds, mask=sampled == sample_ind)
     end subroutine sample4update_reprod
 
-    !> Sticky rescoring: the rows of fromto in the latest sampling round, as sample4update_reprod
-    !! returns them, with sampled and updatecnt advanced once, so the next call finds the same set
+    ! Sticky rescoring: the rows of fromto in the latest sampling round, as sample4update_reprod
+    ! returns them, with sampled and updatecnt advanced once, so the next call finds the same set
     module subroutine sample4update_rescore( self, fromto, nsamples, inds, allow_empty )
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: fromto(2)
@@ -852,8 +852,8 @@ contains
         enddo
     end subroutine clean_entry
 
-    !> an absent allow_empty keeps the hard stop on an empty sample; a distributed
-    !! partition passes .true., since its range may hold nothing to update
+    ! an absent allow_empty keeps the hard stop on an empty sample; a distributed
+    ! partition passes .true., since its range may hold nothing to update
     pure logical function empty_allowed( allow_empty )
         logical, optional, intent(in) :: allow_empty
         empty_allowed = .false.

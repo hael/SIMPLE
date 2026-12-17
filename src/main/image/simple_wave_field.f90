@@ -11,9 +11,9 @@ private
 
 public :: wave_field, wave_freq
 
-!> An n x n complex field (x the first index), in real or Fourier space as the caller keeps track, with in-place
-!! transforms on its own FFTW buffer and the native-disk embed/crop and their transposes; one field per thread, never
-!! copied (a copy would alias the buffer).
+! An n x n complex field (x the first index), in real or Fourier space as the caller keeps track, with in-place
+! transforms on its own FFTW buffer and the native-disk embed/crop and their transposes; one field per thread, never
+! copied (a copy would alias the buffer).
 type :: wave_field
     private
     integer                           :: n         = 0
@@ -21,12 +21,12 @@ type :: wave_field
     type(c_ptr)                       :: plan_fwd  = c_null_ptr
     type(c_ptr)                       :: plan_bwd  = c_null_ptr
     complex(c_float_complex), pointer :: cmat(:,:) => null()
-    complex(c_float_complex), pointer :: cout(:,:) => null() !< the same buffer: FFTW's output of an in-place plan
+    complex(c_float_complex), pointer :: cout(:,:) => null() ! the same buffer: FFTW's output of an in-place plan
     ! an optional real field and its half spectrum, out of place (new with_real)
     type(c_ptr)                       :: rdata_ptr = c_null_ptr, hdata_ptr = c_null_ptr
     type(c_ptr)                       :: plan_r2c  = c_null_ptr, plan_c2r  = c_null_ptr
-    real(c_float),            pointer :: rmat(:,:) => null() !< (n,n)
-    complex(c_float_complex), pointer :: hmat(:,:) => null() !< (0:n/2,n), the half spectrum in FFT order along k
+    real(c_float),            pointer :: rmat(:,:) => null() ! (n,n)
+    complex(c_float_complex), pointer :: hmat(:,:) => null() ! (0:n/2,n), the half spectrum in FFT order along k
   contains
     procedure          :: new
     procedure          :: get_n
@@ -48,14 +48,14 @@ end type wave_field
 
 contains
 
-    !> the signed frequency of FFT-order index i (1-based) of an n-point transform
+    ! the signed frequency of FFT-order index i (1-based) of an n-point transform
     elemental integer function wave_freq( i, n )
         integer, intent(in) :: i, n
         wave_freq = i - 1
         if( wave_freq > n / 2 ) wave_freq = wave_freq - n
     end function wave_freq
 
-    !> with_real adds the real field of rptr, fwd_real_crop and crop_t_real
+    ! with_real adds the real field of rptr, fwd_real_crop and crop_t_real
     subroutine new( self, n, with_real )
         class(wave_field), intent(inout) :: self
         integer,           intent(in)    :: n
@@ -102,21 +102,21 @@ contains
         get_n = self%n
     end function get_n
 
-    !> the field's values, for the pointwise operations of its owner
+    ! the field's values, for the pointwise operations of its owner
     function ptr( self ) result( p )
         class(wave_field), intent(in) :: self
         complex(c_float_complex), pointer :: p(:,:)
         p => self%cmat
     end function ptr
 
-    !> the real field, for the pointwise operations of its owner
+    ! the real field, for the pointwise operations of its owner
     function rptr( self ) result( p )
         class(wave_field), intent(in) :: self
         real(c_float), pointer :: p(:,:)
         p => self%rmat
     end function rptr
 
-    !> crop(fwd(f)) of the real field f: its forward DFT by r2c, the negative h from Hermitian symmetry
+    ! crop(fwd(f)) of the real field f: its forward DFT by r2c, the negative h from Hermitian symmetry
     subroutine fwd_real_crop( self, s, R )
         class(wave_field), intent(inout) :: self
         integer,           intent(in)    :: R
@@ -140,9 +140,9 @@ contains
         end do
     end subroutine fwd_real_crop
 
-    !> the real field becomes n^2 Re(bwd(crop_t(s))): the Hermitian part of crop_t(s), inverted by c2r. Each
-    !! disk point adds half its value to its bin and half its conjugate to the mirrored bin, wherever these
-    !! fall on the half grid, so the Nyquist points that share a bin (n = nat) add as in crop_t
+    ! the real field becomes n^2 Re(bwd(crop_t(s))): the Hermitian part of crop_t(s), inverted by c2r. Each
+    ! disk point adds half its value to its bin and half its conjugate to the mirrored bin, wherever these
+    ! fall on the half grid, so the Nyquist points that share a bin (n = nat) add as in crop_t
     subroutine crop_t_real( self, s, R )
         class(wave_field), intent(inout) :: self
         integer,           intent(in)    :: R
@@ -172,20 +172,20 @@ contains
         self%cmat = cmplx(0., 0., kind=c_float_complex)
     end subroutine zero
 
-    !> in place: the forward DFT, unnormalised
+    ! in place: the forward DFT, unnormalised
     subroutine fwd( self )
         class(wave_field), intent(inout) :: self
         call fftwf_execute_dft(self%plan_fwd, self%cmat, self%cout)
     end subroutine fwd
 
-    !> in place: the inverse DFT, normalised by 1/n^2
+    ! in place: the inverse DFT, normalised by 1/n^2
     subroutine bwd( self )
         class(wave_field), intent(inout) :: self
         call fftwf_execute_dft(self%plan_bwd, self%cmat, self%cout)
         self%cmat = self%cmat * (1. / real(self%n)**2)
     end subroutine bwd
 
-    !> the field (Fourier space) becomes the native-disk spectrum S, scaled by (n/nat)^2, zero elsewhere
+    ! the field (Fourier space) becomes the native-disk spectrum S, scaled by (n/nat)^2, zero elsewhere
     subroutine embed( self, s, R )
         class(wave_field), intent(inout) :: self
         integer,           intent(in)    :: R
@@ -193,7 +193,7 @@ contains
         call self%put_disk(s, R, (real(self%n) / real(2*R))**2)
     end subroutine embed
 
-    !> the transpose of embed: the field's disk, scaled by (n/nat)^2
+    ! the transpose of embed: the field's disk, scaled by (n/nat)^2
     subroutine embed_t( self, s, R )
         class(wave_field), intent(in)  :: self
         integer,           intent(in)  :: R
@@ -201,7 +201,7 @@ contains
         call self%get_disk(s, R, (real(self%n) / real(2*R))**2)
     end subroutine embed_t
 
-    !> the band-limited crop of the field (Fourier space) to the native disk, scaled by (nat/n)^2
+    ! the band-limited crop of the field (Fourier space) to the native disk, scaled by (nat/n)^2
     subroutine crop( self, s, R )
         class(wave_field), intent(in)  :: self
         integer,           intent(in)  :: R
@@ -209,7 +209,7 @@ contains
         call self%get_disk(s, R, (real(2*R) / real(self%n))**2)
     end subroutine crop
 
-    !> the transpose of crop: the disk S on the field, scaled by (nat/n)^2, zero elsewhere
+    ! the transpose of crop: the disk S on the field, scaled by (nat/n)^2, zero elsewhere
     subroutine crop_t( self, s, R )
         class(wave_field), intent(inout) :: self
         integer,           intent(in)    :: R
@@ -251,7 +251,7 @@ contains
         end do
     end subroutine get_disk
 
-    !> idempotent
+    ! idempotent
     subroutine kill( self )
         class(wave_field), intent(inout) :: self
         if( c_associated(self%plan_fwd) )then

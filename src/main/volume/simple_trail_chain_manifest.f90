@@ -50,7 +50,7 @@ type :: trail_chain_manifest
 end type trail_chain_manifest
 
 interface
-    !> white-box tests (submodule simple_trail_chain_manifest_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_trail_chain_manifest_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_trail_chain_manifest_tests()
     end subroutine run_all_trail_chain_manifest_tests
 end interface
@@ -77,7 +77,7 @@ contains
         self%exists  = .true.
     end subroutine new
 
-    !> write the manifest, status /= 0 on failure (the caller warns and re-seeds next time)
+    ! write the manifest, status /= 0 on failure (the caller warns and re-seeds next time)
     subroutine write( self, fname, status )
         class(trail_chain_manifest), intent(in)  :: self
         class(string),               intent(in)  :: fname
@@ -91,8 +91,8 @@ contains
         call fclose(funit)
     end subroutine write
 
-    !> read a manifest: TRAIL_MANIFEST_OK, _MISSING or _UNREADABLE (corrupt, or a version
-    !! other than MANIFEST_VERSION); empty unless OK
+    ! read a manifest: TRAIL_MANIFEST_OK, _MISSING or _UNREADABLE (corrupt, or a version
+    ! other than MANIFEST_VERSION); empty unless OK
     subroutine read( self, fname, status )
         class(trail_chain_manifest), intent(inout) :: self
         class(string),               intent(in)    :: fname
@@ -203,7 +203,7 @@ contains
         get_ncontrib = self%ncontrib
     end function get_ncontrib
 
-    !> generation and layout digest of the state weight set the chain was built under (0 for hard labels)
+    ! generation and layout digest of the state weight set the chain was built under (0 for hard labels)
     function get_wset_id( self ) result( id )
         class(trail_chain_manifest), intent(in) :: self
         integer(kind=8) :: id(2)

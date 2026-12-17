@@ -19,7 +19,7 @@ implicit none
 private
 public :: run_all_polarft_corr_tests
 
-!> a score that breaks a call-order rule of the calculator, which must stop by its check
+! a score that breaks a call-order rule of the calculator, which must stop by its check
 integer, parameter :: ORDER_NO_WEIGHTS = 1, ORDER_STALE_SPECTRA = 2, ORDER_STALE_PTCLS = 3
 integer, parameter :: POLAR_BOX        = 4, POLAR_MODE = 5, POLAR_PDIM = 6
 type, extends(forked_process) :: order_violation
@@ -41,8 +41,8 @@ contains
         call test_call_order_refusals()
     end subroutine run_all_polarft_corr_tests
 
-    !> the calculator's call-order rules stop a score that breaks them: a Euclidean score without sigma2
-    !! weights, on spectra newer than the weights, or on particles set after memoize_ptcls (each in a child)
+    ! the calculator's call-order rules stop a score that breaks them: a Euclidean score without sigma2
+    ! weights, on spectra newer than the weights, or on particles set after memoize_ptcls (each in a child)
     subroutine test_call_order_refusals()
         character(len=*), parameter :: MSGS(6) = [character(len=64) :: &
             &'a Euclidean score without sigma2 weights stops', 'a score on spectra newer than the weights stops', &
@@ -134,17 +134,17 @@ contains
         ! reached only when the score was not refused: a clean exit fails the test
     end subroutine score_out_of_order
 
-    !> The in-plane posterior draw (gen_posterior_val and its bank form, the probability tables' fill): at a huge
-    !! temperature the argmin of the same kernel (gen_best_objfun_val, gen_best_euclid_val_bank), with its loss;
-    !! at temperature 0 uniform over the grid (many distinct rotations, the argmin a minority), the returned loss
-    !! the at-pose loss of the drawn rotation; at the particle's own temperature (posterior_temperature) the
-    !! draw's distribution is the posterior computed from the row (gen_objfun_vals): the mode's frequency and the
-    !! mass within two grid steps of it over 200 draws agree with the computed masses to 0.1, in two regimes. At
-    !! unit sigma2 the fixture's temperature is near zero (sigma2 = 1 is enormous against the image's power in
-    !! the calculator's units), the posterior is uniform and so are the draws; with sigma2 at the image's own
-    !! power scale, chosen so that the temperature is 100 (a constant sigma2 leaves the normalized loss
-    !! unchanged and scales the temperature as its inverse), the posterior and the draws concentrate about the
-    !! mode.
+    ! The in-plane posterior draw (gen_posterior_val and its bank form, the probability tables' fill): at a huge
+    ! temperature the argmin of the same kernel (gen_best_objfun_val, gen_best_euclid_val_bank), with its loss;
+    ! at temperature 0 uniform over the grid (many distinct rotations, the argmin a minority), the returned loss
+    ! the at-pose loss of the drawn rotation; at the particle's own temperature (posterior_temperature) the
+    ! draw's distribution is the posterior computed from the row (gen_objfun_vals): the mode's frequency and the
+    ! mass within two grid steps of it over 200 draws agree with the computed masses to 0.1, in two regimes. At
+    ! unit sigma2 the fixture's temperature is near zero (sigma2 = 1 is enormous against the image's power in
+    ! the calculator's units), the posterior is uniform and so are the draws; with sigma2 at the image's own
+    ! power scale, chosen so that the temperature is 100 (a constant sigma2 leaves the normalized loss
+    ! unchanged and scales the temperature as its inverse), the posterior and the draws concentrate about the
+    ! mode.
     subroutine test_posterior_inpl_draw()
         use simple_eul_prob_tab_utils, only: posterior_temperature
         integer,          parameter           :: BOX  = 64, NREFS = 2, NPTCLS = 1, NDRAWS = 200
@@ -267,9 +267,9 @@ contains
 
     contains
 
-        !> the posterior over the rotations of reference 1 against the particle at temperature temp_loc, from
-        !! every rotation's loss (gen_objfun_vals), against NDRAWS draws: the mode's mass and frequency, and the
-        !! mass and frequency within two grid steps of the mode, must agree to 0.1
+        ! the posterior over the rotations of reference 1 against the particle at temperature temp_loc, from
+        ! every rotation's loss (gen_objfun_vals), against NDRAWS draws: the mode's mass and frequency, and the
+        ! mass and frequency within two grid steps of the mode, must agree to 0.1
         subroutine draws_against_posterior( temp_loc, p_near_loc, f_near_loc )
             real, intent(in)  :: temp_loc
             real, intent(out) :: p_near_loc, f_near_loc
@@ -308,11 +308,11 @@ contains
 
     end subroutine test_posterior_inpl_draw
 
-    !> The block kernel (score_block_posterior) against the per-pair draw of the tables' fills (gen_posterior_val, its
-    !! bank form) on 200 directions at one and two states and 32 astigmatic-CTF particles of both halves, with and
-    !! without seed banks, with consecutive and listed tiles: the drawn rotation equal in all pairs but max(1, 2e-5 of
-    !! them), the drawn loss within 1e-6 relative of the per-pair loss at that rotation. A pair's entry depends on
-    !! neither its block nor the chunk of references it is scored in, and a team gives the serial entries bit for bit.
+    ! The block kernel (score_block_posterior) against the per-pair draw of the tables' fills (gen_posterior_val, its
+    ! bank form) on 200 directions at one and two states and 32 astigmatic-CTF particles of both halves, with and
+    ! without seed banks, with consecutive and listed tiles: the drawn rotation equal in all pairs but max(1, 2e-5 of
+    ! them), the drawn loss within 1e-6 relative of the per-pair loss at that rotation. A pair's entry depends on
+    ! neither its block nor the chunk of references it is scored in, and a team gives the serial entries bit for bit.
     subroutine test_block_kernel()
         use simple_sp_project, only: sp_project
         integer,             parameter           :: BOX   = 64, NSPACE = 200, NSTATES = 2, NREFS = NSPACE*NSTATES, NPTCLS = 32, NHALF = NPTCLS/2
@@ -703,12 +703,12 @@ contains
 
     end subroutine test_block_kernel
 
-    !> The at-pose loss at a nonzero reference shift is the shift search's objective (gen_objfun_vals, exp(-L))
-    !! at the same shift and rotation: the identical-pose null test of prob_post_diag re-scores a refined mode
-    !! through it. A seed-bank entry (the particle shifted by a particle-frame shift u) scores at rotation irot
-    !! as the reference shifted by shift_ptcl2ref(u, rot(irot)), both kernels carrying the angular Nyquist
-    !! bin; the bank's best-rotation and at-pose losses agree with each other
-    !! exactly, and cross swaps the half as for the unshifted kernels.
+    ! The at-pose loss at a nonzero reference shift is the shift search's objective (gen_objfun_vals, exp(-L))
+    ! at the same shift and rotation: the identical-pose null test of prob_post_diag re-scores a refined mode
+    ! through it. A seed-bank entry (the particle shifted by a particle-frame shift u) scores at rotation irot
+    ! as the reference shifted by shift_ptcl2ref(u, rot(irot)), both kernels carrying the angular Nyquist
+    ! bin; the bank's best-rotation and at-pose losses agree with each other
+    ! exactly, and cross swaps the half as for the unshifted kernels.
     subroutine test_bank_and_at_pose_kernels()
         integer,          parameter           :: BOX          = 64, NREFS = 1, NPTCLS = 1
         real,             parameter           :: SMPD         = 1.0, MSKDIAM = 48.0, LP = 6.0, MSKRAD = 22.0
@@ -802,11 +802,11 @@ contains
         deallocate(sigma2, vals, bank)
     end subroutine test_bank_and_at_pose_kernels
 
-    !> A reprojection model written by a two-reference object (write_ref_pfts) and read back by a
-    !! four-reference one at iref_from 1 and 3 (read_ref_pfts): the sections of both halves, as the
-    !! four-reference object writes them, land at the offset unchanged, as the pose-posterior diagnostic
-    !! loads the real halves after the matcher's references; the plain read of a matching object is the
-    !! iref_from 1 case.
+    ! A reprojection model written by a two-reference object (write_ref_pfts) and read back by a
+    ! four-reference one at iref_from 1 and 3 (read_ref_pfts): the sections of both halves, as the
+    ! four-reference object writes them, land at the offset unchanged, as the pose-posterior diagnostic
+    ! loads the real halves after the matcher's references; the plain read of a matching object is the
+    ! iref_from 1 case.
     subroutine test_ref_pfts_offset_io()
         integer,          parameter   :: BOX  = 64, NREFS = 2, NPTCLS = 1
         real,             parameter   :: SMPD = 1.0, MSKDIAM = 48.0, LP = 6.0, MSKRAD = 22.0
@@ -895,8 +895,8 @@ contains
         call pftc_same%kill
     end subroutine test_ref_pfts_offset_io
 
-    !> the sections of one half of a reprojection model file, as write_ref_pfts lays it out: a header
-    !! (pftsz, kfromto, nrefs), then (pftsz, k, nrefs)
+    ! the sections of one half of a reprojection model file, as write_ref_pfts lays it out: a header
+    ! (pftsz, kfromto, nrefs), then (pftsz, k, nrefs)
     subroutine read_model_sections( fname, secs )
         class(string),            intent(in)  :: fname
         complex(sp), allocatable, intent(out) :: secs(:,:,:)
@@ -908,13 +908,13 @@ contains
         close(funit)
     end subroutine read_model_sections
 
-    !> The Euclidean loss against the other half's reference (gen_best_euclid_val_cross): with image 1 as
-    !! the even reference and an unrelated image 3 as the odd one, an even particle that is image 1 has
-    !! loss 0 at rotation 1 against its own half (no CTF, unit sigma2: L = |X - R|^2 / |X|^2) and a loss
-    !! near 2 (two uncorrelated images of equal power) against the other; flipping the particle's half
-    !! swaps the two, so the switch flips the reference half alone. gen_euclid_val_at reproduces the best
-    !! value at its rotation and is huge off the grid; ref_slots_identical tells the fixture's distinct
-    !! slots from a copy of one section into both.
+    ! The Euclidean loss against the other half's reference (gen_best_euclid_val_cross): with image 1 as
+    ! the even reference and an unrelated image 3 as the odd one, an even particle that is image 1 has
+    ! loss 0 at rotation 1 against its own half (no CTF, unit sigma2: L = |X - R|^2 / |X|^2) and a loss
+    ! near 2 (two uncorrelated images of equal power) against the other; flipping the particle's half
+    ! swaps the two, so the switch flips the reference half alone. gen_euclid_val_at reproduces the best
+    ! value at its rotation and is huge off the grid; ref_slots_identical tells the fixture's distinct
+    ! slots from a copy of one section into both.
     subroutine test_cross_half_euclid()
         use simple_eul_prob_tab_utils, only: posterior_temperature
         integer,          parameter           :: BOX  = 64, NREFS = 1, NPTCLS = 1

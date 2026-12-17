@@ -23,10 +23,10 @@ contains
         call test_cell_areas()
     end subroutine run_all_polar_shiftmap_tests
 
-    !> A pure phase ramp Q = conj(shift matrix of s0) has the closed-form cross term
-    !! C(s) = sum_k w_k sum_p cos(ax (sx - s0x) + ay (sy - s0y)), largest at s = s0 where it is sum_k w_k pftsz.
-    !! The map must reproduce it on every grid point and off the grid, peak at s0 when s0 is a grid point, be
-    !! direction-independent at zero magnitude (order 0 only), and keep at least ceiling(z) orders at every magnitude.
+    ! A pure phase ramp Q = conj(shift matrix of s0) has the closed-form cross term
+    ! C(s) = sum_k w_k sum_p cos(ax (sx - s0x) + ay (sy - s0y)), largest at s = s0 where it is sum_k w_k pftsz.
+    ! The map must reproduce it on every grid point and off the grid, peak at s0 when s0 is a grid point, be
+    ! direction-independent at zero magnitude (order 0 only), and keep at least ceiling(z) orders at every magnitude.
     subroutine test_closed_form_ramp()
         integer,     parameter   :: PFTSZ      = 40, BOX = 64, NALPHA = 24, NRHO = 6
         integer,     parameter   :: KFROMTO(2) = [1, 12]
@@ -97,7 +97,7 @@ contains
         deallocate(ax, ay, w, Q, A, cmap)
     end subroutine test_closed_form_ramp
 
-    !> the calculator's fixture of these tests: random band-limited polar sections, objfun=cc, no CTF
+    ! the calculator's fixture of these tests: random band-limited polar sections, objfun=cc, no CTF
     subroutine make_pftc( p, pftc, ref, ptcl, kfromto, pftsz, box )
         class(parameters), target,      intent(inout) :: p
         class(polarft_calc),            intent(inout) :: pftc
@@ -132,8 +132,8 @@ contains
         enddo
     end subroutine make_pftc
 
-    !> the k-weighted self term sum_k k sum_p |pft|^2 of a band (pftsz, kfromto(1):kfromto(2)); rotation and
-    !! shift leave it unchanged
+    ! the k-weighted self term sum_k k sum_p |pft|^2 of a band (pftsz, kfromto(1):kfromto(2)); rotation and
+    ! shift leave it unchanged
     real(dp) function kweighted_sqsum( pft, kfromto )
         integer,     intent(in) :: kfromto(2)
         complex(sp), intent(in) :: pft(:,kfromto(1):)
@@ -144,10 +144,10 @@ contains
         enddo
     end function kweighted_sqsum
 
-    !> The map's cross term, normalised by the two k-weighted self terms, is gen_corr_for_rot_8 at the same grid
-    !! shift and rotation (objfun=cc, no CTF): at the four rotations that exercise every branch of rotate_ref_8
-    !! and at random rotations, magnitudes and directions. The calculator builds its shift arguments from
-    !! single-precision angles, so the agreement is to 1e-6 (the double-precision exactness is the closed form's).
+    ! The map's cross term, normalised by the two k-weighted self terms, is gen_corr_for_rot_8 at the same grid
+    ! shift and rotation (objfun=cc, no CTF): at the four rotations that exercise every branch of rotate_ref_8
+    ! and at random rotations, magnitudes and directions. The calculator builds its shift arguments from
+    ! single-precision angles, so the agreement is to 1e-6 (the double-precision exactness is the closed form's).
     subroutine test_against_pftc_cc()
         integer,             parameter           :: NALPHA     = 20, NRHO = 5, NTRIALS = 40
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 1.5d0, 4.d0, 9.d0, 15.d0]
@@ -204,9 +204,9 @@ contains
         deallocate(ref, ptcl, w, ctf, Q, A, p, pftc)
     end subroutine test_against_pftc_cc
 
-    !> A particle that is the reference shifted by a grid shift and rotated by a grid rotation: the calculator's cc
-    !! at that pose is 1 (the construction follows its conventions), and the map's largest value over every
-    !! rotation and grid point is at that pose, exact and with white noise of the signal's power added.
+    ! A particle that is the reference shifted by a grid shift and rotated by a grid rotation: the calculator's cc
+    ! at that pose is 1 (the construction follows its conventions), and the map's largest value over every
+    ! rotation and grid point is at that pose, exact and with white noise of the signal's power added.
     subroutine test_peak_recovery()
         integer,             parameter           :: NALPHA     = 24, NRHO = 9
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 1.d0, 2.d0, 3.d0, 4.d0, 6.d0, 8.d0, 11.d0, 14.d0]

@@ -24,10 +24,10 @@ contains
         call test_xd_gmm_select_k()
     end subroutine run_all_xd_gmm_tests
 
-    !> the fixture: X(NPTS,2), R(2,2,NPTS), Nz(2,2,NPTS), the first 1800 points from component 1
+    ! the fixture: X(NPTS,2), R(2,2,NPTS), Nz(2,2,NPTS), the first 1800 points from component 1
     subroutine fixture( X, R, Nz, vnoise )
         real(dp), intent(out) :: X(NPTS,2), R(2,2,NPTS), Nz(2,2,NPTS)
-        real(dp), intent(out) :: vnoise !< mean trace of the noise covariance of v, (sd/rs)^2 per axis
+        real(dp), intent(out) :: vnoise ! mean trace of the noise covariance of v, (sd/rs)^2 per axis
         real(dp) :: v(2), rs, sd
         integer  :: i
         call set_fixed_seed(20261010)

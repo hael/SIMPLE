@@ -77,9 +77,9 @@ contains
         end where
     end subroutine norm4viz
 
-    !> \brief norm_ext  is for normalization of an image using inputted average and standard deviation
-    !! \param avg Average
-    !! \param sdev Standard deviation
+    ! norm_ext  is for normalization of an image using inputted average and standard deviation
+    ! avg: Average
+    ! sdev: Standard deviation
     module subroutine norm_ext( self, avg, sdev )
         class(image), intent(inout) :: self
         real,         intent(in)    :: avg, sdev
@@ -92,7 +92,7 @@ contains
         if( sdev     > 0.   ) self%rmat = self%rmat / sdev
     end subroutine norm_ext
 
-    !> \brief normalize whole image to standardize image background (outside of logical mask)
+    ! normalize whole image to standardize image background (outside of logical mask)
     module subroutine norm_noise( self, lmsk, sdev_noise )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3)) ! foreground must be true
@@ -113,7 +113,7 @@ contains
         endif
     end subroutine norm_noise
 
-    !> \brief normalize whole image to standardize image foreground (within logical mask)
+    ! normalize whole image to standardize image foreground (within logical mask)
     module subroutine norm_within( self, mask )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: mask(self%ldim(1),self%ldim(2),self%ldim(3)) ! foreground must be true
@@ -126,12 +126,12 @@ contains
         if( sxx > TINY ) self%rmat = self%rmat / sqrt(sxx)
     end subroutine norm_within
 
-    !>  \brief  cure_outliers for replacing extreme outliers with median of a 13x13 neighbourhood window
-    !!          only done on negative values, assuming white ptcls on black bkgr
-    !! \param ncured number of corrected points
-    !! \param nsigma number of std. dev. to set upper and lower limits
-    !! \param deadhot output index of corrected pixels
-    !! \param outliers
+    ! cure_outliers for replacing extreme outliers with median of a 13x13 neighbourhood window
+    ! only done on negative values, assuming white ptcls on black bkgr
+    ! ncured: number of corrected points
+    ! nsigma: number of std. dev. to set upper and lower limits
+    ! deadhot: output index of corrected pixels
+    ! outliers
     module subroutine cure_outliers( self, ncured, nsigma, deadhot, outliers )
         class(image),                   intent(inout) :: self
         integer,                        intent(inout) :: ncured

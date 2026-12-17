@@ -12,17 +12,17 @@ character(len=7), parameter :: RECBENCH_FIXTURES(5) = [character(len=7) :: 'unif
 integer,          parameter :: RECBENCH_BOXES(3)    = [96, 160, 256]
 character(len=8), parameter :: RECBENCH_PGRPS(3)    = [character(len=8) :: 'c1', 'c4', 'd2']
 integer,          parameter :: RECBENCH_NPLANES     = 500
-integer,          parameter :: RECBENCH_NROUNDS     = 7        !< timed rounds after the warm one
-integer,          parameter :: RECBENCH_NROUNDS_ONE = 3        !< at one thread
-integer,          parameter :: RECBENCH_SEED        = 20261128 !< planes depend on the fixture and the box only
+integer,          parameter :: RECBENCH_NROUNDS     = 7        ! timed rounds after the warm one
+integer,          parameter :: RECBENCH_NROUNDS_ONE = 3        ! at one thread
+integer,          parameter :: RECBENCH_SEED        = 20261128 ! planes depend on the fixture and the box only
 real,             parameter :: RECBENCH_SMPD        = 1.0
-real,             parameter :: RECBENCH_CONE        = 10.      !< degrees: the normals' spread of top, side and cube
-real,             parameter :: RECBENCH_TILT        = 60.      !< degrees: the half range of the tilt series
+real,             parameter :: RECBENCH_CONE        = 10.      ! degrees: the normals' spread of top, side and cube
+real,             parameter :: RECBENCH_TILT        = 60.      ! degrees: the half range of the tilt series
 character(len=*), parameter :: RECBENCH_TSV         = 'rec3D_accum_bench.tsv'
 real,             parameter :: RECBENCH_KV          = 300., RECBENCH_CS = 2.7, RECBENCH_FRACA = 0.1
-real,             parameter :: RECBENCH_DFX         = 1.5, RECBENCH_DFY = 1.7, RECBENCH_ANGAST = 30. !< microns, degrees
-real,             parameter :: RECBENCH_SHIFT           = 2.   !< pixels: the shifts' half range
-integer,          parameter :: REC_ARM_BATCH            = 1    !< accumulate_batch's batch walk by its rule
+real,             parameter :: RECBENCH_DFX         = 1.5, RECBENCH_DFY = 1.7, RECBENCH_ANGAST = 30. ! microns, degrees
+real,             parameter :: RECBENCH_SHIFT           = 2.   ! pixels: the shifts' half range
+integer,          parameter :: REC_ARM_BATCH            = 1    ! accumulate_batch's batch walk by its rule
 integer,          parameter :: REC_NARMS                = 1
 character(len=6), parameter :: REC_ARM_NAMES(REC_NARMS) = ['batch ']
 
@@ -55,8 +55,8 @@ contains
         call simple_end('**** SIMPLE_TEST_REC3D_ACCUM_BENCH NORMAL STOP ****')
     end subroutine exec_test_rec3D_accum_bench
 
-    !> The keys both entries take: the fixture (suite=; list prints them), box, point group, planes, team and timed rounds;
-    !! l_list when the caller is only to list the fixtures
+    ! The keys both entries take: the fixture (suite=; list prints them), box, point group, planes, team and timed rounds;
+    ! l_list when the caller is only to list the fixtures
     subroutine read_bench_keys( cline, prg, fixtures, boxes, pgrps, nplanes, nthr, nrounds, nprocs, l_list )
         !$ use omp_lib, only: omp_get_num_procs
         class(cmdline),                intent(inout) :: cline
@@ -101,8 +101,8 @@ contains
         call str%kill
     end subroutine read_bench_keys
 
-    !> One cell of rec3D_accum_bench: the planes and particle records of the fixture (its poses, a shift each, one CTF),
-    !! the walk's one-thread reference, then a warm round and nrounds timed rounds at the team; a row to the TSV
+    ! One cell of rec3D_accum_bench: the planes and particle records of the fixture (its poses, a shift each, one CTF),
+    ! the walk's one-thread reference, then a warm round and nrounds timed rounds at the team; a row to the TSV
     subroutine rec_bench_case( fixture, ifixture, box, pgrp, nplanes, nthr, nrounds, nprocs )
         !$ use omp_lib, only: omp_set_num_threads
         character(len=*), intent(in) :: fixture, pgrp
@@ -170,8 +170,8 @@ contains
         deallocate(op, poses, y, ref_b, ref_d, w, inv_sig2)
     end subroutine rec_bench_case
 
-    !> One arm of rec3D_accum_bench into zeroed accumulators (begin_accum, outside the time); returns the seconds of the
-    !! batch alone and the walk's ranges and lattice index of its first chunk
+    ! One arm of rec3D_accum_bench into zeroed accumulators (begin_accum, outside the time); returns the seconds of the
+    ! batch alone and the walk's ranges and lattice index of its first chunk
     function run_rec_arm( arm, op, y, nranges, lindex ) result( secs )
         integer,              intent(in)    :: arm
         class(reconstructor), intent(inout) :: op
@@ -190,8 +190,8 @@ contains
         secs = real(toc(t0), dp)
     end function run_rec_arm
 
-    !> PCG planes on the operator's limits (the full both-sign-h disk's square): random complex values, one weight per
-    !! plane in [0.5, 1.5) and an inverse noise spectrum over the native shells
+    ! PCG planes on the operator's limits (the full both-sign-h disk's square): random complex values, one weight per
+    ! plane in [0.5, 1.5) and an inverse noise spectrum over the native shells
     subroutine make_rec_planes( lims2, nplanes, y, w, inv_sig2 )
         integer,              intent(in)  :: lims2(2,2), nplanes
         complex, allocatable, intent(out) :: y(:,:,:)
@@ -213,8 +213,8 @@ contains
         deallocate(re, im)
     end subroutine make_rec_planes
 
-    !> The poses of a fixture; a plane's normal is the third row of its rotation matrix (sin e2 cos e1,
-    !! sin e2 sin e1, cos e2), which is checked against the drawn one
+    ! The poses of a fixture; a plane's normal is the third row of its rotation matrix (sin e2 cos e1,
+    ! sin e2 sin e1, cos e2), which is checked against the drawn one
     subroutine make_poses( fixture, nplanes, poses )
         character(len=*),       intent(in)  :: fixture
         integer,                intent(in)  :: nplanes
@@ -260,7 +260,7 @@ contains
 
     contains
 
-        !> the unit normal of polar cosine c and azimuth phi (degrees)
+        ! the unit normal of polar cosine c and azimuth phi (degrees)
         function normal_at( c, phi ) result( nrm )
             real, intent(in) :: c, phi
             real :: nrm(3), s
@@ -270,7 +270,7 @@ contains
 
     end subroutine make_poses
 
-    !> the differing words of two complex volumes, one layer at a time (no copy of the whole volume)
+    ! the differing words of two complex volumes, one layer at a time (no copy of the whole volume)
     integer(int64) function count_cmplx_diff( a, b ) result( n )
         complex, intent(in) :: a(:,:,:), b(:,:,:)
         integer :: k
@@ -281,7 +281,7 @@ contains
         enddo
     end function count_cmplx_diff
 
-    !> the differing words of two real volumes, one layer at a time
+    ! the differing words of two real volumes, one layer at a time
     integer(int64) function count_real_diff( a, b ) result( n )
         real, intent(in) :: a(:,:,:), b(:,:,:)
         integer :: k
@@ -292,9 +292,9 @@ contains
         enddo
     end function count_real_diff
 
-    !> one row per arm to the file tsv: the median, minimum and maximum of the timed rounds, the words of the numerator
-    !! (the PCG's B) and of the density (its D) that differ from the first arm at one thread (the most over the rounds),
-    !! the load before the cell
+    ! one row per arm to the file tsv: the median, minimum and maximum of the timed rounds, the words of the numerator
+    ! (the PCG's B) and of the density (its D) that differ from the first arm at one thread (the most over the rounds),
+    ! the load before the cell
     subroutine write_row( tsv, fixture, box, nplanes, pgrp, nsym, nthr, nprocs, arm, nslabs, axis, nrounds, times, ndiff,&
         &load1 )
         character(len=*), intent(in) :: tsv, fixture, pgrp, arm

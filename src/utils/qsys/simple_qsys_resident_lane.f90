@@ -23,16 +23,16 @@ public :: qsys_resident_lane, resident_job_handler, in_resident_lane, resident_j
 public :: LANE_EXIT_OK, LANE_EXIT_USAGE, LANE_EXIT_CHANNEL
 private
 
-integer, parameter :: LANE_EXIT_OK      = 0 !< STOP, or the master closed the JOB pipe while the lane was idle
-integer, parameter :: LANE_EXIT_USAGE   = 2 !< no '--resident <lane> <master pid>', or no channel
-integer, parameter :: LANE_EXIT_CHANNEL = 3 !< a truncated, malformed or unexpected frame, or a DONE that could not be sent
+integer, parameter :: LANE_EXIT_OK      = 0 ! STOP, or the master closed the JOB pipe while the lane was idle
+integer, parameter :: LANE_EXIT_USAGE   = 2 ! no '--resident <lane> <master pid>', or no channel
+integer, parameter :: LANE_EXIT_CHANNEL = 3 ! a truncated, malformed or unexpected frame, or a DONE that could not be sent
 
 ! the allocation record of the JOB this lane process runs: a part reaches its JOB only through its process
 character(len=:), allocatable, save :: job_alloc
 
 abstract interface
-    !> runs the JOB of frame and sets status (RESIDENT_JOB_OK when it ran); a part that fails ends the process.
-    !! gpu_active and gpu_cached: the GPU library's bytes once the part's cache was given back, -1 when not measured
+    ! runs the JOB of frame and sets status (RESIDENT_JOB_OK when it ran); a part that fails ends the process.
+    ! gpu_active and gpu_cached: the GPU library's bytes once the part's cache was given back, -1 when not measured
     subroutine resident_job_handler( frame, status, gpu_active, gpu_cached )
         import :: qsys_resident_frame, int64
         class(qsys_resident_frame), intent(in)  :: frame
@@ -44,7 +44,7 @@ end interface
 type :: qsys_resident_lane
     private
     type(framed_pipe)    :: chan
-    integer, allocatable :: rnd_state(:) !< the intrinsic generator's state when the lane started
+    integer, allocatable :: rnd_state(:) ! the intrinsic generator's state when the lane started
     integer              :: lane_id    = 0
     integer              :: master_pid = 0
     integer              :: njobs      = 0
@@ -60,9 +60,9 @@ end type qsys_resident_lane
 
 contains
 
-    !> reads '--resident <lane> <master pid>' from the command line, ignores SIGINT, starts the parent watchdog and
-    !! sends READY; status LANE_EXIT_OK, LANE_EXIT_USAGE, RESIDENT_ORPHAN_EXIT_CODE (the master is gone already) or
-    !! LANE_EXIT_CHANNEL
+    ! reads '--resident <lane> <master pid>' from the command line, ignores SIGINT, starts the parent watchdog and
+    ! sends READY; status LANE_EXIT_OK, LANE_EXIT_USAGE, RESIDENT_ORPHAN_EXIT_CODE (the master is gone already) or
+    ! LANE_EXIT_CHANNEL
     subroutine new( self, status )
         class(qsys_resident_lane), intent(inout) :: self
         integer,                   intent(out)   :: status
@@ -113,7 +113,7 @@ contains
         status = LANE_EXIT_OK
     end subroutine new
 
-    !> receives JOB frames until STOP or EOF, runs each with handler and answers DONE; the lane's exit status
+    ! receives JOB frames until STOP or EOF, runs each with handler and answers DONE; the lane's exit status
     integer function serve( self, handler ) result( status )
         class(qsys_resident_lane), intent(inout) :: self
         procedure(resident_job_handler)          :: handler
@@ -168,8 +168,8 @@ contains
         call done%kill()
     end function serve
 
-    !> whether this process was started as a resident lane ('--resident' among its arguments, which only the pool
-    !! that spawns a lane passes): its parts run inside JOBs and are reported by DONE frames
+    ! whether this process was started as a resident lane ('--resident' among its arguments, which only the pool
+    ! that spawns a lane passes): its parts run inside JOBs and are reported by DONE frames
     logical function in_resident_lane()
         character(len=16) :: arg
         integer           :: i
@@ -183,7 +183,7 @@ contains
         enddo
     end function in_resident_lane
 
-    !> the allocation record, as text, of the part this resident lane runs; blank outside a part or without one
+    ! the allocation record, as text, of the part this resident lane runs; blank outside a part or without one
     function resident_job_allocation() result( alloc )
         character(len=:), allocatable :: alloc
         alloc = ''
@@ -200,7 +200,7 @@ contains
         get_njobs = self%njobs
     end function get_njobs
 
-    !> joins the watchdog and closes the lane's two descriptors
+    ! joins the watchdog and closes the lane's two descriptors
     subroutine kill( self )
         class(qsys_resident_lane), intent(inout) :: self
         integer(c_int) :: rc

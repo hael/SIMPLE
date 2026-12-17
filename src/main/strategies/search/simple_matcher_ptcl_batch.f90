@@ -40,10 +40,10 @@ integer(int64)       :: sigma2_bench_nbytes   = 0_int64
 
 contains
 
-    !> The route of a pass whose step form (GPU_FORM_*) has a GPU form and, on the GPU route, that step's device:
-    !! the look at the node when the key asks for it, this part's budget, the device made and adopted by the polar
-    !! calculator (the dense fill) or the view calculator (the view cost, which loads its references then). After
-    !! pftc%new, before memoize_refs. The route, the budget and the traffic are the pass's and outlive the calculators
+    ! The route of a pass whose step form (GPU_FORM_*) has a GPU form and, on the GPU route, that step's device:
+    ! the look at the node when the key asks for it, this part's budget, the device made and adopted by the polar
+    ! calculator (the dense fill) or the view calculator (the view cost, which loads its references then). After
+    ! pftc%new, before memoize_refs. The route, the budget and the traffic are the pass's and outlive the calculators
     subroutine prep_pftc_device( params, build, form, route, budget, traffic, alloc )
         use simple_allocation_record, only: allocation_record
         class(parameters),                  intent(in)    :: params
@@ -108,9 +108,9 @@ contains
         endif
     end subroutine prep_pftc_device
 
-    !> The sigma2 state of a pass that needs it (Euclidean scoring, or the CC residual update of
-    !! the polar CC pose initialization); a Cartesian cc pass reads none (C5). A continuous pass starts from
-    !! the discrete pass's rows, not the committed generation's.
+    ! The sigma2 state of a pass that needs it (Euclidean scoring, or the CC residual update of
+    ! the polar CC pose initialization); a Cartesian cc pass reads none (C5). A continuous pass starts from
+    ! the discrete pass's rows, not the committed generation's.
     subroutine prep_sigmas_objfun( params, build )
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
@@ -169,7 +169,7 @@ contains
         end if
     end subroutine prep_sigmas_objfun
 
-    !> Context lines of the sigma2 store I/O for a matcher bench file (prefix 'match2D' or 'match3D')
+    ! Context lines of the sigma2 store I/O for a matcher bench file (prefix 'match2D' or 'match3D')
     subroutine write_sigma2_bench_context( fnr, prefix, nrows_updated )
         integer,          intent(in) :: fnr
         character(len=*), intent(in) :: prefix
@@ -181,8 +181,8 @@ contains
         write(fnr,'(a,i0)') prefix//' sigma2 rows updated         : ', nrows_updated
     end subroutine write_sigma2_bench_context
 
-    !> Timing lines of the sigma2 store I/O for a matcher bench file: the record read and noise
-    !! spectra read of prep_sigmas_objfun, and the range write the matcher timed
+    ! Timing lines of the sigma2 store I/O for a matcher bench file: the record read and noise
+    ! spectra read of prep_sigmas_objfun, and the range write the matcher timed
     subroutine write_sigma2_bench_timings( fnr, prefix, rt_write )
         integer,              intent(in) :: fnr
         character(len=*),     intent(in) :: prefix
@@ -192,11 +192,11 @@ contains
         write(fnr,'(a,1x,f0.3)') prefix//' sigma2 range write          :', rt_write
     end subroutine write_sigma2_bench_timings
 
-    !>  imgbatch_box/imgbatch_smpd size the raw read buffer; pass params%box_crop and
-    !!  params%smpd_crop when the batch holds cropped particles rather than the originals.
-    !!  The sampling distance has to travel with the box: prepimg4align_cropped derives
-    !!  img_out's smpd from the input image, so a buffer left at params%smpd would stamp
-    !!  the wrong sampling onto ptcl_match_imgs.
+    !  imgbatch_box/imgbatch_smpd size the raw read buffer; pass params%box_crop and
+    !  params%smpd_crop when the batch holds cropped particles rather than the originals.
+    !  The sampling distance has to travel with the box: prepimg4align_cropped derives
+    !  img_out's smpd from the input image, so a buffer left at params%smpd would stamp
+    !  the wrong sampling onto ptcl_match_imgs.
     subroutine alloc_ptcl_imgs( params, build, ptcl_imgs, ptcl_imgs_pad, batchsz, imgbatch_box, imgbatch_smpd )
         use simple_imgarr_utils, only: alloc_imgarr, dealloc_imgarr
         class(parameters),        intent(inout) :: params
@@ -228,8 +228,8 @@ contains
         !$omp end parallel do
     end subroutine alloc_ptcl_imgs
 
-    !> the probability tables and the polar calculator size their per-thread state by nthr_glob and index it
-    !! by the thread: a pass stops on a larger team
+    ! the probability tables and the polar calculator size their per-thread state by nthr_glob and index it
+    ! by the thread: a pass stops on a larger team
     subroutine check_pass_team( caller )
         character(len=*), intent(in) :: caller
         character(len=STDLEN) :: msg
@@ -242,19 +242,19 @@ contains
         endif
     end subroutine check_pass_team
 
-    !> Prepare one 3-D particle batch from a single read for the representation(s) of the pass:
-    !! the particle slots of the Cartesian calculator when the pass has built it (build%cftc
-    !! holds the references a Cartesian pass or the in-matcher continuous pass read; refine3D_exec is
-    !! the only caller) and the polar particles unless the
-    !! pass is Cartesian (l_cart_refine). The Cartesian slots are prepared first, from copies,
-    !! because the polar preparation normalizes the images in place.
+    ! Prepare one 3-D particle batch from a single read for the representation(s) of the pass:
+    ! the particle slots of the Cartesian calculator when the pass has built it (build%cftc
+    ! holds the references a Cartesian pass or the in-matcher continuous pass read; refine3D_exec is
+    ! the only caller) and the polar particles unless the
+    ! pass is Cartesian (l_cart_refine). The Cartesian slots are prepared first, from copies,
+    ! because the polar preparation normalizes the images in place.
     subroutine build_batch_particles3D( params, build, nptcls_here, pinds_here, tmp_imgs, tmp_imgs_pad, reads )
         class(parameters),        intent(in)    :: params
         class(builder),           intent(inout) :: build
         integer,                  intent(in)    :: nptcls_here
         integer,                  intent(in)    :: pinds_here(nptcls_here)
         class(image),             intent(inout) :: tmp_imgs(:), tmp_imgs_pad(:)
-        class(ptcl_read_session), intent(inout) :: reads !< the read session of the pass
+        class(ptcl_read_session), intent(inout) :: reads ! the read session of the pass
         logical :: l_polar, l_cart
         l_polar   = .not. params%l_cart_refine
         l_cart    = build%cftc%has_refs()
@@ -267,9 +267,9 @@ contains
             tmp_imgs, tmp_imgs_pad)
     end subroutine build_batch_particles3D
 
-    !> The inputs of prep_cart_batch from the project: the stored shifts on the cropped grid, the
-    !! CTF parameters, the noise mask and, under euclid only, the two global spectra and the
-    !! particles' halves (C5).
+    ! The inputs of prep_cart_batch from the project: the stored shifts on the cropped grid, the
+    ! CTF parameters, the noise mask and, under euclid only, the two global spectra and the
+    ! particles' halves (C5).
     subroutine prep_cart_batch_of_build( params, build, nptcls_here, pinds_here )
         use simple_euclid_sigma2, only: sigma2_half
         class(parameters), intent(in)    :: params
@@ -302,13 +302,13 @@ contains
         endif
     end subroutine prep_cart_batch_of_build
 
-    !> Fill particle slots 1..nptcls of the Cartesian calculator, slot i from raw_imgs(i), in
-    !! one parallel loop, one particle per iteration: prepimg4align_cart on a
-    !! thread copy of the raw image (the input is left as read) with the stored shift on the
-    !! cropped grid and the calculator's taper, then set_ptcl for euclid when the particles'
-    !! halves are present (the calculator holds the spectra, set_sigma2), for cc otherwise. The soft-mask coordinates and Fourier maps of
-    !! the cropped box are memoized here, serially. THROW_HARD when the calculator has fewer
-    !! slots than nptcls.
+    ! Fill particle slots 1..nptcls of the Cartesian calculator, slot i from raw_imgs(i), in
+    ! one parallel loop, one particle per iteration: prepimg4align_cart on a
+    ! thread copy of the raw image (the input is left as read) with the stored shift on the
+    ! cropped grid and the calculator's taper, then set_ptcl for euclid when the particles'
+    ! halves are present (the calculator holds the spectra, set_sigma2), for cc otherwise. The soft-mask coordinates and Fourier maps of
+    ! the cropped box are memoized here, serially. THROW_HARD when the calculator has fewer
+    ! slots than nptcls.
     subroutine prep_cart_batch( cftc, nptcls, raw_imgs, noise_mask, box_crop, smpd_crop, mskrad, crop_shifts, &
         &ctfparms, kfromto, halves )
         class(cartft_calc), intent(inout) :: cftc
@@ -361,10 +361,10 @@ contains
         deallocate(raw_work, out_work)
     end subroutine prep_cart_batch
 
-    !> The polar particles of a 3-D batch. While the pass's buffer is open for records, each particle's record is
-    !! put as well: prepimg4align leaves the noise-normalized full-box transform in src_imgs, and its unshifted
-    !! Fourier crop, back in real space, is the reconstruction's cropped observation (prep_rec_observation), bit
-    !! for bit, without a second normalization and full-box transform.
+    ! The polar particles of a 3-D batch. While the pass's buffer is open for records, each particle's record is
+    ! put as well: prepimg4align leaves the noise-normalized full-box transform in src_imgs, and its unshifted
+    ! Fourier crop, back in real space, is the reconstruction's cropped observation (prep_rec_observation), bit
+    ! for bit, without a second normalization and full-box transform.
     subroutine polarize_batch_particles3D( params, build, nptcls_here, pinds_here, src_imgs, tmp_imgs, &
         &tmp_imgs_pad )
         use simple_imgarr_utils, only: alloc_imgarr, dealloc_imgarr
@@ -416,8 +416,8 @@ contains
         call build%pftc%memoize_ptcls
     end subroutine polarize_batch_particles3D
 
-    !> Do the 2D table and the 2D matcher make the cache's Fourier-cropped particle in memory from the full-size read
-    !! and prepare alignment from it as a cached particle: uncached, outside the stream's 2D pool, cropped, ptcl2D
+    ! Do the 2D table and the 2D matcher make the cache's Fourier-cropped particle in memory from the full-size read
+    ! and prepare alignment from it as a cached particle: uncached, outside the stream's 2D pool, cropped, ptcl2D
     logical function crop_particles2D( params )
         class(parameters), intent(in) :: params
         crop_particles2D = .false.
@@ -425,9 +425,9 @@ contains
         crop_particles2D = params%box_crop < params%box .and. trim(params%oritype) == 'ptcl2D'
     end function crop_particles2D
 
-    !>  ptcl_imgs receives the images class-average restoration sums, which only callers that restore class
-    !!  averages need; omit it to skip both the buffer and the copy. They are the full-size originals, or the
-    !!  Fourier-cropped particles when crop_sums asks for them (sized box_crop by the caller).
+    !  ptcl_imgs receives the images class-average restoration sums, which only callers that restore class
+    !  averages need; omit it to skip both the buffer and the copy. They are the full-size originals, or the
+    !  Fourier-cropped particles when crop_sums asks for them (sized box_crop by the caller).
     subroutine build_batch_particles2D( params, build, nptcls_here, pinds, reads, ptcl_match_imgs, &
         &ptcl_match_imgs_pad, ptcl_imgs, crop_sums )
         use simple_imgarr_utils, only: alloc_imgarr, dealloc_imgarr
@@ -435,11 +435,11 @@ contains
         class(builder),           intent(inout) :: build
         integer,                  intent(in)    :: nptcls_here
         integer,                  intent(in)    :: pinds(nptcls_here)
-        class(ptcl_read_session), intent(inout) :: reads     !< the read session of the pass
+        class(ptcl_read_session), intent(inout) :: reads     ! the read session of the pass
         class(image),             intent(inout) :: ptcl_match_imgs(:)
         class(image),             intent(inout) :: ptcl_match_imgs_pad(:)
         class(image), optional,   intent(inout) :: ptcl_imgs(nptcls_here)
-        logical,      optional,   intent(in)    :: crop_sums !< cropped particles, made in memory (crop_particles2D)
+        logical,      optional,   intent(in)    :: crop_sums ! cropped particles, made in memory (crop_particles2D)
         type(image), allocatable :: crop_work(:)
         integer :: iptcl_batch, iptcl, ithr, pdim_interp(3), nthr_team, ihalf
         logical :: l_keep_raw, l_crop_mem

@@ -32,7 +32,7 @@ public :: run_all_rec3D_service_lib_tests, test_rec_gpu
 
 integer, parameter :: NTHR        = 4
 integer, parameter :: NSTATES     = 2
-real,    parameter :: CORR_LP     = 8.0 !< same-frame low-pass of the map correlations (A)
+real,    parameter :: CORR_LP     = 8.0 ! same-frame low-pass of the map correlations (A)
 ! the weighted map may correlate CORR_MARGIN below the hard one; MASS_RELTOL is not derived
 real,    parameter :: CORR_MARGIN = 0.01
 real,    parameter :: MASS_RELTOL = 1.e-5
@@ -297,14 +297,14 @@ contains
         call leave_fixture(saved,root,nfail0)
     end subroutine
 
-    !> conformer A (odd rows, state 1) or B (even rows, state 2) of the phantom
+    ! conformer A (odd rows, state 1) or B (even rows, state 2) of the phantom
     pure integer function conformer( i )
         integer, intent(in) :: i
         conformer = merge(1, 2, mod(i,2) == 1)
     end function conformer
 
-    !> the fixed fractional rule: mostly the particle's conformer, modulated by its index, so a
-    !! state's expected map is a mixture of both truth maps rather than either of them
+    ! the fixed fractional rule: mostly the particle's conformer, modulated by its index, so a
+    ! state's expected map is a mixture of both truth maps rather than either of them
     subroutine fractional_weights( weights, labels )
         real,    intent(out) :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
         integer, intent(out) :: labels(FLEX_PHANTOM_NPTCLS)
@@ -316,7 +316,7 @@ contains
         enddo
     end subroutine fractional_weights
 
-    !> a fresh phantom project in dir (entered), states set to labels
+    ! a fresh phantom project in dir (entered), states set to labels
     subroutine make_project( dir, labels )
         character(len=*), intent(in) :: dir
         integer,          intent(in) :: labels(:)
@@ -335,7 +335,7 @@ contains
         call project%kill
     end subroutine make_project
 
-    !> the weights the reconstruction applies: the members' weights of the published set, zero elsewhere
+    ! the weights the reconstruction applies: the members' weights of the published set, zero elsewhere
     subroutine read_applied_weights( applied )
         use, intrinsic :: iso_fortran_env, only: real32
         real, intent(out) :: applied(FLEX_PHANTOM_NPTCLS,NSTATES)
@@ -368,9 +368,9 @@ contains
         call project%kill
     end subroutine publish_weights
 
-    !> a request's settings (states, one part, no filter, every state) replace the caller's parameters for the
-    !! reconstruction only: one weight column reconstructs one state under a caller of two states and state=2,
-    !! whose parameters come back unchanged
+    ! a request's settings (states, one part, no filter, every state) replace the caller's parameters for the
+    ! reconstruction only: one weight column reconstructs one state under a caller of two states and state=2,
+    ! whose parameters come back unchanged
     subroutine test_request_settings()
         use simple_rec3D_service, only: rec3D_service, rec3D_request, REC3D_WEIGHTS_TABLE, REC3D_OUTPUT_RAW, &
             &REC3D_DISPATCH_INPROC
@@ -435,7 +435,7 @@ contains
         call cline%kill
     end subroutine test_request_settings
 
-    !> reconstruct3D in this process and directory
+    ! reconstruct3D in this process and directory
     subroutine run_rec3D( l_weighted, extra_key, extra_val )
         logical,                    intent(in) :: l_weighted
         character(len=*), optional, intent(in) :: extra_key(:), extra_val(:)
@@ -461,8 +461,8 @@ contains
         call cline%kill
     end subroutine run_rec3D
 
-    !> Replay the same cropped particle observations with a focus window and with
-    !! a sphere. Only the latter half-map pair may provide the operational curve.
+    ! Replay the same cropped particle observations with a focus window and with
+    ! a sphere. Only the latter half-map pair may provide the operational curve.
     subroutine test_iteration_fsc(mode,ml,nu)
         use simple_fileio,              only: file2rarr, arr2file
         use simple_refine3D_strategy,   only: ensure_spherical_startup
@@ -587,9 +587,9 @@ contains
         call restart%kill
     end subroutine test_iteration_fsc
 
-    !> envfsc=yes: the iteration's FSC is phase_rand_fsc of a separate spherical solve of the same observations in
-    !! the density window the base solve used (lagged), with the iteration's seed; at a bootstrap the window is the
-    !! density envelope of the pair just solved on the sphere, and with ML it is the replay's window too
+    ! envfsc=yes: the iteration's FSC is phase_rand_fsc of a separate spherical solve of the same observations in
+    ! the density window the base solve used (lagged), with the iteration's seed; at a bootstrap the window is the
+    ! density envelope of the pair just solved on the sphere, and with ML it is the replay's window too
     subroutine test_iteration_fsc_corrected( ml )
         use simple_fileio,                 only: file2rarr
         use simple_parameters,             only: parameters
@@ -758,9 +758,9 @@ contains
         if( self%calls == 1 ) call assert_true(file_exists(refine3D_nu_envmask_fname(1)), 'the initial map produced its NU envelope')
     end subroutine observe_initial_map
 
-    !> Native finals after a cropped stage: the sphere route publishes reproducible FSCs and each state's
-    !! full-box halves equal an independent all-ones explicit-mask solve; an nu stage's final takes the density
-    !! route and leaves none of the last iteration's NU products; the ML bootstrap solves its third pair on density.
+    ! Native finals after a cropped stage: the sphere route publishes reproducible FSCs and each state's
+    ! full-box halves equal an independent all-ones explicit-mask solve; an nu stage's final takes the density
+    ! route and leaves none of the last iteration's NU products; the ML bootstrap solves its third pair on density.
     subroutine test_native_final_support()
         use simple_parameters,          only: parameters
         use simple_final_rec,           only: calc_final_rec
@@ -909,11 +909,11 @@ contains
         call project%kill
     end subroutine test_native_final_support
 
-    !> automsk=nu particle finals after an NU iteration at half the native box, at one thread: the iteration's nu
-    !! envelope resampled to the native grid is the FSC mask (origin nu_envelope, its digest and source recorded),
-    !! the working solve keeps the density support (the density final's M on the same inputs), both regularized
-    !! halves take the recorded curve, envfsc=yes on the stage changes nothing; on the sphere (automsk=no, ML) the
-    !! halves take the recorded curve too; without a recorded envelope the FSC is measured in the density envelope
+    ! automsk=nu particle finals after an NU iteration at half the native box, at one thread: the iteration's nu
+    ! envelope resampled to the native grid is the FSC mask (origin nu_envelope, its digest and source recorded),
+    ! the working solve keeps the density support (the density final's M on the same inputs), both regularized
+    ! halves take the recorded curve, envfsc=yes on the stage changes nothing; on the sphere (automsk=no, ML) the
+    ! halves take the recorded curve too; without a recorded envelope the FSC is measured in the density envelope
     subroutine test_nu_final()
         use simple_parameters,          only: parameters
         use simple_final_rec,           only: calc_final_rec
@@ -1046,7 +1046,7 @@ contains
         deallocate(params, project, stage, envelope)
     contains
 
-        !> a fresh phantom project in dir and one ML iteration under automsk=nu with NU filtering at the stage box
+        ! a fresh phantom project in dir and one ML iteration under automsk=nu with NU filtering at the stage box
         subroutine make_nu_iteration( dir )
             character(len=*), intent(in) :: dir
             class(cmdline), allocatable :: cl
@@ -1062,7 +1062,7 @@ contains
                 &'nonuniform', 'yes', '3'])
         end subroutine make_nu_iteration
 
-        !> the particle final at one thread from this directory's last iteration, the stage's automsk and envfsc
+        ! the particle final at one thread from this directory's last iteration, the stage's automsk and envfsc
         subroutine final_stage( automsk, envfsc )
             character(len=*), intent(in) :: automsk, envfsc
             call stage%kill
@@ -1076,7 +1076,7 @@ contains
             call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
         end subroutine final_stage
 
-        !> both regularized halves of state s logged the digest of the curve written for the state
+        ! both regularized halves of state s logged the digest of the curve written for the state
         logical function prior_is_recorded_curve( state ) result( ok )
             integer, intent(in) :: state
             real, allocatable :: curve(:)
@@ -1089,7 +1089,7 @@ contains
 
     end subroutine test_nu_final
 
-    !> a key of a regularized half's diagnostics, in dir (default here)
+    ! a key of a regularized half's diagnostics, in dir (default here)
     function diag_value( state, half, key, dir, solve_kind ) result( value )
         use simple_fileio, only: fopen, fclose
         integer,                    intent(in) :: state
@@ -1116,9 +1116,9 @@ contains
         call fclose(u)
     end function diag_value
 
-    !> A7: standalone postprocess, given the project and the state alone, writes a postprocess=yes final's displays
-    !! byte for byte into its execution directory under the requested state, with the fitted B and with the record's
-    !! command-line B and sphere (a mskdiam= on the command line changes nothing); an altered record binds nothing
+    ! A7: standalone postprocess, given the project and the state alone, writes a postprocess=yes final's displays
+    ! byte for byte into its execution directory under the requested state, with the fitted B and with the record's
+    ! command-line B and sphere (a mskdiam= on the command line changes nothing); an altered record binds nothing
     subroutine test_final_replay()
         use simple_parameters,       only: parameters
         use simple_final_rec,        only: calc_final_rec
@@ -1319,7 +1319,7 @@ contains
         end subroutine replay_in_exec_dir
     end subroutine test_final_replay
 
-    !> the display names of a final: the display and its mirror
+    ! the display names of a final: the display and its mirror
     subroutine final_display_names( s, names )
         use simple_defs_fname, only: PPROC_SUFFIX, MIRR_SUFFIX
         integer,      intent(in)  :: s
@@ -1330,9 +1330,9 @@ contains
         names(2) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
     end subroutine final_display_names
 
-    !> A8, stale names, on the explicit-B final above: postprocess=no after postprocess=yes leaves the set without
-    !! displays and NA B fields, postprocess=yes again the full set; the state restaged with an envelope at most 0.4
-    !! (no usable mask) and its display leaves the no-mask set and record
+    ! A8, stale names, on the explicit-B final above: postprocess=no after postprocess=yes leaves the set without
+    ! displays and NA B fields, postprocess=yes again the full set; the state restaged with an envelope at most 0.4
+    ! (no usable mask) and its display leaves the no-mask set and record
     subroutine test_final_set_stale( params, project, stage, rec )
         use simple_parameters,       only: parameters
         use simple_final_rec,        only: calc_final_rec
@@ -1395,9 +1395,9 @@ contains
         call o%kill
     end subroutine test_final_set_stale
 
-    !> A8: the rec_final_stateSS* names in the working directory are exactly the set for a final with
-    !! (l_mask) a usable mask and (l_pp) postprocess=yes, mirror on (the display needs no mask); and no retired
-    !! name exists
+    ! A8: the rec_final_stateSS* names in the working directory are exactly the set for a final with
+    ! (l_mask) a usable mask and (l_pp) postprocess=yes, mirror on (the display needs no mask); and no retired
+    ! name exists
     logical function final_set_is( s, l_mask, l_pp ) result( ok )
         use simple_syslib,       only: simple_list_files
         use simple_fileio,       only: file_exists, basename
@@ -1460,10 +1460,10 @@ contains
         end subroutine add
     end function final_set_is
 
-    !> On the full-box pair and mask of the density final above: the window check accepts M as the support and
-    !! refuses a planted window (the master stops when a regularized pair is on it) and the sphere; an envelope
-    !! without a voxel above 0.5 (forced here: no fixture's automatic envelope comes out empty) gives none_no_mask,
-    !! the sphere for the working solve and the no-mask record
+    ! On the full-box pair and mask of the density final above: the window check accepts M as the support and
+    ! refuses a planted window (the master stops when a regularized pair is on it) and the sphere; an envelope
+    ! without a voxel above 0.5 (forced here: no fixture's automatic envelope comes out empty) gives none_no_mask,
+    ! the sphere for the working solve and the no-mask record
     subroutine test_final_decisions( params )
         use simple_parameters,     only: parameters
         use simple_final_halfmaps, only: final_measurement, final_window_on_mask
@@ -1592,9 +1592,9 @@ contains
         end subroutine tab_positions
     end subroutine test_invalid_pending_report
 
-    !> 0/1 weights equal to the hard labels give the hard run's state maps and half maps byte for byte, also
-    !! when every third particle carries w_other for the other state: a weight outside the particle's 95% of
-    !! energy is as absent
+    ! 0/1 weights equal to the hard labels give the hard run's state maps and half maps byte for byte, also
+    ! when every third particle carries w_other for the other state: a weight outside the particle's 95% of
+    ! energy is as absent
     subroutine test_labels_equal_hard( dir, w_other )
         use simple_fileio,            only: file_exists
         use simple_sigma2_state_file, only: SIGMA2_STATE_FNAME
@@ -1637,8 +1637,8 @@ contains
         call fname_hard%kill
     end subroutine test_labels_equal_hard
 
-    !> A state that lost every particle while the other has them: the
-    !! run completes, the empty state's previous maps stay byte for byte, the other state is rewritten
+    ! A state that lost every particle while the other has them: the
+    ! run completes, the empty state's previous maps stay byte for byte, the other state is rewritten
     subroutine test_empty_state_carried()
         character(len=5),  parameter   :: SUFFIXES(3) = [character(len=5) :: '', '_even', '_odd']
         class(sp_project), allocatable :: project
@@ -1689,7 +1689,7 @@ contains
         fname = string('recvol_state')//int2str_pad(s,2)//suffix//'.mrc'
     end function state_map_fname
 
-    !> per state: the weighted map against its expected mixture, the hard map against its truth
+    ! per state: the weighted map against its expected mixture, the hard map against its truth
     subroutine test_fractional_phantom()
         real         :: weights(FLEX_PHANTOM_NPTCLS,NSTATES), applied(FLEX_PHANTOM_NPTCLS,NSTATES)
         real         :: corr_frac(NSTATES), corr_hard(NSTATES), masses(2,NSTATES), f05, f0143
@@ -1730,7 +1730,7 @@ contains
         call mixture%kill
     end subroutine test_fractional_phantom
 
-    !> the expected map of a state: the truth maps mixed by the state's mass from each conformer
+    ! the expected map of a state: the truth maps mixed by the state's mass from each conformer
     subroutine write_mixture( fname, masses )
         class(string), intent(in) :: fname
         real,          intent(in) :: masses(2)
@@ -1749,8 +1749,8 @@ contains
         call b%kill
     end subroutine write_mixture
 
-    !> trailing chains under fractional weights: the seed represents the applied mass, and a chain of another
-    !! weight set generation is re-seeded (generation 1) while one of the same generation is blended (generation 2)
+    ! trailing chains under fractional weights: the seed represents the applied mass, and a chain of another
+    ! weight set generation is re-seeded (generation 1) while one of the same generation is blended (generation 2)
     subroutine test_trailing_weight_identity()
         type(trail_chain_manifest) :: man
         real                       :: weights(FLEX_PHANTOM_NPTCLS,NSTATES), applied(FLEX_PHANTOM_NPTCLS,NSTATES)
@@ -1786,8 +1786,8 @@ contains
         call man%kill
     end subroutine test_trailing_weight_identity
 
-    !> every row updated once, half of them in the current sample; then the weights republished, so the
-    !! set's generation (its identity) changes
+    ! every row updated once, half of them in the current sample; then the weights republished, so the
+    ! set's generation (its identity) changes
     subroutine fractional_update_then_new_generation( weights, labels )
         real,    intent(in) :: weights(FLEX_PHANTOM_NPTCLS,NSTATES)
         integer, intent(in) :: labels(FLEX_PHANTOM_NPTCLS)

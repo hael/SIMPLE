@@ -21,7 +21,7 @@ real,             parameter :: TW_SMPD     = 2.0
 
 contains
 
-    !> Compare the actual transform paths on asymmetric, fixed-seed inputs at a non-power-of-two size.
+    ! Compare the actual transform paths on asymmetric, fixed-seed inputs at a non-power-of-two size.
     module subroutine test_rec_device_operators(device)
         use simple_pcg_workspace, only: pcg_step_norms
         class(rec_device), intent(inout) :: device
@@ -132,9 +132,9 @@ contains
         call test_accum_bytes()
     end subroutine run_all_reconstructor_tests
 
-    !> the size of an accumulating half against the bytes the operator holds after begin_accum, at two boxes: every
-    !! allocatable component of the operator and its lattice, so a new array without its term fails; and the walk's
-    !! plane values below and at the chunk cap
+    ! the size of an accumulating half against the bytes the operator holds after begin_accum, at two boxes: every
+    ! allocatable component of the operator and its lattice, so a new array without its term fails; and the walk's
+    ! plane values below and at the chunk cap
     subroutine test_accum_bytes()
         integer,              parameter   :: BOXES(2) = [16, 32]
         class(reconstructor), allocatable :: op
@@ -208,9 +208,9 @@ contains
 
     end subroutine test_accum_bytes
 
-    !> the walk's prepared records against the base expression (base_plane_values) word for word, at teams of one to
-    !! four: CTF on, off and flipped (which must change them), weights (one zero), a noise spectrum, boxes 16 and 32.
-    !! Planted controls: the weighted value, then |T|^2, formed in another association order must each differ
+    ! the walk's prepared records against the base expression (base_plane_values) word for word, at teams of one to
+    ! four: CTF on, off and flipped (which must change them), weights (one zero), a noise spectrum, boxes 16 and 32.
+    ! Planted controls: the weighted value, then |T|^2, formed in another association order must each differ
     subroutine test_plane_value_records()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
@@ -269,9 +269,9 @@ contains
         deallocate(op)
     end subroutine test_plane_value_records
 
-    !> the base's plane-value step (its expression before the records), serially over one plane:
-    !! the reference of test_plane_value_records. iplant 1 (2) forms the weighted value (|T|^2) in another association
-    !! order, the planted controls (without the CTF only copies remain, which they do not change)
+    ! the base's plane-value step (its expression before the records), serially over one plane:
+    ! the reference of test_plane_value_records. iplant 1 (2) forms the weighted value (|T|^2) in another association
+    ! order, the planted controls (without the CTF only copies remain, which they do not change)
     subroutine base_plane_values( op, iptcl, y_plane, weighted, absT2, iplant )
         class(reconstructor), intent(in)  :: op
         integer,              intent(in)  :: iptcl
@@ -333,7 +333,7 @@ contains
         enddo
     end subroutine base_plane_values
 
-    !> the words of one plane's records that differ from the reference values
+    ! the words of one plane's records that differ from the reference values
     integer(int64) function record_diff( op, pv, weighted, absT2 ) result( nd )
         class(reconstructor), intent(in) :: op
         real,                 intent(in) :: pv(3, op%lims2(2,1):op%lims2(2,2), op%lims2(1,1):op%lims2(1,2))
@@ -350,8 +350,8 @@ contains
         enddo
     end function record_diff
 
-    !> the walk's location (row_sample_loc) against plane_loc on the rows of a box-256 disk, for random,
-    !! symmetry-copied and rounding-critical rotations. Planted control: the rotation's first row one spacing off differs
+    ! the walk's location (row_sample_loc) against plane_loc on the rows of a box-256 disk, for random,
+    ! symmetry-copied and rounding-critical rotations. Planted control: the rotation's first row one spacing off differs
     subroutine test_row_sample_loc()
         integer,              parameter   :: BX = 32, RDISK = 128
         class(reconstructor), allocatable :: op
@@ -407,9 +407,9 @@ contains
         deallocate(op, y, w, isig2, rots)
     end subroutine test_row_sample_loc
 
-    !> the walk against the complete accumulation (accumulate_fullrow), word for word: every range count along both
-    !! indices (box 16), thin ranges at the ends and in the middle, chunks of 1, 3 and all particles, the rule, two calls;
-    !! boxes 16 and 32, c1 and d2, CTF on and off, teams of one to four
+    ! the walk against the complete accumulation (accumulate_fullrow), word for word: every range count along both
+    ! indices (box 16), thin ranges at the ends and in the middle, chunks of 1, 3 and all particles, the rule, two calls;
+    ! boxes 16 and 32, c1 and d2, CTF on and off, teams of one to four
     subroutine test_walk_identity()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
@@ -519,9 +519,9 @@ contains
         deallocate(op)
     end subroutine test_walk_identity
 
-    !> the walk is the complete accumulation word for word where rounding decides a window's range (rounding_rotation),
-    !! on Euler angles on 90-degree grids (in-plane angles of 180 degrees among them) and random ones; c1, c4 and d2,
-    !! teams of one to four. Planted controls: the base's three-pass order and a range layer left out must differ
+    ! the walk is the complete accumulation word for word where rounding decides a window's range (rounding_rotation),
+    ! on Euler angles on 90-degree grids (in-plane angles of 180 degrees among them) and random ones; c1, c4 and d2,
+    ! teams of one to four. Planted controls: the base's three-pass order and a range layer left out must differ
     subroutine test_complete_accumulation()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,              parameter   :: BX       = 32
@@ -618,9 +618,9 @@ contains
         deallocate(op)
     end subroutine test_complete_accumulation
 
-    !> the half accumulator at the lattice's edges (in-plane rotations reach the lowest and the highest h and h = 0): the
-    !! walk at teams of one to four, c1 and d2, and the raw artifact reduced into a second operator, against the
-    !! full-lattice accumulation. Controls: the low end's taps on the mate row dropped; the mate row dropped on reading
+    ! the half accumulator at the lattice's edges (in-plane rotations reach the lowest and the highest h and h = 0): the
+    ! walk at teams of one to four, c1 and d2, and the raw artifact reduced into a second operator, against the
+    ! full-lattice accumulation. Controls: the low end's taps on the mate row dropped; the mate row dropped on reading
     subroutine test_half_edges()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,              parameter   :: BX         = 32
@@ -730,8 +730,8 @@ contains
         deallocate(op)
     end subroutine test_half_edges
 
-    !> the planted control: the same particles in reverse order, walked with the same ranges, differ from the complete
-    !! accumulation in forward order (the comparison sees the order of the sums), and equal it in reverse order
+    ! the planted control: the same particles in reverse order, walked with the same ranges, differ from the complete
+    ! accumulation in forward order (the comparison sees the order of the sums), and equal it in reverse order
     subroutine test_walk_planted_reverse()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,              parameter   :: BX = 32
@@ -776,7 +776,7 @@ contains
         deallocate(ref, rev)
     end subroutine test_walk_planted_reverse
 
-    !> begin_accum zeroes both accumulators, word for word, at teams of one to four, also after a batch
+    ! begin_accum zeroes both accumulators, word for word, at teams of one to four, also after a batch
     subroutine test_zeroed_accumulators()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
@@ -803,7 +803,7 @@ contains
         deallocate(op)
     end subroutine test_zeroed_accumulators
 
-    !> an operator that prepares, accumulates and writes its raw accumulators makes no work image; end_accum does
+    ! an operator that prepares, accumulates and writes its raw accumulators makes no work image; end_accum does
     subroutine test_no_work_image()
         class(reconstructor), allocatable :: op
         complex,              allocatable :: y(:,:,:)
@@ -827,7 +827,7 @@ contains
         deallocate(op)
     end subroutine test_no_work_image
 
-    !> Two readers stream distinct halves concurrently, summing their parts in order on separate units.
+    ! Two readers stream distinct halves concurrently, summing their parts in order on separate units.
     subroutine test_raw_half_reductions()
         integer,              parameter   :: BOX = 8, NPARTS = 2
         character(len=*),     parameter   :: PROVENANCE = 'reconstructor_tester'
@@ -879,9 +879,9 @@ contains
         call odd%kill
     end subroutine test_raw_half_reductions
 
-    !> a smaller lattice's raw artifact added with a weight (constant field of view) lands on its rows 0 to lims3(1,2) - 1
-    !! of the larger lattice word for word, and its mate, which the larger lattice does not read, on no row a reader
-    !! takes. Planted control: that mate added to the larger lattice's mate row differs
+    ! a smaller lattice's raw artifact added with a weight (constant field of view) lands on its rows 0 to lims3(1,2) - 1
+    ! of the larger lattice word for word, and its mate, which the larger lattice does not read, on no row a reader
+    ! takes. Planted control: that mate added to the larger lattice's mate row differs
     subroutine test_raw_nested_mate()
         integer,              parameter   :: BOX_SMALL = 16, BOX_LARGE = 32
         character(len=*),     parameter   :: PROVENANCE = 'reconstructor_tester'
@@ -928,9 +928,9 @@ contains
         deallocate(small, large)
     end subroutine test_raw_nested_mate
 
-    !> the shell sums of D (the data scale's, the prior's, the floor's) and what end_accum forms from them (the data
-    !! scale, the real-space diagonal, the ML prior, the preconditioner) are the same words at teams of one to four.
-    !! Planted control: the layers' sums added per block of contiguous layers (a static team of four) differ
+    ! the shell sums of D (the data scale's, the prior's, the floor's) and what end_accum forms from them (the data
+    ! scale, the real-space diagonal, the ML prior, the preconditioner) are the same words at teams of one to four.
+    ! Planted control: the layers' sums added per block of contiguous layers (a static team of four) differ
     subroutine test_shell_statistics()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,              parameter   :: BX = 32, NBLK = 4, CONTROL_RADIUS = 5
@@ -1032,8 +1032,8 @@ contains
 
     ! ---- helpers ----
 
-    !> TW_NP particles at box bx, prepared on op: random orientations, shifts and defocus, one weight each (one of
-    !! them zero), a noise spectrum, random planes on the operator's limits
+    ! TW_NP particles at box bx, prepared on op: random orientations, shifts and defocus, one weight each (one of
+    ! them zero), a noise spectrum, random planes on the operator's limits
     subroutine make_particles( bx, l_ctf, op, os, y, w, isig2 )
         integer,              intent(in)    :: bx
         logical,              intent(in)    :: l_ctf
@@ -1083,9 +1083,9 @@ contains
         deallocate(re, im)
     end subroutine make_particles
 
-    !> particle i's rotation where rounding decides a window's layer or range: in row h a layer threshold of the third index
-    !! or a range threshold of the second far from the centre with a tiny slope (an in-plane angle of 180 degrees in
-    !! single precision gives one; columns of norm at most one keep every point on the lattice), or axis-aligned
+    ! particle i's rotation where rounding decides a window's layer or range: in row h a layer threshold of the third index
+    ! or a range threshold of the second far from the centre with a tiny slope (an in-plane angle of 180 degrees in
+    ! single precision gives one; columns of norm at most one keep every point on the lattice), or axis-aligned
     function rounding_rotation( op, i ) result( rot )
         class(reconstructor), intent(in) :: op
         integer,              intent(in) :: i
@@ -1123,9 +1123,9 @@ contains
         end select
     end function rounding_rotation
 
-    !> particles ifrom to ifrom + nb - 1 accumulated serially on the full lattice in the walk's order (rows, then samples
-    !! ascending, wrapping windows in place). Controls: l_base_order, the base's three passes (even slabs, odd slabs,
-    !! wrapping windows); l_drop_low_mate, the lowest-h tap of each window starting at or below it at weight zero
+    ! particles ifrom to ifrom + nb - 1 accumulated serially on the full lattice in the walk's order (rows, then samples
+    ! ascending, wrapping windows in place). Controls: l_base_order, the base's three passes (even slabs, odd slabs,
+    ! wrapping windows); l_drop_low_mate, the lowest-h tap of each window starting at or below it at weight zero
     subroutine accumulate_fullrow( op, y, nb, ifrom, bfull, dfull, l_base_order, l_drop_low_mate )
         class(reconstructor), intent(inout) :: op
         complex,              intent(in)    :: y(:,:,:)
@@ -1184,7 +1184,7 @@ contains
         deallocate(pv)
     end subroutine accumulate_fullrow
 
-    !> nr ranges of n layers from lo, of equal thickness to a layer, and one past the last
+    ! nr ranges of n layers from lo, of equal thickness to a layer, and one past the last
     function equal_ranges( lo, n, nr ) result( bounds )
         integer, intent(in) :: lo, n, nr
         integer, allocatable :: bounds(:)
@@ -1195,8 +1195,8 @@ contains
         enddo
     end function equal_ranges
 
-    !> the walk's two ranges [wlims(1), b - 1] and [b, wlims(2)] along idx, called one by one on op's zeroed
-    !! accumulators (l_gap: the second from b + 1, layer b left out); the words that differ from bref and dref
+    ! the walk's two ranges [wlims(1), b - 1] and [b, wlims(2)] along idx, called one by one on op's zeroed
+    ! accumulators (l_gap: the second from b + 1, layer b left out); the words that differ from bref and dref
     integer(int64) function walk_gapped( op, y, idx, b, l_gap, bref, dref ) result( nd )
         class(reconstructor), intent(inout) :: op
         complex,              intent(in)    :: y(:,:,:)
@@ -1223,8 +1223,8 @@ contains
         deallocate(pv)
     end function walk_gapped
 
-    !> the samples of op's particles whose window reaches the layers [lo, hi] along idx only by wrapping and whose k lies
-    !! outside the range's k-interval: an end range takes them from the rows' rim (walk_range)
+    ! the samples of op's particles whose window reaches the layers [lo, hi] along idx only by wrapping and whose k lies
+    ! outside the range's k-interval: an end range takes them from the rows' rim (walk_range)
     integer function rim_only_windows( op, idx, lo, hi ) result( n )
         class(reconstructor), intent(in) :: op
         integer,              intent(in) :: idx, lo, hi
@@ -1256,9 +1256,9 @@ contains
         enddo
     end function rim_only_windows
 
-    !> the words of op's open accumulators that differ from b and d (both on the full lattice lims3), over the rows
-    !! the half accumulator keeps: hlims(1) to lims3(1,2) - 1 and the mate at lims3(1,1); l_artifact_rows leaves out
-    !! the margin rows below h = 0, which a raw artifact does not carry
+    ! the words of op's open accumulators that differ from b and d (both on the full lattice lims3), over the rows
+    ! the half accumulator keeps: hlims(1) to lims3(1,2) - 1 and the mate at lims3(1,1); l_artifact_rows leaves out
+    ! the margin rows below h = 0, which a raw artifact does not carry
     integer(int64) function differing_words( op, b, d, l_artifact_rows ) result( nd )
         class(reconstructor), intent(in) :: op
         complex,              intent(in) :: b(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
@@ -1283,7 +1283,7 @@ contains
         enddo
     end function differing_words
 
-    !> the words of op's open accumulators that are not the zero word
+    ! the words of op's open accumulators that are not the zero word
     integer(int64) function nonzero_words( op ) result( nz )
         class(reconstructor), intent(in) :: op
         integer :: k

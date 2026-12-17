@@ -37,7 +37,7 @@ contains
         if( l_sigint ) call signal(SIGINT, on_sigterm)
     end subroutine install_sigterm_handler
 
-    !> SIGTERM (and SIGINT, when routed) terminates the process again (SIG_DFL).
+    ! SIGTERM (and SIGINT, when routed) terminates the process again (SIG_DFL).
     subroutine restore_sigterm_handler()
         type(c_funptr) :: previous
         previous = c_signal(SIGTERM, c_null_funptr)

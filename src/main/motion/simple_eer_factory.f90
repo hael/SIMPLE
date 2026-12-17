@@ -36,21 +36,21 @@ integer(kind=8), parameter :: EER_SYMBOL_MASK8         = int(15,kind=8)
 
 type eer_decoder
     private
-    type(c_ptr)                  :: fhandle = c_null_ptr          !< File handle
-    type(string)                 :: fname                         !< File name
-    integer(kind=1), allocatable :: raw_bytes(:)                  !< parsed raw bytes
-    integer(kind=8), allocatable :: frames_start(:), frames_sz(:) !< temporal dimensions
-    real                         :: smpd   = 0.                   !< physical pixel size
-    real                         :: osmpd  = 0.                   !< output pixel size
-    integer(kind=8)              :: filesz = 0                    !< file size, upper bound to # of electrons
-    integer                      :: nx, ny        = 0             !< base dimensions
-    integer                      :: onx, ony      = 0             !< physical output dimensions
-    integer                      :: upsampling    = 1             !< desired sampling: 1=4K, 2=8K
-    integer                      :: nframes       = 0             !< # of frames
-    integer(kind=8)              :: nmax_el       = 0             !< max # of electrons
-    logical                      :: l_hasbeenread = .false.       !< whether file has been parsed
-    logical                      :: l_7bit        = .false.       !< compression
-    logical                      :: l_exists      = .false.       !< whether object exists
+    type(c_ptr)                  :: fhandle = c_null_ptr          ! File handle
+    type(string)                 :: fname                         ! File name
+    integer(kind=1), allocatable :: raw_bytes(:)                  ! parsed raw bytes
+    integer(kind=8), allocatable :: frames_start(:), frames_sz(:) ! temporal dimensions
+    real                         :: smpd   = 0.                   ! physical pixel size
+    real                         :: osmpd  = 0.                   ! output pixel size
+    integer(kind=8)              :: filesz = 0                    ! file size, upper bound to # of electrons
+    integer                      :: nx, ny        = 0             ! base dimensions
+    integer                      :: onx, ony      = 0             ! physical output dimensions
+    integer                      :: upsampling    = 1             ! desired sampling: 1=4K, 2=8K
+    integer                      :: nframes       = 0             ! # of frames
+    integer(kind=8)              :: nmax_el       = 0             ! max # of electrons
+    logical                      :: l_hasbeenread = .false.       ! whether file has been parsed
+    logical                      :: l_7bit        = .false.       ! compression
+    logical                      :: l_exists      = .false.       ! whether object exists
   contains
     ! Constructor
     procedure          :: new
@@ -72,7 +72,7 @@ end type eer_decoder
 
 contains
 
-    !>  Constructor & parsing
+    !  Constructor & parsing
     subroutine new( self, fname, smpd, upsampling)
         class(eer_decoder), intent(inout) :: self
         class(string),      intent(in)    :: fname
@@ -114,7 +114,7 @@ contains
         call self%read
     end subroutine new
 
-    !>  Parse & store raw bytes
+    !  Parse & store raw bytes
     subroutine read( self )
         class(eer_decoder), intent(inout) :: self
         integer(kind=1), pointer :: byte_array8(:)
@@ -148,7 +148,7 @@ contains
         self%l_hasbeenread = .true.
     end subroutine
 
-    !>  reset sampling, output dimensions & pixel size
+    !  reset sampling, output dimensions & pixel size
     subroutine set_dims( self, upsampling )
         class(eer_decoder), intent(inout) :: self
         integer,            intent(in)    :: upsampling
@@ -563,7 +563,7 @@ contains
         get_smpd = self%smpd
     end function get_smpd
 
-    !>  Destructor
+    !  Destructor
     subroutine kill( self )
         class(eer_decoder), intent(inout) :: self
         self%fhandle = c_null_ptr

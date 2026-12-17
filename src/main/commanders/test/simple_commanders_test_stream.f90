@@ -279,8 +279,8 @@ contains
         call simple_end('**** SIMPLE_TEST_PREPROC NORMAL STOP ****')
 
     contains
-        !> The stage's worker jobs (the queue's files in its spprojs directory): at least one job
-        !! finished, and every job's recorded exit status is 0
+        ! The stage's worker jobs (the queue's files in its spprojs directory): at least one job
+        ! finished, and every job's recorded exit status is 0
         subroutine check_worker_jobs
             use simple_syslib, only: simple_list_files
             type(string), allocatable :: finished(:), codes(:)
@@ -309,7 +309,7 @@ contains
                 &THROW_HARD('TEST_PREPROC FAILED: the stage did not run its work as worker jobs that finished cleanly')
         end subroutine check_worker_jobs
 
-        !> a contract check: a gate row, then the stop when it fails
+        ! a contract check: a gate row, then the stop when it fails
         subroutine require( name, ok, what )
             character(len=*), intent(in) :: name, what
             logical,          intent(in) :: ok

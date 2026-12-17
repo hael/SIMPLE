@@ -5,21 +5,21 @@ implicit none
 
 contains
 
-    !> The pose student's nightly route: the split-half protocol in miniature on 2 000 simulated particles
-    !! of the blob phantom of the multi-state test fixture (one state, asymmetric, SNR 1, no shift) with their truth
-    !! poses. The training half trains the student against the truth map, the test
-    !! half is predicted from blank poses, the neighbourhood search (prob_neigh geom) aligns every test particle
-    !! from the student's cone where it has one and from its coarse cell where it has none, the same search runs
-    !! on a copy without student records, the dense search (prob) runs on every row as the protocol's fallback,
-    !! and the half is reconstructed from the protocol's merge (the seeded rows' poses from the cone search, the
-    !! others' from the dense search) and from the dense search alone. The gate asserts the machinery (the
-    !! route's contract per particle, the fold's bound on the cone, the rows without a cone identical between
-    !! the search with and without student records, the seeded rows changed by their cones, finite poses) and
-    !! reports the reads (the held-out recovery, the seeded fraction, the cone's coverage of the truth, the
-    !! agreement with the truth per route beside the dense search's on the same rows, the maps' FSC against the
-    !! truth, the costs): no floor is taken from a student that seeds nobody; a profile sets floors later.
-    !! Every row goes to metrics.tsv. The classic generator is reset to the gate's seed before every search, so
-    !! that in-process runs draw alike (the keyed draws share the run's seed).
+    ! The pose student's nightly route: the split-half protocol in miniature on 2 000 simulated particles
+    ! of the blob phantom of the multi-state test fixture (one state, asymmetric, SNR 1, no shift) with their truth
+    ! poses. The training half trains the student against the truth map, the test
+    ! half is predicted from blank poses, the neighbourhood search (prob_neigh geom) aligns every test particle
+    ! from the student's cone where it has one and from its coarse cell where it has none, the same search runs
+    ! on a copy without student records, the dense search (prob) runs on every row as the protocol's fallback,
+    ! and the half is reconstructed from the protocol's merge (the seeded rows' poses from the cone search, the
+    ! others' from the dense search) and from the dense search alone. The gate asserts the machinery (the
+    ! route's contract per particle, the fold's bound on the cone, the rows without a cone identical between
+    ! the search with and without student records, the seeded rows changed by their cones, finite poses) and
+    ! reports the reads (the held-out recovery, the seeded fraction, the cone's coverage of the truth, the
+    ! agreement with the truth per route beside the dense search's on the same rows, the maps' FSC against the
+    ! truth, the costs): no floor is taken from a student that seeds nobody; a profile sets floors later.
+    ! Every row goes to metrics.tsv. The classic generator is reset to the gate's seed before every search, so
+    ! that in-process runs draw alike (the keyed draws share the run's seed).
     module subroutine exec_test_pose_student( self, cline )
         class(commander_test_pose_student), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
@@ -54,18 +54,18 @@ contains
         endif
     end subroutine exec_test_pose_student
 
-    !> The HHCNN kernel benchmark on synthetic tensors at a production half ring: per ring count and width the forward
-    !! and backward passes, the training step at one thread and at the team, the team's prediction throughput and the
-    !! step's thread identity, to BENCH/POSE_STUDENT_KERNELS_BENCH.txt and the log; a measurement, no thresholds
+    ! The HHCNN kernel benchmark on synthetic tensors at a production half ring: per ring count and width the forward
+    ! and backward passes, the training step at one thread and at the team, the team's prediction throughput and the
+    ! step's thread identity, to BENCH/POSE_STUDENT_KERNELS_BENCH.txt and the log; a measurement, no thresholds
     module subroutine exec_test_pose_student_bench( self, cline )
         use simple_hhcnn,    only: run_hhcnn_bench
         use simple_bench_io, only: open_bench_report
         !$ use omp_lib,      only: omp_get_max_threads, omp_set_num_threads
         class(commander_test_pose_student_bench), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
-        integer, parameter :: PFTSZ_BENCH     = 160              !< the half ring of a 270 A mask at 2 A
-        integer, parameter :: NKS_BENCH(4)    = [12, 18, 25, 37] !< rings of the band at 20, 15, 12 and 8 A of a 300 A box
-        integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64]     !< the designs learn_pose_student tries
+        integer, parameter :: PFTSZ_BENCH     = 160              ! the half ring of a 270 A mask at 2 A
+        integer, parameter :: NKS_BENCH(4)    = [12, 18, 25, 37] ! rings of the band at 20, 15, 12 and 8 A of a 300 A box
+        integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64]     ! the designs learn_pose_student tries
         integer, parameter :: NREP_BENCH      = 5
         integer :: fnr, nthr, nspace
         logical :: ok_identity
@@ -116,14 +116,14 @@ contains
         character(len=*),   parameter   :: MODEL                     = 'student.txt'
         character(len=*),   parameter   :: PRED_TABLE                = 'student_pred.txt'
         character(len=*),   parameter   :: WEIGHTS                   = 'student_weights.bin'
-        integer,            parameter   :: NPARTS_CHK                = 4        !< the parts' check: uneven ranges, the third of one unselected row
+        integer,            parameter   :: NPARTS_CHK                = 4        ! the parts' check: uneven ranges, the third of one unselected row
         integer,            parameter   :: PART_RANGES(2,NPARTS_CHK) = reshape([1,700, 701,1998, 1999,1999, 2000,2000], [2,NPARTS_CHK])
-        integer,            parameter   :: NPTCLS                    = 2000     !< 1 000 training rows (100 held out), 1 000 test rows
+        integer,            parameter   :: NPTCLS                    = 2000     ! 1 000 training rows (100 held out), 1 000 test rows
         integer,            parameter   :: NSPACE                    = NSPACE_STUDENT
-        integer,            parameter   :: GATE_SEED                 = 20261108 !< the classic generator's seed before every search (in-process identity)
-        real,               parameter   :: SNR                       = 1.       !< the fixture's phantom SNR
-        real,               parameter   :: LP                        = 8.       !< the band: 16 rings at the blob box (64 at 2 A), two ring bands in the readout
-        real,               parameter   :: SHIFT_SIGMA               = 2.       !< the centring width of the training's shift disk (3 widths): the 2 px of the measurements, not the 10 px default
+        integer,            parameter   :: GATE_SEED                 = 20261108 ! the classic generator's seed before every search (in-process identity)
+        real,               parameter   :: SNR                       = 1.       ! the fixture's phantom SNR
+        real,               parameter   :: LP                        = 8.       ! the band: 16 rings at the blob box (64 at 2 A), two ring bands in the readout
+        real,               parameter   :: SHIFT_SIGMA               = 2.       ! the centring width of the training's shift disk (3 widths): the 2 px of the measurements, not the 10 px default
         class(cmdline),     allocatable :: cl
         class(sp_project),  allocatable :: proj, pred, searched, control, dense
         real,               allocatable :: corrs(:), res(:)
@@ -499,7 +499,7 @@ contains
 
     contains
 
-        !> A separate reference project supplies the teacher and unseen reconstruction poses for disjoint rows.
+        ! A separate reference project supplies the teacher and unseen reconstruction poses for disjoint rows.
         subroutine check_posed_project_validation
             integer, parameter :: NACTIVE = 120, NTRAIN = 80
             type(commander_validate_pose_student) :: validate
@@ -562,8 +562,8 @@ contains
             call simple_chdir(gate_root, status)
         end subroutine check_posed_project_validation
 
-        !> the test half predicted with the shift registration in shared memory (shm/) and by the master over two
-        !! parts (distr/): the tables' bytes and the records compared
+        ! the test half predicted with the shift registration in shared memory (shm/) and by the master over two
+        ! parts (distr/): the tables' bytes and the records compared
         subroutine master_as_shared_memory( l_table, l_records, l_clean )
             use simple_fileio, only: files_identical
             logical, intent(out) :: l_table, l_records, l_clean
@@ -625,8 +625,8 @@ contains
             if( status /= 0 ) THROW_HARD('Could not enter '//dir)
         end subroutine enter_stage
 
-        !> one refine3D iteration against the truth map, in place: refine=prob_neigh (prob_neigh_mode=geom, the
-        !! cone or the cell per particle) or refine=prob (the dense search)
+        ! one refine3D iteration against the truth map, in place: refine=prob_neigh (prob_neigh_mode=geom, the
+        ! cone or the cell per particle) or refine=prob (the dense search)
         subroutine run_search( projfile, refine )
             class(string),    intent(in) :: projfile
             character(len=*), intent(in) :: refine
@@ -647,8 +647,8 @@ contains
             call cl%kill
         end subroutine run_search
 
-        !> reconstruct3D of the project in the current directory and the map's FSC against the truth: the
-        !! resolutions at 0.5 and 0.143 and the correlation at the shell nearest 12 A
+        ! reconstruct3D of the project in the current directory and the map's FSC against the truth: the
+        ! resolutions at 0.5 and 0.143 and the correlation at the shell nearest 12 A
         subroutine reconstruct_here( r05, r0143, c12 )
             real, intent(out) :: r05, r0143, c12
             call cl%set('prg',      'reconstruct3D')
@@ -669,7 +669,7 @@ contains
             call vol_rec%kill
         end subroutine reconstruct_here
 
-        !> the model header's threshold, bound and held-out record
+        ! the model header's threshold, bound and held-out record
         subroutine read_model_record( fname )
             class(string), intent(in) :: fname
             character(len=512) :: line
@@ -694,7 +694,7 @@ contains
             call fclose(funit)
         end subroutine read_model_record
 
-        !> the prediction table's rows by particle (blank where the table has none)
+        ! the prediction table's rows by particle (blank where the table has none)
         subroutine read_table_rows( fname, rows )
             class(string),      intent(in)  :: fname
             character(len=256), intent(out) :: rows(NPTCLS)
@@ -714,7 +714,7 @@ contains
             call fclose(funit)
         end subroutine read_table_rows
 
-        !> the prediction table's cone radius per particle (the folded 99% set's spread before the route's floor)
+        ! the prediction table's cone radius per particle (the folded 99% set's spread before the route's floor)
         subroutine read_pred_table( fname, judge_shortlist )
             class(string),     intent(in) :: fname
             logical, optional, intent(in) :: judge_shortlist

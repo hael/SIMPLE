@@ -32,11 +32,11 @@ contains
         call test_pick_extract_three_particles()
     end subroutine run_all_stream_pick_extract_tests
 
-    !> the optics-assignment stage (commander_stream_p02_assign_optics) on a completed preprocessing batch
-    !! of five micrographs whose beam-image shifts form two clusters, near (0,0) twice and near
-    !! (5,5) three times: two optics groups with those populations and centroids, every
-    !! micrograph in its cluster's group, and the STAR files and the optics map written. The
-    !! stage imports a project only once it is LONGTIME (60 s) old, so this takes a minute.
+    ! the optics-assignment stage (commander_stream_p02_assign_optics) on a completed preprocessing batch
+    ! of five micrographs whose beam-image shifts form two clusters, near (0,0) twice and near
+    ! (5,5) three times: two optics groups with those populations and centroids, every
+    ! micrograph in its cluster's group, and the STAR files and the optics map written. The
+    ! stage imports a project only once it is LONGTIME (60 s) old, so this takes a minute.
     subroutine test_assign_optics_two_shift_clusters()
         use simple_commanders_stream_p02_assign_optics, only: commander_stream_p02_assign_optics
         character(len=*),  parameter   :: TEST_PROJFILE                = 'test_assign_optics.simple'
@@ -148,11 +148,11 @@ contains
         call leave_fixture(cwd_saved, fixture_root, nfail0)
     end subroutine test_assign_optics_two_shift_clusters
 
-    !> make_pickrefs, as the stream's reference-generation stage runs it, on three asymmetric
-    !! class-average-like images of 64^2: 3 x 4 rotations x 2 mirrors references, square, no larger
-    !! than the source box, at the source sampling; the diameter metadata the picking stage reads
-    !! (diam_max, mskdiam, box_for_pick = the reference box, box_for_extract >= box_for_pick); the
-    !! source preview and the completion marker
+    ! make_pickrefs, as the stream's reference-generation stage runs it, on three asymmetric
+    ! class-average-like images of 64^2: 3 x 4 rotations x 2 mirrors references, square, no larger
+    ! than the source box, at the source sampling; the diameter metadata the picking stage reads
+    ! (diam_max, mskdiam, box_for_pick = the reference box, box_for_extract >= box_for_pick); the
+    ! source preview and the completion marker
     subroutine test_make_pickrefs_expansion()
         use simple_commanders_pick, only: commander_make_pickrefs
         character(len=*), parameter   :: SOURCE_STACK   = 'source_references.mrcs'
@@ -239,13 +239,13 @@ contains
         call leave_fixture(cwd_saved, fixture_root, nfail0)
     end subroutine test_make_pickrefs_expansion
 
-    !> pick_extract, as the stream's reference-picking stage runs it on one micrograph: three
-    !! copies of an asymmetric reference on weak noise in a 256^2 micrograph are picked and
-    !! extracted: the micrograph kept, three particles in the micrograph record, the 2D and 3D
-    !! particle segments and the extracted stack (64^2, source sampling, finite non-zero data),
-    !! the box file and the thumbnail. nboxes_max=3 caps the picks at the number asserted, so the
-    !! count cannot catch over-picking; every recovered centre must also match a distinct planted
-    !! particle centre within POSITION_TOL pixels.
+    ! pick_extract, as the stream's reference-picking stage runs it on one micrograph: three
+    ! copies of an asymmetric reference on weak noise in a 256^2 micrograph are picked and
+    ! extracted: the micrograph kept, three particles in the micrograph record, the 2D and 3D
+    ! particle segments and the extracted stack (64^2, source sampling, finite non-zero data),
+    ! the box file and the thumbnail. nboxes_max=3 caps the picks at the number asserted, so the
+    ! count cannot catch over-picking; every recovered centre must also match a distinct planted
+    ! particle centre within POSITION_TOL pixels.
     subroutine test_pick_extract_three_particles()
         use simple_commanders_pick, only: commander_pick_extract
         character(len=*),  parameter   :: MICROGRAPH_FILE                 = 'synthetic_micrograph.mrc'
@@ -375,9 +375,9 @@ contains
         call leave_fixture(cwd_saved, fixture_root, nfail0)
     end subroutine test_pick_extract_three_particles
 
-    !> Whether the three unordered recovered centres can be paired one-to-one with the three
-    !! planted centres, with every Euclidean error no larger than tol. The explicit permutations
-    !! keep this oracle independent of the picker's output order.
+    ! Whether the three unordered recovered centres can be paired one-to-one with the three
+    ! planted centres, with every Euclidean error no larger than tol. The explicit permutations
+    ! keep this oracle independent of the picker's output order.
     logical function distinct_position_match( observed, truth, tol ) result( matches )
         real, intent(in) :: observed(2, 3), truth(2, 3), tol
         integer, parameter :: PERMUTATIONS(3, 6) = reshape([1,2,3, 1,3,2, 2,1,3, 2,3,1, 3,1,2, 3,2,1], [3,6])

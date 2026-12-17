@@ -29,22 +29,22 @@ private
 
 integer(int64), parameter :: CAVG_CNN_MAGIC   = 7741227103_int64
 integer(int64), parameter :: CAVG_CNN_VERSION = 1_int64
-integer,        parameter :: CAVG_CNN_NBLK    = 5     !< residual blocks, each halving the map
-integer,        parameter :: CAVG_CNN_GROUPS  = 8     !< GroupNorm's groups
-integer,        parameter :: CAVG_CNN_NSYM    = 8     !< the symmetries of the square the logits are averaged over
-real(dp),       parameter :: CAVG_CNN_GN_EPS  = 1.d-5 !< GroupNorm's epsilon (PyTorch's default; the exporter checks it)
+integer,        parameter :: CAVG_CNN_NBLK    = 5     ! residual blocks, each halving the map
+integer,        parameter :: CAVG_CNN_GROUPS  = 8     ! GroupNorm's groups
+integer,        parameter :: CAVG_CNN_NSYM    = 8     ! the symmetries of the square the logits are averaged over
+real(dp),       parameter :: CAVG_CNN_GN_EPS  = 1.d-5 ! GroupNorm's epsilon (PyTorch's default; the exporter checks it)
 #ifdef SIMPLE_BLAS_TEAM_SAFE
 logical, parameter :: L_BLAS_TEAM_SAFE = .true.
 #else
 logical, parameter :: L_BLAS_TEAM_SAFE = .false.
 #endif
 
-!> a GroupNorm's per-channel weight and bias
+! a GroupNorm's per-channel weight and bias
 type :: cnn_gn
     real(sp), allocatable :: g(:), b(:)
 end type cnn_gn
 
-!> a residual block: 3x3 convolutions w1 (9 cin, cout) at stride 2 and w2 (9 cout, cout), the skip's 1x1 ws (cin, cout)
+! a residual block: 3x3 convolutions w1 (9 cin, cout) at stride 2 and w2 (9 cout, cout), the skip's 1x1 ws (cin, cout)
 type :: cnn_block
     integer               :: cin = 0, cout = 0
     real(sp), allocatable :: w1(:,:), w2(:,:), ws(:,:)
@@ -56,10 +56,10 @@ type :: cavg_cnn
     integer               :: width  = 0, cin = 0, box = 0
     real(sp)              :: smpd   = 0.
     logical               :: l_blas = L_BLAS_TEAM_SAFE
-    real(sp), allocatable :: w0(:,:)        !< the stem's 3x3 convolution (9 cin, width)
+    real(sp), allocatable :: w0(:,:)        ! the stem's 3x3 convolution (9 cin, width)
     type(cnn_gn)          :: n0
     type(cnn_block)       :: blk(CAVG_CNN_NBLK)
-    real(sp), allocatable :: wh(:,:), bh(:) !< the head (channels of the last block, 2) and its bias
+    real(sp), allocatable :: wh(:,:), bh(:) ! the head (channels of the last block, 2) and its bias
     logical               :: exists = .false.
   contains
     procedure                  :: new
@@ -85,7 +85,7 @@ end interface
 
 contains
 
-    !> the network of a weights file written by scripts/sscnn/export_fortran.py
+    ! the network of a weights file written by scripts/sscnn/export_fortran.py
     subroutine new( self, fname )
         class(cavg_cnn), intent(inout) :: self
         class(string),   intent(in)    :: fname
@@ -105,14 +105,14 @@ contains
         get_smpd = self%smpd
     end function get_smpd
 
-    !> 3: the class average and its even and odd halves; 1: the average alone
+    ! 3: the class average and its even and odd halves; 1: the average alone
     integer function get_nchannels( self )
         class(cavg_cnn), intent(in) :: self
         get_nchannels = self%cin
     end function get_nchannels
 
-    !> probabilities (junk, secondary structure, likely protein) of prepared inputs x(box, box, channels, n): the
-    !! logits averaged over the 8 symmetries; P(protein) = sigmoid(l1), P(ss | protein) = sigmoid(l2)
+    ! probabilities (junk, secondary structure, likely protein) of prepared inputs x(box, box, channels, n): the
+    ! logits averaged over the 8 symmetries; P(protein) = sigmoid(l1), P(ss | protein) = sigmoid(l2)
     subroutine predict( self, x, probs )
         class(cavg_cnn), intent(in)  :: self
         real(sp),        intent(in)  :: x(:,:,:,:)
@@ -184,7 +184,7 @@ contains
 
     ! ===== THE WEIGHTS FILE =====
 
-    !> the weights file read whole; ok is false with the reason in msg on any mismatch, a short or a long file
+    ! the weights file read whole; ok is false with the reason in msg on any mismatch, a short or a long file
     subroutine read_weights( self, fname, ok, msg )
         class(cavg_cnn),               intent(inout) :: self
         class(string),                 intent(in)    :: fname
@@ -285,7 +285,7 @@ contains
             ok = .true.
         end subroutine read_all
 
-        !> the next tensor: its rank and extents must be ext; values read into a(1:n)
+        ! the next tensor: its rank and extents must be ext; values read into a(1:n)
         logical function tensor( ext, a, n )
             integer,  intent(in)  :: ext(:), n
             real(sp), intent(out) :: a(n)
@@ -323,7 +323,7 @@ contains
 
     ! ===== THE FORWARD PASS =====
 
-    !> the logits of one input x(n, n, channels) averaged over the 8 symmetries, in their order
+    ! the logits of one input x(n, n, channels) averaged over the 8 symmetries, in their order
     subroutine logits_sym( self, x, l )
         class(cavg_cnn), intent(in)  :: self
         real(sp),        intent(in)  :: x(:,:,:)
@@ -342,7 +342,7 @@ contains
         l = real(acc / real(CAVG_CNN_NSYM, dp), sp)
     end subroutine logits_sym
 
-    !> the logits of one input x(n, n, channels), any n the stride-2 stages accept
+    ! the logits of one input x(n, n, channels), any n the stride-2 stages accept
     subroutine forward( self, x, l )
         class(cavg_cnn), intent(in)  :: self
         real(sp),        intent(in)  :: x(:,:,:)
@@ -375,8 +375,8 @@ contains
         l(2) = real(sum(feat * real(self%wh(:,2), dp)), sp) + self%bh(2)
     end subroutine forward
 
-    !> PyTorch's 3x3 convolution with zero padding 1 at stride 1 or 2 (a cross-correlation, no bias): x(n*n, cin) to
-    !! y(ny*ny, cout), ny = (n - 1) / stride + 1; w(9 cin, cout) holds the taps kw fastest, then kh, then cin
+    ! PyTorch's 3x3 convolution with zero padding 1 at stride 1 or 2 (a cross-correlation, no bias): x(n*n, cin) to
+    ! y(ny*ny, cout), ny = (n - 1) / stride + 1; w(9 cin, cout) holds the taps kw fastest, then kh, then cin
     subroutine conv3x3( x, n, cin, w, cout, stride, l_blas, y, ny )
         integer,               intent(in)    :: n, cin, cout, stride
         real(sp),              intent(in)    :: x(n*n, cin), w(9*cin, cout)
@@ -416,7 +416,7 @@ contains
         deallocate(col)
     end subroutine conv3x3
 
-    !> PyTorch's 1x1 convolution at stride 2 (no padding, no bias): x(n*n, cin) to y(ny*ny, cout), w(cin, cout)
+    ! PyTorch's 1x1 convolution at stride 2 (no padding, no bias): x(n*n, cin) to y(ny*ny, cout), w(cin, cout)
     subroutine conv1x1_s2( x, n, cin, w, cout, l_blas, y, ny )
         integer,               intent(in)    :: n, cin, cout
         real(sp),              intent(in)    :: x(n*n, cin), w(cin, cout)
@@ -440,8 +440,8 @@ contains
         deallocate(sub)
     end subroutine conv1x1_s2
 
-    !> GroupNorm over CAVG_CNN_GROUPS groups of channels of a(npix, c), in place: statistics in double precision,
-    !! the variance biased as PyTorch's
+    ! GroupNorm over CAVG_CNN_GROUPS groups of channels of a(npix, c), in place: statistics in double precision,
+    ! the variance biased as PyTorch's
     subroutine group_norm( a, g, b )
         real(sp), intent(inout) :: a(:,:)
         real(sp), intent(in)    :: g(:), b(:)
@@ -460,8 +460,8 @@ contains
         enddo
     end subroutine group_norm
 
-    !> symmetry s (0..7) of the square applied to x(n, n, channels): s mod 4 quarter turns of the map, after a mirror
-    !! of its first axis when s >= 4
+    ! symmetry s (0..7) of the square applied to x(n, n, channels): s mod 4 quarter turns of the map, after a mirror
+    ! of its first axis when s >= 4
     subroutine symmetry( x, s, y )
         real(sp), intent(in)  :: x(:,:,:)
         integer,  intent(in)  :: s
@@ -480,7 +480,7 @@ contains
         enddo
     end subroutine symmetry
 
-    !> c = a b (a: m x k, b: k x n) on the calling thread: sgemm or the loops down the columns of c
+    ! c = a b (a: m x k, b: k x n) on the calling thread: sgemm or the loops down the columns of c
     subroutine gemm( m, n, k, a, b, c, l_blas )
         integer,  intent(in)  :: m, n, k
         real(sp), intent(in)  :: a(m,k), b(k,n)

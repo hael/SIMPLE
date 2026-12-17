@@ -27,10 +27,10 @@ contains
         enddo
     end subroutine memoize_sqsum_ptcl
 
-    !> The Euclidean shell weights k/sigma2(k,half) of the two spectra the calculator points at, in single
-    !! and double precision (each kernel keeps the precision it always used), and the weighted self-terms of
-    !! the memoised particles under them. Called when the spectra are assigned and again whenever their
-    !! values change (prep_sigmas_objfun after read_global), so the self-term is never stale.
+    ! The Euclidean shell weights k/sigma2(k,half) of the two spectra the calculator points at, in single
+    ! and double precision (each kernel keeps the precision it always used), and the weighted self-terms of
+    ! the memoised particles under them. Called when the spectra are assigned and again whenever their
+    ! values change (prep_sigmas_objfun after read_global), so the self-term is never stale.
     module subroutine memoize_sigma2_weights(self)
         class(polarft_calc), intent(inout) :: self
         integer :: i, ik, ih
@@ -61,9 +61,9 @@ contains
         if( self%ptcl_gen_memo == self%ptcl_gen ) call memoize_ptcl_terms(self)
     end subroutine memoize_sigma2_weights
 
-    !> The particle self-term under the current sigma2: memoised by memoize_sqsum_ptcl and refreshed by
-    !! memoize_sigma2_weights whenever the spectra change. Any normalisation that restores the residual via
-    !! the "+1" identity must use it, or the loss becomes unbounded below (and exp(-loss) scores exceed 1).
+    ! The particle self-term under the current sigma2: memoised by memoize_sqsum_ptcl and refreshed by
+    ! memoize_sigma2_weights whenever the spectra change. Any normalisation that restores the residual via
+    ! the "+1" identity must use it, or the loss becomes unbounded below (and exp(-loss) scores exceed 1).
     module function wsqsum_ptcl_now(self, iptcl) result(wsq)
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: iptcl
@@ -129,10 +129,10 @@ contains
         call memoize_ptcl_terms(self)
     end subroutine memoize_ptcls
 
-    !> The particle terms the memo kernels sum against the reference terms, from the finished ft_ctf2 and
-    !! ft_ptcl_ctf: per particle and bin FT(CTF2) and FT(X.CTF) for the cc kernels, and w_k FT(CTF2) and
-    !! -2 w_k FT(X.CTF) under the weights of the particle's half for the Euclidean ones, made when the weights exist
-    !! (memoize_sigma2_weights calls again when they change)
+    ! The particle terms the memo kernels sum against the reference terms, from the finished ft_ctf2 and
+    ! ft_ptcl_ctf: per particle and bin FT(CTF2) and FT(X.CTF) for the cc kernels, and w_k FT(CTF2) and
+    ! -2 w_k FT(X.CTF) under the weights of the particle's half for the Euclidean ones, made when the weights exist
+    ! (memoize_sigma2_weights calls again when they change)
     subroutine memoize_ptcl_terms( self )
         class(polarft_calc), intent(inout) :: self
         real(sp) :: a(self%nk), b(self%nk)
@@ -165,13 +165,13 @@ contains
         !$omp end parallel do
     end subroutine memoize_ptcl_terms
 
-    !> a scorer reads the memoised particle transforms: they must be those of the particles set now
+    ! a scorer reads the memoised particle transforms: they must be those of the particles set now
     module subroutine check_ptcl_memo(self)
         class(polarft_calc), intent(in) :: self
         if( self%ptcl_gen_memo /= self%ptcl_gen ) THROW_HARD('particles changed after memoize_ptcls: memoize before scoring')
     end subroutine check_ptcl_memo
 
-    !> a Euclidean scorer needs the sigma2 weights of the current spectra
+    ! a Euclidean scorer needs the sigma2 weights of the current spectra
     module subroutine check_euclid_weights(self)
         class(polarft_calc), intent(in) :: self
         if( .not. allocated(self%sigma2_wk) ) THROW_HARD('Euclidean score without sigma2 weights: prep_sigmas_objfun after pftc%new')
@@ -180,17 +180,17 @@ contains
         endif
     end subroutine check_euclid_weights
 
-    !> every particle write (also from threads of a parallel loop) makes the particle memo stale
+    ! every particle write (also from threads of a parallel loop) makes the particle memo stale
     module subroutine bump_ptcl_gen(self)
         class(polarft_calc), intent(inout) :: self
         !$omp atomic update
         self%ptcl_gen = self%ptcl_gen + 1_int64
     end subroutine bump_ptcl_gen
 
-    !> The particle's terms with FT(X.CTF) shifted by -shift in its own (particle) frame, in the layout of the
-    !! particle terms of the calculator's objective: bank(2nk, pftsz+1), rows 1..nk the memoised FT(CTF2) terms, rows
-    !! nk+1..2nk the shifted FT(X.CTF) weighted alike. Scored against an unshifted reference it equals the reference
-    !! shifted by +shift. Thread-safe: works in the calling thread's FFT buffers, writes only bank.
+    ! The particle's terms with FT(X.CTF) shifted by -shift in its own (particle) frame, in the layout of the
+    ! particle terms of the calculator's objective: bank(2nk, pftsz+1), rows 1..nk the memoised FT(CTF2) terms, rows
+    ! nk+1..2nk the shifted FT(X.CTF) weighted alike. Scored against an unshifted reference it equals the reference
+    ! shifted by +shift. Thread-safe: works in the calling thread's FFT buffers, writes only bank.
     module subroutine memoize_shifted_ptcl(self, iptcl, shift, bank)
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iptcl
@@ -297,9 +297,9 @@ contains
         if( allocated(self%device) ) call self%load_device
     end subroutine memoize_refs
 
-    !> The memoised reference terms of both halves to the device. A refusal of the first load stops when the device
-    !! is required; otherwise the device is dropped with the reason in the log, and the calculator is on the CPU
-    !! route. A refused later load always stops: the route does not change once it has been taken
+    ! The memoised reference terms of both halves to the device. A refusal of the first load stops when the device
+    ! is required; otherwise the device is dropped with the reason in the log, and the calculator is on the CPU
+    ! route. A refused later load always stops: the route does not change once it has been taken
     module subroutine load_device( self )
         class(polarft_calc), intent(inout) :: self
         character(len=:), allocatable :: message
@@ -313,7 +313,7 @@ contains
         deallocate(self%device)
     end subroutine load_device
 
-    !> Transform one reference's two halves using the calling thread's existing FFT workspace.
+    ! Transform one reference's two halves using the calling thread's existing FFT workspace.
     subroutine memoize_one_ref(self, iref, ithr)
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref, ithr

@@ -26,18 +26,18 @@ public :: run_all_sigma2_state_tests
 public :: sigma2_commit_bytes
 
 interface
-    !> white-box tests (submodule simple_sigma2_state_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_sigma2_state_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_sigma2_state_tests()
     end subroutine run_all_sigma2_state_tests
 end interface
 
 contains
 
-    !> Transaction-scoped name of the candidate that will commit the given
-    !! generation: <committed stem>.g<generation>.next. Candidate and record
-    !! names carry the generation they belong to, so a file left by another
-    !! transaction (a crashed run, a second run in the same directory) can
-    !! never be mistaken for this one.
+    ! Transaction-scoped name of the candidate that will commit the given
+    ! generation: <committed stem>.g<generation>.next. Candidate and record
+    ! names carry the generation they belong to, so a file left by another
+    ! transaction (a crashed run, a second run in the same directory) can
+    ! never be mistaken for this one.
     function sigma2_state_candidate_path(committed_path, generation) result(candidate_path)
         character(len=*), intent(in) :: committed_path
         integer(int64),   intent(in) :: generation
@@ -45,8 +45,8 @@ contains
         candidate_path = transaction_stem(committed_path)//'.g'//int2str(int(generation))//'.next'
     end function sigma2_state_candidate_path
 
-    !> Transaction-scoped name of one part's record file for the update that
-    !! commits the given generation: <committed stem>.g<generation>.part<NN>.records
+    ! Transaction-scoped name of one part's record file for the update that
+    ! commits the given generation: <committed stem>.g<generation>.part<NN>.records
     function sigma2_state_records_path(committed_path, generation, part, numlen) result(records_path)
         character(len=*), intent(in) :: committed_path
         integer(int64),   intent(in) :: generation
@@ -56,7 +56,7 @@ contains
             &int2str_pad(part,max(1,numlen))//'.records'
     end function sigma2_state_records_path
 
-    !> The generation the next update of the committed state will commit
+    ! The generation the next update of the committed state will commit
     subroutine sigma2_state_next_generation(committed_path, generation, status, message)
         character(len=*), intent(in)  :: committed_path
         integer(int64),   intent(out) :: generation
@@ -72,7 +72,7 @@ contains
         generation = header%generation + 1_int64
     end subroutine sigma2_state_next_generation
 
-    !> the committed path without its .bin extension
+    ! the committed path without its .bin extension
     function transaction_stem(committed_path) result(stem)
         character(len=*), intent(in) :: committed_path
         type(string) :: stem
@@ -87,17 +87,17 @@ contains
         stem = committed_path(1:l)
     end function transaction_stem
 
-    !> An active particle record enters the global spectra only when every
-    !! shell is finite and positive. Invalid records are skipped and counted
-    !! in one warning.
+    ! An active particle record enters the global spectra only when every
+    ! shell is finite and positive. Invalid records are skipped and counted
+    ! in one warning.
     pure logical function record_is_valid(spectrum)
         real(real32), intent(in) :: spectrum(:)
         record_is_valid = all(ieee_is_finite(spectrum)) .and. all(spectrum > 0.0_real32)
     end function record_is_valid
 
-    !> Opens the update that commits the next generation, before the workers run: the committed store is
-    !! validated, and a candidate or record files of that generation left by another transaction (a crashed
-    !! run) are removed.
+    ! Opens the update that commits the next generation, before the workers run: the committed store is
+    ! validated, and a candidate or record files of that generation left by another transaction (a crashed
+    ! run) are removed.
     subroutine sigma2_state_prepare_update(committed_path, nparts, numlen, status, message)
         character(len=*), intent(in)  :: committed_path
         integer,          intent(in)  :: nparts, numlen
@@ -115,11 +115,11 @@ contains
         enddo
     end subroutine sigma2_state_prepare_update
 
-    !> The candidate of the next generation from the parts' record files, one a part, all of this transaction,
-    !! of one band within the store's shells and no particle in two: per half, the band's shells are the mean of
-    !! the valid records of the active particles, summed in particle order; the shells outside the band and a
-    !! half without a record keep the committed spectra. nmerged: the records summed per half. The record files
-    !! stay: the caller deletes them after publication, so a failed commit can be rerun.
+    ! The candidate of the next generation from the parts' record files, one a part, all of this transaction,
+    ! of one band within the store's shells and no particle in two: per half, the band's shells are the mean of
+    ! the valid records of the active particles, summed in particle order; the shells outside the band and a
+    ! half without a record keep the committed spectra. nmerged: the records summed per half. The record files
+    ! stay: the caller deletes them after publication, so a failed commit can be rerun.
     subroutine sigma2_state_commit_records(committed_path, candidate_path, records_paths, active, eo, nmerged, &
         &status, message)
         character(len=*), intent(in)  :: committed_path, candidate_path
@@ -222,9 +222,9 @@ contains
         call sigma2_state_write_store(candidate_path, header, global, status, message)
     end subroutine sigma2_state_commit_records
 
-    !> A candidate of identity header over the committed stores source_paths' rows one after another: each half's
-    !! spectrum the mean of the sources' spectra weighted by the active particles of that half they hold (active,
-    !! eo over the candidate's rows). The sources must have the candidate's shells and together its row count.
+    ! A candidate of identity header over the committed stores source_paths' rows one after another: each half's
+    ! spectrum the mean of the sources' spectra weighted by the active particles of that half they hold (active,
+    ! eo over the candidate's rows). The sources must have the candidate's shells and together its row count.
     subroutine sigma2_state_concatenate(source_paths, candidate_path, header, active, eo, status, message)
         type(string),              intent(in)    :: source_paths(:)
         character(len=*),          intent(in)    :: candidate_path
@@ -280,7 +280,7 @@ contains
         call sigma2_state_write_store(candidate_path, header, spectra, status, message)
     end subroutine sigma2_state_concatenate
 
-    !> the active particles of each half among rows active, eo
+    ! the active particles of each half among rows active, eo
     subroutine half_members(active, eo, counts, status, message)
         logical,          intent(in)  :: active(:)
         integer,          intent(in)  :: eo(:)
@@ -326,9 +326,9 @@ contains
         endif
     end subroutine sigma2_state_validate_identity
 
-    !> The extension's own candidate, header its identity (rows, layout digest, generation) with the frozen
-    !! store's shells: the frozen store's spectra, so the particles it adds (seed_rows, halves eo) start from the
-    !! frozen global curves. The frozen store is only read; the candidate is published by the caller.
+    ! The extension's own candidate, header its identity (rows, layout digest, generation) with the frozen
+    ! store's shells: the frozen store's spectra, so the particles it adds (seed_rows, halves eo) start from the
+    ! frozen global curves. The frozen store is only read; the candidate is published by the caller.
     subroutine sigma2_state_extend(frozen_path, candidate_path, header, seed_rows, eo, status, message)
         character(len=*),          intent(in)    :: frozen_path, candidate_path
         type(sigma2_state_header), intent(inout) :: header
@@ -361,8 +361,8 @@ contains
         call sigma2_state_write_store(candidate_path, header, spectra, status, message)
     end subroutine sigma2_state_extend
 
-    !> The committed store republished as its next generation with each half's spectrum the mean of the frozen
-    !! store's and its own, weighted by the active particles of the half each stands for (nfrozen, ncurrent)
+    ! The committed store republished as its next generation with each half's spectrum the mean of the frozen
+    ! store's and its own, weighted by the active particles of the half each stands for (nfrozen, ncurrent)
     subroutine sigma2_state_union_means(committed_path, frozen_path, nfrozen, ncurrent, status, message)
         character(len=*), intent(in)  :: committed_path, frozen_path
         integer(int64),   intent(in)  :: nfrozen(2), ncurrent(2)
@@ -399,8 +399,8 @@ contains
         call candidate%kill
     end subroutine sigma2_state_union_means
 
-    !> the bytes a commit holds: the store's global spectra (nshell shells, two halves), every part's rows and their
-    !! records over the band (nrecords rows in all), the store's row maps (nrows) and the band's sums
+    ! the bytes a commit holds: the store's global spectra (nshell shells, two halves), every part's rows and their
+    ! records over the band (nrecords rows in all), the store's row maps (nrows) and the band's sums
     integer(int64) function sigma2_commit_bytes( nshell, nband, nrows, nrecords ) result( b )
         integer, intent(in) :: nshell, nband, nrows, nrecords
         b = 8_int64 * int(nshell, int64) + int(nrecords, int64) * (4_int64 + 4_int64 * int(nband, int64)) + &

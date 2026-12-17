@@ -5,9 +5,9 @@ implicit none
 
 contains
 
-    !>  \brief  Fail-fast gate of the PCG operator and solver: stages 1-14 plus 1b; stages after a failure are skipped.
-    !  Operator data are the operator's own lattice
-    !  gather of phantom/env, the envelope-free sections, so the deapodized solve targets the phantom; stage 6 checks it.
+    ! Fail-fast gate of the PCG operator and solver: stages 1-14 plus 1b; stages after a failure are skipped.
+    ! Operator data are the operator's own lattice
+    ! gather of phantom/env, the envelope-free sections, so the deapodized solve targets the phantom; stage 6 checks it.
     module subroutine exec_test_rec3D_solve( self, cline )
         use simple_reconstructor,     only: reconstructor, pcg_solver_outcome, &
             &REC_OP_MATRIXFREE, REC_OP_KERNEL
@@ -1150,8 +1150,8 @@ contains
 
     contains
 
-        !> observations of vol at the orientations of os: the operator's gather of vol's padded transform
-        !! (envelope-free for vol = phantom/env), times the transfer of each orientation when l_transfer
+        ! observations of vol at the orientations of os: the operator's gather of vol's padded transform
+        ! (envelope-free for vol = phantom/env), times the transfer of each orientation when l_transfer
         subroutine project_planes( vol, os, planes, l_transfer )
             real,        intent(in)    :: vol(:,:,:)
             class(oris), intent(inout) :: os
@@ -1176,8 +1176,8 @@ contains
             call o%kill
         end subroutine project_planes
 
-        !> the right-hand side, preconditioner and (l_kernel) kernel of op from planes, accumulated in
-        !! batches of nb as a worker does
+        ! the right-hand side, preconditioner and (l_kernel) kernel of op from planes, accumulated in
+        ! batches of nb as a worker does
         subroutine accumulate_all( op, planes, nb, l_kernel )
             class(reconstructor), intent(inout) :: op
             complex,              intent(in)    :: planes(lims2(1,1):,lims2(2,1):,:)
@@ -1203,7 +1203,7 @@ contains
             corr_of = num / sqrt(max(da*db, TINY))
         end function corr_of
 
-        !> RMS of a volume over the window band [SUPPORT_BAND_LO, SUPPORT_BAND_HI]
+        ! RMS of a volume over the window band [SUPPORT_BAND_LO, SUPPORT_BAND_HI]
         subroutine band_rms( vol, rms )
             real, intent(in)  :: vol(:,:,:)
             real, intent(out) :: rms
@@ -1213,7 +1213,7 @@ contains
             if( n > 0 ) rms = sqrt(sum(vol**2, mask=(window >= SUPPORT_BAND_LO .and. window <= SUPPORT_BAND_HI)) / real(n))
         end subroutine band_rms
 
-        !> stage 14: one product by dot_real_volume at one thread against the double sum, then at two forced teams
+        ! stage 14: one product by dot_real_volume at one thread against the double sum, then at two forced teams
         subroutine check_line_partials( a, b, tag )
             real,             intent(in) :: a(DOT_BOX,DOT_BOX,DOT_BOX), b(DOT_BOX,DOT_BOX,DOT_BOX)
             character(len=*), intent(in) :: tag
@@ -1236,9 +1236,9 @@ contains
 
     end subroutine exec_test_rec3D_solve
 
-    !> The PCG preconditioner benchmark (measure only, no CTest entry): per synthetic or raw system the solves of 2 and
-    !! 5 iterations from zero (the PCG overfits from about ten) with their seconds, RESID, MRES, the true relative
-    !! residual, the distance to the truth and one preconditioner application; iterates written for suite=compare
+    ! The PCG preconditioner benchmark (measure only, no CTest entry): per synthetic or raw system the solves of 2 and
+    ! 5 iterations from zero (the PCG overfits from about ten) with their seconds, RESID, MRES, the true relative
+    ! residual, the distance to the truth and one preconditioner application; iterates written for suite=compare
     module subroutine exec_test_rec3D_precond_bench( self, cline )
         use simple_reconstructor,    only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA, &
             &read_rec_raw_accum_header
@@ -1255,13 +1255,13 @@ contains
         character(len=*), parameter :: SYSTEMS_TXT  = 'rec_precond_systems.txt'
         character(len=*), parameter :: PROVENANCE   = 'rec3D_precond_bench'
         character(len=5), parameter :: VIEW_SETS(3) = ['dense', 'cone ', 'tilt ']
-        real,             parameter :: SMPD         = 1.5    !< A
-        real,             parameter :: MSKFRAC      = 0.4    !< support radius over the box, beyond the phantoms
-        real,             parameter :: SNR          = 0.1    !< signal-to-noise power ratio of a plane over its disk
-        integer,          parameter :: NPREC_REPS   = 5      !< timed preconditioner applications, their median reported
+        real,             parameter :: SMPD         = 1.5    ! A
+        real,             parameter :: MSKFRAC      = 0.4    ! support radius over the box, beyond the phantoms
+        real,             parameter :: SNR          = 0.1    ! signal-to-noise power ratio of a plane over its disk
+        integer,          parameter :: NPREC_REPS   = 5      ! timed preconditioner applications, their median reported
         integer,          parameter :: BENCH_SEED   = 20261128
         integer,          parameter :: MAXARGS      = 1024
-        integer,          parameter :: KS(2)        = [2, 5] !< production's budget, and five; never ten or more (overfitting)
+        integer,          parameter :: KS(2)        = [2, 5] ! production's budget, and five; never ten or more (overfitting)
         type(string) :: suite, fname, dir1, dir2, fftw_plans
         integer      :: box, nthr, iv, ih
         suite = 'control'
@@ -1317,8 +1317,8 @@ contains
 
     contains
 
-        !> one synthetic system through the production worker and master calls: planes, raw accumulation (written as
-        !! a one-part raw set and listed in SYSTEMS_TXT), kernel operator, the sphere's support
+        ! one synthetic system through the production worker and master calls: planes, raw accumulation (written as
+        ! a one-part raw set and listed in SYSTEMS_TXT), kernel operator, the sphere's support
         subroutine solve_synthetic( kind, phantom_kind, sbox, ihalf, snr_here, seed, label )
             character(len=*), intent(in) :: kind, phantom_kind, label
             integer,          intent(in) :: sbox, ihalf, seed
@@ -1362,8 +1362,8 @@ contains
             deallocate(op)
         end subroutine solve_synthetic
 
-        !> the systems of a list, one per line: label, support radius (px), the set's raw accumulator files in part
-        !! order; reduced as the distributed master reduces them. Pairs labelled <stem>_half1/_half2 get their FSC
+        ! the systems of a list, one per line: label, support radius (px), the set's raw accumulator files in part
+        ! order; reduced as the distributed master reduces them. Pairs labelled <stem>_half1/_half2 get their FSC
         subroutine solve_raw_list( list_fname )
             class(string), intent(in) :: list_fname
             type(string), allocatable :: lines(:), files(:)
@@ -1429,8 +1429,8 @@ contains
             deallocate(op)
         end subroutine solve_raw
 
-        !> the solves of KS iterations from zero; the true relative residual |b - H x|/|b| of each iterate is the
-        !! initial residual of a solve started from it (the engine evaluates it with the operator before iterating)
+        ! the solves of KS iterations from zero; the true relative residual |b - H x|/|b| of each iterate is the
+        ! initial residual of a solve started from it (the engine evaluates it with the operator before iterating)
         subroutine solve_and_record( op, label, nviews, mskrad, sbox, ssmpd, truth )
             class(reconstructor), intent(inout) :: op
             character(len=*),     intent(in)    :: label
@@ -1492,8 +1492,8 @@ contains
             end do
         end subroutine solve_and_record
 
-        !> the half pair's FSC of <stem>_half1/_half2 at each of KS: the resolution where it first falls below 0.143 and
-        !! 0.5, and its shell
+        ! the half pair's FSC of <stem>_half1/_half2 at each of KS: the resolution where it first falls below 0.143 and
+        ! 0.5, and its shell
         subroutine fsc_pair( stem )
             character(len=*), intent(in) :: stem
             real, allocatable :: corrs(:), res(:)
@@ -1537,7 +1537,7 @@ contains
             end do
         end subroutine fsc_pair
 
-        !> the Fourier shell of resolution res_here (A) in a box of n pixels at smpd_here (0 for none)
+        ! the Fourier shell of resolution res_here (A) in a box of n pixels at smpd_here (0 for none)
         integer function res_shell( res_here, n, smpd_here )
             real,    intent(in) :: res_here, smpd_here
             integer, intent(in) :: n
@@ -1545,8 +1545,8 @@ contains
             if( res_here > 0. ) res_shell = nint(real(n) * smpd_here / res_here)
         end function res_shell
 
-        !> each iterate <label>_it<k>.mrc of dir1 against dir2's volume of the same name (another build's iterate at
-        !! the same count) or, without one, dir2's <label>_truth.mrc: |x - ref| / |ref| over the box
+        ! each iterate <label>_it<k>.mrc of dir1 against dir2's volume of the same name (another build's iterate at
+        ! the same count) or, without one, dir2's <label>_truth.mrc: |x - ref| / |ref| over the box
         subroutine compare_dirs( d1, d2 )
             class(string), intent(in) :: d1, d2
             type(string),     allocatable :: its(:)
@@ -1593,15 +1593,15 @@ contains
             deallocate(its)
         end subroutine compare_dirs
 
-        !> |a - b| / |b| in double precision
+        ! |a - b| / |b| in double precision
         real function rel_dist( a, b )
             real, intent(in) :: a(:,:,:), b(:,:,:)
             rel_dist = real(sqrt(sum((real(a,dp) - real(b,dp))**2)) / max(sqrt(sum(real(b,dp)**2)), 1.e-30_dp))
         end function rel_dist
 
-        !> the solve support of the production sphere of radius mskrad as a hard 0/1 window: the operator and the
-        !! preconditioner see only the support (window > 0), so the system is production's, and the iterate the
-        !! solve returns is the solver's unknown itself (a soft window would be divided out at a warm start)
+        ! the solve support of the production sphere of radius mskrad as a hard 0/1 window: the operator and the
+        ! preconditioner see only the support (window > 0), so the system is production's, and the iterate the
+        ! solve returns is the solver's unknown itself (a soft window would be divided out at a warm start)
         subroutine install_hard_support( op, mskrad )
             class(reconstructor), intent(inout) :: op
             real,                 intent(in)    :: mskrad
@@ -1615,7 +1615,7 @@ contains
             call hard%kill
         end subroutine install_hard_support
 
-        !> a fresh list of the systems this run writes
+        ! a fresh list of the systems this run writes
         subroutine new_systems_list
             integer :: funit
             open(newunit=funit, file=SYSTEMS_TXT, status='replace', action='write')

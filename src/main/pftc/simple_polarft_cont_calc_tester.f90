@@ -133,8 +133,8 @@ contains
         call vol%kill()
     end subroutine write_phantom
 
-    !> the unmasked phantom as the KB bank of nspace spiral directions (even half) and as the B-spline references of one
-    !! state (both halves), the polar grid of lp, one particle slot (odd: of the odd half, its sigma2 rising), unit sigma2
+    ! the unmasked phantom as the KB bank of nspace spiral directions (even half) and as the B-spline references of one
+    ! state (both halves), the polar grid of lp, one particle slot (odd: of the odd half, its sigma2 rising), unit sigma2
     subroutine build_fixture( b, p, pcont, lp, nspace, nthr, odd, nptcls, nstates )
         class(builder),    target,   intent(inout) :: b
         class(parameters), target,   intent(inout) :: p
@@ -214,8 +214,8 @@ contains
         if( allocated(sigma2_fixture) ) deallocate(sigma2_fixture)
     end subroutine kill_fixture
 
-    !> the analytic transform of the phantom and its derivative along n at q (native lattice; phase origin at the box
-    !! centre, the scale N^-3 of a polar reference section)
+    ! the analytic transform of the phantom and its derivative along n at q (native lattice; phase origin at the box
+    ! centre, the scale N^-3 of a polar reference section)
     subroutine analytic( q, n, fa, fan )
         real(dp),    intent(in)  :: q(3), n(3)
         complex(dp), intent(out) :: fa, fan
@@ -324,7 +324,7 @@ contains
 
     ! ---- T4: the five-variable gradient and Gauss-Newton matrix ----------------------------------------------------
 
-    !> the particle is the model at the truth: the B-spline section at the truth tilts, shifted, rotated by a grid index
+    ! the particle is the model at the truth: the B-spline section at the truth tilts, shifted, rotated by a grid index
     subroutine set_truth_particle( b, pcont, rref )
         class(builder),           intent(inout) :: b
         class(polarft_cont_calc), intent(inout) :: pcont
@@ -352,7 +352,7 @@ contains
         enddo
     end subroutine set_truth_particle
 
-    !> central differences of f in every variable at x: the largest error and the check's tolerance
+    ! central differences of f in every variable at x: the largest error and the check's tolerance
     subroutine fd_gradient( pcont, x, g, max_error, tol )
         class(polarft_cont_calc), intent(inout) :: pcont
         real(dp),                 intent(in)    :: x(5), g(5)
@@ -370,7 +370,7 @@ contains
         tol = max(GRAD_FD_RTOL*maxval(abs(g)), GRAD_FD_AFLOOR)
     end subroutine fd_gradient
 
-    !> the central-difference Hessian of the analytic gradient at x
+    ! the central-difference Hessian of the analytic gradient at x
     subroutine fd_hessian( pcont, x, h )
         class(polarft_cont_calc), intent(inout) :: pcont
         real(dp),                 intent(in)    :: x(5)
@@ -493,7 +493,7 @@ contains
         deallocate(b, p)
     end subroutine test_view_gradient_and_curvature
 
-    !> The geometry optimizer starts at the exact fractional seed and returns shifts in that pose's particle frame.
+    ! The geometry optimizer starts at the exact fractional seed and returns shifts in that pose's particle frame.
     subroutine test_fractional_view_seed()
         use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
         use simple_polarft_calc,     only: shift_ptcl2ref, shift_ref2ptcl
@@ -551,8 +551,8 @@ contains
         call kill_fixture(b,pcont)
     end subroutine test_fractional_view_seed
 
-    !> A view solve driven as a lane, its points evaluated one by one by the host, is the blocking solve bit for bit:
-    !! seeds on and off the grid, with a shift prior (its solution's shift is 0.29), and with a disk inside that shift
+    ! A view solve driven as a lane, its points evaluated one by one by the host, is the blocking solve bit for bit:
+    ! seeds on and off the grid, with a shift prior (its solution's shift is 0.29), and with a disk inside that shift
     subroutine test_view_lane_identity()
         use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
         use simple_pftc_view_lane,   only: pftc_view_lane
@@ -617,8 +617,8 @@ contains
         call kill_fixture(b,pcont)
     end subroutine test_view_lane_identity
 
-    !> The view cost's device made and adopted by pcont when this build and node have a usable GPU (adopted says
-    !! so); the budget and the traffic are the caller's and outlive the device
+    ! The view cost's device made and adopted by pcont when this build and node have a usable GPU (adopted says
+    ! so); the budget and the traffic are the caller's and outlive the device
     subroutine adopt_gpu_view_device( pcont, budget, traffic, adopted, require_gpu )
         use simple_compute_route,            only: gpu_route_built
         use simple_gpu_budget,               only: gpu_budget
@@ -657,7 +657,7 @@ contains
         adopted = status == 0
     end subroutine adopt_gpu_view_device
 
-    !> The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
+    ! The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
     subroutine test_view_pipeline( nstates, mode, require_gpu )
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
         use simple_strategy3D_prob,    only: strategy3D_prob
@@ -974,8 +974,8 @@ contains
 
     ! ---- threads ---------------------------------------------------------------------------------------------------
 
-    !> a team of four evaluates the probe poses, each thread with its own drawn reference and section buffer, bit for
-    !! bit as one thread does; every evaluation cuts its own section
+    ! a team of four evaluates the probe poses, each thread with its own drawn reference and section buffer, bit for
+    ! bit as one thread does; every evaluation cuts its own section
     subroutine test_threads()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
@@ -1022,8 +1022,8 @@ contains
 
     ! ---- the device: many poses in one call against the host's evaluations ------------------------------------------
 
-    !> Three states (the middle one empty), particles of both halves at different scales, poses at and away from the
-    !! particles' reference: eval_many on the GPU agrees with the host's evaluations and not with another entry's
+    ! Three states (the middle one empty), particles of both halves at different scales, poses at and away from the
+    ! particles' reference: eval_many on the GPU agrees with the host's evaluations and not with another entry's
     subroutine test_view_device(require_gpu)
         use simple_gpu_budget,  only: gpu_budget
         use simple_gpu_traffic, only: gpu_traffic

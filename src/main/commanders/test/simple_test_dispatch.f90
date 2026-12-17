@@ -24,14 +24,14 @@ private
 #include "simple_local_flags.inc"
 
 integer,          parameter :: EXEC_QUEUED      = 0, EXEC_RUNNING = 1, EXEC_PASSED = 2, EXEC_FAILED = 3, EXEC_TIMEDOUT = 4
-integer,          parameter :: EXEC_NOT_RUN     = 5      !< never started: the dispatcher was interrupted first
-integer,          parameter :: EXEC_INTERRUPTED = 6      !< stopped because the dispatcher was interrupted (no verdict)
-integer,          parameter :: POLL_US          = 200000 !< poll interval of the children (microseconds)
-real,             parameter :: SAMPLE_S         = 1.     !< interval of the CPU and memory samples (seconds)
-character(len=*), parameter :: MARKER           = 'SIMPLE_TEST_EXECUTION' !< <dispatcher pid>.<execution index>
+integer,          parameter :: EXEC_NOT_RUN     = 5      ! never started: the dispatcher was interrupted first
+integer,          parameter :: EXEC_INTERRUPTED = 6      ! stopped because the dispatcher was interrupted (no verdict)
+integer,          parameter :: POLL_US          = 200000 ! poll interval of the children (microseconds)
+real,             parameter :: SAMPLE_S         = 1.     ! interval of the CPU and memory samples (seconds)
+character(len=*), parameter :: MARKER           = 'SIMPLE_TEST_EXECUTION' ! <dispatcher pid>.<execution index>
 
 abstract interface
-    !> runs the test program prg under cline, in the calling process
+    ! runs the test program prg under cline, in the calling process
     subroutine test_route( prg, cline )
         import :: cmdline
         character(len=*), intent(in)    :: prg
@@ -39,32 +39,32 @@ abstract interface
     end subroutine test_route
 end interface
 
-!> one test execution: what to run and, once run, how it ended
+! one test execution: what to run and, once run, how it ended
 type :: test_execution
-    character(len=64)   :: label       = ''  !< names its directory and its row of the report
-    character(len=32)   :: prg         = ''  !< simple_test_exec test=<prg>
-    character(len=256)  :: args        = ''  !< the other keys of its command line
-    character(len=1024) :: dir         = ''  !< its run directory, absolute
+    character(len=64)   :: label       = ''  ! names its directory and its row of the report
+    character(len=32)   :: prg         = ''  ! simple_test_exec test=<prg>
+    character(len=256)  :: args        = ''  ! the other keys of its command line
+    character(len=1024) :: dir         = ''  ! its run directory, absolute
     integer             :: seed_offset = 0
-    integer             :: nthr        = 1   !< OMP_NUM_THREADS of the child
-    integer             :: ncpu        = 1   !< peak CPU reservation
-    real                :: mem_gb      = 0.  !< peak resident memory reservation (GiB)
-    real                :: disk_gb     = 0.  !< what its run directory grows to (GiB)
-    integer             :: deadline    = 0   !< seconds; 0 is none
+    integer             :: nthr        = 1   ! OMP_NUM_THREADS of the child
+    integer             :: ncpu        = 1   ! peak CPU reservation
+    real                :: mem_gb      = 0.  ! peak resident memory reservation (GiB)
+    real                :: disk_gb     = 0.  ! what its run directory grows to (GiB)
+    integer             :: deadline    = 0   ! seconds; 0 is none
     integer             :: state       = EXEC_QUEUED
-    integer             :: pid         = 0   !< of the child, which leads its session
-    integer             :: exit_code   = 0   !< exit status, or minus the signal that ended it
-    real                :: wall        = 0.  !< seconds
-    real                :: peak_cpu    = -1. !< cores, the largest sampled use of its session
-    real                :: peak_rss_gb = -1. !< GiB, the largest sampled resident memory of its session
+    integer             :: pid         = 0   ! of the child, which leads its session
+    integer             :: exit_code   = 0   ! exit status, or minus the signal that ended it
+    real                :: wall        = 0.  ! seconds
+    real                :: peak_cpu    = -1. ! cores, the largest sampled use of its session
+    real                :: peak_rss_gb = -1. ! GiB, the largest sampled resident memory of its session
 end type test_execution
 
-!> a forked child that runs one execution
+! a forked child that runs one execution
 type, extends(forked_process) :: dispatch_child
     procedure(test_route), pointer, nopass :: route       => null()
     character(len=32)                      :: prg         = ''
     character(len=1024)                    :: dir         = ''
-    character(len=32)                      :: mark        = '' !< the value of its marker
+    character(len=32)                      :: mark        = '' ! the value of its marker
     integer                                :: seed_offset = 0
     integer                                :: nthr        = 1
   contains
@@ -75,9 +75,9 @@ type :: test_dispatcher
     private
     type(test_execution), allocatable :: execs(:)
     integer                           :: nexecs       = 0
-    integer                           :: budget       = 1      !< cores
-    integer                           :: grace        = 30     !< seconds between SIGTERM and SIGKILL
-    logical                           :: keep_outputs = .true. !< .false.: a passed execution's subdirectories are deleted, its disk freed
+    integer                           :: budget       = 1      ! cores
+    integer                           :: grace        = 30     ! seconds between SIGTERM and SIGKILL
+    logical                           :: keep_outputs = .true. ! .false.: a passed execution's subdirectories are deleted, its disk freed
   contains
     procedure :: new
     procedure :: add
@@ -92,8 +92,8 @@ logical, volatile :: l_interrupted = .false.
 
 contains
 
-    !> keep_outputs=.false.: every subdirectory of a passed execution's run directory (its outputs) is
-    !! deleted when it ends, and its disk returns to the budget; run.log and metrics.tsv stay
+    ! keep_outputs=.false.: every subdirectory of a passed execution's run directory (its outputs) is
+    ! deleted when it ends, and its disk returns to the budget; run.log and metrics.tsv stay
     subroutine new( self, budget, grace, keep_outputs )
         class(test_dispatcher), intent(inout) :: self
         integer,                intent(in)    :: budget, grace
@@ -106,7 +106,7 @@ contains
         allocate(self%execs(16))
     end subroutine new
 
-    !> queues one execution; dir is created when it starts
+    ! queues one execution; dir is created when it starts
     subroutine add( self, exec )
         class(test_dispatcher), intent(inout) :: self
         type(test_execution),   intent(in)    :: exec
@@ -136,7 +136,7 @@ contains
         get_execution = self%execs(i)
     end function get_execution
 
-    !> how many processes of execution i are alive
+    ! how many processes of execution i are alive
     integer function processes_left( self, i )
         class(test_dispatcher), intent(in) :: self
         integer,                intent(in) :: i
@@ -152,9 +152,9 @@ contains
         self%nexecs = 0
     end subroutine kill
 
-    !> Runs every queued execution through route and returns when each has passed, failed or
-    !! timed out. interrupted: SIGINT or SIGTERM stopped the dispatcher, which stopped every
-    !! child group first; the executions never started are EXEC_NOT_RUN.
+    ! Runs every queued execution through route and returns when each has passed, failed or
+    ! timed out. interrupted: SIGINT or SIGTERM stopped the dispatcher, which stopped every
+    ! child group first; the executions never started are EXEC_NOT_RUN.
     subroutine run( self, route, interrupted )
         use simple_syslib, only: simple_mkdir
         class(test_dispatcher), intent(inout) :: self
@@ -324,8 +324,8 @@ contains
             if( .not. self%keep_outputs .and. self%execs(iexec)%state == EXEC_PASSED ) call delete_outputs(iexec)
         end subroutine finish_execution
 
-        !> the subdirectories of an ended execution's run directory; its share of the disk budget returns
-        !! when every one of them is gone
+        ! the subdirectories of an ended execution's run directory; its share of the disk budget returns
+        ! when every one of them is gone
         subroutine delete_outputs( iexec )
             use simple_syslib, only: simple_list_dirs, simple_rmdir
             integer, intent(in) :: iexec
@@ -341,8 +341,8 @@ contains
             if( l_all ) disk_started = disk_started - disks(iexec)
         end subroutine delete_outputs
 
-        !> sig to every process of execution iexec, its group first (which it may still be making)
-        !! unless l_group is .false.
+        ! sig to every process of execution iexec, its group first (which it may still be making)
+        ! unless l_group is .false.
         subroutine signal_execution( iexec, sig, l_group )
             use unix, only: c_kill
             integer,           intent(in) :: iexec
@@ -361,7 +361,7 @@ contains
             enddo
         end subroutine signal_execution
 
-        !> the CPU use (cores over the last interval) and resident memory of each running execution
+        ! the CPU use (cores over the last interval) and resident memory of each running execution
         subroutine sample_sessions( dt )
             real, intent(in) :: dt
             integer,        allocatable :: pids(:), sids(:), marks(:)
@@ -396,7 +396,7 @@ contains
 
     end subroutine run
 
-    !> the command line a child runs: test= and prg= the program, then the key=value arguments
+    ! the command line a child runs: test= and prg= the program, then the key=value arguments
     subroutine command_line_of( exec, cline )
         use simple_string_utils, only: parsestr
         type(test_execution), intent(in)    :: exec
@@ -416,16 +416,16 @@ contains
         enddo
     end subroutine command_line_of
 
-    !> a process of execution i: in the session its child leads, or carrying its marker
+    ! a process of execution i: in the session its child leads, or carrying its marker
     elemental logical function member( sid, mark, pid, i )
         integer, intent(in) :: sid, mark, pid, i
         member = (pid > 0 .and. sid == pid) .or. mark == i
     end function member
 
-    !> The next queued execution to start: the largest reservation queued (the first in queue order
-    !! among equals) when its cores, memory and disk fit in what is free, or whenever nothing runs
-    !! (a reservation above a budget runs alone); 0 when it may not start now. Smaller executions
-    !! wait for every larger one to start, so they cannot starve it.
+    ! The next queued execution to start: the largest reservation queued (the first in queue order
+    ! among equals) when its cores, memory and disk fit in what is free, or whenever nothing runs
+    ! (a reservation above a budget runs alone); 0 when it may not start now. Smaller executions
+    ! wait for every larger one to start, so they cannot starve it.
     pure integer function next_to_start( ncpu, mem, disk, queued, free_cpu, free_mem, free_disk, nrunning )
         integer, intent(in) :: ncpu(:), free_cpu, nrunning
         real,    intent(in) :: mem(:), disk(:), free_mem, free_disk
@@ -441,9 +441,9 @@ contains
         endif
     end function next_to_start
 
-    !> what the executions may take together: 90 % of the memory available now (MemAvailable of
-    !! /proc/meminfo) and the space free on the file system of their directories (GiB); a budget
-    !! that cannot be read is unlimited
+    ! what the executions may take together: 90 % of the memory available now (MemAvailable of
+    ! /proc/meminfo) and the space free on the file system of their directories (GiB); a budget
+    ! that cannot be read is unlimited
     subroutine resource_budgets( dir, mem_budget, disk_budget )
         use simple_syslib, only: fs_avail_bytes
         character(len=*), intent(in)  :: dir
@@ -474,7 +474,7 @@ contains
         endif
     end subroutine resource_budgets
 
-    !> whether /proc, which the markers, samples and the processes left are read from, exists
+    ! whether /proc, which the markers, samples and the processes left are read from, exists
     logical function proc_available()
         inquire(file='/proc/self/stat', exist=proc_available)
     end function proc_available
@@ -494,9 +494,9 @@ contains
         end select
     end function exec_state_name
 
-    !> In the forked child: lead the session (done by start), die with the dispatcher, enter the
-    !! run directory, write stdout and stderr to run.log there, end at once on SIGTERM (the gate
-    !! table and the log are flushed row by row), set the threads and the seed offset, run the test.
+    ! In the forked child: lead the session (done by start), die with the dispatcher, enter the
+    ! run directory, write stdout and stderr to run.log there, end at once on SIGTERM (the gate
+    ! table and the log are flushed row by row), set the threads and the seed offset, run the test.
     subroutine execute_child( self, cline )
         !$ use omp_lib,        only: omp_set_num_threads
         use unix,              only: c_open, c_dup2, c_close, O_WRONLY, O_CREAT, O_TRUNC, c_mode_t
@@ -538,8 +538,8 @@ contains
         call self%route(trim(self%prg), cline)
     end subroutine execute_child
 
-    !> every process of /proc: pid, session, CPU ticks (user and system), resident bytes, and the
-    !! execution index its marker names when this process dispatched it (0 otherwise)
+    ! every process of /proc: pid, session, CPU ticks (user and system), resident bytes, and the
+    ! execution index its marker names when this process dispatched it (0 otherwise)
     subroutine scan_proc( pids, sids, ticks, rss, marks )
         use unix, only: c_opendir, c_closedir, f_readdir, c_dirent
         integer,        allocatable, intent(out) :: pids(:), sids(:), marks(:)
@@ -591,8 +591,8 @@ contains
         marks = marks(1:n)
     end subroutine scan_proc
 
-    !> the execution index in the marker of process pid when dispatcher_pid set it, else 0; the
-    !! environment of a process is NUL-separated, and only another user's is unreadable
+    ! the execution index in the marker of process pid when dispatcher_pid set it, else 0; the
+    ! environment of a process is NUL-separated, and only another user's is unreadable
     integer function read_mark( pid, dispatcher_pid )
         use, intrinsic :: iso_c_binding, only: c_loc
         use unix,                        only: c_open, c_read, c_close, O_RDONLY, c_mode_t
@@ -626,7 +626,7 @@ contains
         if( ios == 0 ) read_mark = idx
     end function read_mark
 
-    !> session, CPU ticks and resident bytes of one process, from /proc/<pid>/stat
+    ! session, CPU ticks and resident bytes of one process, from /proc/<pid>/stat
     logical function read_stat( pid, sid, tck, mem )
         integer,        intent(in)  :: pid
         integer,        intent(out) :: sid
@@ -685,9 +685,9 @@ contains
         page_bytes = max(1_int64, int(c_sysconf(SC_PAGESIZE), int64))
     end function page_bytes
 
-    !> The environment every child and the workers it starts inherit, as CTest gives it: SIMPLE_PATH
-    !! the build this executable belongs to (the parent of its bin/, read from /proc/self/exe; else
-    !! the SIMPLE_PATH it was given), its bin/ and scripts/ first on PATH, the local queue.
+    ! The environment every child and the workers it starts inherit, as CTest gives it: SIMPLE_PATH
+    ! the build this executable belongs to (the parent of its bin/, read from /proc/self/exe; else
+    ! the SIMPLE_PATH it was given), its bin/ and scripts/ first on PATH, the local queue.
     subroutine set_test_environment( simple_path )
         character(len=:), allocatable, intent(out) :: simple_path
         character(len=4096) :: exe, path
@@ -720,7 +720,7 @@ contains
         call put_env('GFORTRAN_UNBUFFERED_ALL', 'y')
     end subroutine set_test_environment
 
-    !> the target of /proc/self/exe in path; its length, or -1
+    ! the target of /proc/self/exe in path; its length, or -1
     integer function readlink_self( path )
         character(len=*), intent(out) :: path
         interface
@@ -755,9 +755,9 @@ contains
             &error stop 'test dispatcher: setenv failed'
     end subroutine put_env
 
-    !> a child past its deadline ends at once, with the status of the signal: _exit is
-    !! async-signal-safe (a flush or the Fortran exit is not); its gate rows and log lines were
-    !! flushed as they were written
+    ! a child past its deadline ends at once, with the status of the signal: _exit is
+    ! async-signal-safe (a flush or the Fortran exit is not); its gate rows and log lines were
+    ! flushed as they were written
     subroutine on_child_term( signum ) bind(c)
         integer(c_int), value :: signum
         interface

@@ -45,11 +45,11 @@ private
 
 contains
 
-    !> Assigns optics groups to every micrograph of @p spproj, whatever its state, and rebuilds
-    !! os_optics. Without @p last_ogid, group ids are @p group_offset + 1, + 2, ... in the order of
-    !! each group's first micrograph. With @p last_ogid, the highest id given so far (updated), the
-    !! ids the micrographs had ('ogid' > 0) are kept as kept_ids says, and @p group_offset is not
-    !! used.
+    ! Assigns optics groups to every micrograph of spproj, whatever its state, and rebuilds
+    ! os_optics. Without last_ogid, group ids are group_offset + 1, + 2, ... in the order of
+    ! each group's first micrograph. With last_ogid, the highest id given so far (updated), the
+    ! ids the micrographs had ('ogid' > 0) are kept as kept_ids says, and group_offset is not
+    ! used.
     subroutine assign_optics_groups( spproj, tilt_thres, l_beamtilt, group_offset, last_ogid )
         class(sp_project), intent(inout) :: spproj
         real,              intent(in)    :: tilt_thres
@@ -152,13 +152,13 @@ contains
 
     end subroutine assign_optics_groups
 
-    !> Single linkage of the shifts @p xs, @p ys of @p members (micrograph indices): two are linked
-    !! when their shifts lie within @p thres, and each connected set gets the next label after
-    !! @p ngroups (updated), in the order of the sets' first members; @p nnew is the number of sets.
-    !! The shifts are binned into cells thres/sqrt(2) wide, so the members of a cell are linked
-    !! without comparison and a shift is compared only with those of the cells up to two away; two
-    !! cells already in one set are not compared, and their first link ends their comparison. A
-    !! threshold that is not positive links equal shifts only.
+    ! Single linkage of the shifts `xs`, `ys` of `members` (micrograph indices): two are linked
+    ! when their shifts lie within thres, and each connected set gets the next label after
+    ! ngroups (updated), in the order of the sets' first members; nnew is the number of sets.
+    ! The shifts are binned into cells thres/sqrt(2) wide, so the members of a cell are linked
+    ! without comparison and a shift is compared only with those of the cells up to two away; two
+    ! cells already in one set are not compared, and their first link ends their comparison. A
+    ! threshold that is not positive links equal shifts only.
     subroutine link_shifts( members, xs, ys, thres, labels, ngroups, nnew )
         integer, intent(in)    :: members(:)
         real,    intent(in)    :: xs(:), ys(:), thres
@@ -264,7 +264,7 @@ contains
             enddo
         end function find_cell
 
-        ! the members of cells @p k1 and @p k2 within the threshold are linked
+        ! the members of cells k1 and k2 within the threshold are linked
         subroutine link_cells( k1, k2 )
             integer, intent(in) :: k1, k2
             integer :: i1, i2, a, b
@@ -306,11 +306,11 @@ contains
 
     end subroutine link_shifts
 
-    !> The ids of the @p ngroups groups of @p labels, kept from the ids the micrographs had
-    !! (@p prev_ogids, 0: none): the pairs (group, previous id) are taken in order of shared
-    !! micrographs, most first (then the lower group, then the lower id), each group and each
-    !! previous id once. A group left without one takes the next id after @p last_ogid (updated,
-    !! and never below a previous id), so an id is never given to two groups.
+    ! The ids of the ngroups groups of `labels`, kept from the ids the micrographs had
+    ! (prev_ogids, 0: none): the pairs (group, previous id) are taken in order of shared
+    ! micrographs, most first (then the lower group, then the lower id), each group and each
+    ! previous id once. A group left without one takes the next id after last_ogid (updated,
+    ! and never below a previous id), so an id is never given to two groups.
     function kept_ids( labels, prev_ogids, ngroups, last_ogid ) result( ids )
         integer, intent(in)    :: labels(:), prev_ogids(:), ngroups
         integer, intent(inout) :: last_ogid

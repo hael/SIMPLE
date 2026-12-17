@@ -49,7 +49,7 @@ contains
 
     ! ---- fixtures -------------------------------------------------------------
 
-    !> NLADDER stages with distinct values in every field
+    ! NLADDER stages with distinct values in every field
     function ladder() result( stages )
         type(solve3D_stage_record) :: stages(NLADDER)
         integer                    :: i
@@ -67,17 +67,17 @@ contains
         enddo
     end function ladder
 
-    !> a completed eligible solve3D run of nstates over spproj, built the way
-    !! exec_solve3D builds it; its artifacts are those spproj registers
+    ! a completed eligible solve3D run of nstates over spproj, built the way
+    ! exec_solve3D builds it; its artifacts are those spproj registers
     subroutine make_manifest( man, spproj, nstates, vol1, bundle, nu_stage, gold_std_stage, envfsc )
         type(solve3D_manifest),     intent(inout) :: man
         type(sp_project),           intent(inout) :: spproj
         integer,                    intent(in)    :: nstates
-        character(len=*), optional, intent(in)    :: vol1     !< the starting-volume input (a path)
-        character(len=*), optional, intent(in)    :: bundle   !< an add-on's carried bundle manifest
-        integer,          optional, intent(in)    :: nu_stage !< the nu_stage given on the run's command line
+        character(len=*), optional, intent(in)    :: vol1     ! the starting-volume input (a path)
+        character(len=*), optional, intent(in)    :: bundle   ! an add-on's carried bundle manifest
+        integer,          optional, intent(in)    :: nu_stage ! the nu_stage given on the run's command line
         integer,          optional, intent(in)    :: gold_std_stage
-        character(len=*), optional, intent(in)    :: envfsc   !< the envfsc given on the run's command line
+        character(len=*), optional, intent(in)    :: envfsc   ! the envfsc given on the run's command line
         type(cmdline) :: cl
         call man%new(RUN_ID, 'solve3D', .true., spproj)
         call man%set_solution(nstates, 'c3', 128, 1.3, 180.)
@@ -112,8 +112,8 @@ contains
         call cl%kill
     end subroutine make_manifest
 
-    !> a particle project of NPTCLS rows in two stacks with CTF parameters, a
-    !! registered state-1 map and a registered sigma2 state file
+    ! a particle project of NPTCLS rows in two stacks with CTF parameters, a
+    ! registered state-1 map and a registered sigma2 state file
     subroutine make_project( spproj )
         type(sp_project), intent(inout) :: spproj
         integer :: i, istk
@@ -151,8 +151,8 @@ contains
         call spproj%projinfo%set(1, 'sigma2_state', SIGMA_FNAME)
     end subroutine make_project
 
-    !> A small committed sigma2 state. Its header layout identity belongs to
-    !! spproj; its global spectra are independently mutable.
+    ! A small committed sigma2 state. Its header layout identity belongs to
+    ! spproj; its global spectra are independently mutable.
     subroutine write_sigma_state( fname, spproj, generation )
         character(len=*),         intent(in)    :: fname
         type(sp_project),         intent(inout) :: spproj
@@ -179,8 +179,8 @@ contains
         call candidate%kill
     end subroutine write_sigma_state
 
-    !> Change one global-spectra value without changing the file shape or header,
-    !! which the cheap signature does not see.
+    ! Change one global-spectra value without changing the file shape or header,
+    ! which the cheap signature does not see.
     subroutine overwrite_sigma_value( fname, value )
         character(len=*), intent(in) :: fname
         real(real32),     intent(in) :: value
@@ -213,7 +213,7 @@ contains
         call vol%kill
     end subroutine write_volume
 
-    !> a written manifest as lines, for tampering
+    ! a written manifest as lines, for tampering
     subroutine read_lines( fname, lines, n )
         character(len=*),    intent(in)  :: fname
         character(len=1024), intent(out) :: lines(:)
@@ -241,7 +241,7 @@ contains
         call fclose(funit)
     end subroutine write_lines
 
-    !> records followed by the checksum line the writer would give them
+    ! records followed by the checksum line the writer would give them
     subroutine write_with_checksum( fname, lines )
         character(len=*),    intent(in) :: fname
         character(len=1024), intent(in) :: lines(:)
@@ -257,7 +257,7 @@ contains
         call write_lines(fname, [lines, [str]])
     end subroutine write_with_checksum
 
-    !> the text file holds the line
+    ! the text file holds the line
     logical function file_contains( fname, line ) result( l_found )
         character(len=*), intent(in) :: fname, line
         character(len=1024) :: lines(256)
@@ -269,7 +269,7 @@ contains
         enddo
     end function file_contains
 
-    !> the two text files hold the same lines
+    ! the two text files hold the same lines
     logical function same_text( fname1, fname2 ) result( l_same )
         character(len=*), intent(in) :: fname1, fname2
         character(len=1024) :: lines1(256), lines2(256)
@@ -594,8 +594,8 @@ contains
         call cl%kill
     end subroutine test_replay
 
-    !> balance, nclust and mskdiam are replayed as the add-on's defaults and
-    !! may be overridden from its command line; nothing else is overridable
+    ! balance, nclust and mskdiam are replayed as the add-on's defaults and
+    ! may be overridden from its command line; nothing else is overridable
     subroutine test_overridable_inputs()
         type(solve3D_manifest) :: man
         type(sp_project)       :: spproj
@@ -689,8 +689,8 @@ contains
 
     end subroutine test_frozen_validation
 
-    !> an add-on's carried bundle is recorded by the digest of its small manifest, which round trips
-    !! and detects a changed bundle manifest
+    ! an add-on's carried bundle is recorded by the digest of its small manifest, which round trips
+    ! and detects a changed bundle manifest
     subroutine test_carried_bundle_artifact()
         character(len=*), parameter :: BUNDLE = 'tmp_manifest_tester_carried_bundle.txt'
         type(solve3D_manifest) :: man, back

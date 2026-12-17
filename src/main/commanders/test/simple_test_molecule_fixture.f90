@@ -23,7 +23,7 @@ contains
         mol = read_molecule_pdb(PDB_DIR//'6vxx.pdb')
     end function sars_cov2_spkgp_6vxx
 
-    !> every ATOM and HETATM record of fname, by the fixed columns of the wwPDB coordinate section
+    ! every ATOM and HETATM record of fname, by the fixed columns of the wwPDB coordinate section
     function read_molecule_pdb( fname ) result( mol )
         character(len=*), intent(in) :: fname
         type(molecule_data) :: mol

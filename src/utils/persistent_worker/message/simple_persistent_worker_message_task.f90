@@ -12,37 +12,37 @@ implicit none
 public  :: qsys_persistent_worker_message_task
 private
 
-!> Task wire payload for queueing and dispatch.
-!> Carries job identity, lifecycle timestamps, scheduling hints,
-!> required thread count, and executable script path.
+! Task wire payload for queueing and dispatch.
+! Carries job identity, lifecycle timestamps, scheduling hints,
+! required thread count, and executable script path.
 type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_task
-    integer               :: job_id      = 0       !< unique job counter (>0 when active)
-    integer               :: queue_time  = 0       !< UNIX time of enqueue
-    integer               :: start_time  = 0       !< UNIX time worker started execution
-    integer               :: end_time    = 0       !< UNIX time of completion (0 = pending)
-    integer               :: exit_code   = 0       !< script exit status after completion
-    integer               :: nthr        = 0       !< thread slots required
-    logical               :: submitted   = .false. !< .true. once dispatched to a persistent worker
-    logical               :: priority    = .false. !< .true. if this task should be prioritised over others in the queue
-    character(len=STDLEN) :: script_path = ''      !< absolute path to the bash script
+    integer               :: job_id      = 0       ! unique job counter (>0 when active)
+    integer               :: queue_time  = 0       ! UNIX time of enqueue
+    integer               :: start_time  = 0       ! UNIX time worker started execution
+    integer               :: end_time    = 0       ! UNIX time of completion (0 = pending)
+    integer               :: exit_code   = 0       ! script exit status after completion
+    integer               :: nthr        = 0       ! thread slots required
+    logical               :: submitted   = .false. ! .true. once dispatched to a persistent worker
+    logical               :: priority    = .false. ! .true. if this task should be prioritised over others in the queue
+    character(len=STDLEN) :: script_path = ''      ! absolute path to the bash script
   contains
-    procedure :: new       => new_qsys_persistent_worker_message_task !< constructor
-    procedure :: kill      => kill_qsys_persistent_worker_message_task !< destructor
-    procedure :: serialise => serialise_qsys_persistent_worker_message_task !< byte-buffer serialiser
+    procedure :: new       => new_qsys_persistent_worker_message_task ! constructor
+    procedure :: kill      => kill_qsys_persistent_worker_message_task ! destructor
+    procedure :: serialise => serialise_qsys_persistent_worker_message_task ! byte-buffer serialiser
 end type qsys_persistent_worker_message_task
 
 contains
 
-    !> Initialise a task message to a clean default state.
-    !> Sets msg_type to WORKER_TASK_MSG and clears all payload fields.
+    ! Initialise a task message to a clean default state.
+    ! Sets msg_type to WORKER_TASK_MSG and clears all payload fields.
     subroutine new_qsys_persistent_worker_message_task( self )
         class(qsys_persistent_worker_message_task), intent(inout) :: self
         call self%kill()
         self%msg_type = WORKER_TASK_MSG
     end subroutine new_qsys_persistent_worker_message_task
 
-    !> Reset all fields to their default zero / invalid state.
-    !> This type owns no dynamic resources; kill() is a pure field reset.
+    ! Reset all fields to their default zero / invalid state.
+    ! This type owns no dynamic resources; kill() is a pure field reset.
     subroutine kill_qsys_persistent_worker_message_task( self )
         class(qsys_persistent_worker_message_task), intent(inout) :: self
         self%msg_type       = 0
@@ -57,10 +57,10 @@ contains
         self%script_path    = ''
     end subroutine kill_qsys_persistent_worker_message_task
 
-    !> Serialise the full task message into an allocatable byte buffer.
-    !> The buffer is (re)allocated to exactly sizeof(self) bytes — the size of
-    !> the complete qsys_persistent_worker_message_task layout — and filled with the
-    !> raw storage representation of self via TRANSFER.
+    ! Serialise the full task message into an allocatable byte buffer.
+    ! The buffer is (re)allocated to exactly sizeof(self) bytes — the size of
+    ! the complete qsys_persistent_worker_message_task layout — and filled with the
+    ! raw storage representation of self via TRANSFER.
     subroutine serialise_qsys_persistent_worker_message_task( self, buffer )
         class(qsys_persistent_worker_message_task), intent(in)    :: self
         character(len=:), allocatable,              intent(inout) :: buffer

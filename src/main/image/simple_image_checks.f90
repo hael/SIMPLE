@@ -48,7 +48,7 @@ contains
 
     module pure logical function same_dims( self, ldim )
         class(image), intent(in) :: self
-        integer,      intent(in) :: ldim(3) !< dimensions
+        integer,      intent(in) :: ldim(3) ! dimensions
         same_dims = all(self%ldim == ldim)
     end function same_dims
 
@@ -71,12 +71,12 @@ contains
         is     = is_equal(minmax(2)-minmax(1),0.) ! empty image
     end function is_empty
 
-    !>  \brief  largest magnitude in the padding of the real-space array, that is, in the rows
-    !!          ldim(1)+1 .. 2*fdim(ldim(1)) of its first dimension (two for an even box, one for
-    !!          an odd box), which the in-place transforms need and which are not part of the
-    !!          image. NaN if any value there is NaN. In real space the padding holds zeros, so
-    !!          this returns zero; in Fourier space those rows hold the last Fourier column and
-    !!          the value says nothing
+    ! largest magnitude in the padding of the real-space array, that is, in the rows
+    ! ldim(1)+1 .. 2*fdim(ldim(1)) of its first dimension (two for an even box, one for
+    ! an odd box), which the in-place transforms need and which are not part of the
+    ! image. NaN if any value there is NaN. In real space the padding holds zeros, so
+    ! this returns zero; in Fourier space those rows hold the last Fourier column and
+    ! the value says nothing
     module pure function max_abs_padding( self ) result( val )
         class(image), intent(in) :: self
         real    :: val

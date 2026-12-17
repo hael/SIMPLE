@@ -271,7 +271,7 @@ type :: stream_stage_solve3D
 end type stream_stage_solve3D
 
 interface
-    !> white-box tests (submodule simple_stream_stage_solve3D_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_solve3D_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_solve3D_tests()
     end subroutine run_all_stream_stage_solve3D_tests
     module subroutine run_all_stream_stage_solve3D_lib_tests()
@@ -282,8 +282,8 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline, the queue environment of the jobs and
-    !! the GUI.
+    ! Builds the parameters from the normalised cline, the queue environment of the jobs and
+    ! the GUI.
     subroutine new( self, cline )
         class(stream_stage_solve3D), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
@@ -296,10 +296,10 @@ contains
         if( self%n_refs() > 0 ) call self%send_refs()
     end subroutine new
 
-    !> The stage's project file (made and given a computing environment) and its parameters; the
-    !! project must start without micrographs. A restart's leftover TERM_STREAM is removed in the
-    !! stage's folder, where the loop looks for it. Reference volumes a previous run left in
-    !! state_refs/ are taken (restore_refs).
+    ! The stage's project file (made and given a computing environment) and its parameters; the
+    ! project must start without micrographs. A restart's leftover TERM_STREAM is removed in the
+    ! stage's folder, where the loop looks for it. Reference volumes a previous run left in
+    ! state_refs/ are taken (restore_refs).
     subroutine init_params( self, cline )
         class(stream_stage_solve3D), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
@@ -340,14 +340,14 @@ contains
         endif
     end subroutine init_params
 
-    !> The queue environment the jobs are submitted through; on the preprocessing partition, as
-    !! before.
+    ! The queue environment the jobs are submitted through; on the preprocessing partition, as
+    ! before.
     subroutine init_queue( self )
         class(stream_stage_solve3D), intent(inout) :: self
         call init_stream_qenv(self%params, self%qenv, string(SIMPLE_STREAM_SOLVE3D_PARTITION))
     end subroutine init_queue
 
-    !> The GUI metadata objects and the pipe ends from and to the master (-1: none).
+    ! The GUI metadata objects and the pipe ends from and to the master (-1: none).
     subroutine init_gui( self, fd_read, fd_write )
         class(stream_stage_solve3D), intent(inout) :: self
         integer,                     intent(in)    :: fd_read, fd_write
@@ -357,8 +357,8 @@ contains
         call self%pipe%new(fd_read, fd_write, max_metadata_size(), 'solve3D_multistate')
     end subroutine init_gui
 
-    !> One pass: wait for pool 2D's folder; take new exports (unless a job runs); advance the
-    !! jobs; answer the GUI; report.
+    ! One pass: wait for pool 2D's folder; take new exports (unless a job runs); advance the
+    ! jobs; answer the GUI; report.
     subroutine iterate( self )
         class(stream_stage_solve3D), intent(inout) :: self
         if( .not. self%l_attached )then
@@ -379,14 +379,14 @@ contains
         call sleep(self%wait_s)
     end subroutine iterate
 
-    !> .true. once the stream is told to stop.
+    ! .true. once the stream is told to stop.
     logical function finished( self )
         class(stream_stage_solve3D), intent(in) :: self
         finished = file_exists(TERM_STREAM)
     end function finished
 
-    !> The last status, and the stage's project with the latest assignment and the particles
-    !! imported since. A running job is cancelled: a restart starts it again in a fresh directory.
+    ! The last status, and the stage's project with the latest assignment and the particles
+    ! imported since. A running job is cancelled: a restart starts it again in a fresh directory.
     subroutine finalize( self )
         class(stream_stage_solve3D), intent(inout) :: self
         call self%job%cancel()
@@ -489,7 +489,7 @@ contains
         enddo
     end subroutine watch_sets
 
-    ! The mask diameter pool 2D records with the class averages of publication @p set, taken from
+    ! The mask diameter pool 2D records with the class averages of publication `set`, taken from
     ! every publication: a change applies from the next job (a running one keeps its own) and is
     ! logged. Without one, the latest stays (the box default before any).
     subroutine take_mskdiam( self, set )
@@ -634,7 +634,7 @@ contains
 
     end subroutine import_sets
 
-    ! Why publication @p set cannot be used, '' when it can: what merge_publication and take_cavgs
+    ! Why publication `set` cannot be used, '' when it can: what merge_publication and take_cavgs
     ! require of it, checked before anything changes (class averages, FRCs, rows_problem).
     function publication_problem( self, set ) result( problem )
         class(stream_stage_solve3D), intent(inout) :: self
@@ -669,7 +669,7 @@ contains
         problem = self%rows_problem(set)
     end function publication_problem
 
-    ! Why the stacks of publication @p set disagree with the stage's rows, '' when they agree: a
+    ! Why the stacks of publication `set` disagree with the stage's rows, '' when they agree: a
     ! micrograph per stack, and for each stack the stage holds the same size and image indices
     ! within it that match the rows' (merge_publication).
     function rows_problem( self, set ) result( problem )
@@ -716,7 +716,7 @@ contains
     end function rows_problem
 
     ! The selected rows whose class (the newest publication's, merged) the pool model rejects,
-    ! @p cls_states its verdict per class: logged beside the fit's rejection (take_assignment).
+    ! cls_states its verdict per class: logged beside the fit's rejection (take_assignment).
     subroutine flag_model_rows( self, cls_states )
         class(stream_stage_solve3D), intent(inout) :: self
         integer,                     intent(in)    :: cls_states(:)
@@ -724,7 +724,7 @@ contains
         self%model_rej = model_rejected_rows(self%spproj, cls_states)
     end subroutine flag_model_rows
 
-    ! The first publication @p set (number @p id), into a stage without rows: merged as published
+    ! The first publication `set` (number `id`), into a stage without rows: merged as published
     ! (the sieve's selection, or the pool's when p06 published its own), without the pool model's
     ! decision. Its selected rows are the first set: their selection stays for the session, and
     ! later publications change only their 2D parameters (merge_publication).
@@ -746,7 +746,7 @@ contains
             &' PARTICLES AS PUBLISHED'
     end subroutine take_first_publication
 
-    ! .true. for row @p iptcl of the first set, whose selection stays for the session.
+    ! .true. for row iptcl of the first set, whose selection stays for the session.
     logical function in_first_set( self, iptcl )
         class(stream_stage_solve3D), intent(in) :: self
         integer,                     intent(in) :: iptcl
@@ -756,7 +756,7 @@ contains
         in_first_set = self%first_set(iptcl)
     end function in_first_set
 
-    ! .true. for row @p iptcl when the latest assignment deselected it (take_assignment): its
+    ! .true. for row iptcl when the latest assignment deselected it (take_assignment): its
     ! sub-class was rejected by fit or it had no class of the matching.
     logical function fit_deselected( self, iptcl )
         class(stream_stage_solve3D), intent(in) :: self
@@ -767,7 +767,7 @@ contains
         fit_deselected = self%fit_desel(iptcl)
     end function fit_deselected
 
-    ! Merges the publication @p set (number @p id) into the stage's rows, which only ever grow. A
+    ! Merges the publication `set` (number `id`) into the stage's rows, which only ever grow. A
     ! stack the stage holds is matched by name and its particles by image index in the stack:
     ! they take the publication's 2D parameters and selection in place, and keep their 3D
     ! parameters, state, CTF and optics group (the next assignment gives the state). A row of the
@@ -918,7 +918,7 @@ contains
         deallocate(kstk, l_seen)
     end subroutine merge_publication
 
-    ! The stage's stack named @p name, 0 when it has none. The search starts at @p hint and wraps
+    ! The stage's stack named `name`, 0 when it has none. The search starts at `hint` and wraps
     ! around: a publication lists the stacks in the order the stage holds them, so the next match
     ! is usually the next stack.
     integer function stack_index( self, name, hint )
@@ -938,7 +938,7 @@ contains
         enddo
     end function stack_index
 
-    ! The class averages and FRCs of publication @p set, the stage's classes since merge_publication,
+    ! The class averages and FRCs of publication `set`, the stage's classes since merge_publication,
     ! copied into its quality folder (QUALITY_DIR/<stem>) with their halves, and registered in the
     ! stage's out segment in place of the earlier ones; the volumes and FSCs stay. The route's
     ! solve2D and the fallback's solve3D_cavgs read them, and an assignment matches them when the
@@ -1076,7 +1076,7 @@ contains
         end select
     end subroutine job_done
 
-    ! The 3D jobs' resources on @p cline_job: their threads, their parts when @p l_parts and more
+    ! The 3D jobs' resources on cline_job: their threads, their parts when l_parts and more
     ! than one (nparts makes a job distributed even at 1; one part runs in shared memory), and the
     ! persistent worker server.
     subroutine set_job_resources( self, cline_job, l_parts )
@@ -1207,7 +1207,7 @@ contains
         call self%start_cavgs3D()
     end subroutine finish_clsexp
 
-    ! The 2D of a route job's project @p projfile (solve2D, cls_expansion) into the rows: each
+    ! The 2D of a route job's project projfile (solve2D, cls_expansion) into the rows: each
     ! selected row's 2D parameters and selection (in both segments), the classes, and the class
     ! averages and FRCs, which solve3D_cavgs reads with the halves beside them. .false., with the
     ! rows unchanged, when the project is missing or unusable (usable_job_2D).
@@ -1313,7 +1313,7 @@ contains
         endif
     end subroutine finish_cavgs3D
 
-    ! The volumes of solve3D_cavgs' result @p res as attempt @p itry, checked (check_state_refs):
+    ! The volumes of solve3D_cavgs' result `res` as attempt itry, checked (check_state_refs):
     ! the states that hold class averages renumbered from 1, their volumes, the JPEGs beside them,
     ! the class averages per state and the record written into state_refs/try_<itry>/; every pair
     ! of states compared after docking in both hands unless l_dock_refs is off. The attempt's
@@ -1370,9 +1370,9 @@ contains
         call self%accept_refs(ibest, .true.)
     end subroutine accept_best
 
-    ! Attempt @p itry's volumes, the JPEGs beside them and its record, copied from
+    ! Attempt itry's volumes, the JPEGs beside them and its record, copied from
     ! state_refs/try_<itry>/ into state_refs/, are the references from here on (restore_refs):
-    ! the stage's states are theirs, and the GUI gets them (send_refs). @p l_forced when they did
+    ! the stage's states are theirs, and the GUI gets them (send_refs). l_forced when they did
     ! not pass the check. When the pool's final publication is in, it is assigned at once.
     subroutine accept_refs( self, itry, l_forced )
         class(stream_stage_solve3D), intent(inout) :: self
@@ -1410,7 +1410,7 @@ contains
         if( self%l_final_seen ) self%l_assign_due = .true.
     end subroutine accept_refs
 
-    ! The reference volumes recorded in @p dir (REFS_RECORD), taken when every one is on disk
+    ! The reference volumes recorded in `dir` (REFS_RECORD), taken when every one is on disk
     ! (read_refs_record): ref_vols, ref_box and ref_smpd. .false., with none taken, otherwise.
     logical function restore_refs( self, dir ) result( l_ok )
         class(stream_stage_solve3D), intent(inout) :: self
@@ -1491,7 +1491,7 @@ contains
     end subroutine finish_expand
 
     ! The matching, in the assignment's folder: assign_cavgs_states (simple_private_exec) on a copy
-    ! of @p proj (the expansion's project, or the stage's), every class average of it against the
+    ! of proj (the expansion's project, or the stage's), every class average of it against the
     ! references at LP_ASSIGN over NSPACE_ASSIGN directions per state, with the mask diameter
     ! fitted to the class averages' box, on the 3D jobs' threads.
     subroutine start_assign( self, proj )
@@ -1548,12 +1548,12 @@ contains
         call self%start_refine()
     end subroutine finish_assign
 
-    ! The matching in @p res (a copy of the rows, with the matched classes' cls2D, cls3D and the
+    ! The matching in `res` (a copy of the rows, with the matched classes' cls2D, cls3D and the
     ! particles' class labels) onto the rows (map_assignment): the outliers of the fit rejected,
     ! the small margins flagged, each particle given its (sub-)class's state and pose, in both
     ! particle segments. A row deselected here is recorded (fit_desel): one of the first set is
     ! selected again by the next merge. The counts are logged beside the pool model's verdict
-    ! (model_rej). .false., with the rows unchanged, when @p res holds other rows or no matching.
+    ! (model_rej). .false., with the rows unchanged, when `res` holds other rows or no matching.
     logical function take_assignment( self, res ) result( l_ok )
         class(stream_stage_solve3D), intent(inout) :: self
         class(sp_project),           intent(inout) :: res
@@ -1568,9 +1568,9 @@ contains
         self%nptcls_at_last_run = stats%nassigned
     end function take_assignment
 
-    ! The matched (sub-)class averages of @p res grouped into the assignment's folder
+    ! The matched (sub-)class averages of `res` grouped into the assignment's folder
     ! (write_matched_cavgs): a stack and a JPEG per state (the ambiguous ones included), one of
-    ! those the fit rejected (a state given by the matching, @p states_matched, and none after the
+    ! those the fit rejected (a state given by the matching, states_matched, and none after the
     ! rejection) and one of the ambiguous ones. None when the class averages are not on disk.
     subroutine write_assignment_cavgs( self, res, states_matched )
         class(stream_stage_solve3D), intent(inout) :: self
@@ -1654,11 +1654,11 @@ contains
         call self%prune_run_dirs()
     end subroutine finish_refine
 
-    ! The local refinement's project @p res onto the stage, its states mapped back to the stage's
+    ! The local refinement's project `res` onto the stage, its states mapped back to the stage's
     ! (map_refine_result: start_refine renumbered the states the rows hold): each state's volume
     ! and FSC it registered, in place of every earlier state's, and each selected row's refined
     ! pose where its state is the row's. The number of states registered; 0, with the stage
-    ! unchanged, when @p res holds other rows or no volume.
+    ! unchanged, when `res` holds other rows or no volume.
     integer function take_refine_result( self, res ) result( nreg )
         class(stream_stage_solve3D), intent(inout) :: self
         class(sp_project),           intent(inout) :: res
@@ -1927,11 +1927,11 @@ contains
         write(logfhandle,'(A,I3,A)') '>>> ', nsent, ' REFERENCE VOLUME(S) SENT TO THE GUI'
     end subroutine send_refs
 
-    ! State @p istate's volume @p volpath (pixel size @p smpd, box @p box) to the GUI: its products,
-    ! the minimum and maximum of each volume, its three reprojections as tiles, with @p l_with_fsc
-    ! its resolution and FSC curve, and unless @p l_rows is .false. its population and the
+    ! State istate's volume volpath (pixel size smpd, box `box`) to the GUI: its products,
+    ! the minimum and maximum of each volume, its three reprojections as tiles, with l_with_fsc
+    ! its resolution and FSC curve, and unless l_rows is .false. its population and the
     ! orientation distribution of its particles. The reprojection and heatmap JPEGs beside the
-    ! volume are named after the state @p ifile, which may differ from the stage's.
+    ! volume are named after the state ifile, which may differ from the stage's.
     subroutine send_state_volume( self, istate, volpath, smpd, box, ifile, l_with_fsc, l_rows )
         class(stream_stage_solve3D), intent(inout) :: self
         integer,                     intent(in)    :: istate, box, ifile
@@ -2007,8 +2007,8 @@ contains
         call meta%kill
     end subroutine send_state_volume
 
-    ! The FSC of state @p istate in the stage's project, its resolutions at 1/(Fourier index) for
-    ! pixel size @p smpd, and the FSC=0.5 and FSC=0.143 resolutions; .false. without an FSC file.
+    ! The FSC of state istate in the stage's project, its resolutions at 1/(Fourier index) for
+    ! pixel size smpd, and the FSC=0.5 and FSC=0.143 resolutions; .false. without an FSC file.
     logical function read_state_fsc( self, istate, smpd, fsc, res, res05, res0143 ) result( l_fsc )
         class(stream_stage_solve3D), intent(in)    :: self
         integer,                     intent(in)    :: istate
@@ -2036,11 +2036,11 @@ contains
 
     !---------------- rules ----------------
 
-    !> The job to start in @p phase (none while a job runs). Without references (@p nrefs 0), once
-    !! @p nselected particles are selected, MIN_PTCLS_PER_STATE for each of @p nstates: the route
-    !! when @p l_route_due, else the fallback when @p l_fallback_due. With references, a
-    !! publication's assignment when @p l_assign_due and MIN_PTCLS_PER_STATE particles per
-    !! reference are selected.
+    ! The job to start in `phase` (none while a job runs). Without references (nrefs 0), once
+    ! nselected particles are selected, MIN_PTCLS_PER_STATE for each of nstates: the route
+    ! when l_route_due, else the fallback when l_fallback_due. With references, a
+    ! publication's assignment when l_assign_due and MIN_PTCLS_PER_STATE particles per
+    ! reference are selected.
     pure integer function next_job( phase, nrefs, l_route_due, l_fallback_due, l_assign_due, nselected, nstates )
         integer, intent(in) :: phase, nrefs, nselected, nstates
         logical, intent(in) :: l_route_due, l_fallback_due, l_assign_due
@@ -2058,8 +2058,8 @@ contains
         endif
     end function next_job
 
-    !> The attempt with the smallest even/odd angular distance @p angdists among those with
-    !! volumes (not negative), 0 when there is none; the first of equals.
+    ! The attempt with the smallest even/odd angular distance angdists among those with
+    ! volumes (not negative), 0 when there is none; the first of equals.
     pure integer function best_attempt( angdists )
         real, intent(in) :: angdists(:)
         integer :: i
@@ -2074,7 +2074,7 @@ contains
         enddo
     end function best_attempt
 
-    !> .true. for the pool's final publication (pool_final=yes in an entry of its out segment).
+    ! .true. for the pool's final publication (pool_final=yes in an entry of its out segment).
     logical function is_final_publication( set )
         class(sp_project), intent(inout) :: set
         type(string) :: val

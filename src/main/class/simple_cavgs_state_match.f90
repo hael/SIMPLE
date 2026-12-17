@@ -31,20 +31,20 @@ real,    parameter :: HP_MATCH      = 100. ! high-pass limit of the alignment (A
 integer, parameter :: BOX_MATCH_MIN = 32   ! the matched images' box at least (or the input's when smaller)
 
 interface
-    !> white-box tests (submodule simple_cavgs_state_match_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_cavgs_state_match_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cavgs_state_match_tests()
     end subroutine run_all_cavgs_state_match_tests
 end interface
 
 contains
 
-    !> The class averages @p cavgs matched against the state volumes @p vols (one per state, one box
-    !! and pixel size, not necessarily the class averages'): @p nspace reprojections per state over the whole sphere,
-    !! aligned with every class average at @p lp (A) with shifts up to @p trs (pixels at the input
-    !! sampling), within a soft mask of diameter @p mskdiam (A), on @p nthr threads. Per class: its
-    !! @p states (the best), @p eulers (3 x ncls), @p shifts (2 x ncls, pixels at the input
-    !! sampling), @p corrs (the best correlation) and @p margins (the best less the best of another
-    !! state; 0 with one state).
+    ! The class averages cavgs matched against the state volumes `vols` (one per state, one box
+    ! and pixel size, not necessarily the class averages'): nspace reprojections per state over the whole sphere,
+    ! aligned with every class average at lp (A) with shifts up to `trs` (pixels at the input
+    ! sampling), within a soft mask of diameter mskdiam (A), on nthr threads. Per class: its
+    ! `states` (the best), eulers (3 x ncls), `shifts` (2 x ncls, pixels at the input
+    ! sampling), `corrs` (the best correlation) and `margins` (the best less the best of another
+    ! state; 0 with one state).
     subroutine match_cavgs_to_states( cavgs, vols, nspace, lp, trs, mskdiam, nthr, states, eulers, shifts,&
         &corrs, margins )
         class(image),         intent(inout) :: cavgs(:), vols(:)
@@ -171,8 +171,8 @@ contains
 
     contains
 
-        ! @p img (box @p box_in) Fourier-cropped to @p box_out, its pixel size set to the matched
-        ! one, then clipped in real space to @p ldim_out
+        ! img (box box_in) Fourier-cropped to box_out, its pixel size set to the matched
+        ! one, then clipped in real space to ldim_out
         subroutine resample( img, box_in, box_out, ldim_out )
             class(image), intent(inout) :: img
             integer,      intent(in)    :: box_in, box_out, ldim_out(3)
@@ -193,9 +193,9 @@ contains
 
     end subroutine match_cavgs_to_states
 
-    !> From the correlations @p corr of every reference (nstates blocks of @p nspace, state by state)
-    !! with every class (columns), per class: its best state, best reference, best correlation, and
-    !! the margin of that correlation over the best of any other state (0 with one state).
+    ! From the correlations corr of every reference (nstates blocks of nspace, state by state)
+    ! with every class (columns), per class: its best state, best reference, best correlation, and
+    ! the margin of that correlation over the best of any other state (0 with one state).
     pure subroutine reduce_state_matches( corr, nstates, nspace, best_state, best_ref, best_corr, margin )
         real,    intent(in)  :: corr(:,:)
         integer, intent(in)  :: nstates, nspace
@@ -222,9 +222,9 @@ contains
         enddo
     end subroutine reduce_state_matches
 
-    !> The 3D pose of an image matched to the projection along @p eul_dir (its in-plane angle
-    !! ignored) at in-plane rotation @p e3_match (the alignment's angle, degrees), in refine3D's
-    !! convention: the direction's first two angles, and 360 less the rotation.
+    ! The 3D pose of an image matched to the projection along eul_dir (its in-plane angle
+    ! ignored) at in-plane rotation e3_match (the alignment's angle, degrees), in refine3D's
+    ! convention: the direction's first two angles, and 360 less the rotation.
     pure function matched_pose( eul_dir, e3_match ) result( euls )
         real, intent(in) :: eul_dir(3), e3_match
         real :: euls(3)

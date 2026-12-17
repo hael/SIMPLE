@@ -1080,8 +1080,8 @@ contains
         call simple_end('**** SIMPLE_REFINE3D_STATES NORMAL STOP ****')
     end subroutine exec_refine3D_states
 
-    !> refine3D_states on the sub-class averages of cls_expansion, in a temporary work project built as
-    !! solve3D_cavgs builds its own
+    ! refine3D_states on the sub-class averages of cls_expansion, in a temporary work project built as
+    ! solve3D_cavgs builds its own
     subroutine exec_refine3D_states_cavgs( self, cline )
         use simple_final_rec,                  only: calc_final_rec
         use simple_commanders_rec,             only: commander_rec3D
@@ -1253,8 +1253,8 @@ contains
             call given%kill
         end subroutine require_value
 
-        !> everything checked before the first write: stacks, consensus map, particle fields, selection, the
-        !! populated cls3D labels and, without multi-state labels, flex's state count and population floor
+        ! everything checked before the first write: stacks, consensus map, particle fields, selection, the
+        ! populated cls3D labels and, without multi-state labels, flex's state count and population floor
         subroutine preflight()
             use simple_fileio,  only: fname2ext
             use simple_imghead, only: find_img_smpd
@@ -1353,7 +1353,7 @@ contains
             endif
         end subroutine preflight
 
-        !> 1 when the half of class icls is active, 0 when cls2D flags it with state 0 (flag absent: active)
+        ! 1 when the half of class icls is active, 0 when cls2D flags it with state 0 (flag absent: active)
         integer function half_active( icls, flag )
             integer,          intent(in) :: icls
             character(len=*), intent(in) :: flag
@@ -1363,8 +1363,8 @@ contains
             endif
         end function half_active
 
-        !> flex's two fits split the rows by flex_pca_half_of and each needs FLEX_MIN_FIT_ROWS active rows,
-        !! counted on the work project's rows as flex will see them
+        ! flex's two fits split the rows by flex_pca_half_of and each needs FLEX_MIN_FIT_ROWS active rows,
+        ! counted on the work project's rows as flex will see them
         subroutine check_flex_fits()
             use simple_flex_pca_stages, only: flex_pca_half_of
             character(len=:), allocatable :: errmsg
@@ -1383,8 +1383,8 @@ contains
             endif
         end subroutine check_flex_fits
 
-        !> every row against the consensus map; the checkpoint map, from the class averages, is flex's mean.
-        !! The rows are pose-less (the work project gives the class-average halves no orientation or shift)
+        ! every row against the consensus map; the checkpoint map, from the class averages, is flex's mean.
+        ! The rows are pose-less (the work project gives the class-average halves no orientation or shift)
         subroutine seed_poses()
             integer :: nactive_rows
             call work_proj%read_segment('ptcl3D', params%projfile)
@@ -1398,8 +1398,8 @@ contains
             mean_vol = simple_abspath(string(MEAN_VOL_FNAME))
         end subroutine seed_poses
 
-        !> the consecutive cls3D labels of the selected classes onto the active rows of each class (an inactive
-        !! half stays inactive)
+        ! the consecutive cls3D labels of the selected classes onto the active rows of each class (an inactive
+        ! half stays inactive)
         subroutine copy_cls3D_labels()
             call work_proj%read_segment('ptcl3D', params%projfile)
             call wp%label_rows(work_proj%os_ptcl3D, cls_label)
@@ -1407,8 +1407,8 @@ contains
             call work_proj%kill
         end subroutine copy_cls3D_labels
 
-        !> per class, the pose, state and score of the better-scoring active row, as solve3D_cavgs picks them
-        !! (a tie goes to the odd row); a class without an active row stays at state 0
+        ! per class, the pose, state and score of the better-scoring active row, as solve3D_cavgs picks them
+        ! (a tie goes to the odd row); a class without an active row stays at state 0
         subroutine pick_better_rows()
             integer :: icls, ie, io, ibest, state_even, state_odd
             call work_proj%read_segment('ptcl3D', params%projfile)
@@ -1442,9 +1442,9 @@ contains
             call work_proj%kill
         end subroutine pick_better_rows
 
-        !> rec_final_stateNN.mrc, NN the renumbered state, for every populated state with a map, its low-pass
-        !! snapshot at FSC 0.143 (never finer than lpstop: the even/odd FSC of class averages reads optimistic),
-        !! its halves and its NU cutoff map when the assembly wrote one
+        ! rec_final_stateNN.mrc, NN the renumbered state, for every populated state with a map, its low-pass
+        ! snapshot at FSC 0.143 (never finer than lpstop: the even/odd FSC of class averages reads optimistic),
+        ! its halves and its NU cutoff map when the assembly wrote one
         subroutine write_final_maps()
             use simple_halfmap_diagnostics, only: copy_support_provenance
             use simple_solve3D_utils,       only: solve3D_rec_fbody, solve3D_state_fsc_lowpass, publish_final_copies
@@ -1472,8 +1472,8 @@ contains
             call vol_final_lp%kill
         end subroutine write_final_maps
 
-        !> the states that hold committed sub-class averages, numbered consecutively; an empty state is reported
-        !! and dropped, never an error
+        ! the states that hold committed sub-class averages, numbered consecutively; an empty state is reported
+        ! and dropped, never an error
         subroutine renumber_states()
             integer :: state, icls, nnew
             allocate(new_state(params%nstates), source=0)
@@ -1495,8 +1495,8 @@ contains
             enddo
         end subroutine renumber_states
 
-        !> cls3D in place (cluster and accept kept), particle states (poses kept), vol_cavg replaced as a set;
-        !! one write of the input project
+        ! cls3D in place (cluster and accept kept), particle states (poses kept), vol_cavg replaced as a set;
+        ! one write of the input project
         subroutine commit()
             integer :: icls, state
             do icls = 1,ncavgs
@@ -1905,7 +1905,7 @@ contains
 
     end subroutine exec_classify3D_refs
 
-    !> Single entrypoint (shared-memory OR distributed master), driven by a strategy.
+    ! Single entrypoint (shared-memory OR distributed master), driven by a strategy.
     subroutine exec_refine3D( self, cline )
         use simple_core_module_api
         use simple_refine3D_strategy
@@ -2037,8 +2037,8 @@ contains
         call simple_end('**** SIMPLE_REFINE3D NORMAL STOP ****')
     end subroutine exec_refine3D
 
-    !> Distributed worker (single-iteration execution). This should be the command
-    !> invoked by the scheduler for each partition.
+    ! Distributed worker (single-iteration execution). This should be the command
+    ! invoked by the scheduler for each partition.
     subroutine exec_refine3D_distr_worker( self, cline )
         use simple_core_module_api
         use simple_strategy3D_matcher, only: refine3D_exec

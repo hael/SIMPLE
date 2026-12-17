@@ -1,10 +1,10 @@
 !@descr: flex_pca state inference: latent deconvolution, population-floor placement and the occupancy floor
-!!
-!! Everything between the delivered embedding and the weight table the reconstruction consumes:
-!! the measurement-error deconvolution of the latents (and its resume adoption), placement of
-!! the states (population-floor variant here; the mixture placement in
-!! simple_flex_pca_weights), the occupancy floor, derived settings, and the
-!! raw state half maps FLEX infers from, through the reconstruction service.
+!
+! Everything between the delivered embedding and the weight table the reconstruction consumes:
+! the measurement-error deconvolution of the latents (and its resume adoption), placement of
+! the states (population-floor variant here; the mixture placement in
+! simple_flex_pca_weights), the occupancy floor, derived settings, and the
+! raw state half maps FLEX infers from, through the reconstruction service.
 module simple_flex_pca_state_service
 use simple_core_module_api,       only: dp, dtiny, file_exists, hpsort, irnd_uni, logfhandle, simple_exception
 use simple_flex_pca_records,      only: flex_selection, flex_fit_model, flex_latent, flex_state_set
@@ -21,30 +21,30 @@ private
 public :: apply_latent_deconvolution, prune_underpopulated_states, place_states_with_population_floor
 public :: infile_path
 
-!> a weighted PARTITION row sums to one across the states within this (as in simple_state_weight_set)
+! a weighted PARTITION row sums to one across the states within this (as in simple_state_weight_set)
 real(dp), parameter :: PARTITION_ROW_TOL = 1.0e-3_dp
 
-!> provision cap of the population floor (min_state_frac > 0, refine3D_states flex initialization)
+! provision cap of the population floor (min_state_frac > 0, refine3D_states flex initialization)
 integer, parameter :: POP_FLOOR_MAX_NSTATES = 32
 
 contains
 
-    !> Calibrate the per-particle noise (from the even/odd half solutions when the run has them,
-    !! else from the embedding artifact the original run wrote) and replace z / precision by the
-    !! posterior means / precisions under the deconvolved mixture prior.
+    ! Calibrate the per-particle noise (from the even/odd half solutions when the run has them,
+    ! else from the embedding artifact the original run wrote) and replace z / precision by the
+    ! posterior means / precisions under the deconvolved mixture prior.
     subroutine apply_latent_deconvolution( latent, model, sel, applied, labels, resume, adopted, srcfile, resp )
-        type(flex_latent),    intent(inout) :: latent    !< z and precision deconvolved in place; zhalf consumed
+        type(flex_latent),    intent(inout) :: latent    ! z and precision deconvolved in place; zhalf consumed
         type(flex_fit_model), intent(in)    :: model
         type(flex_selection), intent(in)    :: sel
-        integer, allocatable, intent(inout) :: labels(:) !< mixture component per particle
+        integer, allocatable, intent(inout) :: labels(:) ! mixture component per particle
         logical,              intent(in)    :: resume
         logical,              intent(out)   :: adopted
-        !> the embedding artifact a resume was given (infile): its deconvolution is adopted when present,
-        !! so a states-only resume, also in a fresh directory, does not re-run the K ladder; else its
-        !! noise scale is used
+        ! the embedding artifact a resume was given (infile): its deconvolution is adopted when present,
+        ! so a states-only resume, also in a fresh directory, does not re-run the K ladder; else its
+        ! noise scale is used
         character(len=*),      intent(in)    :: srcfile
         logical,               intent(out)   :: applied
-        real(dp), allocatable, intent(inout) :: resp(:,:) !< mixture responsibilities (particle, component)
+        real(dp), allocatable, intent(inout) :: resp(:,:) ! mixture responsibilities (particle, component)
         real(dp) :: prior(model%ncomp), a_comp(model%ncomp), noise_scale
         integer  :: q, k_deconv
         logical  :: l_resume, l_found
@@ -112,10 +112,10 @@ contains
         endif
     end subroutine apply_latent_deconvolution
 
-    !> Drop every state below min_neff in effective sample size or in rows weighing it most, and compact the per-state arrays;
-    !! the weights then decide: a row's label is its argmax over the kept states, PARTITION
-    !! rows are renormalized over them, a row without kept weight is unassigned. One state clearing the floor is
-    !! delivered alone (one population); when none does, the best-supported state and the runner-up with mass survive.
+    ! Drop every state below min_neff in effective sample size or in rows weighing it most, and compact the per-state arrays;
+    ! the weights then decide: a row's label is its argmax over the kept states, PARTITION
+    ! rows are renormalized over them, a row without kept weight is unassigned. One state clearing the floor is
+    ! delivered alone (one population); when none does, the best-supported state and the runner-up with mass survive.
     subroutine prune_underpopulated_states( min_neff, states )
         type(flex_state_set), intent(inout) :: states
         integer,              intent(in)    :: min_neff
@@ -224,7 +224,7 @@ contains
         use simple_rnd, only: irnd_uni
         type(flex_latent),    intent(in)    :: latent
         type(flex_fit_model), intent(in)    :: model
-        type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; the delivered set out
+        type(flex_state_set), intent(inout) :: states ! nstates in: the requested count; the delivered set out
         integer,              intent(in)    :: nkern, axis, min_neff
         real,                 intent(in)    :: min_state_frac
         integer,  parameter   :: ROUND_CAP = 8
@@ -394,7 +394,7 @@ contains
         call st_r%kill; call lat_r%kill
     end subroutine place_states_with_population_floor
 
-    !> The resume embedding path itself ('' when not resuming)
+    ! The resume embedding path itself ('' when not resuming)
     function infile_path( params, l_resume ) result( f )
         type(parameters), intent(in) :: params
         logical,          intent(in) :: l_resume

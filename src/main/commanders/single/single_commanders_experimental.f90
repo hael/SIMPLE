@@ -290,7 +290,7 @@ contains
     subroutine exec_tsegmaps_core_finder( self, cline )
         use simple_opt_mask, only: estimate_spher_mask
         class(commander_tsegmaps_core_finder), intent(inout) :: self
-        class(cmdline),                        intent(inout) :: cline !< command line input
+        class(cmdline),                        intent(inout) :: cline ! command line input
         real,         parameter   :: RAD_LB = 5.0 ! 5.0 A radial boundary for averaging
         real,         allocatable :: msk_in_pix(:)
         type(string), allocatable :: volnames(:)

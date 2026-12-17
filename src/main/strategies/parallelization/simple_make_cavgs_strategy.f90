@@ -218,8 +218,8 @@ contains
         endif
     end subroutine generate_cluster_centers
 
-    !> The canonical sigma2 state the ML-regularized restoration reads, through the one rebuild
-    !! entry; a rebuild registers it in the project file, so projinfo is re-read
+    ! The canonical sigma2 state the ML-regularized restoration reads, through the one rebuild
+    ! entry; a rebuild registers it in the project file, so projinfo is re-read
     subroutine ensure_canonical_sigma2(params, cline, spproj)
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
         use simple_sp_project,       only: sp_project
@@ -233,7 +233,7 @@ contains
         if( l_rebuilt ) call spproj%read_segment('projinfo', params%projfile)
     end subroutine ensure_canonical_sigma2
 
-    !> the project's halves; a time series has no micrograph groups and keeps the per-index labels
+    ! the project's halves; a time series has no micrograph groups and keeps the per-index labels
     subroutine setup_evenodd(build, params)
         type(builder),    intent(inout) :: build
         type(parameters), intent(in)    :: params
@@ -244,8 +244,8 @@ contains
         endif
     end subroutine setup_evenodd
 
-    !> The class assignment and halves of the shared-memory run, for the sigma2 rebuild and the restoration that
-    !! read the project file. A distributed run makes them once, in the master, before the workers start.
+    ! The class assignment and halves of the shared-memory run, for the sigma2 rebuild and the restoration that
+    ! read the project file. A distributed run makes them once, in the master, before the workers start.
     subroutine write_oritype_segment_for_compute(build, params)
         type(builder),    intent(inout) :: build
         type(parameters), intent(in)    :: params

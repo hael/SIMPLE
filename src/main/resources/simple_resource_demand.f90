@@ -50,7 +50,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> a host term of nbytes, scaled by DEMAND_FIXED, DEMAND_PER_PTCL or DEMAND_PER_THREAD
+    ! a host term of nbytes, scaled by DEMAND_FIXED, DEMAND_PER_PTCL or DEMAND_PER_THREAD
     subroutine add_host( self, name, nbytes, scaling )
         class(demand),    intent(inout) :: self
         character(len=*), intent(in)    :: name
@@ -59,7 +59,7 @@ contains
         call self%add_term(name, nbytes, scaling, .false.)
     end subroutine add_host
 
-    !> a device term of nbytes, fixed or per batch particle
+    ! a device term of nbytes, fixed or per batch particle
     subroutine add_device( self, name, nbytes, scaling )
         class(demand),    intent(inout) :: self
         character(len=*), intent(in)    :: name
@@ -83,7 +83,7 @@ contains
         self%nterms    = self%nterms + 1
     end subroutine add_term
 
-    !> the route's useful threads: at least nthr_min, gaining nothing past nthr_sat (0 when unknown)
+    ! the route's useful threads: at least nthr_min, gaining nothing past nthr_sat (0 when unknown)
     subroutine set_threads( self, nthr_min, nthr_sat )
         class(demand), intent(inout) :: self
         integer,       intent(in)    :: nthr_min, nthr_sat
@@ -98,14 +98,14 @@ contains
         if( allocated(self%role) ) role = self%role
     end function role_name
 
-    !> the host bytes of a batch of nptcls particles at nthr threads
+    ! the host bytes of a batch of nptcls particles at nthr threads
     integer(int64) function host_bytes( self, nptcls, nthr )
         class(demand), intent(in) :: self
         integer,       intent(in) :: nptcls, nthr
         host_bytes = sum_terms(self, .false., nptcls, nthr)
     end function host_bytes
 
-    !> the device bytes of a batch of nptcls particles
+    ! the device bytes of a batch of nptcls particles
     integer(int64) function device_bytes( self, nptcls )
         class(demand), intent(in) :: self
         integer,       intent(in) :: nptcls
@@ -117,7 +117,7 @@ contains
         nterms_held = self%nterms
     end function nterms_held
 
-    !> term i: its name, its bytes at a batch of nptcls and nthr threads, whether it is on the device
+    ! term i: its name, its bytes at a batch of nptcls and nthr threads, whether it is on the device
     subroutine term( self, i, nptcls, nthr, name, nbytes, l_device )
         class(demand),                 intent(in)  :: self
         integer,                       intent(in)  :: i, nptcls, nthr
@@ -129,7 +129,7 @@ contains
         l_device = self%on_device(i)
     end subroutine term
 
-    !> the name of the term with the most bytes at a batch of nptcls and nthr threads; empty without terms
+    ! the name of the term with the most bytes at a batch of nptcls and nthr threads; empty without terms
     function largest_term( self, nptcls, nthr ) result( name )
         class(demand), intent(in) :: self
         integer,       intent(in) :: nptcls, nthr

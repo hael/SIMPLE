@@ -5,7 +5,7 @@ implicit none
 
 contains
 
-    !> Compose each half from its own candidates using the shared cutoff field.
+    ! Compose each half from its own candidates using the shared cutoff field.
     module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd, filtered )
         class(image),                       intent(out) :: vol_even, vol_odd
         class(image),                       intent(in)  :: vol_src_even, vol_src_odd
@@ -38,10 +38,10 @@ contains
         if( L_BENCH_GLOB ) nu_rt_compose = nu_rt_compose + toc(t0)
     end subroutine nu_filter_vols
 
-    !> One volume filtered per label of the current field:
-    !! the coarsest filter seeds the whole grid, the mask-packed voxels
-    !! then take their own label's Butterworth. The same preparation and filter as
-    !! the candidates of setup_nu_dmats (edge taper, FFT), so the voxels are theirs.
+    ! One volume filtered per label of the current field:
+    ! the coarsest filter seeds the whole grid, the mask-packed voxels
+    ! then take their own label's Butterworth. The same preparation and filter as
+    ! the candidates of setup_nu_dmats (edge taper, FFT), so the voxels are theirs.
     subroutine compose_nu_labels_from_volume( vol_in, vol_out, aux )
         class(image),             intent(in)  :: vol_in
         class(image),             intent(out) :: vol_out
@@ -104,8 +104,8 @@ contains
         call vol_filt%kill
     end subroutine compose_nu_labels_from_volume
 
-    !> compose_nu_labels_from_volume's volume from the candidates setup_nu_dmats kept: the same values per voxel and
-    !! label, in the same order, without filtering the half again (ieo 1 even, 2 odd)
+    ! compose_nu_labels_from_volume's volume from the candidates setup_nu_dmats kept: the same values per voxel and
+    ! label, in the same order, without filtering the half again (ieo 1 even, 2 odd)
     subroutine compose_nu_labels_from_kept( filtered, ieo, vol_out, aux )
         type(nu_filtered_halves), intent(in)  :: filtered
         integer,                  intent(in)  :: ieo

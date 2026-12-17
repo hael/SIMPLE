@@ -698,7 +698,7 @@ contains
         endif
     end function pearsn_3d
 
-    !> Fisher z of a correlation r over neff independent coefficients (its z-score against zero correlation)
+    ! Fisher z of a correlation r over neff independent coefficients (its z-score against zero correlation)
     real function fisher_z( r, neff )
         real, intent(in) :: r, neff
         fisher_z = atanh(min(max(r, -0.999999), 0.999999)) * sqrt(max(neff - 3., 1.))
@@ -888,7 +888,7 @@ contains
         std_mean_diff = abs(avg1 - avg2) / sqrt(0.5 * (sig1**2. + sig2**2.))
     end function std_mean_diff
 
-    !>  \brief  is for calculating variable statistics
+    ! is for calculating variable statistics
     subroutine calc_stats( arr, statvars, mask )
         real,               intent(in)  :: arr(:)
         type(stats_struct), intent(out) :: statvars
@@ -940,7 +940,7 @@ contains
     end function norm_corr_8
 
     function corrs2weights( corrs, crit, p, norm_sigm ) result( weights )
-        real,                           intent(in) :: corrs(:) !< correlation input
+        real,                           intent(in) :: corrs(:) ! correlation input
         integer(kind=kind(ENUM_WCRIT)), intent(in) :: crit
         real,    optional,              intent(in) :: p
         logical, optional,              intent(in) :: norm_sigm
@@ -1000,7 +1000,7 @@ contains
     elemental real(dp) function corr2distweight( cc, npix, tau )
         real,    intent(in) :: cc   ! correlation
         integer, intent(in) :: npix ! total number of carteasian pixels
-        real,    intent(in) :: tau  !< scale factor
+        real,    intent(in) :: tau  ! scale factor
         corr2distweight = 2.d0 * (1.d0-real(cc,dp)) * real(npix,dp) / real(tau,dp)
     end function corr2distweight
 
@@ -1063,8 +1063,8 @@ contains
         neighfrac2nsmpl = max(2,min(neighfrac2nsmpl, n))
     end function neighfrac2nsmpl
 
-    !>   Kolmogorov-Smirnov test to deduce equivalence or non-equivalence
-    !>  between two distributions.
+    !   Kolmogorov-Smirnov test to deduce equivalence or non-equivalence
+    !  between two distributions.
     !          The routine returns the K-S statistic d, and the significance
     !          level prob for the null hypothesis that the data sets are drawn
     !          from the same distribution. Small values for prob show that the
@@ -1073,7 +1073,7 @@ contains
     !          (sorted)
     subroutine kstwo( data1, n1, data2, n2, d, prob )
         integer, intent(in)    :: n1, n2
-        real,    intent(inout) :: data1(n1), data2(n2), d, prob !< significance
+        real,    intent(inout) :: data1(n1), data2(n2), d, prob ! significance
         integer :: j1, j2
         real    :: d1, d2, dt, en1, en2, en, fn1, fn2
         call hpsort(data1)
@@ -1104,7 +1104,7 @@ contains
 
     contains
 
-        !< Calculate K-S significance test
+        ! Calculate K-S significance test
         function probks( alam ) result( p )
             real, intent(in) :: alam
             real, parameter :: EPS1=0.001, EPS2=1.e-8
@@ -1127,8 +1127,8 @@ contains
     end subroutine kstwo
 
     subroutine analyze_smat( s, symmetrize, smin, smax )
-        real,    intent(inout) :: s(:,:)     !< similarity matrix
-        logical, intent(in)    :: symmetrize !< force diag symmetry
+        real,    intent(inout) :: s(:,:)     ! similarity matrix
+        logical, intent(in)    :: symmetrize ! force diag symmetry
         real,    intent(out)   :: smin, smax
         integer :: i, j, n, npairs
         if( size(s,1) .ne. size(s,2) )then
@@ -1353,7 +1353,7 @@ contains
 
     ! ROBUST STATISTICS
 
-    !>   for calculating the median
+    !   for calculating the median
     function median_sp( arr ) result( val )
         real, intent(in) :: arr(:)
         real    :: copy(size(arr))
@@ -1377,7 +1377,7 @@ contains
         endif
     end function median_sp
 
-    !>   the median in double precision; even n averages the two central values
+    !   the median in double precision; even n averages the two central values
     function median_dp( arr ) result( val )
         real(dp), intent(in) :: arr(:)
         real(dp) :: copy(size(arr))
@@ -1401,8 +1401,8 @@ contains
         endif
     end function median_dp
 
-    !>   the q-th percentile (0 <= q <= 100) with linear interpolation between order statistics, as
-    !!   numpy.percentile's default; arr is left unchanged
+    !   the q-th percentile (0 <= q <= 100) with linear interpolation between order statistics, as
+    !   numpy.percentile's default; arr is left unchanged
     function percentile( arr, q ) result( val )
         real(dp), intent(in) :: arr(:)
         real(dp), intent(in) :: q
@@ -1425,7 +1425,7 @@ contains
         endif
     end function percentile
 
-    !>   for calculating the median
+    !   for calculating the median
     function median_nocopy( arr ) result( val )
         real, intent(inout) :: arr(:)
         real    :: val, val1, val2
@@ -1464,15 +1464,15 @@ contains
         mad_dp = median_dp(abs(x - med))
     end function mad_dp
 
-    !> Kish effective sample size (sum w)^2 / sum w^2 of non-negative weights; the denominator is floored
-    !! at DTINY, so all-zero weights give 0
+    ! Kish effective sample size (sum w)^2 / sum w^2 of non-negative weights; the denominator is floored
+    ! at DTINY, so all-zero weights give 0
     pure real(dp) function kish_ess( w ) result( ess )
         real(dp), intent(in) :: w(:)
         ess = sum(w)**2 / max(sum(w**2), DTINY)
     end function kish_ess
 
-    !> log(sum(exp(x))) without overflow, max(x) + log(sum(exp(x - max(x)))); w, when present, returns the
-    !! normalized weights exp(x - logsumexp) (the softmax of x). x must hold at least one finite entry
+    ! log(sum(exp(x))) without overflow, max(x) + log(sum(exp(x - max(x)))); w, when present, returns the
+    ! normalized weights exp(x - logsumexp) (the softmax of x). x must hold at least one finite entry
     real(dp) function logsumexp( x, w ) result( lse )
         real(dp),           intent(in)  :: x(:)
         real(dp), optional, intent(out) :: w(:)

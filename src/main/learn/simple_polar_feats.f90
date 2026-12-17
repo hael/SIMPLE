@@ -19,33 +19,33 @@ public :: polar_feats_contract, polar_feats_hash_ints, polar_feats_net_pftsz, PO
 private
 #include "simple_local_flags.inc"
 
-!> the cache's contract: one integer(int64) per slot, record 1 of the cache file
+! the cache's contract: one integer(int64) per slot, record 1 of the cache file
 integer,        parameter :: POLAR_FEATS_NHEAD   = 16
 integer(int64), parameter :: FEATS_CACHE_MAGIC   = 6180339887_int64
-integer(int64), parameter :: FEATS_CACHE_VERSION = 2_int64    !< 2: the tensors on the network's capped half ring
+integer(int64), parameter :: FEATS_CACHE_VERSION = 2_int64    ! 2: the tensors on the network's capped half ring
 integer,        parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
     &IH_SMPD = 8, IH_NSEL = 9, IH_SELHASH = 10, IH_HIGHROW = 11, IH_PFTSZ = 12, IH_KFROM = 13, IH_KTO = 14, IH_WHASH = 15, &
     &IH_CTF = 16
-integer(int64), parameter :: FREE_SPACE_DENOM       = 4_int64 !< the cache takes at most a quarter of the free space
-real(dp),       parameter :: NET_ANGLE_OVERSAMPLING = 2._dp   !< the network's half ring holds at most this many times pi k_max angles, the outer ring's sampling limit
+integer(int64), parameter :: FREE_SPACE_DENOM       = 4_int64 ! the cache takes at most a quarter of the free space
+real(dp),       parameter :: NET_ANGLE_OVERSAMPLING = 2._dp   ! the network's half ring holds at most this many times pi k_max angles, the outer ring's sampling limit
 ! the overflow-safe rolling hashes of the selection and the weights: two Lehmer generators on primes below 2^31
 integer(int64), parameter :: HASH_M1 = 2147483647_int64, HASH_A1 = 48271_int64
 integer(int64), parameter :: HASH_M2 = 2147483629_int64, HASH_A2 = 16807_int64
 
-!> one particle's input: the packed half ring, the ring-averaged CTF squared beside it, the side scalar
+! one particle's input: the packed half ring, the ring-averaged CTF squared beside it, the side scalar
 type :: polar_feat
-    real(sp), allocatable :: x(:,:,:)      !< (pftsz, kfromto(1):kfromto(2), 2): Re and Im of the CTF-multiplied ring, each scaled by sqrt(w_k) and by the band's scale
-    real(sp), allocatable :: ctf2(:)       !< (kfromto(1):kfromto(2)): the ring mean of the CTF squared, the first layer's normaliser
-    real(sp)              :: tazim  = 0.   !< the azimuthal variation of the CTF squared: the mean over rings of its coefficient of variation
-    real(sp)              :: logpow = 0.   !< the side scalar: log of the weighted power
-    real(dp)              :: wsq    = 0.d0 !< the weighted power sum_k w_k sum_p |X_kp|^2 over the half ring (the calculator's wsqsum)
+    real(sp), allocatable :: x(:,:,:)      ! (pftsz, kfromto(1):kfromto(2), 2): Re and Im of the CTF-multiplied ring, each scaled by sqrt(w_k) and by the band's scale
+    real(sp), allocatable :: ctf2(:)       ! (kfromto(1):kfromto(2)): the ring mean of the CTF squared, the first layer's normaliser
+    real(sp)              :: tazim  = 0.   ! the azimuthal variation of the CTF squared: the mean over rings of its coefficient of variation
+    real(sp)              :: logpow = 0.   ! the side scalar: log of the weighted power
+    real(dp)              :: wsq    = 0.d0 ! the weighted power sum_k w_k sum_p |X_kp|^2 over the half ring (the calculator's wsqsum)
     logical               :: iseven = .true.
   contains
     procedure :: kill => feat_kill
 end type polar_feat
 
-!> build's read buffers for the calculator's half ring and CTF matrix: one per thread, sized on first use, so that a
-!! particle loop allocates nothing per particle
+! build's read buffers for the calculator's half ring and CTF matrix: one per thread, sized on first use, so that a
+! particle loop allocates nothing per particle
 type :: polar_feat_work
     private
     complex(sp), allocatable :: pft(:,:)
@@ -54,19 +54,19 @@ type :: polar_feat_work
     procedure :: kill => work_kill
 end type polar_feat_work
 
-!> the geometry and the shell weights the tensors are built with: the calculator's half ring (pftsz_in) and band,
-!! the network's half ring (pftsz, at most the band's cap), the weights k/sigma2(k) per half frozen in the model, and
-!! the calculator's shift arguments for the augmentation
+! the geometry and the shell weights the tensors are built with: the calculator's half ring (pftsz_in) and band,
+! the network's half ring (pftsz, at most the band's cap), the weights k/sigma2(k) per half frozen in the model, and
+! the calculator's shift arguments for the augmentation
 type :: polar_feats
     private
     integer               :: pftsz      = 0, pftsz_in = 0, nrots = 0, box = 0, nk = 0
     integer               :: kfromto(2) = 0
-    real(sp), allocatable :: wk(:,:)                !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
-    real(sp), allocatable :: sqw(:,:)               !< their square roots
-    real(dp), allocatable :: ax(:,:), ay(:,:)       !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
-    real(dp), allocatable :: ax_in(:,:), ay_in(:,:) !< (pftsz_in, kfromto(1):kfromto(2)) the same on the calculator's half ring
-    real(sp), allocatable :: rs_re(:,:), rs_im(:,:) !< (pftsz, pftsz_in) the band-limited resampling of the real and imaginary channels
-    integer               :: planes     = 2         !< a radial input carries the line CTF in plane 3
+    real(sp), allocatable :: wk(:,:)                ! (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
+    real(sp), allocatable :: sqw(:,:)               ! their square roots
+    real(dp), allocatable :: ax(:,:), ay(:,:)       ! (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
+    real(dp), allocatable :: ax_in(:,:), ay_in(:,:) ! (pftsz_in, kfromto(1):kfromto(2)) the same on the calculator's half ring
+    real(sp), allocatable :: rs_re(:,:), rs_im(:,:) ! (pftsz, pftsz_in) the band-limited resampling of the real and imaginary channels
+    integer               :: planes     = 2         ! a radial input carries the line CTF in plane 3
     logical               :: l_resample = .false.
     logical               :: exists     = .false.
   contains
@@ -85,9 +85,9 @@ type :: polar_feats
     procedure :: kill
 end type polar_feats
 
-!> The feature cache: one direct-access record per particle, record 1 the contract (polar_feats_contract). Written
-!! under a process token and renamed into place after the contract, so a reader finds no cache or a complete one;
-!! refused when the project, the selection, the geometry or the weights differ; at most a quarter of the free space
+! The feature cache: one direct-access record per particle, record 1 the contract (polar_feats_contract). Written
+! under a process token and renamed into place after the contract, so a reader finds no cache or a complete one;
+! refused when the project, the selection, the geometry or the weights differ; at most a quarter of the free space
 type :: polar_feats_cache
     private
     type(string)   :: fname, tmpname
@@ -113,9 +113,9 @@ contains
 
     ! ===== THE FEATURES =====
 
-    !> the geometry of the calculator's half ring (pftsz_in angles over the half turn, the band kfromto, the box the
-    !! shifts are measured in) and the shell weights wk(kfromto(1):kfromto(2), 2) of the two halves; the network's
-    !! half ring is the calculator's capped by polar_feats_net_pftsz
+    ! the geometry of the calculator's half ring (pftsz_in angles over the half turn, the band kfromto, the box the
+    ! shifts are measured in) and the shell weights wk(kfromto(1):kfromto(2), 2) of the two halves; the network's
+    ! half ring is the calculator's capped by polar_feats_net_pftsz
     subroutine new( self, pftsz_in, kfromto, box, wk, radial )
         class(polar_feats), intent(inout) :: self
         integer,            intent(in)    :: pftsz_in, kfromto(2), box
@@ -150,8 +150,8 @@ contains
 
     contains
 
-        !> the calculator's shift arguments (argtransf) on a half ring of n angles: 2 pi / box times the polar
-        !! coordinate (h, k) of each sample, h = k sin(theta_p), kc = -k cos(theta_p), theta_p = (p-1) pi / n
+        ! the calculator's shift arguments (argtransf) on a half ring of n angles: 2 pi / box times the polar
+        ! coordinate (h, k) of each sample, h = k sin(theta_p), kc = -k cos(theta_p), theta_p = (p-1) pi / n
         subroutine ramp_args( n, ax, ay )
             integer,               intent(in)  :: n
             real(dp), allocatable, intent(out) :: ax(:,:), ay(:,:)
@@ -170,8 +170,8 @@ contains
 
     end subroutine new
 
-    !> The network's half ring for a calculator's of pftsz_in angles and the band's last ring kmax: at most
-    !! NET_ANGLE_OVERSAMPLING pi kmax angles (even), the outer ring's angular sampling limit being pi kmax
+    ! The network's half ring for a calculator's of pftsz_in angles and the band's last ring kmax: at most
+    ! NET_ANGLE_OVERSAMPLING pi kmax angles (even), the outer ring's angular sampling limit being pi kmax
     pure integer function polar_feats_net_pftsz( pftsz_in, kmax ) result( pftsz )
         integer, intent(in) :: pftsz_in, kmax
         integer :: cap
@@ -179,9 +179,9 @@ contains
         pftsz = min(pftsz_in, cap)
     end function polar_feats_net_pftsz
 
-    !> The band-limited resampling of a Friedel-extended ring from n to m half-ring angles (m < n): the full ring's
-    !! angular harmonics |j| < m kept, as the Dirichlet kernel D. With f(theta + pi) = conj(f(theta)), entry q is
-    !! sum_p (D(dq_p) + D(dq_p - pi)) Re f_p / 2n for the real channel and (D(dq_p) - D(dq_p - pi)) for the imaginary
+    ! The band-limited resampling of a Friedel-extended ring from n to m half-ring angles (m < n): the full ring's
+    ! angular harmonics |j| < m kept, as the Dirichlet kernel D. With f(theta + pi) = conj(f(theta)), entry q is
+    ! sum_p (D(dq_p) + D(dq_p - pi)) Re f_p / 2n for the real channel and (D(dq_p) - D(dq_p - pi)) for the imaginary
     subroutine resampling_matrices( n, m, rs_re, rs_im )
         integer,               intent(in)  :: n, m
         real(sp), allocatable, intent(out) :: rs_re(:,:), rs_im(:,:)
@@ -200,7 +200,7 @@ contains
 
     contains
 
-        !> sum over |j| <= m-1 of exp(i j phi)
+        ! sum over |j| <= m-1 of exp(i j phi)
         real(dp) function dirichlet( x )
             real(dp), intent(in) :: x
             real(dp) :: sh
@@ -235,7 +235,7 @@ contains
         kfromto = self%kfromto
     end function get_kfromto
 
-    !> a feature of this geometry, zeroed; an allocation of this geometry is reused
+    ! a feature of this geometry, zeroed; an allocation of this geometry is reused
     subroutine alloc_feat( self, feat )
         class(polar_feats), intent(in)    :: self
         type(polar_feat),   intent(inout) :: feat
@@ -261,8 +261,8 @@ contains
         endif
     end subroutine alloc_feat
 
-    !> the particle's tensor from the calculator: its half ring over the band, its CTF matrix and its half, read
-    !! through the calculator's getters into work; the one routine training and prediction build their input with
+    ! the particle's tensor from the calculator: its half ring over the band, its CTF matrix and its half, read
+    ! through the calculator's getters into work; the one routine training and prediction build their input with
     subroutine build( self, pftc, iptcl, feat, work, normalise )
         class(polar_feats),    intent(in)    :: self
         class(polarft_calc),   intent(in)    :: pftc
@@ -295,11 +295,11 @@ contains
         call self%build_from_pft(work%pft, work%ctfmat, pftc%ptcl_iseven(iptcl), feat, normalise)
     end subroutine build
 
-    !> The tensor from a calculator's half ring and its CTF matrix: the CTF-multiplied ring's real and imaginary
-    !! parts, each scaled by sqrt(w_k) of the particle's half, resampled onto the network's half ring, the whole
-    !! divided by the square root of the weighted power (normalise, the default) so that the band has unit weighted
-    !! norm; the ring mean of the CTF squared and its azimuthal variation beside it; the log of the weighted power
-    !! as the side scalar
+    ! The tensor from a calculator's half ring and its CTF matrix: the CTF-multiplied ring's real and imaginary
+    ! parts, each scaled by sqrt(w_k) of the particle's half, resampled onto the network's half ring, the whole
+    ! divided by the square root of the weighted power (normalise, the default) so that the band has unit weighted
+    ! norm; the ring mean of the CTF squared and its azimuthal variation beside it; the log of the weighted power
+    ! as the side scalar
     subroutine build_from_pft( self, pft, ctfmat, iseven, feat, normalise )
         class(polar_feats), intent(in)    :: self
         complex(sp),        intent(in)    :: pft(self%pftsz_in,self%kfromto(1):self%kfromto(2))
@@ -357,8 +357,8 @@ contains
         feat%logpow = real(log(max(wsq, real(TINY,dp))))
     end subroutine build_from_pft
 
-    !> the calculator's half ring shifted by shift (pixels of the box) through its phase ramp exp(i (ax sx + ay sy)),
-    !! as shift_ptcl applies it
+    ! the calculator's half ring shifted by shift (pixels of the box) through its phase ramp exp(i (ax sx + ay sy)),
+    ! as shift_ptcl applies it
     subroutine shift_pft( self, pft, shift, pft_sh )
         class(polar_feats), intent(in)  :: self
         complex(sp),        intent(in)  :: pft(self%pftsz_in,self%kfromto(1):self%kfromto(2))
@@ -375,8 +375,8 @@ contains
         enddo
     end subroutine shift_pft
 
-    !> the packed tensor shifted by shift (pixels of the box): the phase ramp turns each (Re, Im) pair, the real
-    !! scalings of the packing commuting with it; the augmentation's shift on a cached tensor
+    ! the packed tensor shifted by shift (pixels of the box): the phase ramp turns each (Re, Im) pair, the real
+    ! scalings of the packing commuting with it; the augmentation's shift on a cached tensor
     subroutine shift_feat( self, x, shift, x_sh )
         class(polar_feats), intent(in)  :: self
         real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
@@ -397,9 +397,9 @@ contains
         enddo
     end subroutine shift_feat
 
-    !> the packed tensor rotated by grid rotation irot (1: unchanged): entry p of the result is entry p - irot + 1
-    !! of the Friedel-extended ring, whose second half is the conjugate of the first, so what passes the half ring's
-    !! end returns with its imaginary channel negated (the conjugate wrap)
+    ! the packed tensor rotated by grid rotation irot (1: unchanged): entry p of the result is entry p - irot + 1
+    ! of the Friedel-extended ring, whose second half is the conjugate of the first, so what passes the half ring's
+    ! end returns with its imaginary channel negated (the conjugate wrap)
     subroutine rotate( self, x, irot, xrot )
         class(polar_feats), intent(in)  :: self
         real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
@@ -417,8 +417,8 @@ contains
         enddo
     end subroutine rotate
 
-    !> the packed tensor padded along the angle by npad entries at both ends with the conjugate of the opposite end:
-    !! the convolution's padding, which makes the half ring compute what the full ring would
+    ! the packed tensor padded along the angle by npad entries at both ends with the conjugate of the opposite end:
+    ! the convolution's padding, which makes the half ring compute what the full ring would
     subroutine pad( self, x, npad, xpad )
         class(polar_feats), intent(in)  :: self
         real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
@@ -473,7 +473,7 @@ contains
 
     ! ===== THE CONTRACT AND ITS HASHES =====
 
-    !> one step of the two Lehmer hashes on a value: h1 < 2^31, A1 < 2^16, so no product leaves 2^47
+    ! one step of the two Lehmer hashes on a value: h1 < 2^31, A1 < 2^16, so no product leaves 2^47
     pure subroutine hash_step( h1, h2, v )
         integer(int64), intent(inout) :: h1, h2
         integer(int64), intent(in)    :: v
@@ -481,7 +481,7 @@ contains
         h2 = modulo(h2 * HASH_A2 + modulo(v, HASH_M2), HASH_M2)
     end subroutine hash_step
 
-    !> the hash of an integer list (order matters); the two generators' states packed into 62 bits
+    ! the hash of an integer list (order matters); the two generators' states packed into 62 bits
     pure function polar_feats_hash_ints( vals ) result( h )
         integer, intent(in) :: vals(:)
         integer(int64) :: h, h1, h2
@@ -495,7 +495,7 @@ contains
         h = h1 + ishft(h2, 31)
     end function polar_feats_hash_ints
 
-    !> the hash of a real list by its single-precision bit patterns (order matters)
+    ! the hash of a real list by its single-precision bit patterns (order matters)
     pure function polar_feats_hash_reals( vals ) result( h )
         real(sp), intent(in) :: vals(:)
         integer(int64) :: h, h1, h2
@@ -511,7 +511,7 @@ contains
         h = h1 + ishft(h2, 31)
     end function polar_feats_hash_reals
 
-    !> the low 60 bits of the FNV-1a hash of a path
+    ! the low 60 bits of the FNV-1a hash of a path
     function path_hash( path ) result( h )
         character(len=*), intent(in) :: path
         type(string)      :: str, hex
@@ -525,10 +525,10 @@ contains
         call hex%kill
     end function path_hash
 
-    !> The cache's contract: the project (its absolute path's hash and its modification time), the rows and the
-    !! selection (count, hash, highest row), the geometry (box, cropped box, sampling, pftsz, the band), the shell
-    !! weights' hash and whether the CTF is applied. A changed project, selection, geometry or spectrum changes
-    !! the key and the cache is refused
+    ! The cache's contract: the project (its absolute path's hash and its modification time), the rows and the
+    ! selection (count, hash, highest row), the geometry (box, cropped box, sampling, pftsz, the band), the shell
+    ! weights' hash and whether the CTF is applied. A changed project, selection, geometry or spectrum changes
+    ! the key and the cache is refused
     function polar_feats_contract( project_path, project_mtime, project_rows, box, box_crop, smpd, pinds, pftsz, kfromto, &
         &wk, with_ctf, radial ) result( key )
         character(len=*),  intent(in) :: project_path
@@ -571,7 +571,7 @@ contains
         self%tmpname = fname%to_char()//'_'//int2str(int(get_process_id()))//'_part'
     end subroutine cache_new
 
-    !> the record length of one particle of the geometry, by inquiry
+    ! the record length of one particle of the geometry, by inquiry
     subroutine cache_reclen( self, feats, feat )
         class(polar_feats_cache), intent(inout) :: self
         class(polar_feats),       intent(in)    :: feats
@@ -588,8 +588,8 @@ contains
         self%reclen = reclen
     end subroutine cache_reclen
 
-    !> the in-progress file opened under the process token, after the space check, with a zero header: an
-    !! unfinished cache never matches a contract; status 0, or -1 when the space is not there (nothing opened)
+    ! the in-progress file opened under the process token, after the space check, with a zero header: an
+    ! unfinished cache never matches a contract; status 0, or -1 when the space is not there (nothing opened)
     subroutine cache_create( self, feats, highrow, status )
         class(polar_feats_cache), intent(inout) :: self
         class(polar_feats),       intent(in)    :: feats
@@ -627,7 +627,7 @@ contains
         call feat%kill
     end subroutine cache_create
 
-    !> particle iptcl's feature into its record
+    ! particle iptcl's feature into its record
     subroutine cache_put( self, iptcl, feat )
         class(polar_feats_cache), intent(inout) :: self
         integer,                  intent(in)    :: iptcl
@@ -641,7 +641,7 @@ contains
         write(self%funit, rec=iptcl+1) feat%x, feat%ctf2, feat%tazim, feat%logpow, feat%wsq, ieven
     end subroutine cache_put
 
-    !> the publication: the contract last, then the rename into place
+    ! the publication: the contract last, then the rename into place
     subroutine cache_seal( self, key )
         class(polar_feats_cache), intent(inout) :: self
         integer(int64),           intent(in)    :: key(POLAR_FEATS_NHEAD)
@@ -656,8 +656,8 @@ contains
         call simple_atomic_replace(self%tmpname, self%fname)
     end subroutine cache_seal
 
-    !> whether a complete cache of this contract is in place: the file exists, its header equals the key and it
-    !! holds every record up to the contract's highest row
+    ! whether a complete cache of this contract is in place: the file exists, its header equals the key and it
+    ! holds every record up to the contract's highest row
     logical function cache_probe( self, feats, key ) result( l_avail )
         class(polar_feats_cache), intent(inout) :: self
         class(polar_feats),       intent(in)    :: feats
@@ -681,7 +681,7 @@ contains
         call fclose(funit)
     end function cache_probe
 
-    !> the cache opened for reading after a successful probe
+    ! the cache opened for reading after a successful probe
     subroutine cache_open_read( self, feats, key )
         class(polar_feats_cache), intent(inout) :: self
         class(polar_feats),       intent(in)    :: feats
@@ -695,7 +695,7 @@ contains
         self%l_writing = .false.
     end subroutine cache_open_read
 
-    !> particle iptcl's feature from its record (the feature's arrays must match the cache's geometry)
+    ! particle iptcl's feature from its record (the feature's arrays must match the cache's geometry)
     subroutine cache_get( self, iptcl, feat )
         class(polar_feats_cache), intent(in)    :: self
         integer,                  intent(in)    :: iptcl
@@ -719,7 +719,7 @@ contains
         self%l_writing = .false.
     end subroutine cache_close
 
-    !> the cache file removed (after training read its last epoch)
+    ! the cache file removed (after training read its last epoch)
     subroutine cache_delete( self )
         class(polar_feats_cache), intent(inout) :: self
         call self%close

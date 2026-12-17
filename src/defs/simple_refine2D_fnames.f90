@@ -14,13 +14,13 @@ public :: refine2D_cavgs_iter
 
 contains
 
-    !> cavgs_iterNNN, the body of an iteration's class averages
+    ! cavgs_iterNNN, the body of an iteration's class averages
     type(string) function refine2D_cavgs_fbody( iter ) result(fbody)
         integer, intent(in) :: iter
         fbody = string(CAVGS_ITER_FBODY)//int2str_pad(iter, 3)
     end function refine2D_cavgs_fbody
 
-    !> the merged class averages of an iteration; ext is the extension with its dot (an image or JPG_EXT)
+    ! the merged class averages of an iteration; ext is the extension with its dot (an image or JPG_EXT)
     type(string) function refine2D_cavgs_fname( iter, ext ) result(fname)
         integer,          intent(in) :: iter
         character(len=*), intent(in) :: ext
@@ -28,7 +28,7 @@ contains
         fname = fname//ext
     end function refine2D_cavgs_fname
 
-    !> the class averages of one half ('even' or 'odd') of an iteration
+    ! the class averages of one half ('even' or 'odd') of an iteration
     type(string) function refine2D_cavgs_half_fname( iter, half, ext ) result(fname)
         integer,          intent(in) :: iter
         character(len=*), intent(in) :: half, ext
@@ -36,7 +36,7 @@ contains
         fname = fname//'_'//trim(half)//ext
     end function refine2D_cavgs_half_fname
 
-    !> the ranked class averages of an iteration
+    ! the ranked class averages of an iteration
     type(string) function refine2D_cavgs_ranked_fname( iter, ext ) result(fname)
         integer,          intent(in) :: iter
         character(len=*), intent(in) :: ext
@@ -44,8 +44,8 @@ contains
         fname = fname//'_ranked'//ext
     end function refine2D_cavgs_ranked_fname
 
-    !> the iteration of a class-average file name: the digits from the end of the body to the extension; io_stat is
-    !! nonzero when they do not form a number
+    ! the iteration of a class-average file name: the digits from the end of the body to the extension; io_stat is
+    ! nonzero when they do not form a number
     integer function refine2D_cavgs_iter( fname, ext, io_stat ) result(iter)
         class(string), intent(in)  :: fname, ext
         integer,       intent(out) :: io_stat

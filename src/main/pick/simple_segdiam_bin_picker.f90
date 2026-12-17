@@ -54,8 +54,8 @@ end type segdiam_bin_picker
 
 contains
 
-    !> Without arguments the first pick() decides the accepted bins and the box size; with
-    !! @p accepted_bins (one per bin of MOLDIAMS_PICK) and @p box every pick() uses those.
+    ! Without arguments the first pick() decides the accepted bins and the box size; with
+    ! accepted_bins (one per bin of MOLDIAMS_PICK) and `box` every pick() uses those.
     subroutine new( self, accepted_bins, box )
         class(segdiam_bin_picker), intent(inout) :: self
         logical, optional,         intent(in)    :: accepted_bins(:)
@@ -69,8 +69,8 @@ contains
         self%l_bins_set    = .true.
     end subroutine new
 
-    !> Picks the first @p mic_to micrographs of @p spproj and writes their box files; micrographs
-    !! left without particles or box file are removed from the project, which is written.
+    ! Picks the first mic_to micrographs of spproj and writes their box files; micrographs
+    ! left without particles or box file are removed from the project, which is written.
     subroutine pick( self, spproj, pcontrast, mic_to )
         class(segdiam_bin_picker), intent(inout) :: self
         class(sp_project),         intent(inout) :: spproj
@@ -328,7 +328,7 @@ contains
         call mic_den%kill
     end subroutine pick
 
-    !> .true. once the accepted bins are known, decided by a pick() or supplied to new().
+    ! .true. once the accepted bins are known, decided by a pick() or supplied to new().
     logical function bins_set( self )
         class(segdiam_bin_picker), intent(in) :: self
         bins_set = self%l_bins_set
@@ -340,13 +340,13 @@ contains
         accepted_bins = self%accepted_bins
     end function get_accepted_bins
 
-    !> The box size (px), 0 until a pick() has decided it.
+    ! The box size (px), 0 until a pick() has decided it.
     integer function get_box( self )
         class(segdiam_bin_picker), intent(in) :: self
         get_box = self%box
     end function get_box
 
-    !> The mask diameter (A) for the decided box, 0 when the box was supplied.
+    ! The mask diameter (A) for the decided box, 0 when the box was supplied.
     real function get_mskdiam( self )
         class(segdiam_bin_picker), intent(in) :: self
         get_mskdiam = self%mskdiam

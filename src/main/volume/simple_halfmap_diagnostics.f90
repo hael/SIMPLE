@@ -36,8 +36,8 @@ end type halfmap_diagnostics_result
 
 contains
 
-    !> The canonical curve also serves standalone and final reports. Bind an iteration-eligible curve to the
-    !! bytes of the spherical pair's measurement, to its state and grid, and to the mask it was corrected in
+    ! The canonical curve also serves standalone and final reports. Bind an iteration-eligible curve to the
+    ! bytes of the spherical pair's measurement, to its state and grid, and to the mask it was corrected in
     subroutine certify_spherical_fsc(file,state,box,smpd,diameter,iteration,radius,fsc_mask,nu_lp)
         use simple_file_digest, only: file_digest
         use simple_syslib,      only: simple_atomic_replace
@@ -105,8 +105,8 @@ contains
         endif
     end subroutine read_sphere_record
 
-    !> fsc_mask returns the mask the recorded curve was corrected in (none for a direct measurement), blank when
-    !! the record does not bind the curve
+    ! fsc_mask returns the mask the recorded curve was corrected in (none for a direct measurement), blank when
+    ! the record does not bind the curve
     logical function spherical_fsc_valid(file,state,box,smpd,diameter,radius,require_nu,nu_lp,fsc_mask) result(valid)
         use simple_file_digest,            only: file_digest
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
@@ -153,7 +153,7 @@ contains
         known_convention = trim(mask) == 'none' .or. trim(mask) == 'density' .or. trim(mask) == 'nu'
     end function known_convention
 
-    !> The mask a refinement iteration corrects its FSC in: the automask under envfsc=yes, else none
+    ! The mask a refinement iteration corrects its FSC in: the automask under envfsc=yes, else none
     pure function iteration_fsc_convention( l_envfsc, automsk ) result( mask )
         logical,          intent(in) :: l_envfsc
         character(len=*), intent(in) :: automsk
@@ -163,7 +163,7 @@ contains
         if( trim(automsk) == 'density' .or. trim(automsk) == 'nu' ) mask = trim(automsk)
     end function iteration_fsc_convention
 
-    !> A recorded curve serves a run only on its own convention; a run's own startup takes its direct seed
+    ! A recorded curve serves a run only on its own convention; a run's own startup takes its direct seed
     pure logical function fsc_conventions_match( recorded, requested, accept_direct_seed ) result( match )
         character(len=*), intent(in) :: recorded, requested
         logical,          intent(in) :: accept_direct_seed
@@ -171,9 +171,9 @@ contains
         if( accept_direct_seed .and. trim(recorded) == 'none' ) match = .true.
     end function fsc_conventions_match
 
-    !> The FSC of a spherical pair corrected by phase randomization in the iteration's mask, installed as the
-    !! pair's curve and resolutions; the mask is the density window under automsk=density and the nu envelope
-    !! under automsk=nu, when there is one. Without a mask the direct curve stays. cFAR stays the pair's.
+    ! The FSC of a spherical pair corrected by phase randomization in the iteration's mask, installed as the
+    ! pair's curve and resolutions; the mask is the density window under automsk=density and the nu envelope
+    ! under automsk=nu, when there is one. Without a mask the direct curve stays. cFAR stays the pair's.
     subroutine correct_iteration_fsc( diagnostics, even, odd, state, iteration, automsk, source, &
         &density_window, nu_envelope )
         use simple_fsc,      only: phase_rand_fsc, fsc_correction_name
@@ -226,8 +226,8 @@ contains
             &': the randomized FSC exceeds the warning level at the corrected crossing; check the mask')
     end subroutine correct_iteration_fsc
 
-    !> Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
-    !! pair as supplied. The solve support is reported alongside the curve.
+    ! Evaluate the half-map FSC, cFAR, and Nyquist-clamped FSC=0.5/0.143 resolutions of one real-space
+    ! pair as supplied. The solve support is reported alongside the curve.
     subroutine evaluate_halfmap_pair( state, even, odd, diagnostics, support_kind, with_cfar )
         integer,                          intent(in)  :: state
         class(image),                     intent(in)  :: even, odd
@@ -269,8 +269,8 @@ contains
         call work_odd%kill
     end subroutine evaluate_halfmap_pair
 
-    !> Write the half-map resolution text report to an explicit filename; filename selection stays
-    !! with the workflow caller.
+    ! Write the half-map resolution text report to an explicit filename; filename selection stays
+    ! with the workflow caller.
     subroutine write_halfmap_diagnostics( diagnostics, fname )
         class(halfmap_diagnostics_result), intent(in) :: diagnostics
         class(string),                     intent(in) :: fname
@@ -290,9 +290,9 @@ contains
 
     ! DIAGNOSTIC LIFECYCLE
 
-    !> Support-provenance sidecar of a shipped state volume (<vol>_support.txt): the pair's support and solve
-    !! kind. Postprocess takes its display source by the support, and without a reference set skips the FSC
-    !! weighting of the regularized kind, whose prior already did it.
+    ! Support-provenance sidecar of a shipped state volume (<vol>_support.txt): the pair's support and solve
+    ! kind. Postprocess takes its display source by the support, and without a reference set skips the FSC
+    ! weighting of the regularized kind, whose prior already did it.
     function support_provenance_fname( volname ) result( fname )
         type(string), intent(in) :: volname
         type(string) :: fname
@@ -304,7 +304,7 @@ contains
         logical,                    intent(in) :: l_constrained
         character(len=*),           intent(in) :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
-        character(len=*), optional, intent(in) :: atomic_prior !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
+        character(len=*), optional, intent(in) :: atomic_prior ! e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
         type(string)      :: fname
         character(len=16) :: support_kind_here
         integer           :: funit
@@ -382,10 +382,10 @@ contains
         call fname%kill
     end subroutine read_support_provenance
 
-    !> The volume and its sidecar are one artifact: every copy, rename or
-    !! fresh write of a state volume goes through these so no valid map loses
-    !! its provenance and no stale sidecar survives beside a map that has none
-    !! (stage snapshots, final copies, start volumes)
+    ! The volume and its sidecar are one artifact: every copy, rename or
+    ! fresh write of a state volume goes through these so no valid map loses
+    ! its provenance and no stale sidecar survives beside a map that has none
+    ! (stage snapshots, final copies, start volumes)
     subroutine copy_support_provenance( src_vol, dest_vol )
         type(string), intent(in) :: src_vol, dest_vol
         type(string) :: src, dest

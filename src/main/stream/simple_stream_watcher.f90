@@ -14,18 +14,18 @@ integer, parameter :: HISTORY_CAPACITY0 = 1024 ! first capacity of the history; 
 
 type stream_watcher
     private
-    type(string), allocatable         :: history(:)        !< basenames of the files reported, in the order added (the first n_history)
-    integer,      allocatable         :: history_order(:)  !< history indices in lexical order, for is_past's binary search
-    type(string), allocatable         :: watch_dirs(:)     !< directories to watch
-    type(string)                      :: watch_dir         !< movies directory to watch
-    type(string)                      :: regexp            !< movies extensions
+    type(string), allocatable         :: history(:)        ! basenames of the files reported, in the order added (the first n_history)
+    integer,      allocatable         :: history_order(:)  ! history indices in lexical order, for is_past's binary search
+    type(string), allocatable         :: watch_dirs(:)     ! directories to watch
+    type(string)                      :: watch_dir         ! movies directory to watch
+    type(string)                      :: regexp            ! movies extensions
     integer,      public, allocatable :: ratehistory(:)
-    integer,      public              :: n_history   = 0   !< history of movies detected
-    integer,      public              :: rate        = 0   !< current rate of movie detection
-    integer                           :: report_time = 600 !< a file is reported once untouched this long; negative: as soon as listed
-    integer                           :: ratetime    = 0   !< time of last rate checkpoint
-    integer                           :: raten       = 0   !< number imported at last rate checkpoint
-    integer                           :: n_watch     = 0   !< number of times the folder has been watched
+    integer,      public              :: n_history   = 0   ! history of movies detected
+    integer,      public              :: rate        = 0   ! current rate of movie detection
+    integer                           :: report_time = 600 ! a file is reported once untouched this long; negative: as soon as listed
+    integer                           :: ratetime    = 0   ! time of last rate checkpoint
+    integer                           :: raten       = 0   ! number imported at last rate checkpoint
+    integer                           :: n_watch     = 0   ! number of times the folder has been watched
     logical                           :: exists      = .false.
   contains
     ! doers
@@ -49,7 +49,7 @@ end interface stream_watcher
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     function constructor( report_time, dir, spproj, nretries, suffix_filter )result( self )
         integer,                 intent(in) :: report_time ! in seconds
         class(string),           intent(in) :: dir
@@ -104,7 +104,7 @@ contains
 
     ! DOERS
 
-    !>  \brief  is the watching procedure
+    ! is the watching procedure
     subroutine watch( self, n_movies, movies, max_nmovies )
         class(stream_watcher),     intent(inout) :: self
         integer,                   intent(out)   :: n_movies
@@ -195,7 +195,7 @@ contains
         endif
     end subroutine watch
 
-    !>  \brief  append to history of previously processed movies/micrographs
+    ! append to history of previously processed movies/micrographs
     subroutine add2history_1(self, list)
         class(stream_watcher),     intent(inout) :: self
         type(string), allocatable, intent(in)    :: list(:)
@@ -207,10 +207,10 @@ contains
         endif
     end subroutine add2history_1
 
-    !>  \brief  is for adding to the history of already reported files
-    !>          absolute path is implied; a file already in the history is not added again
-    !>  The history grows by doubling and keeps a lexically sorted index (history_order), so
-    !>  adding and looking up cost O(log n) comparisons instead of a pass over the history.
+    ! is for adding to the history of already reported files
+    ! absolute path is implied; a file already in the history is not added again
+    ! The history grows by doubling and keeps a lexically sorted index (history_order), so
+    ! adding and looking up cost O(log n) comparisons instead of a pass over the history.
     subroutine add2history_2( self, fname )
         class(stream_watcher), intent(inout) :: self
         class(string),         intent(in)    :: fname
@@ -243,8 +243,8 @@ contains
         self%n_history                = n + 1
     end subroutine add2history_2
 
-    !>  \brief  the position of @p name in the sorted history index: where it is (@p l_found) or
-    !>          where it would be inserted
+    ! the position of `name` in the sorted history index: where it is (l_found) or
+    ! where it would be inserted
     integer function history_pos( self, name, l_found )
         class(stream_watcher), intent(in)  :: self
         class(string),         intent(in)  :: name
@@ -271,7 +271,7 @@ contains
         history_pos = lo
     end function history_pos
 
-    !>  \brief  is for clearing the history of imported files
+    ! is for clearing the history of imported files
     subroutine clear_history( self )
         class(stream_watcher), intent(inout) :: self
         if( allocated(self%history)       ) deallocate(self%history)
@@ -279,8 +279,8 @@ contains
         self%n_history = 0
     end subroutine clear_history
 
-    !>  \brief  is for checking a file has already been reported
-    !>          absolute path is implied
+    ! is for checking a file has already been reported
+    ! absolute path is implied
     logical function is_past( self, fname )
         class(stream_watcher), intent(in) :: self
         class(string),         intent(in) :: fname
@@ -311,7 +311,7 @@ contains
         endif
     end subroutine detect_and_add_dirs
 
-    !>  \brief  is for adding a directory to watch
+    ! is for adding a directory to watch
     subroutine add2watchdirs( self, fname )
         class(stream_watcher), intent(inout) :: self
         type(string),          intent(in)    :: fname
@@ -349,7 +349,7 @@ contains
         endif
     end subroutine add2watchdirs
 
-    !>  \brief  is for watching directories
+    ! is for watching directories
     subroutine watchdirs( self, farray )
         class(stream_watcher),     intent(in)    :: self
         type(string), allocatable, intent(inout) :: farray(:)
@@ -399,7 +399,7 @@ contains
         enddo
     end subroutine watchdirs
 
-    !>  \brief  is a destructor
+    ! is a destructor
     subroutine kill( self )
         class(stream_watcher), intent(inout) :: self
         self%watch_dir = ''

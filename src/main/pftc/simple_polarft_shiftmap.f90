@@ -19,9 +19,9 @@ implicit none
 
 contains
 
-    !> Map imap: the tables of its shift grid (rho in pixels of the box the shift matrices act on, nalpha
-    !! directions) over the shells kfromto(1)..kstop, the batched 2D plan and the per-thread work, one per thread of
-    !! the memo workspace
+    ! Map imap: the tables of its shift grid (rho in pixels of the box the shift matrices act on, nalpha
+    ! directions) over the shells kfromto(1)..kstop, the batched 2D plan and the per-thread work, one per thread of
+    ! the memo workspace
     module subroutine new_shiftmap( self, imap, rho, nalpha, kstop )
         use simple_rnd, only: has_global_seed
         class(polarft_calc), intent(inout) :: self
@@ -121,9 +121,9 @@ contains
         self%sm_setup_time = self%sm_setup_time + omp_get_wtime() - t0
     end subroutine new_shiftmap
 
-    !> The tables' coarse maps (shift_sigma > 0) on the band ending at k_joint_inpl_screen: the disk of radius_px (under the
-    !! prior of width sigma_px, its weight prior_w on the squared displacement) and the window of radius_win. On request the
-    !! centring disk on the lower band whose lattice step is the window's radius (k_centre; 0 and no map without such a band)
+    ! The tables' coarse maps (shift_sigma > 0) on the band ending at k_joint_inpl_screen: the disk of radius_px (under the
+    ! prior of width sigma_px, its weight prior_w on the squared displacement) and the window of radius_win. On request the
+    ! centring disk on the lower band whose lattice step is the window's radius (k_centre; 0 and no map without such a band)
     module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen, k_centre )
         class(polarft_calc), intent(inout) :: self
         real(dp),            intent(in)    :: sigma_px, radius_px, radius_win
@@ -166,9 +166,9 @@ contains
 
     end subroutine setup_shiftmaps
 
-    !> The per-thread work setup_shiftmaps allocates for a team of nthreads on a calculator of half ring pftsz, band
-    !! kfromto and box: the joint in-plane screen's disk of radius_px and the window of radius_win; with l_rows, as the
-    !! dense fill sets them up, also the centring disk and every map's rows (setup_shiftrows)
+    ! The per-thread work setup_shiftmaps allocates for a team of nthreads on a calculator of half ring pftsz, band
+    ! kfromto and box: the joint in-plane screen's disk of radius_px and the window of radius_win; with l_rows, as the
+    ! dense fill sets them up, also the centring disk and every map's rows (setup_shiftrows)
     pure module function shiftmap_work_bytes( pftsz, kfromto, box, radius_px, radius_win, nthreads, l_rows ) result( nbytes )
         integer,  intent(in) :: pftsz, kfromto(2), box, nthreads
         real(dp), intent(in) :: radius_px, radius_win
@@ -185,7 +185,7 @@ contains
 
     contains
 
-        !> one thread's work of one map: new_shiftmap's arrays and, with rows, setup_shiftrows'
+        ! one thread's work of one map: new_shiftmap's arrays and, with rows, setup_shiftrows'
         pure integer(int64) function map_work_bytes( kstop, radius ) result( b )
             integer,  intent(in) :: kstop
             real(dp), intent(in) :: radius
@@ -217,21 +217,21 @@ contains
 
     end function shiftmap_work_bytes
 
-    !> the joint in-plane screen's band: its last shell, half the alignment band's
+    ! the joint in-plane screen's band: its last shell, half the alignment band's
     pure integer function joint_screen_band( kfromto ) result( kstop )
         integer, intent(in) :: kfromto(2)
         kstop = max(kfromto(1) + 1, kfromto(2) / 2)
     end function joint_screen_band
 
-    !> the centring disk's band: a quarter of its wavelength, the lattice's step, is the window's radius
+    ! the centring disk's band: a quarter of its wavelength, the lattice's step, is the window's radius
     pure integer function centre_band( kfromto, box, radius_win ) result( kstop )
         integer,  intent(in) :: kfromto(2), box
         real(dp), intent(in) :: radius_win
         kstop = max(kfromto(1) + 1, ceiling(real(box, dp) / (4.d0 * radius_win)))
     end function centre_band
 
-    !> a map's lattice on the band ending at kstop: nrho magnitudes step apart from the origin within radius (below one
-    !! step the origin and the rim) and nalpha directions
+    ! a map's lattice on the band ending at kstop: nrho magnitudes step apart from the origin within radius (below one
+    ! step the origin and the rim) and nalpha directions
     pure subroutine map_lattice( box, kstop, radius, nrho, step, nalpha )
         integer,  intent(in)  :: box, kstop
         real(dp), intent(in)  :: radius
@@ -246,7 +246,7 @@ contains
         nalpha = shiftmap_ndirections(2 * ceiling(DTWOPI * real(kstop, dp) * real(nrho-1, dp) * step / real(box, dp)) + 3)
     end subroutine map_lattice
 
-    !> one map's tables, work and plan released (the arrays of maps stay)
+    ! one map's tables, work and plan released (the arrays of maps stay)
     module subroutine kill_one_shiftmap( self, imap )
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: imap
@@ -305,7 +305,7 @@ contains
         nalpha = self%shiftmap(imap)%get_nalpha()
     end subroutine shiftmap_dims
 
-    !> the shift of a grid point in the optimizer's frame: the reference's own, the one the shift matrices act in
+    ! the shift of a grid point in the optimizer's frame: the reference's own, the one the shift matrices act in
     module function shiftmap_shift( self, imap, irho, ialpha ) result( s )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: imap, irho, ialpha
@@ -313,14 +313,14 @@ contains
         s = self%shiftmap(imap)%get_shift(irho, ialpha)
     end function shiftmap_shift
 
-    !> the translation area of one grid cell at magnitude irho (pixels^2), the sampler's measure on the polar grid
+    ! the translation area of one grid cell at magnitude irho (pixels^2), the sampler's measure on the polar grid
     module real(dp) function shiftmap_cell_area( self, imap, irho )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: imap, irho
         shiftmap_cell_area = self%shiftmap(imap)%get_cell_area(irho)
     end function shiftmap_cell_area
 
-    !> the particle's weighted power over the shells kfromto(1)..kstop under the current sigma2 (the joint in-plane screen's band)
+    ! the particle's weighted power over the shells kfromto(1)..kstop under the current sigma2 (the joint in-plane screen's band)
     module function wsqsum_ptcl_band( self, iptcl, kstop ) result( wsq )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: iptcl, kstop
@@ -335,11 +335,11 @@ contains
         enddo
     end function wsqsum_ptcl_band
 
-    !> The pair's cross term on map imap's grid, into the calling thread's work: the shell sums G_n[m, rho] over
-    !! the map's band for every order and magnitude, then one batched 2D transform; the weighted reference power
-    !! under the rotated CTF per rotation alongside, and the particle's power over the band. shiftmap_objfun_grid,
-    !! shiftmap_cross and shiftmap_draw read the work on the same thread. The shell weights are the objective's: k
-    !! for cc, k/sigma2 for euclid
+    ! The pair's cross term on map imap's grid, into the calling thread's work: the shell sums G_n[m, rho] over
+    ! the map's band for every order and magnitude, then one batched 2D transform; the weighted reference power
+    ! under the rotated CTF per rotation alongside, and the particle's power over the band. shiftmap_objfun_grid,
+    ! shiftmap_cross and shiftmap_draw read the work on the same thread. The shell weights are the objective's: k
+    ! for cc, k/sigma2 for euclid
     module subroutine gen_shiftmap( self, imap, iref, iptcl )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iref, iptcl
@@ -361,7 +361,7 @@ contains
         self%sm_counts(6,ithr) = self%sm_counts(6,ithr) + 1_int64
     end subroutine gen_shiftmap
 
-    !> The pair's shell sums, folded orders and grid on the calling thread's work (gen_shiftmap)
+    ! The pair's shell sums, folded orders and grid on the calling thread's work (gen_shiftmap)
     subroutine gen_shiftmap_kernel( self, imap, iref, iptcl )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iref, iptcl
@@ -485,9 +485,9 @@ contains
         call fftwf_execute_dft_c2r(self%plan_shiftmap(imap), wk%ghalf, wk%gout)
     end subroutine gen_shiftmap_kernel
 
-    !> The weighted shell sums of order n at ncol magnitudes from ir0, gsum(:,n,ir0:) = prod wj(:,ir0:,n), the complex
-    !! arrays read as interleaved reals: one real product per block of rows, the blocks small enough for the BLAS to
-    !! stay on the calling thread whether or not it runs in a team
+    ! The weighted shell sums of order n at ncol magnitudes from ir0, gsum(:,n,ir0:) = prod wj(:,ir0:,n), the complex
+    ! arrays read as interleaved reals: one real product per block of rows, the blocks small enough for the BLAS to
+    ! stay on the calling thread whether or not it runs in a team
     subroutine shell_sums( wk, n, ir0, ncol )
         use, intrinsic :: iso_c_binding, only: c_loc
         type(shiftmap_work), target, intent(inout) :: wk
@@ -511,10 +511,10 @@ contains
         enddo
     end subroutine shell_sums
 
-    !> The conjugate Hermitian half of one magnitude's direction orders G(m, j): f0 g(m, 0) at j = 0, g(m, j) for
-    !! 1 <= j <= nhv (g's last column), zero beyond; gh(n+1, m) = (conj(G(m, n)) + G(-m, -n)) / 2 for n < nalpha/2 + 1,
-    !! the indices modulo the ring and nalpha. gh is explicit-shape: the transform's input is a pointer view, and as a
-    !! contiguous assumed-shape dummy it made the map 7 % slower at 24 threads
+    ! The conjugate Hermitian half of one magnitude's direction orders G(m, j): f0 g(m, 0) at j = 0, g(m, j) for
+    ! 1 <= j <= nhv (g's last column), zero beyond; gh(n+1, m) = (conj(G(m, n)) + G(-m, -n)) / 2 for n < nalpha/2 + 1,
+    ! the indices modulo the ring and nalpha. gh is explicit-shape: the transform's input is a pointer view, and as a
+    ! contiguous assumed-shape dummy it made the map 7 % slower at 24 threads
     pure subroutine hermitian_half( nalpha, f0, g, gh )
         integer,                 intent(in)  :: nalpha
         real(sp),                intent(in)  :: f0
@@ -538,7 +538,7 @@ contains
         enddo
     end subroutine hermitian_half
 
-    !> two real arrays of one size hold the same bits
+    ! two real arrays of one size hold the same bits
     pure logical function same_bits( a, b )
         real(dp), intent(in) :: a(:), b(:)
         integer :: j
@@ -552,8 +552,8 @@ contains
         enddo
     end function same_bits
 
-    !> the cross term of the thread's pair on map imap at grid rotation irot and magnitude rho(irho), at any direction
-    !! alpha (the sub-grid readout): the rotation's coefficients from the shell sums by a direct transform
+    ! the cross term of the thread's pair on map imap at grid rotation irot and magnitude rho(irho), at any direction
+    ! alpha (the sub-grid readout): the rotation's coefficients from the shell sums by a direct transform
     module real(dp) function shiftmap_cross( self, imap, irot, irho, alpha )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: imap, irot, irho
@@ -580,9 +580,9 @@ contains
         shiftmap_cross = self%shiftmap(imap)%eval_rotcoeffs(a, irho, alpha)
     end function shiftmap_cross
 
-    !> The objective of the thread's pair on map imap's grid, vals(ialpha, irot, irho): the correlation for cc, the
-    !! normalised Euclidean loss L = 1 + (|CTF R|^2_w - 2 C) / wsqsum (lower is better) for euclid, over the map's
-    !! band. The data term only: the sampler adds the untempered prior and the cell measure itself
+    ! The objective of the thread's pair on map imap's grid, vals(ialpha, irot, irho): the correlation for cc, the
+    ! normalised Euclidean loss L = 1 + (|CTF R|^2_w - 2 C) / wsqsum (lower is better) for euclid, over the map's
+    ! band. The data term only: the sampler adds the untempered prior and the cell measure itself
     module subroutine shiftmap_objfun_grid( self, imap, vals )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap
@@ -615,11 +615,11 @@ contains
         enddo
     end subroutine shiftmap_objfun_grid
 
-    !> The prior over map imap's grid: a Gaussian of weight prior_w = 1 / (2 sigma^2) on the cell's shift, the
-    !! increment from the particle's stored shift (the prior moves with the particle: the image is prepared at its
-    !! stored shift, which the class centring moves too), times the cell's area, over every (direction, rotation,
-    !! magnitude) cell. lse_prior is its log normaliser; logp0 the log mass, to that normaliser, of the origin at one
-    !! rotation (the central disk: the pose of a class scored at the stored shift)
+    ! The prior over map imap's grid: a Gaussian of weight prior_w = 1 / (2 sigma^2) on the cell's shift, the
+    ! increment from the particle's stored shift (the prior moves with the particle: the image is prepared at its
+    ! stored shift, which the class centring moves too), times the cell's area, over every (direction, rotation,
+    ! magnitude) cell. lse_prior is its log normaliser; logp0 the log mass, to that normaliser, of the origin at one
+    ! rotation (the central disk: the pose of a class scored at the stored shift)
     module subroutine shiftmap_prior( self, imap, prior_w, lse_prior, logp0 )
         class(polarft_calc), intent(in)  :: self
         integer,             intent(in)  :: imap
@@ -652,16 +652,16 @@ contains
         logp0 = log(real(nalpha,dp) * self%shiftmap(imap)%get_cell_area(irho0)) - prior_w * rho * rho - lse_prior
     end subroutine shiftmap_prior
 
-    !> One pose of the thread's pair drawn from the tempered posterior over map imap's grid, with mass per cell
-    !! exp(-temp L) exp(-prior_w |x|^2) area (euclid: L the normalised loss over the map's band, x the cell's shift,
-    !! temp the particle's temperature over that band times the tempering factor), and the pair's evidence
-    !! logz = log of the summed mass over the prior's normaliser (shiftmap_prior). l_greedy takes the cell of the
-    !! largest mass instead. loss is the data term at the returned cell; the cell's shift in the optimizer's frame
-    !! is shiftmap_shift(imap, irho, ialpha)
-    !> The draw from the map's tempered posterior over its cells (shift magnitude, direction, rotation) under the
-    !! prior on the increment, or its mode (l_greedy). With temp_phys and sdev, the posterior's width at
-    !! the physical temperature is measured alongside: the standard deviation of the shift (the square root of the
-    !! trace of its covariance, in the particle's axes, about the mean), the dynamic centring's state
+    ! One pose of the thread's pair drawn from the tempered posterior over map imap's grid, with mass per cell
+    ! exp(-temp L) exp(-prior_w |x|^2) area (euclid: L the normalised loss over the map's band, x the cell's shift,
+    ! temp the particle's temperature over that band times the tempering factor), and the pair's evidence
+    ! logz = log of the summed mass over the prior's normaliser (shiftmap_prior). l_greedy takes the cell of the
+    ! largest mass instead. loss is the data term at the returned cell; the cell's shift in the optimizer's frame
+    ! is shiftmap_shift(imap, irho, ialpha)
+    ! The draw from the map's tempered posterior over its cells (shift magnitude, direction, rotation) under the
+    ! prior on the increment, or its mode (l_greedy). With temp_phys and sdev, the posterior's width at
+    ! the physical temperature is measured alongside: the standard deviation of the shift (the square root of the
+    ! trace of its covariance, in the particle's axes, about the mean), the dynamic centring's state
     module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, irot, irho, ialpha, loss, logz,&
         &temp_phys, sdev, width_cutoff, ordinal )
         use simple_rnd,  only: rnd_keyed, rnd_draw_key, RND_FAM_DISK
@@ -676,7 +676,7 @@ contains
         real(dp),            optional, intent(in)    :: temp_phys
         real(sp),            optional, intent(out)   :: sdev
         real(sp),            optional, intent(in)    :: width_cutoff
-        integer,             optional, intent(in)    :: ordinal !< the draw's ordinal for the pair (the joint in-plane screen's); 0 by default
+        integer,             optional, intent(in)    :: ordinal ! the draw's ordinal for the pair (the joint in-plane screen's); 0 by default
         type(shiftmap_work), pointer     :: wk
         real(sp),            allocatable :: row_weights(:), prefix(:), delta(:,:)
         real(dp) :: offs(self%nrots), scal(self%nrots), rho, lmax, s, tgt
@@ -859,7 +859,7 @@ contains
         loss = real(offs(irot) + scal(irot) * real(wk%gout(ialpha,irot,irho), dp), sp)
     end subroutine shiftmap_draw
 
-    !> Float32 exponentials and compensated row partials; only their final sum is host double.
+    ! Float32 exponentials and compensated row partials; only their final sum is host double.
     pure real(dp) function shiftmap_mass( lw, lmax ) result( s )
         real(sp), intent(in) :: lw(:,:,:)
         real(dp), intent(in) :: lmax
@@ -874,7 +874,7 @@ contains
         enddo
     end function shiftmap_mass
 
-    !> The map's truncated relative weights, in the bulk arithmetic kind shared with the GPU policy.
+    ! The map's truncated relative weights, in the bulk arithmetic kind shared with the GPU policy.
     pure subroutine shiftmap_row_weights( lw, lmax, weights )
         real(sp), intent(in)  :: lw(:), lmax
         real(sp), intent(out) :: weights(size(lw))
@@ -884,7 +884,7 @@ contains
         where( arg >= 40. ) weights = 0.
     end subroutine shiftmap_row_weights
 
-    !> The largest of n contiguous log masses (one magnitude of the grid)
+    ! The largest of n contiguous log masses (one magnitude of the grid)
     real(sp) function cells_max( n, v ) result( m )
         integer,  intent(in) :: n
         real(sp), intent(in) :: v(n)
@@ -896,8 +896,8 @@ contains
         enddo
     end function cells_max
 
-    !> The posterior mode and optional physical width, without evidence or a draw.
-    !! A loss strictly above width_cutoff returns sdev=-1 without reducing physical moments.
+    ! The posterior mode and optional physical width, without evidence or a draw.
+    ! A loss strictly above width_cutoff returns sdev=-1 without reducing physical moments.
     module subroutine shiftmap_mode( self, imap, temp, prior_w, irot, irho, ialpha, loss, temp_phys, sdev, width_cutoff )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: imap
@@ -911,7 +911,7 @@ contains
             &loss=loss, temp_phys=temp_phys, sdev=sdev, width_cutoff=width_cutoff)
     end subroutine shiftmap_mode
 
-    !> Cumulative thread-seconds and work counts over every map/batch in this calculator's lifetime.
+    ! Cumulative thread-seconds and work counts over every map/batch in this calculator's lifetime.
     module subroutine get_shiftmap_profile( self, times, counts, geometry )
         class(polarft_calc), intent(in)  :: self
         real(dp),            intent(out) :: times(6)

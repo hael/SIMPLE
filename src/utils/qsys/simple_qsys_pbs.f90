@@ -11,7 +11,7 @@ integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_pbs
     private
-    type(chash) :: env !< defines the PBS environment
+    type(chash) :: env ! defines the PBS environment
   contains
     procedure :: new               => new_pbs_env
     procedure :: submit_cmd        => get_pbs_submit_cmd
@@ -22,7 +22,7 @@ end type qsys_pbs
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_pbs_env( self )
         class(qsys_pbs), intent(inout) :: self
         ! make the container
@@ -45,14 +45,14 @@ contains
         call self%env%push('job_time',              '#PBS -l walltime')
     end subroutine new_pbs_env
 
-    !> \brief  is a getter
+    ! is a getter
     function get_pbs_submit_cmd( self ) result( cmd )
         class(qsys_pbs), intent(in) :: self
         type(string) :: cmd
         cmd = self%env%get('qsys_submit_cmd')
     end function get_pbs_submit_cmd
 
-    !> \brief  writes the header instructions
+    ! writes the header instructions
     subroutine write_pbs_header( self, q_descr, fhandle )
         class(qsys_pbs),   intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -120,7 +120,7 @@ contains
 
     end subroutine write_pbs_header
 
-    !> \brief  writes the array header instructions
+    ! writes the array header instructions
     subroutine write_pbs_array_header( self, q_descr, parts_fromto, fhandle, nactive )
         class(qsys_pbs),   intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -128,7 +128,7 @@ contains
         integer, optional, intent(in) :: fhandle, nactive
     end subroutine write_pbs_array_header
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_pbs_env( self )
         class(qsys_pbs), intent(inout) :: self
         call self%env%kill

@@ -5,9 +5,9 @@ implicit none
 
 contains
 
-    !> Runs the assembly's NU filter (nonuniform_filter_state) under automsk=density, its bank capped by the
-    !! density-masked FSC, and measures the density envelope. box_crop Fourier-crops the halves first, so the
-    !! filter runs at smpd_crop as in refinement. Measure only, no thresholds.
+    ! Runs the assembly's NU filter (nonuniform_filter_state) under automsk=density, its bank capped by the
+    ! density-masked FSC, and measures the density envelope. box_crop Fourier-crops the halves first, so the
+    ! filter runs at smpd_crop as in refinement. Measure only, no thresholds.
     module subroutine exec_test_automask_modes( self, cline )
         use simple_halfmap_diagnostics,       only: halfmap_diagnostics_result, evaluate_halfmap_pair
         use simple_nu_state_filter,           only: nonuniform_filter_state
@@ -83,7 +83,7 @@ contains
 
     contains
 
-        !> Fourier crop of a native half to box_crop, at smpd_crop
+        ! Fourier crop of a native half to box_crop, at smpd_crop
         subroutine crop_half( vol )
             class(image), intent(inout) :: vol
             type(image) :: cropped
@@ -95,7 +95,7 @@ contains
             call cropped%kill
         end subroutine crop_half
 
-        !> masked FSC with the phase-randomized correction (Chen et al. 2013), Nyquist-clamped
+        ! masked FSC with the phase-randomized correction (Chen et al. 2013), Nyquist-clamped
         subroutine corrected_res( mask, r05, r0143 )
             use simple_defs_fsc, only: FSC_PHASE_SEED
             class(image), intent(inout) :: mask
@@ -111,8 +111,8 @@ contains
             r0143 = max(r0143, 2. * params%smpd_crop)
         end subroutine corrected_res
 
-        !> FSC and cFAR of the masked halves without the correction: the FSC's gain over the corrected one is
-        !! the correlation the mask itself adds
+        ! FSC and cFAR of the masked halves without the correction: the FSC's gain over the corrected one is
+        ! the correlation the mask itself adds
         subroutine masked_raw_res( mask, r05, r0143, cfar_masked )
             class(image), intent(in)  :: mask
             real,         intent(out) :: r05, r0143, cfar_masked

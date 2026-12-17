@@ -55,8 +55,8 @@ integer, parameter :: JOB_LOST_EXIT_CODE = 254 ! the status written for a job th
 
 contains
 
-    !> Cancels the job that recorded itself next to @p exit_code_fname; .true. when a cancel was
-    !! sent. A job that has written its exit status, or has not recorded itself yet, is left alone.
+    ! Cancels the job that recorded itself next to exit_code_fname; .true. when a cancel was
+    ! sent. A job that has written its exit status, or has not recorded itself yet, is left alone.
     logical function cancel_queued_job( exit_code_fname ) result( l_sent )
         class(string), intent(in) :: exit_code_fname
         character(len=256) :: host, line, sched, schedid
@@ -91,8 +91,8 @@ contains
         l_sent = .true.
     end function cancel_queued_job
 
-    !> Cancels every job recorded under @p dir, at any depth, that wrote no exit status
-    !! (cancel_queued_job); @p ncancelled is the number of cancels sent.
+    ! Cancels every job recorded under `dir`, at any depth, that wrote no exit status
+    ! (cancel_queued_job); ncancelled is the number of cancels sent.
     subroutine cancel_unfinished_jobs( dir, ncancelled )
         class(string), intent(in)  :: dir
         integer,       intent(out) :: ncancelled
@@ -118,9 +118,9 @@ contains
         close(funit, status='delete')
     end subroutine cancel_unfinished_jobs
 
-    !> Whether the job that recorded itself next to @p exit_code_fname still exists: JOB_ALIVE,
-    !! JOB_GONE (its scheduler, or this host for a local job, no longer has it), or JOB_UNKNOWN (no
-    !! record yet, an exit status written, or a local job of another host).
+    ! Whether the job that recorded itself next to exit_code_fname still exists: JOB_ALIVE,
+    ! JOB_GONE (its scheduler, or this host for a local job, no longer has it), or JOB_UNKNOWN (no
+    ! record yet, an exit status written, or a local job of another host).
     integer function query_job( exit_code_fname ) result( state )
         class(string), intent(in) :: exit_code_fname
         character(len=256) :: host, line, sched, schedid
@@ -167,10 +167,10 @@ contains
         if( file_exists(exit_code_fname) ) state = JOB_UNKNOWN
     end function query_job
 
-    !> The liveness check of a job polled for its exit status @p exit_code_fname: at most every
-    !! @p interval_s (JOB_LIVENESS_S) seconds since @p last_check, query_job; @p nmisses counts the
-    !! checks in a row that found it gone. At the second, the job is lost: JOB_LOST_EXIT_CODE is
-    !! written as its exit status (by temporary and rename) and .true. returned.
+    ! The liveness check of a job polled for its exit status exit_code_fname: at most every
+    ! interval_s (JOB_LIVENESS_S) seconds since last_check, query_job; nmisses counts the
+    ! checks in a row that found it gone. At the second, the job is lost: JOB_LOST_EXIT_CODE is
+    ! written as its exit status (by temporary and rename) and .true. returned.
     logical function check_job_lost( exit_code_fname, last_check, nmisses, interval_s ) result( l_lost )
         class(string),     intent(in)    :: exit_code_fname
         integer,           intent(inout) :: last_check, nmisses
@@ -201,16 +201,16 @@ contains
         l_lost = .true.
     end function check_job_lost
 
-    !> .true. when the job of @p exit_code_fname recorded itself and wrote no exit status: it may
-    !! still be running (or queued again), or was killed without a status.
+    ! .true. when the job of exit_code_fname recorded itself and wrote no exit status: it may
+    ! still be running (or queued again), or was killed without a status.
     logical function job_left_unfinished( exit_code_fname )
         class(string), intent(in) :: exit_code_fname
         job_left_unfinished = file_exists(exit_code_fname//JOB_INFO_EXT) .and. .not. file_exists(exit_code_fname)
     end function job_left_unfinished
 
-    !> Before a job @p label runs in @p dir: a directory whose job of that label was left
-    !! unfinished is set aside (set_aside_dir), and @p dir is made afresh, so the new job never
-    !! shares a directory with one that may still run.
+    ! Before a job `label` runs in `dir`: a directory whose job of that label was left
+    ! unfinished is set aside (set_aside_dir), and `dir` is made afresh, so the new job never
+    ! shares a directory with one that may still run.
     subroutine fresh_job_dir( dir, label )
         class(string),    intent(in) :: dir
         character(len=*), intent(in) :: label
@@ -220,8 +220,8 @@ contains
         call simple_mkdir(dir)
     end subroutine fresh_job_dir
 
-    !> Moves @p dir to <dir>_unfinished<k>, the first k free; @p aside_out is the new name (empty
-    !! when @p dir does not exist).
+    ! Moves `dir` to <dir>_unfinished<k>, the first k free; aside_out is the new name (empty
+    ! when `dir` does not exist).
     subroutine set_aside_dir( dir, aside_out )
         class(string),          intent(in)  :: dir
         type(string), optional, intent(out) :: aside_out

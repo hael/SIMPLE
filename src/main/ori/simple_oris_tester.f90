@@ -13,7 +13,7 @@ implicit none
 private
 public :: run_all_oris_tests
 
-!> a half sum taking a row in no half (eo = -1), which must stop
+! a half sum taking a row in no half (eo = -1), which must stop
 type, extends(forked_process) :: half_of_unhalved
   contains
     procedure :: execute => take_unhalved
@@ -56,8 +56,8 @@ contains
         call test_get_half()
     end subroutine run_all_oris_tests
 
-    !> get_half returns a row's even/odd half and stops on a row in no half (eo = -1), which the half sums
-    !! (class averages, 3D reconstruction) once put in the even half
+    ! get_half returns a row's even/odd half and stops on a row in no half (eo = -1), which the half sums
+    ! (class averages, 3D reconstruction) once put in the even half
     subroutine test_get_half()
         type(oris)             :: os
         type(half_of_unhalved) :: child
@@ -85,7 +85,7 @@ contains
         call os%kill
     end subroutine take_unhalved
 
-    !> Read a prescribed pairing without a polar calculator or parameter object.
+    ! Read a prescribed pairing without a polar calculator or parameter object.
     subroutine test_mirror_pairs()
         integer,     parameter   :: PAIRS(6) = [6,4,5,2,3,1]
         class(oris), allocatable :: os
@@ -114,10 +114,10 @@ contains
         call os%kill()
     end subroutine test_mirror_pairs
 
-    !> The keyed fractional-update samplers: given a key, sample4update_rnd, _cnt and _class draw the
-    !! same subset again whatever the intrinsic stream drew in between, another iteration's key draws another
-    !! subset, the tier rules and counts hold as they do on the intrinsic stream, and without a key the
-    !! intrinsic stream is used as before
+    ! The keyed fractional-update samplers: given a key, sample4update_rnd, _cnt and _class draw the
+    ! same subset again whatever the intrinsic stream drew in between, another iteration's key draws another
+    ! subset, the tier rules and counts hold as they do on the intrinsic stream, and without a key the
+    ! intrinsic stream is used as before
     subroutine test_keyed_sampling()
         type(class_sample), allocatable :: clssmp(:)
         integer,            allocatable :: inds1(:), inds2(:), inds3(:)
@@ -203,7 +203,7 @@ contains
 
     end subroutine test_keyed_sampling
 
-    !> Reversing the particle scores preserves the sampling units and the fixed-key subset.
+    ! Reversing the particle scores preserves the sampling units and the fixed-key subset.
     subroutine test_sampling_ignores_scores()
         integer,            parameter   :: NPTCLS = 12
         class(oris),        allocatable :: os
@@ -280,8 +280,8 @@ contains
         call os%kill
     end subroutine test_ranked_balanced_sampling
 
-    !> class populations counted in one pass (all, and per half) equal get_pop's counts class by class, at one thread
-    !! and 20 times at every processor; state-0 records and labels above the class count are left out as get_pop does
+    ! class populations counted in one pass (all, and per half) equal get_pop's counts class by class, at one thread
+    ! and 20 times at every processor; state-0 records and labels above the class count are left out as get_pop does
     subroutine test_get_pops_halves()
         integer, parameter   :: NREC = 500, NCLS = 13
         integer, allocatable :: pops(:), pe(:), po(:), pops1(:), pe1(:), po1(:)
@@ -1501,8 +1501,8 @@ contains
         call os2%kill
     end subroutine test_assignment
 
-    !> The orientation histogram of a state: its particles only, in the elevation band of their
-    !! projection direction, on the grid the histogram's shape gives
+    ! The orientation histogram of a state: its particles only, in the elevation band of their
+    ! projection direction, on the grid the histogram's shape gives
     subroutine test_oridist_from_oris()
         type(oris) :: os
         integer    :: hist(72,36), coarse(4,2)

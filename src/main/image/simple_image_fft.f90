@@ -307,10 +307,10 @@ contains
         self%ft    = .true.
     end subroutine norm_noise_fft
 
-    !>  renorm=.false. skips the noise normalization, for input that already carries it.
-    !!  This matters for Fourier-cropped input: cropping removes most of the noise power,
-    !!  so re-normalizing against the cropped background would rescale the image by the
-    !!  crop factor while leaving the CTF and sigma2 weights untouched.
+    !  renorm=.false. skips the noise normalization, for input that already carries it.
+    !  This matters for Fourier-cropped input: cropping removes most of the noise power,
+    !  so re-normalizing against the cropped background would rescale the image by the
+    !  crop factor while leaving the CTF and sigma2 weights untouched.
     module subroutine norm_noise_taper_edge_pad_fft(self, lmsk, self_out, renorm)
         class(image),      intent(inout) :: self
         logical,           intent(in)    :: lmsk(self%ldim(1), self%ldim(2), self%ldim(3))
@@ -629,8 +629,8 @@ contains
         logical,         intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
-        type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
+        class(ctf),      intent(inout) :: tfun     ! CTF object
+        type(ctfparams), intent(in)    :: ctfparms ! CTF parameters
         real, parameter :: SHTHRESH = 0.001
         ! FFT / phase
         complex(c_float_complex) :: w1, w2, ph0, ph_h, ph_k, phase
@@ -777,11 +777,11 @@ contains
         self_out%ft = .true.
     end subroutine norm_noise_fft_clip_shift_ctf_flip
 
-    !>  As norm_noise_fft_clip_shift, but for an image whose noise normalization has
-    !!  already been applied. Used by the downscaled particle cache, whose entries are
-    !!  stored normalized: normalization is iteration-independent, the shift is not.
-    !!  The FFT/clip/shift stages are kept identical to the fused routine above so the
-    !!  cached and uncached paths produce the same coefficients.
+    !  As norm_noise_fft_clip_shift, but for an image whose noise normalization has
+    !  already been applied. Used by the downscaled particle cache, whose entries are
+    !  stored normalized: normalization is iteration-independent, the shift is not.
+    !  The FFT/clip/shift stages are kept identical to the fused routine above so the
+    !  cached and uncached paths produce the same coefficients.
     module subroutine fft_clip_shift( self, self_out, shvec )
         class(image), intent(inout) :: self
         class(image), intent(inout) :: self_out
@@ -854,16 +854,16 @@ contains
         self_out%ft = .true.
     end subroutine fft_clip_shift
 
-    !>  As norm_noise_fft_clip_shift_ctf_flip, for an already noise-normalized image.
-    !!  See fft_clip_shift.
+    !  As norm_noise_fft_clip_shift_ctf_flip, for an already noise-normalized image.
+    !  See fft_clip_shift.
     module subroutine fft_clip_shift_ctf_flip( self, self_out, shvec, tfun, ctfparms )
         use simple_ctf,      only: ctf
         use simple_math_ctf, only: ft_map_ctf_kernel
         class(image),    intent(inout) :: self
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
-        type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
+        class(ctf),      intent(inout) :: tfun     ! CTF object
+        type(ctfparams), intent(in)    :: ctfparms ! CTF parameters
         real, parameter :: SHTHRESH = 0.001
         real, parameter :: ONE      = 1.0
         complex(c_float_complex) :: w1, w2, ph0, ph_h, ph_k, phase
@@ -948,18 +948,18 @@ contains
         self_out%ft = .true.
     end subroutine fft_clip_shift_ctf_flip
 
-    !>  \brief  Fused: noise-normalize (on unmasked bg) + fftshift + soft-avg mask + FFT + power spectrum
-    !!
-    !!  This is a *fuse-only* drop-in building block for later optimization:
-    !!    1) norm_noise (two-pass stats on .not. lmsk, then fftshift + normalize)
-    !!    2) mask2D_softavg (uses mem_msk_* tables + cosedge_r2_2d)
-    !!    3) FFT r2c + scale
-    !!    4) power_spectrum (2D path)
-    !!
-    !!  Assumptions:
-    !!    - 2D images: self%ldim(3)=1
-    !!    - self has plan_fwd, rmat/cmat allocated
-    !!    - mem_msk_cs2/mem_msk_cs2 are already memoized for this image size
+    ! Fused: noise-normalize (on unmasked bg) + fftshift + soft-avg mask + FFT + power spectrum
+    !
+    ! This is a *fuse-only* drop-in building block for later optimization:
+    !    1) norm_noise (two-pass stats on .not. lmsk, then fftshift + normalize)
+    !    2) mask2D_softavg (uses mem_msk_* tables + cosedge_r2_2d)
+    !    3) FFT r2c + scale
+    !    4) power_spectrum (2D path)
+    !
+    ! Assumptions:
+    !    - 2D images: self%ldim(3)=1
+    !    - self has plan_fwd, rmat/cmat allocated
+    !    - mem_msk_cs2/mem_msk_cs2 are already memoized for this image size
     module subroutine norm_noise_mask_fft_powspec( self, lmsk, mskrad, spec )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: lmsk(self%ldim(1), self%ldim(2), self%ldim(3))
@@ -1614,7 +1614,7 @@ contains
         self_out%ft    = .true.
     end subroutine ifft_mask_pad_fft
 
-    !>  \brief  expand_ft is for getting a Fourier plane using the old SIMPLE logics
+    ! expand_ft is for getting a Fourier plane using the old SIMPLE logics
     module function expand_ft( self ) result( fplane )
         class(image), intent(in) :: self
         complex, allocatable :: fplane(:,:)

@@ -15,7 +15,7 @@ type :: pickref_corr_batch
     private
     integer               :: nx                = 0, ny = 0, box = 0, npix = 0, nrefs = 0, batch_size = 0
     real,     allocatable :: mic(:,:), refs(:,:), ref_sums(:)
-    real,     allocatable :: windows(:,:,:), dots(:,:,:) !< (npix|nrefs, batch_size, team) per thread
+    real,     allocatable :: windows(:,:,:), dots(:,:,:) ! (npix|nrefs, batch_size, team) per thread
     real(dp), allocatable :: sat(:,:), sat2(:,:)
     real(dp)              :: mic_scale = 1.0_dp
     real(dp)              :: prepare_seconds   = 0.0_dp, gather_seconds = 0.0_dp
@@ -91,9 +91,9 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> The best Pearson correlation over the valid references of each position's window, -1 where there is none:
-    !! batches of batch_size positions on the team, each gathered and multiplied by the references on its thread. A
-    !! batch's product has the shape its positions give it, so the scores are the same on any team
+    ! The best Pearson correlation over the valid references of each position's window, -1 where there is none:
+    ! batches of batch_size positions on the team, each gathered and multiplied by the references on its thread. A
+    ! batch's product has the shape its positions give it, so the scores are the same on any team
     subroutine score_positions( self, positions, scores )
         use simple_timer, only: clock_count, clock_seconds_since, timer_int_kind
         !$ use omp_lib,   only: omp_get_max_threads, omp_get_thread_num

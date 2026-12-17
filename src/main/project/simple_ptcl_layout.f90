@@ -10,7 +10,7 @@ private
 
 public :: ptcl_layout_digest
 
-!> Digest of (lineage, stack reference and index of every row); 0 when the layout is undefined
+! Digest of (lineage, stack reference and index of every row); 0 when the layout is undefined
 interface ptcl_layout_digest
     module procedure ptcl_layout_digest_project
     module procedure ptcl_layout_digest_arrays
@@ -44,7 +44,7 @@ contains
         if( digest == 0_int64 ) digest = 1_int64
     end function ptcl_layout_digest_arrays
 
-    !> Layout of the first nrows (default all) rows of particles; the lineage is the project name
+    ! Layout of the first nrows (default all) rows of particles; the lineage is the project name
     function ptcl_layout_digest_project(project, particles, nrows) result(digest)
         type(sp_project),  intent(in) :: project
         class(oris),       intent(in) :: particles

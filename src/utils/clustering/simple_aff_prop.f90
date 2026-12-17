@@ -11,16 +11,16 @@ integer, parameter :: EXEMPLAR_STABLE_CHECKS = 10
 
 type aff_prop
     private
-    integer           :: N                !< nr of data entries
-    real, allocatable :: A(:,:), R(:,:)   !< A is affinities & R responsibilities
+    integer           :: N                ! nr of data entries
+    real, allocatable :: A(:,:), R(:,:)   ! A is affinities & R responsibilities
     real, allocatable :: Aold(:,:), Rold(:,:)
     real, allocatable :: Rp(:,:), AS(:,:)
-    real, allocatable :: S(:,:)           !< private similarity matrix
-    integer           :: maxits = 500     !< maximum number of iterations
-    real              :: ftol   = 1e-9    !< fractional convergence tolerance score
-    real              :: lam    = 0.5     !< dampening factor
-    real              :: Smin, Smax       !< similarity min/max
-    logical           :: exists = .false. !< to indicate existence
+    real, allocatable :: S(:,:)           ! private similarity matrix
+    integer           :: maxits = 500     ! maximum number of iterations
+    real              :: ftol   = 1e-9    ! fractional convergence tolerance score
+    real              :: lam    = 0.5     ! dampening factor
+    real              :: Smin, Smax       ! similarity min/max
+    logical           :: exists = .false. ! to indicate existence
   contains
     procedure :: new
     procedure :: propagate
@@ -31,7 +31,7 @@ contains
 
     ! CONSTRUCTOR
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new( self, N, S, ftol, lam, pref, maxits )
         class(aff_prop),   intent(inout) :: self
         integer,           intent(in)    :: N               ! # data entries
@@ -71,12 +71,12 @@ contains
 
     ! PROPAGATOR
 
-    !>  \brief  is the message passing algorithm
+    ! is the message passing algorithm
     subroutine propagate( self, centers, labels, simsum )
         class(aff_prop),      intent(inout) :: self
-        integer, allocatable, intent(inout) :: centers(:) !< cluster centres
-        integer, allocatable, intent(inout) :: labels(:)  !< cluster labels
-        real,                 intent(inout) :: simsum     !< similarity sum
+        integer, allocatable, intent(inout) :: centers(:) ! cluster centres
+        integer, allocatable, intent(inout) :: labels(:)  ! cluster labels
+        real,                 intent(inout) :: simsum     ! similarity sum
         real,    allocatable :: similarities(:)
         logical, allocatable :: exemplars(:), exemplars_prev(:)
         real    :: best, second, avail, colsum, val, pseudo, exemplar_tol, realmax

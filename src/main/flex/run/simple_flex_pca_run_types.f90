@@ -8,17 +8,17 @@ private
 
 public :: flex_run_session
 
-!> Everything a run owns between its phases. Allocated by the phases as they always were; freed
-!! once, in one place, by `kill` (safe on a partially built session: every free is guarded).
+! Everything a run owns between its phases. Allocated by the phases as they always were; freed
+! once, in one place, by `kill` (safe on a partially built session: every free is guarded).
 type :: flex_run_session
-    type(flex_selection)      :: sel              !< the particle selection
-    type(flex_fit_model)      :: model            !< mean, basis, prior variances, rank, noise level
-    type(flex_latent)         :: latent           !< the embedding and its statistics
-    type(flex_state_set)      :: states           !< the delivered state set
-    type(flex_latent_readout) :: readout          !< UMAP readout coordinates for the state figure
+    type(flex_selection)      :: sel              ! the particle selection
+    type(flex_fit_model)      :: model            ! mean, basis, prior variances, rank, noise level
+    type(flex_latent)         :: latent           ! the embedding and its statistics
+    type(flex_state_set)      :: states           ! the delivered state set
+    type(flex_latent_readout) :: readout          ! UMAP readout coordinates for the state figure
     logical                   :: sigma_loaded     = .false., l_resume = .false., l_paired_states = .false.
     integer,  allocatable     :: deconv_labels(:)
-    real(dp), allocatable     :: deconv_resp(:,:) !< mixture responsibilities (particle, component)
+    real(dp), allocatable     :: deconv_resp(:,:) ! mixture responsibilities (particle, component)
     logical                   :: l_deconv_applied = .false., l_deconv_adopted = .false.
     integer                   :: min_neff         = 0, state_axis = 0, col_sep = 1, neigs_req = 0, nkern = 0
     logical                   :: l_pop_floor      = .false., l_state_rec = .true.
@@ -29,14 +29,14 @@ end type flex_run_session
 
 contains
 
-    !> the state axis can never exceed the rank or the state-stage dimension; applied after every rank change
+    ! the state axis can never exceed the rank or the state-stage dimension; applied after every rank change
     subroutine session_clamp_state_axis( self )
         class(flex_run_session), intent(inout) :: self
         if( self%state_axis > 0 ) self%state_axis = min(self%state_axis, min(self%model%ncomp, self%nkern))
     end subroutine session_clamp_state_axis
 
-    !> Free everything the session may hold: model handles first (a resume never built them), then
-    !! the embedding, the state table and the readout.
+    ! Free everything the session may hold: model handles first (a resume never built them), then
+    ! the embedding, the state table and the readout.
     subroutine session_kill( self )
         class(flex_run_session), intent(inout) :: self
         call self%sel%kill

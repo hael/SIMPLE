@@ -12,7 +12,7 @@ type, extends(commander_base) :: commander_flex_pca
     procedure :: execute => exec_flex_pca
 end type commander_flex_pca
 
-!> one part of a distributed run (simple_private_exec prg=flex_pca part=N), launched by the master
+! one part of a distributed run (simple_private_exec prg=flex_pca part=N), launched by the master
 type, extends(commander_base) :: commander_flex_pca_worker
   contains
     procedure :: execute => exec_flex_pca_worker
@@ -39,7 +39,7 @@ contains
         call simple_end('**** SIMPLE_FLEX_PCA NORMAL STOP ****')
     end subroutine exec_flex_pca
 
-    !> One part: the stage the master's job description names, over the part's particle list
+    ! One part: the stage the master's job description names, over the part's particle list
     subroutine exec_flex_pca_worker( self, cline )
         use simple_flex_pca_strategy, only: flex_pca_worker_strategy
         class(commander_flex_pca_worker), intent(inout) :: self
@@ -57,8 +57,8 @@ contains
         call simple_end('**** SIMPLE_FLEX_PCA WORKER NORMAL STOP ****',print_simple=.false.)
     end subroutine exec_flex_pca_worker
 
-    !> Command-line defaults (a worker keeps mkdir=no: it runs in the master's directory and must
-    !! not descend into one of its own). NOT merge('no ','yes',..): merge pads the shorter branch.
+    ! Command-line defaults (a worker keeps mkdir=no: it runs in the master's directory and must
+    ! not descend into one of its own). NOT merge('no ','yes',..): merge pads the shorter branch.
     subroutine apply_flex_pca_defaults( cline )
         class(cmdline), intent(inout) :: cline
         ! the pickup and derivations below read the project before params%new discovers one in cwd
@@ -83,7 +83,7 @@ contains
         call apply_flex_pca_rec_defaults(cline)
     end subroutine apply_flex_pca_defaults
 
-    !> the coupled M-step on the PCG operator, from zero at the common maxits_rec budget (at least one iteration)
+    ! the coupled M-step on the PCG operator, from zero at the common maxits_rec budget (at least one iteration)
     subroutine apply_flex_pca_rec_defaults( cline )
         class(cmdline), intent(inout) :: cline
         ! the solvent mask is a user input (the support the basis is solved on), never derived here;
@@ -149,9 +149,9 @@ contains
         call vol1%kill
     end subroutine pickup_project_consensus_volume
 
-    !> Working box from a target sampling distance (refine3D's autoscale on magic boxes, floor COV_MINBOX, never
-    !! finer than the data). Precedence: explicit box_crop, else lp / COV_LP_OVER_NYQUIST, else smpd_target, else
-    !! COV_LP_DEFAULT / COV_LP_OVER_NYQUIST (also sets lp). Master-only, before params%new; workers inherit box_crop.
+    ! Working box from a target sampling distance (refine3D's autoscale on magic boxes, floor COV_MINBOX, never
+    ! finer than the data). Precedence: explicit box_crop, else lp / COV_LP_OVER_NYQUIST, else smpd_target, else
+    ! COV_LP_DEFAULT / COV_LP_OVER_NYQUIST (also sets lp). Master-only, before params%new; workers inherit box_crop.
     subroutine derive_flex_pca_sampling( cline )
         use simple_magic_boxes, only: autoscale
         class(cmdline), intent(inout) :: cline

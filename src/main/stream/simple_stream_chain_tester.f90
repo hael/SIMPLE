@@ -100,9 +100,9 @@ contains
         call test_movies_to_solve3D()
     end subroutine run_all_stream_chain_movie_tests
 
-    !> simulated particle stacks, in completed reference-picking sets, through particle sieving,
-    !! pool 2D and multistate 3D: the sieve accepts particles and hands on its final set, the pool
-    !! runs to its final iteration and publishes, and 3D assigns that publication
+    ! simulated particle stacks, in completed reference-picking sets, through particle sieving,
+    ! pool 2D and multistate 3D: the sieve accepts particles and hands on its final set, the pool
+    ! runs to its final iteration and publishes, and 3D assigns that publication
     subroutine test_sieve_to_solve3D()
         integer,                     parameter   :: NMICS = 40, NPTCLS_MIC = 30, NMICS_SET = 5, NPOSES_STATE = 12
         class(stream_stage_sieve),   allocatable :: sieve
@@ -206,8 +206,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_sieve_to_solve3D
 
-    !> simulated movies through preprocessing, optics assignment, reference picking (with picking
-    !! references reprojected from both truths), particle sieving, pool 2D and multistate 3D
+    ! simulated movies through preprocessing, optics assignment, reference picking (with picking
+    ! references reprojected from both truths), particle sieving, pool 2D and multistate 3D
     subroutine test_movies_to_solve3D()
         integer,                              parameter   :: NMOVIES = 40, NPTCLS_MIC = 24, MIC_BOX = 512, NFRAMES = 8, NREFS = 20
         class(stream_stage_preprocess),       allocatable :: pre
@@ -536,9 +536,9 @@ contains
         call no_folder(cline)
     end subroutine solve3D_cline
 
-    !> Dock both recovered states against both planted truths. State numbering is arbitrary, so
-    !! accept the better of the two one-to-one assignments and require the map matched to each
-    !! planted truth to clear a small signal floor.
+    ! Dock both recovered states against both planted truths. State numbering is arbitrary, so
+    ! accept the better of the two one-to-one assignments and require the map matched to each
+    ! planted truth to clear a small signal floor.
     subroutine assert_multistate_truth( projfile, truth1, truth2, tag )
         class(string),    intent(in) :: projfile, truth1, truth2
         character(len=*), intent(in) :: tag
@@ -586,8 +586,8 @@ contains
 
     ! ---- fixtures -----------------------------------------------------------------------------
 
-    !> Seed p07 through its saved-reference record with low-pass versions of
-    !! the planted volumes. The worker assigns and reconstructs the particles.
+    ! Seed p07 through its saved-reference record with low-pass versions of
+    ! the planted volumes. The worker assigns and reconstructs the particles.
     subroutine write_sieve_state_refs( dir_3D )
         class(string), intent(in) :: dir_3D
         real, parameter :: SEED_REF_LP = 12.
@@ -605,7 +605,7 @@ contains
         close(funit)
     end subroutine write_sieve_state_refs
 
-    ! @p root/@p name, made; its absolute path
+    ! `root`/`name`, made; its absolute path
     function stage_dir( root, name ) result( dir )
         class(string),    intent(in) :: root
         character(len=*), intent(in) :: name
@@ -614,14 +614,14 @@ contains
         call simple_mkdir(dir)
     end function stage_dir
 
-    ! enters @p dir, where the stage it belongs to works, for the queue's scripts too
+    ! enters `dir`, where the stage it belongs to works, for the queue's scripts too
     subroutine enter( dir )
         class(string), intent(in) :: dir
         call simple_chdir(dir)
         CWD_GLOB = dir%to_char()
     end subroutine enter
 
-    ! one of two distinct asymmetric multi-lobed objects in a @p box^3 volume
+    ! one of two distinct asymmetric multi-lobed objects in a `box`^3 volume
     subroutine write_truth_volume( fname, state, box, lp )
         class(string),  intent(in) :: fname
         integer,        intent(in) :: state, box
@@ -661,7 +661,7 @@ contains
         call vol%kill
     end subroutine write_truth_volume
 
-    ! @p nptcls simulated particle images of @p vol, with CTF (one defocus) and noise; the stack's
+    ! nptcls simulated particle images of `vol`, with CTF (one defocus) and noise; the stack's
     ! absolute path
     function simulate_particle_stack( vol, oritab, outstk, nptcls ) result( stk )
         class(string), intent(in) :: vol, oritab, outstk
@@ -717,7 +717,7 @@ contains
         call poses%kill
     end subroutine write_repeated_orientations
 
-    ! interleave two equal-size stacks, flipping their order every @p swap_stride pairs
+    ! interleave two equal-size stacks, flipping their order every swap_stride pairs
     function interleave_stacks( stk1, stk2, n_each, swap_stride, box, outstk ) result( stk )
         class(string), intent(in) :: stk1, stk2, outstk
         integer,       intent(in) :: n_each, swap_stride, box
@@ -742,8 +742,8 @@ contains
         stk = simple_abspath(outstk)
     end function interleave_stacks
 
-    ! reference picking's completed sets in @p dir_refpick: the particles of @p all_stk split into
-    ! @p nmics stacks of @p nptcls_mic, one per micrograph, @p nmics_set micrographs per set
+    ! reference picking's completed sets in dir_refpick: the particles of all_stk split into
+    ! nmics stacks of nptcls_mic, one per micrograph, nmics_set micrographs per set
     subroutine write_picking_sets( all_stk, dir_refpick, nmics, nptcls_mic, nmics_set, box )
         class(string), intent(in) :: all_stk, dir_refpick
         integer,       intent(in) :: nmics, nptcls_mic, nmics_set, box
@@ -810,7 +810,7 @@ contains
         call moldiam%kill
     end subroutine write_moldiam
 
-    ! @p n reprojections of @p vol in @p stk (no CTF); the stack's absolute path
+    ! n reprojections of `vol` in stk (no CTF); the stack's absolute path
     function reproject_truth( vol, stk, n ) result( stk_abs )
         class(string), intent(in) :: vol, stk
         integer,       intent(in) :: n
@@ -832,8 +832,8 @@ contains
         stk_abs = simple_abspath(stk)
     end function reproject_truth
 
-    ! @p nmovies movies of @p nframes frames of @p mic_box pixels in @p dir_movies, each with the
-    ! particles of @p ptcl_stk under a CTF (defocus varying over the movies) and noise
+    ! nmovies movies of nframes frames of mic_box pixels in dir_movies, each with the
+    ! particles of ptcl_stk under a CTF (defocus varying over the movies) and noise
     subroutine simulate_movies( ptcl_stk, dir_movies, nmovies, mic_box, nframes )
         class(string), intent(in) :: ptcl_stk, dir_movies
         integer,       intent(in) :: nmovies, mic_box, nframes

@@ -71,7 +71,7 @@ contains
         enddo
     end subroutine butterworth_filter_vec
 
-    !< notch filter squeezed between two cut_off frequencies
+    ! notch filter squeezed between two cut_off frequencies
     subroutine butterworth_filter_band(c1, c2, cur_fil)
         integer, intent(in)    :: c1, c2 ! two cut-off frequencies
         real,    intent(inout) :: cur_fil(:)

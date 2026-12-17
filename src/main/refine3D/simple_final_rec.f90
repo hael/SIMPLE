@@ -18,9 +18,9 @@ public :: calc_final_rec, calc_final_rec_addon, final_rec_mask_settings
 private
 
 abstract interface
-    !> solve3D_addon membership switch of the working project: l_union restores the union (frozen
-    !! rows back), and with l_means republishes the sigma2 state with both global means over it;
-    !! otherwise the frozen and retired rows are masked again, so a reconstruction reads the cohort only
+    ! solve3D_addon membership switch of the working project: l_union restores the union (frozen
+    ! rows back), and with l_means republishes the sigma2 state with both global means over it;
+    ! otherwise the frozen and retired rows are masked again, so a reconstruction reads the cohort only
     subroutine addon_membership_switch( l_union, l_means )
         logical, intent(in) :: l_union, l_means
     end subroutine addon_membership_switch
@@ -28,17 +28,17 @@ end interface
 
 contains
 
-    !> Reconstruct all eligible particles at native sampling, then register the maps in the project's out segment.
-    !! A particle final runs one reconstruction command (its mask is its own full-box pair's); a class-average
-    !! final keeps the native-box support map. A weighted reconstruction uses one state weight set for both.
+    ! Reconstruct all eligible particles at native sampling, then register the maps in the project's out segment.
+    ! A particle final runs one reconstruction command (its mask is its own full-box pair's); a class-average
+    ! final keeps the native-box support map. A weighted reconstruction uses one state weight set for both.
     subroutine calc_final_rec( params, spproj, projfile, cline_refine, xrec3D, l_postprocess, lp_snapshot, particle_final )
         class(parameters),     intent(in)    :: params
         type(sp_project),      intent(inout) :: spproj
         class(string),         intent(in)    :: projfile
-        class(cmdline),        intent(in)    :: cline_refine !< refinement command line the final map continues from
+        class(cmdline),        intent(in)    :: cline_refine ! refinement command line the final map continues from
         class(commander_base), intent(inout) :: xrec3D
         logical,               intent(in)    :: l_postprocess, particle_final
-        real,                  intent(in)    :: lp_snapshot  !< planned low-pass fallback for the diagnostic snapshot
+        real,                  intent(in)    :: lp_snapshot  ! planned low-pass fallback for the diagnostic snapshot
         integer, allocatable :: rec_rows(:)
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
@@ -146,7 +146,7 @@ contains
 
     end subroutine calc_final_rec
 
-    !> the native final's RESOURCES record: its demand beside the interval peak of the reconstruction
+    ! the native final's RESOURCES record: its demand beside the interval peak of the reconstruction
     subroutine write_final_resources( params, held, sample )
         use simple_refine3D_demand,  only: refine3D_final_demand
         use simple_resource_records, only: write_resources_record, measured_kind
@@ -163,14 +163,14 @@ contains
         call d%kill
     end subroutine write_final_resources
 
-    !> solve3D_addon's incremental final reconstruction at native sampling over the run's own particles
-    !! (the cohort; entered and left with the working project masked to it by switch_membership) and
-    !! the carried frozen sums (frozen_rec, the run context, at the native and the stage box), with no
-    !! image-power seed: the bootstrap map on the stage's sigmas, one residual pass that commits the
-    !! cohort's sigmas, then the shipped map with the new carried sums (frozen_carry), at the stage box
-    !! first when it differs and at the native box last. Between them the union's global means are
-    !! republished (copy-on-write sigma2 transaction). No frozen particle is read. The maps are
-    !! registered over the union.
+    ! solve3D_addon's incremental final reconstruction at native sampling over the run's own particles
+    ! (the cohort; entered and left with the working project masked to it by switch_membership) and
+    ! the carried frozen sums (frozen_rec, the run context, at the native and the stage box), with no
+    ! image-power seed: the bootstrap map on the stage's sigmas, one residual pass that commits the
+    ! cohort's sigmas, then the shipped map with the new carried sums (frozen_carry), at the stage box
+    ! first when it differs and at the native box last. Between them the union's global means are
+    ! republished (copy-on-write sigma2 transaction). No frozen particle is read. The maps are
+    ! registered over the union.
     subroutine calc_final_rec_addon( params, projfile, cline_refine, xrec3D, xrefine3D, &
         &frozen_rec, frozen_carry, stage_box, switch_membership, lp_snapshot )
         use simple_sigma2_bootstrap, only: prepare_residual_sigma2_pass_cline
@@ -182,7 +182,7 @@ contains
         integer,               intent(in)    :: stage_box
         procedure(addon_membership_switch)   :: switch_membership
         real,                  intent(in)    :: lp_snapshot
-        type(sp_project), allocatable :: spproj !< read from projfile after every membership switch
+        type(sp_project), allocatable :: spproj ! read from projfile after every membership switch
         type(string),     allocatable :: seed_vols(:)
         type(cmdline) :: cline_rec, cline_sigma
         type(string)  :: stkname, final_automsk
@@ -268,7 +268,7 @@ contains
 
     contains
 
-        !> a euclid ML-regularized reconstruct3D with the frozen term, and the carried sums
+        ! a euclid ML-regularized reconstruct3D with the frozen term, and the carried sums
         subroutine set_addon_rec_cline( cline_here, iter_here, l_carry )
             class(cmdline),    intent(inout) :: cline_here
             integer,           intent(in)    :: iter_here
@@ -289,9 +289,9 @@ contains
 
     end subroutine calc_final_rec_addon
 
-    !> one state's final map, FSC and density mask into the out segment; under a state weight set
-    !! with its hard population, applied mass and effective sample size. Any automsk registers the
-    !! density envelope the reconstruction wrote.
+    ! one state's final map, FSC and density mask into the out segment; under a state weight set
+    ! with its hard population, applied mass and effective sample size. Any automsk registers the
+    ! density envelope the reconstruction wrote.
     subroutine register_state_map( spproj, cline_refine, state, smpd, box, pop, l_weighted, mass, ess )
         type(sp_project), intent(inout) :: spproj
         class(cmdline),   intent(in)    :: cline_refine
@@ -327,10 +327,10 @@ contains
         endif
     end subroutine register_state_map
 
-    !> The child command line is built from scratch: only the controls
-    !! that define the final reconstruction are copied from params and
-    !! from the refinement command line. The mask settings come from the
-    !! refinement command line alone (final_rec_mask_settings).
+    ! The child command line is built from scratch: only the controls
+    ! that define the final reconstruction are copied from params and
+    ! from the refinement command line. The mask settings come from the
+    ! refinement command line alone (final_rec_mask_settings).
     subroutine prep_final_rec_cline( params, projfile, cline_refine, l_postprocess, child_cline, initial_map, particle_final )
         use simple_defs_solve3D, only: FINAL_RESOLUTION_FBODY
         class(parameters), intent(in)    :: params
@@ -339,7 +339,7 @@ contains
         logical,           intent(in)    :: l_postprocess
         class(cmdline),    intent(inout) :: child_cline
         logical,           intent(in)    :: initial_map
-        logical,           intent(in)    :: particle_final !< a command of a particle final, the shipped one unless initial
+        logical,           intent(in)    :: particle_final ! a command of a particle final, the shipped one unless initial
         type(string) :: automsk, filt_mode
         integer      :: istate
         call child_cline%kill
@@ -406,13 +406,13 @@ contains
             &call child_cline%set('rtol', cline_refine%get_rarg('rtol'))
     end subroutine prep_final_rec_cline
 
-    !> The final reconstruction's automsk, from the command line of the refinement it continues
-    !! from alone (under solve3D the last stage's), never from the caller's parameters: no when absent.
+    ! The final reconstruction's automsk, from the command line of the refinement it continues
+    ! from alone (under solve3D the last stage's), never from the caller's parameters: no when absent.
     subroutine final_rec_mask_settings( cline_refine, automsk, filt_mode, shipped )
         class(cmdline),          intent(in)  :: cline_refine
         type(string),            intent(out) :: automsk
         class(string), optional, intent(in)  :: filt_mode
-        logical,       optional, intent(in)  :: shipped !< the shipped particle final
+        logical,       optional, intent(in)  :: shipped ! the shipped particle final
         automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')
         ! The shipped particle final measures its FSC in the nu envelope on density support. A filtered initial
@@ -438,10 +438,10 @@ contains
         endif
     end function final_stage_uses_ml_reg
 
-    !> The add-on's residual sigma pass is a refine3D iteration;
-    !! number it beyond the refinement's own iterations so its
-    !! iteration files never collide with theirs. The canonical sigma
-    !! state is one committed file and carries no iteration number.
+    ! The add-on's residual sigma pass is a refine3D iteration;
+    ! number it beyond the refinement's own iterations so its
+    ! iteration files never collide with theirs. The canonical sigma
+    ! state is one committed file and carries no iteration number.
     integer function final_rec_bootstrap_sigma_iter( cline_refine ) result( iter )
         class(cmdline), intent(in) :: cline_refine
         iter = 1

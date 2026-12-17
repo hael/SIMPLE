@@ -16,7 +16,7 @@ private
 integer, parameter :: BOX    = 24
 real,    parameter :: SMPD   = 2.
 real,    parameter :: MSKRAD = 10.
-real,    parameter :: TOL    = 1.e-5 !< sums in double, results single
+real,    parameter :: TOL    = 1.e-5 ! sums in double, results single
 
 contains
 
@@ -52,7 +52,7 @@ contains
         call msk%kill
     end subroutine test_extent_and_edge
 
-    !> even = odd = s, s one on a cube A and zero elsewhere: the cross power is |A|, in A only
+    ! even = odd = s, s one on a cube A and zero elsewhere: the cross power is |A|, in A only
     subroutine test_signal_capture()
         type(image)        :: vol, msk, vol_neg
         type(mask_metrics) :: mm
@@ -86,8 +86,8 @@ contains
         call msk%kill
     end subroutine test_signal_capture
 
-    !> s (one and two) inside the mask, t (zero and one) outside it inside the sphere:
-    !! s+t against s-t correlates inside and anti-correlates outside
+    ! s (one and two) inside the mask, t (zero and one) outside it inside the sphere:
+    ! s+t against s-t correlates inside and anti-correlates outside
     subroutine test_inside_outside_correlation()
         type(image)        :: even, odd, msk
         type(mask_metrics) :: mm

@@ -15,12 +15,12 @@ private
 public :: run_all_volops_lib_tests
 
 integer, parameter :: BOX           = 64, NSEED = 4, NTHR = 4
-real,    parameter :: SMPD          = 2.0, MSKDIAM = 100., LP = 8., SIGMA = 3.0 !< A
+real,    parameter :: SMPD          = 2.0, MSKDIAM = 100., LP = 8., SIGMA = 3.0 ! A
 real,    parameter :: SEED(3,NSEED) = reshape([12., 5., 3.,  -4., 14., 6.,  6., -9., 11.,  -10., -6., -8.], [3,NSEED])
 real,    parameter :: AMPS(NSEED)   = [1.0, 0.8, 0.6, 0.9]
-real,    parameter :: SEED_I(3,2)   = reshape([24., 16., 13.,  -10., 22., -15.], [3,2]) !< 32 and 28 A out: 120 blobs apart
-real,    parameter :: CORR_FLOOR    = 0.95 !< a map moved by the program back onto its exact target
-real,    parameter :: CONTROL_CEIL  = 0.8  !< the same comparison before the program ran
+real,    parameter :: SEED_I(3,2)   = reshape([24., 16., 13.,  -10., 22., -15.], [3,2]) ! 32 and 28 A out: 120 blobs apart
+real,    parameter :: CORR_FLOOR    = 0.95 ! a map moved by the program back onto its exact target
+real,    parameter :: CONTROL_CEIL  = 0.8  ! the same comparison before the program ran
 
 contains
 
@@ -38,9 +38,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_all_volops_lib_tests
 
-    !> symaxis_search pgrp=d2 on a D2 phantom turned by a generic rotation: the map it aligns to the axis it
-    !! finds is invariant under the D2 operators about the box axes, which the turned input is not (the
-    !! control); rotvol's interpolation bounds the invariance below 1
+    ! symaxis_search pgrp=d2 on a D2 phantom turned by a generic rotation: the map it aligns to the axis it
+    ! finds is invariant under the D2 operators about the box axes, which the turned input is not (the
+    ! control); rotvol's interpolation bounds the invariance below 1
     subroutine test_symaxis_search_d2()
         class(cmdline), allocatable :: cl
         real,           allocatable :: ops(:,:,:), pos(:,:)
@@ -79,9 +79,9 @@ contains
         call assert_true(cc_input < CONTROL_CEIL, 'symaxis_search: the turned input is not (the control)')
     end subroutine test_symaxis_search_d2
 
-    !> symaxis_search with pgrp=i aligns a turned icosahedral phantom to the setting the builder's operators
-    !! (refinement, reconstruction) use: the aligned map is invariant under them (above the control ceiling; the
-    !! search's icosahedral accuracy keeps it under the exact floor), the turned input is not
+    ! symaxis_search with pgrp=i aligns a turned icosahedral phantom to the setting the builder's operators
+    ! (refinement, reconstruction) use: the aligned map is invariant under them (above the control ceiling; the
+    ! search's icosahedral accuracy keeps it under the exact floor), the turned input is not
     subroutine test_symaxis_search_i()
         class(cmdline), allocatable :: cl
         real,           allocatable :: ops(:,:,:), pos(:,:)
@@ -120,8 +120,8 @@ contains
         call assert_true(cc_input < CONTROL_CEIL, 'symaxis_search: the turned input is not (the control)')
     end subroutine test_symaxis_search_i
 
-    !> dock_volpair docks a copy of the asymmetric phantom turned by a generic rotation and shifted by
-    !! 2-3 pixels back onto the phantom: the docked map correlates with it, the undocked copy does not
+    ! dock_volpair docks a copy of the asymmetric phantom turned by a generic rotation and shifted by
+    ! 2-3 pixels back onto the phantom: the docked map correlates with it, the undocked copy does not
     subroutine test_dock_volpair()
         class(cmdline), allocatable :: cl
         type(commander_dock_volpair) :: xdock
@@ -157,11 +157,11 @@ contains
         call assert_true(cc_input < CONTROL_CEIL, 'dock_volpair: the moved input does not (the control)')
     end subroutine test_dock_volpair
 
-    !> centervol (centre of mass) on the asymmetric phantom, its mass centred on the box centre, displaced by
-    !! about 4.5 pixels: the written map's centre of mass is back within one voxel of the box centre
+    ! centervol (centre of mass) on the asymmetric phantom, its mass centred on the box centre, displaced by
+    ! about 4.5 pixels: the written map's centre of mass is back within one voxel of the box centre
     subroutine test_centervol()
         class(cmdline), allocatable :: cl
-        real,           parameter   :: OFFSET(3) = [6., -4., 5.] !< A
+        real,           parameter   :: OFFSET(3) = [6., -4., 5.] ! A
         type(commander_centervol) :: xcenter
         real                      :: com(3), pos(3,NSEED), off_in, off_out
         integer                   :: k
@@ -189,7 +189,7 @@ contains
         call assert_true(off_in > 3. * SMPD, 'centervol: the input was off centre (the control)')
     end subroutine test_centervol
 
-    !> Gaussian blobs of width SIGMA at pos (A from the box centre) with amplitudes amps, written to fname
+    ! Gaussian blobs of width SIGMA at pos (A from the box centre) with amplitudes amps, written to fname
     subroutine write_blobs( fname, pos, amps )
         character(len=*), intent(in) :: fname
         real,             intent(in) :: pos(:,:), amps(:)
@@ -227,7 +227,7 @@ contains
         call v2%kill
     end function map_corr
 
-    !> the centre of mass of a map's positive density, in A from the box centre
+    ! the centre of mass of a map's positive density, in A from the box centre
     function mass_centre( fname ) result( com )
         character(len=*), intent(in) :: fname
         real, allocatable :: rmat(:,:,:)

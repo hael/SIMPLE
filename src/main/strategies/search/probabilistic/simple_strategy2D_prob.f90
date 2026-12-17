@@ -81,12 +81,12 @@ contains
         endif
     end subroutine srch_prob
 
-    !> Insert a quadrature of the committed class's angular posterior at its refined shift and physical temperature.
-    !! Coincident points merge. Only the committed rotation's entry takes the refined continuous angle, every other
-    !! entry its grid angle; a quadrature collapsed onto the committed rotation keeps the refined pose at weight 1.
-    !! A collapsed quadrature can select another rotation than the committed one, because the committed one comes
-    !! from the tempered draw: its mass stays at the rotation it selected.
-    !! The committed pose in the project is unchanged.
+    ! Insert a quadrature of the committed class's angular posterior at its refined shift and physical temperature.
+    ! Coincident points merge. Only the committed rotation's entry takes the refined continuous angle, every other
+    ! entry its grid angle; a quadrature collapsed onto the committed rotation keeps the refined pose at weight 1.
+    ! A collapsed quadrature can select another rotation than the committed one, because the committed one comes
+    ! from the tempered draw: its mass stays at the rotation it selected.
+    ! The committed pose in the project is unchanged.
     subroutine insert_inplane( self, os )
         class(strategy2D_prob), intent(inout) :: self
         class(oris),            intent(in)    :: os

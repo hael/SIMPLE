@@ -10,19 +10,19 @@ private
 
 public :: refine3D_flex_init_policy, run_refine3D_flex_init, refine3D_flex_init_input_ok
 
-!> the flex_pca settings that differ between the callers
+! the flex_pca settings that differ between the callers
 type :: refine3D_flex_init_policy
-    integer :: min_neff       = 0       !< minimum effective state size; 0 keeps flex's default
-    logical :: l_native_box   = .false. !< flex works at the native box
-    logical :: l_lp_lpstart   = .false. !< flex's covariance band is params%lpstart
-    logical :: l_shmem        = .false. !< flex runs in shared memory
-    logical :: l_pop_floor    = .true.  !< population floor: exactly nstates hard-labelled states
-    logical :: l_keep_weights = .false. !< the state weight set stays registered (m_estimator=flex)
+    integer :: min_neff       = 0       ! minimum effective state size; 0 keeps flex's default
+    logical :: l_native_box   = .false. ! flex works at the native box
+    logical :: l_lp_lpstart   = .false. ! flex's covariance band is params%lpstart
+    logical :: l_shmem        = .false. ! flex runs in shared memory
+    logical :: l_pop_floor    = .true.  ! population floor: exactly nstates hard-labelled states
+    logical :: l_keep_weights = .false. ! the state weight set stays registered (m_estimator=flex)
 end type refine3D_flex_init_policy
 
 contains
 
-    !> A project flex_pca may initialize: state=0/1 labels in ptcl3D
+    ! A project flex_pca may initialize: state=0/1 labels in ptcl3D
     logical function refine3D_flex_init_input_ok( project ) result( l_ok )
         use simple_sp_project, only: sp_project
         class(sp_project), intent(in) :: project
@@ -33,8 +33,8 @@ contains
         if( nactive_labels > 0 ) l_ok = project%os_ptcl3D%get_n('state') <= 1
     end function refine3D_flex_init_input_ok
 
-    !> flex_pca with nstates states on params%projfile, which it labels and gives one map per state;
-    !! state_vols returns the absolute paths of the maps, one per delivered state
+    ! flex_pca with nstates states on params%projfile, which it labels and gives one map per state;
+    ! state_vols returns the absolute paths of the maps, one per delivered state
     subroutine run_refine3D_flex_init( policy, label, params, cline, nstates, state_vols, flex_mean )
         use simple_commanders_flex_pca, only: commander_flex_pca
         use simple_state_weight_set,    only: discard_state_weight_set

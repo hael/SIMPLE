@@ -18,7 +18,7 @@ integer, parameter :: SLAB_OK = 0, SLAB_OVER_BUDGET = 1, SLAB_NO_MEMORY = 2
 
 type :: image_slab
     private
-    real(c_float), allocatable :: pix(:,:,:) !< box x box x n decoded pixels
+    real(c_float), allocatable :: pix(:,:,:) ! box x box x n decoded pixels
     integer                    :: box      = 0, n = 0
     logical                    :: l_sealed = .false.
   contains
@@ -35,8 +35,8 @@ end type image_slab
 
 contains
 
-    !> n slots of box x box: status SLAB_OK, or the slab stays empty with SLAB_OVER_BUDGET (more than budget
-    !! bytes) or SLAB_NO_MEMORY (the allocation failed)
+    ! n slots of box x box: status SLAB_OK, or the slab stays empty with SLAB_OVER_BUDGET (more than budget
+    ! bytes) or SLAB_NO_MEMORY (the allocation failed)
     subroutine new( self, box, n, budget, status )
         class(image_slab), intent(inout) :: self
         integer,           intent(in)    :: box, n
@@ -58,7 +58,7 @@ contains
         status   = SLAB_OK
     end subroutine new
 
-    !> slot k receives the pixels of img, a real-space image of the slab's box; only before the seal
+    ! slot k receives the pixels of img, a real-space image of the slab's box; only before the seal
     subroutine put( self, k, img )
         class(image_slab), intent(inout) :: self
         integer,           intent(in)    :: k
@@ -73,13 +73,13 @@ contains
         self%pix(:,:,k) = rmat(1:self%box,1:self%box,1)
     end subroutine put
 
-    !> no slot changes after this
+    ! no slot changes after this
     subroutine seal( self )
         class(image_slab), intent(inout) :: self
         self%l_sealed = .true.
     end subroutine seal
 
-    !> img receives slot k: its pixels, padding zeroed, flagged real space
+    ! img receives slot k: its pixels, padding zeroed, flagged real space
     subroutine get( self, k, img )
         class(image_slab), intent(in)    :: self
         integer,           intent(in)    :: k
@@ -92,7 +92,7 @@ contains
         call self%copy_slot(k, img)
     end subroutine get
 
-    !> imgs(i) receives slot slots(i), as get does, the images copied in parallel; checked before the copies
+    ! imgs(i) receives slot slots(i), as get does, the images copied in parallel; checked before the copies
     subroutine get_many( self, slots, imgs )
         class(image_slab), intent(in)    :: self
         integer,           intent(in)    :: slots(:)
@@ -112,7 +112,7 @@ contains
         !$omp end parallel do
     end subroutine get_many
 
-    !> img receives slot k, unchecked: its pixels, padding zeroed, flagged real space
+    ! img receives slot k, unchecked: its pixels, padding zeroed, flagged real space
     subroutine copy_slot( self, k, img )
         class(image_slab), intent(in)    :: self
         integer,           intent(in)    :: k

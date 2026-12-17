@@ -34,9 +34,9 @@ contains
     
     ! public class methods
 
-    !> builds the program table once per process; a second call is a no-op (add_ui_program refuses a key
-    !! that is already registered, so a rebuild stopped the run: unit_ui builds the UI in `UI JSON` and
-    !! again in `UI visibility`, and `units` in `refine3D in-plane state` too)
+    ! builds the program table once per process; a second call is a no-op (add_ui_program refuses a key
+    ! that is already registered, so a rebuild stopped the run: unit_ui builds the UI in `UI JSON` and
+    ! again in `UI visibility`, and `units` in `refine3D in-plane state` too)
     subroutine make_ui
         if( allocated(prgnames) ) return
         call set_ui_params
@@ -51,7 +51,7 @@ contains
         call validate_ui_presentation
     end subroutine make_ui
 
-    !> builds the test-program table once per process; a second call is a no-op, as for make_ui
+    ! builds the test-program table once per process; a second call is a no-op, as for make_ui
     subroutine make_test_ui
         if( allocated(tstnames) ) return
         call set_ui_params
@@ -289,10 +289,10 @@ contains
         call json%destroy(all_programs)
     end subroutine write_ui_json
 
-    !> the stream launcher's screens and processes (prg=print_ui_stream), written by hand: every build checks it
-    !! against the program registry, and validate_stream_ui_contract against its reviewed reference
-    !! (production/validate_complete_ui_json.py, stream_launcher_contract.json); its keys are accepted keys
-    !! (scripts/simple_check.py cli_chain)
+    ! the stream launcher's screens and processes (prg=print_ui_stream), written by hand: every build checks it
+    ! against the program registry, and validate_stream_ui_contract against its reviewed reference
+    ! (production/validate_complete_ui_json.py, stream_launcher_contract.json); its keys are accepted keys
+    ! (scripts/simple_check.py cli_chain)
     subroutine print_stream_ui_json
         use json_module
         type(json_value), pointer :: input, user_inputs, ui
@@ -305,7 +305,7 @@ contains
         ! master inputs
         call json%create_array(user_inputs, 'user_inputs')
         call json%add(ui, user_inputs)
-        !! dir_movies
+        ! dir_movies
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'dir_movies')
@@ -313,7 +313,7 @@ contains
         call json%add(input, 'label', 'Input movies directory')
         call json%add(input, 'help',  'Input movies directory')
         call json%add(input, 'required',    .TRUE.)
-        !! dir_meta
+        ! dir_meta
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'dir_meta')
@@ -321,7 +321,7 @@ contains
         call json%add(input, 'label', 'Input metadata directory')
         call json%add(input, 'help',  'Input metadata directory')
         call json%add(input, 'required',    .FALSE.)
-        !! gainref
+        ! gainref
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'gainref')
@@ -329,7 +329,7 @@ contains
         call json%add(input, 'label', 'Gain reference')
         call json%add(input, 'help',  'Gain reference')
         call json%add(input, 'required',    .FALSE.)
-        !! cs
+        ! cs
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'cs')
@@ -338,7 +338,7 @@ contains
         call json%add(input, 'help',  'Spherical aberration (mm)')
         call json%add(input, 'required',    .TRUE.)
         call json%add(input, 'default',     STREAM_DEFAULT_CS)
-        !! fraca
+        ! fraca
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'fraca')
@@ -347,7 +347,7 @@ contains
         call json%add(input, 'help',  'Amplitude contrast fraction')
         call json%add(input, 'required',    .TRUE.)
         call json%add(input, 'default',     STREAM_DEFAULT_FRACA)
-        !! kv
+        ! kv
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'kv')
@@ -356,7 +356,7 @@ contains
         call json%add(input, 'help',  'Acceleration voltage (kV)')
         call json%add(input, 'required',    .TRUE.)
         call json%add(input, 'default',     int2str(STREAM_DEFAULT_KV))
-        !! smpd
+        ! smpd
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'smpd')
@@ -364,7 +364,7 @@ contains
         call json%add(input, 'label', 'Pixel size (A)')
         call json%add(input, 'help',  'Pixel size (A)')
         call json%add(input, 'required',    .TRUE.)
-        !! smpd_downscale
+        ! smpd_downscale
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'smpd_downscale')
@@ -373,7 +373,7 @@ contains
         call json%add(input, 'help',  'downscale pixel size (A)')
         call json%add(input, 'required',    .TRUE.)
         call json%add(input, 'default',     real2str(STREAM_DEFAULT_SMPD_DOWNSCALE))
-        !! total_dose
+        ! total_dose
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'total_dose')
@@ -381,7 +381,7 @@ contains
         call json%add(input, 'label', 'Total exposure dose (e/A2)')
         call json%add(input, 'help',  'Total exposure dose (e/A2)')
         call json%add(input, 'required',    .TRUE.)
-        !! pickrefs
+        ! pickrefs
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'pickrefs')
@@ -389,7 +389,7 @@ contains
         call json%add(input, 'label', '2D averages for use as picking references (optional)')
         call json%add(input, 'help',  '2D averages for use as picking references (optional)')
         call json%add(input, 'required',    .FALSE.)
-        !! box size
+        ! box size
         call json%create_object(input, 'input')
         call json%add(user_inputs, input)
         call json%add(input, 'key',         'box_extract')
@@ -400,7 +400,7 @@ contains
         ! programs
         call json%create_array(processes, 'processes')
         call json%add(ui, processes)
-        !! preproc
+        ! preproc
         call json%create_object(process, 'process')
         call json%add(processes, process)
         call json%add(process, 'name',         PREPROC_JOB_NAME) !important - directory names and name must match between processes
@@ -423,7 +423,7 @@ contains
         call json%add(process_inputs, '', 'nparts='   // int2str(PREPROC_NPARTS))
         call json%add(process_inputs, '', 'nthr='     // int2str(PREPROC_NTHR))
         call json%add(process_inputs, '', 'ninipick=' // int2str(PREPROC_NINIPICK))
-        !! assign_optics
+        ! assign_optics
         call json%create_object(process, 'process')
         call json%add(processes, process)
         call json%add(process, 'name',         OPTICS_JOB_NAME) !important - directory names and name must match between processes
@@ -434,7 +434,7 @@ contains
         call json%add(process_inputs, '', 'dir_target=' // PREPROC_JOB_NAME)
         call json%add(process_inputs, '', 'outdir='     // OPTICS_JOB_NAME) !important - directory names and name must match between processes
         call json%add(process_inputs, '', 'nthr='       // int2str(DEFAULT_NTHR_MASTER))
-        !! initial analysis
+        ! initial analysis
         call json%create_object(process, 'process')
         call json%add(processes, process)
         call json%add(process, 'name',         INITIAL_ANALYSIS_JOB_NAME) !important - directory names and name must match between processes
@@ -446,7 +446,7 @@ contains
         call json%add(process_inputs, '', 'optics_dir=../' // OPTICS_JOB_NAME)
         call json%add(process_inputs, '', 'outdir='        // INITIAL_ANALYSIS_JOB_NAME) !important - directory names and name must match between processes
         call json%add(process_inputs, '', 'nthr='          // int2str(INITIAL_ANALYSIS_NTHR))
-        !! reference_based_picking
+        ! reference_based_picking
         call json%create_object(process, 'process')
         call json%add(processes, process)
         call json%add(process, 'name',         REFPICK_JOB_NAME) !important - directory names and name must match between processes
@@ -463,7 +463,7 @@ contains
         call json%add(process_inputs, '', 'outdir='        // REFPICK_JOB_NAME) !important - directory names and name must match between processes
         call json%add(process_inputs, '', 'nparts='        // int2str(REFPICK_NPARTS))
         call json%add(process_inputs, '', 'nthr='          // int2str(REFPICK_NTHR))
-        !! particle_sieving
+        ! particle_sieving
         call json%create_object(process, 'process')
         call json%add(processes, process)
         call json%add(process, 'name',         SIEVING_JOB_NAME) !important - directory names and name must match between processes
@@ -480,7 +480,7 @@ contains
         call json%add(process_inputs, '', 'nparts='        // int2str(SIEVING_NPARTS))
         call json%add(process_inputs, '', 'nthr='          // int2str(SIEVING_NTHR))
         call json%add(process_inputs, '', 'interactive=yes')
-        !! 2D classification
+        ! 2D classification
         call json%create_object(process, 'process')
         call json%add(processes, process)
         call json%add(process, 'name',         CLASS2D_JOB_NAME) !important - directory names and name must match between processes

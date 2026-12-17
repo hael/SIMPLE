@@ -30,7 +30,7 @@ contains
 
     ! array operations
 
-    !> Float32 compensated total. Safe arithmetic is required: reassociation erases the correction.
+    ! Float32 compensated total. Safe arithmetic is required: reassociation erases the correction.
     pure real(sp) function sum_compensated( x ) result( total )
         real(sp), intent(in) :: x(:)
         real(sp) :: correction, y, next
@@ -45,7 +45,7 @@ contains
         enddo
     end function sum_compensated
 
-    !> Prefixes in the same float32 order as sum_compensated; the last prefix is exactly its total.
+    ! Prefixes in the same float32 order as sum_compensated; the last prefix is exactly its total.
     pure subroutine cumsum_compensated( x, prefix )
         real(sp), intent(in)  :: x(:)
         real(sp), intent(out) :: prefix(size(x))
@@ -62,9 +62,9 @@ contains
         enddo
     end subroutine cumsum_compensated
 
-    !> y = exp(-x) element by element for x >= 0, exactly 0 from x = 80 on: single precision, exp(-x) = 2^-k exp(t)
-    !! with t = k ln2 - x in [-ln2/2, ln2/2] exact (ln2 in two parts) and a polynomial in t, within 2 units in the
-    !! last place of the double exp. Selects, no branches, so that the loop vectorizes
+    ! y = exp(-x) element by element for x >= 0, exactly 0 from x = 80 on: single precision, exp(-x) = 2^-k exp(t)
+    ! with t = k ln2 - x in [-ln2/2, ln2/2] exact (ln2 in two parts) and a polynomial in t, within 2 units in the
+    ! last place of the double exp. Selects, no branches, so that the loop vectorizes
     pure subroutine exp_neg_array( n, x, y )
         integer, intent(in)  :: n
         real,    intent(in)  :: x(n)
@@ -107,11 +107,11 @@ contains
         endif
     end function equispaced_vals
 
-    !>   to put the which element (if it exists) last in the array,
-    !!         swapping it with its present position
+    !   to put the which element (if it exists) last in the array,
+    !         swapping it with its present position
     subroutine put_last( which, arr )
-        integer, intent(in)    :: which  !< index
-        integer, intent(inout) :: arr(:) !< array for modification
+        integer, intent(in)    :: which  ! index
+        integer, intent(inout) :: arr(:) ! array for modification
         integer :: pos, i, sz
         sz = size(arr)
         if( sz > 1 )then
@@ -271,12 +271,12 @@ contains
 
     ! vector quantization
 
-    !>   implements the sortmeans algorithm
+    !   implements the sortmeans algorithm
     subroutine sortmeans( dat, maxits, means, labels )
-        real,                 intent(in)  :: dat(:)    !< array for input
-        integer,              intent(in)  :: maxits    !< limit sort
-        real,                 intent(out) :: means(:)  !< array for output
-        integer, allocatable, intent(out) :: labels(:) !< labels for output
+        real,                 intent(in)  :: dat(:)    ! array for input
+        integer,              intent(in)  :: maxits    ! limit sort
+        real,                 intent(out) :: means(:)  ! array for output
+        integer, allocatable, intent(out) :: labels(:) ! labels for output
         logical, allocatable :: mask(:)
         real,    allocatable :: dat_sorted(:)
         integer :: ncls, ndat, clssz, i, j, cnt_means, loc(1), changes
@@ -775,7 +775,7 @@ contains
 
     ! image processing
 
-    !>    quadratic interpolation in 2D, from spider
+    !    quadratic interpolation in 2D, from spider
     function quadri(xx, yy, fdata, nx, ny) result(q)
         integer, intent(in) :: nx, ny
         real,    intent(in) :: xx, yy, fdata(nx,ny)
@@ -979,7 +979,7 @@ contains
         endif
     end function calc_score_thres
 
-    !>   calculates the euclidean distance between one pixel and a list of other pixels.
+    !   calculates the euclidean distance between one pixel and a list of other pixels.
     ! if which == 'max' then distance is the maximum value of the distance between
     !              the selected pixel and all the others
     ! if which == 'min' then distance is the minimum value of the distance between
@@ -1086,9 +1086,9 @@ contains
 
     ! helpers
 
-    !>   for rounding to closest even
+    !   for rounding to closest even
     elemental function round2even( val ) result( ev )
-        real, intent(in) :: val !< query value
+        real, intent(in) :: val ! query value
         integer :: ev, rounded, remainer
         rounded = nint(val)
         remainer = nint(val-real(rounded))
@@ -1103,9 +1103,9 @@ contains
         endif
     end function round2even
 
-    !>   for rounding to closest odd
+    !   for rounding to closest odd
     elemental function round2odd( val ) result( ev )
-        real, intent(in) :: val !< query value
+        real, intent(in) :: val ! query value
         integer :: ev, rounded, remainer
         rounded = nint(val)
         remainer = nint(val-real(rounded))
@@ -1120,11 +1120,11 @@ contains
         endif
     end function round2odd
 
-    !>   4 shifting variables
+    !   4 shifting variables
     subroutine shft(a,b,c,d)
-        real, intent(out)   :: a   !< new pos 1
-        real, intent(inout) :: b,c !< pos 2 and 3
-        real, intent(in)    :: d   !< pos4
+        real, intent(out)   :: a   ! new pos 1
+        real, intent(inout) :: b,c ! pos 2 and 3
+        real, intent(in)    :: d   ! pos4
         a = b
         b = c
         c = d
@@ -1167,7 +1167,7 @@ contains
         lcm = ( i * j ) / gcd( i, j )
     end function lcm
 
-    !>   is for 2d rotation matrix generation
+    !   is for 2d rotation matrix generation
     pure subroutine rotmat2d( ang, mat )
         real, intent(in)  :: ang ! in degrees
         real, intent(out) :: mat(2,2)
@@ -1181,7 +1181,7 @@ contains
 
     ! mathematical functions
 
-    !>   Compute the cross product of 2 3D real vectors
+    !   Compute the cross product of 2 3D real vectors
     pure function cross_sp( a, b ) result( c )
         real, intent(in) :: a(3),b(3)
         real :: c(3)
@@ -1190,7 +1190,7 @@ contains
         c(3) = a(1) * b(2) - a(2) * b(1)
     end function cross_sp
 
-    !>   Compute the cross product of 2 3D double-precision vectors
+    !   Compute the cross product of 2 3D double-precision vectors
     pure function cross_dp( a, b ) result( c )
         real(dp), intent(in) :: a(3),b(3)
         real(dp) :: c(3)
@@ -1199,7 +1199,7 @@ contains
         c(3) = a(1) * b(2) - a(2) * b(1)
     end function cross_dp
 
-    !>   rotating u by an angle theta around vector v, using Rodrigues rotation formula
+    !   rotating u by an angle theta around vector v, using Rodrigues rotation formula
     function rotate_vec( u, v, theta ) result(u_rot)
         real, intent(in) :: u(3), v(3), theta
         real :: u_rot(3), v_norm(3), cosval, sinval
@@ -1209,7 +1209,7 @@ contains
         u_rot  = u * cosval + cross(v_norm, u) * sinval + v_norm * sum(v_norm * u) * (1.-cosval)
     end function rotate_vec
 
-    !>   given two points on the sphere, find N sample points on the great circle formed by two points
+    !   given two points on the sphere, find N sample points on the great circle formed by two points
     function great_circle_samples( p1, p2, N ) result( points )
         real,    intent(in) :: p1(3), p2(3)
         integer, intent(in) :: N
@@ -1225,9 +1225,9 @@ contains
         enddo
     end function great_circle_samples
 
-    !>   sinc function
+    !   sinc function
     function sinc( x ) result( r )
-        real, intent(in) :: x !< input (radians)
+        real, intent(in) :: x ! input (radians)
         real :: r, arg
         if( abs(x) < 1e-8 ) then
             r = 1.
@@ -1237,7 +1237,7 @@ contains
         endif
     end function sinc
 
-    !>   is a truncated Gaussian window function
+    !   is a truncated Gaussian window function
     function gauwfun( x, alpha ) result( w )
         real, intent(in) :: x, alpha
         real :: w, var
@@ -1349,9 +1349,9 @@ contains
 
     end subroutine SavitzkyGolay_filter
 
-    !> Sub-sample offset of a peak from three equally spaced samples @p alpha, @p beta (the centre)
-    !! and @p gamma: the vertex of the parabola through them, in samples from the centre; 0 when the
-    !! three are collinear. The caller decides that the centre is the peak.
+    ! Sub-sample offset of a peak from three equally spaced samples `alpha`, `beta` (the centre)
+    ! and `gamma`: the vertex of the parabola through them, in samples from the centre; 0 when the
+    ! three are collinear. The caller decides that the centre is the peak.
     pure real function parabolic_peak_offset( alpha, beta, gamma ) result( offset )
         real, intent(in) :: alpha, beta, gamma
         real :: denom

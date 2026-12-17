@@ -93,9 +93,9 @@ contains
 
     ! ---- Levenberg-Marquardt ('lm') ------------------------------
 
-    !> At zero residual (the particle is the reference rotated by a whole grid index and shifted) the 'lm' curvature of
-    !! the shift mode and of the joint mode (euclid with a nonzero prior centre and the angle active; cc) is the
-    !! central-difference Hessian of the analytic gradient, within the gradient check's GRAD_FD_RTOL, and PSD
+    ! At zero residual (the particle is the reference rotated by a whole grid index and shifted) the 'lm' curvature of
+    ! the shift mode and of the joint mode (euclid with a nonzero prior centre and the angle active; cc) is the
+    ! central-difference Hessian of the analytic gradient, within the gradient check's GRAD_FD_RTOL, and PSD
     subroutine test_lm_curvature_oracles()
         use simple_linalg, only: cholesky
         type(builder),    target      :: b
@@ -178,9 +178,9 @@ contains
         enddo
     end subroutine test_lm_curvature_oracles
 
-    !> Both solvers on the recovery fixture (TRUTH_ANGLE, TRUTH_SHIFT): the alternating and the fixed shift search and
-    !! the joint solve from three starts, euclid and cc, each start timed NTIME times; one LM_COMPARE row per solver and
-    !! route with the median seconds per solve (reported, not gated)
+    ! Both solvers on the recovery fixture (TRUTH_ANGLE, TRUTH_SHIFT): the alternating and the fixed shift search and
+    ! the joint solve from three starts, euclid and cc, each start timed NTIME times; one LM_COMPARE row per solver and
+    ! route with the median seconds per solve (reported, not gated)
     subroutine test_lm_solver_comparison()
         use simple_stat, only: median
         integer,           parameter   :: NTIME = 20
@@ -317,8 +317,8 @@ contains
         call vol%kill()
     end subroutine write_phantom
 
-    !> reference at e3 = 0 and one particle at (truth_angle, shift) from the phantom; with nrefs, references 2..nrefs
-    !! are the phantom's projections along the other directions of the spiral
+    ! reference at e3 = 0 and one particle at (truth_angle, shift) from the phantom; with nrefs, references 2..nrefs
+    ! are the phantom's projections along the other directions of the spiral
     subroutine build_fixture( b, p, objfun, lp, truth_angle, shift, hard_edge, nrefs, nthr )
         use simple_projector_pft_batch, only: fproject_polar_batch_opt
         type(builder),    target,   intent(inout) :: b
@@ -394,7 +394,7 @@ contains
         call cline%kill
     end subroutine build_fixture
 
-    !> a half ring shifted by s with the calculator's phase (shift_args), as a particle at shift s
+    ! a half ring shifted by s with the calculator's phase (shift_args), as a particle at shift s
     pure subroutine shift_half_ring( pftsz, kfromto, box, s, pft )
         integer,     intent(in)    :: pftsz, kfromto(2), box
         real,        intent(in)    :: s(2)
@@ -415,7 +415,7 @@ contains
 
     ! ---- measures --------------------------------------------------------------
 
-    !> f and grad of one evaluator at one pose
+    ! f and grad of one evaluator at one pose
     subroutine evaluate( b, objfun, shift, rotind, f, grad )
         type(builder), intent(inout) :: b
         integer,       intent(in)    :: objfun
@@ -432,7 +432,7 @@ contains
         end select
     end subroutine evaluate
 
-    !> central-difference check of the analytic gradient at one pose
+    ! central-difference check of the analytic gradient at one pose
     subroutine fd_check( b, objfun, shift, rotind, max_error, tol, ok )
         type(builder), intent(inout) :: b
         integer,       intent(in)    :: objfun
@@ -465,7 +465,7 @@ contains
         ok  = ok .and. ieee_is_finite(max_error) .and. max_error <= tol
     end subroutine fd_check
 
-    !> the gradient check at the twelve search-realistic probe poses around the grid selection
+    ! the gradient check at the twelve search-realistic probe poses around the grid selection
     subroutine gradient_probe_set( b, objfun, igrid, label )
         type(builder),    intent(inout) :: b
         integer,          intent(in)    :: objfun, igrid
@@ -486,7 +486,7 @@ contains
         write(*,'(A,ES10.3)') '  '//label//' worst FD gradient error: ', worst
     end subroutine gradient_probe_set
 
-    !> at integer angles and several shifts -f reproduces the discrete scoring route
+    ! at integer angles and several shifts -f reproduces the discrete scoring route
     subroutine grid_identity( b, objfun, nrots, label )
         type(builder),    intent(inout) :: b
         integer,          intent(in)    :: objfun, nrots
@@ -510,7 +510,7 @@ contains
         call assert_true(worst <= IDENTITY_ATOL, label//': -f equals the gen_objfun_vals score at grid angles (1e-4)')
     end subroutine grid_identity
 
-    !> the raw Euclidean loss at every grid angle, by the scalar discrete route
+    ! the raw Euclidean loss at every grid angle, by the scalar discrete route
     subroutine raw_euclid_losses( b, shift, losses )
         type(builder), intent(inout) :: b
         real(dp),      intent(in)    :: shift(2)
@@ -535,7 +535,7 @@ contains
 
     ! ---- tests -----------------------------------------------------------------
 
-    !> raw Euclidean: route identities, gradient, parity, stress, seed parity, joint recovery
+    ! raw Euclidean: route identities, gradient, parity, stress, seed parity, joint recovery
     subroutine test_euclid_routes_and_recovery()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -667,7 +667,7 @@ contains
         call kill_fixture(b)
     end subroutine test_euclid_routes_and_recovery
 
-    !> dense scan of the joint objective over the searched (shift, fractional angle) domain
+    ! dense scan of the joint objective over the searched (shift, fractional angle) domain
     subroutine series_floor_scan( b, igrid, series_min, parity_max )
         type(builder), intent(inout) :: b
         integer,       intent(in)    :: igrid
@@ -690,7 +690,7 @@ contains
         enddo
     end subroutine series_floor_scan
 
-    !> the wrap-around angle with a hard mask edge at the full band, and the zero angle
+    ! the wrap-around angle with a hard mask edge at the full band, and the zero angle
     subroutine test_euclid_band_edges()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -724,7 +724,7 @@ contains
         call kill_fixture(b)
     end subroutine test_euclid_band_edges
 
-    !> cc: grid identity, gradient, and the finite penalty for an undefined denominator
+    ! cc: grid identity, gradient, and the finite penalty for an undefined denominator
     subroutine test_cc_evaluator()
         type(builder),    target      :: b
         type(parameters), target      :: p
@@ -754,8 +754,8 @@ contains
         call kill_fixture(b)
     end subroutine test_cc_evaluator
 
-    !> strategy2D_srch refines continuously, with a joint optimiser that solves, only under inpl_cont=yes and
-    !! always keeps the alternating seed-search angle update (selection parity)
+    ! strategy2D_srch refines continuously, with a joint optimiser that solves, only under inpl_cont=yes and
+    ! always keeps the alternating seed-search angle update (selection parity)
     subroutine test_strategy2D_route_flags()
         type(builder),    target :: b
         type(parameters), target :: p
@@ -797,8 +797,8 @@ contains
 
     contains
 
-        !> the search's joint optimiser solves from the first grid cell, by the calls of the committed pose's refinement
-        !! (minimize_joint stops on an optimiser that is not a joint one)
+        ! the search's joint optimiser solves from the first grid cell, by the calls of the committed pose's refinement
+        ! (minimize_joint stops on an optimiser that is not a joint one)
         logical function joint_solve_valid()
             real     :: cxy(3)
             real(dp) :: rotind_frac
@@ -810,7 +810,7 @@ contains
 
     end subroutine test_strategy2D_route_flags
 
-    !> A planted optimum inside the square but outside the disk must retain a scored seed at both stages.
+    ! A planted optimum inside the square but outside the disk must retain a scored seed at both stages.
     subroutine test_disk_refinement_boundaries()
         use simple_strategy2D_alloc, only: s2D
         class(builder),          allocatable, target :: b
@@ -947,10 +947,10 @@ contains
         call kill_fixture(b)
     end subroutine test_disk_refinement_boundaries
 
-    !> The probabilistic 2D search of a particle whose row had no valid distance (the table committed nothing): with
-    !! a populated stored class nothing is written, so class, angle, shift and score stay bit for bit; at a fresh
-    !! start, where no stored class exists, the populated class the search picks for any particle without one is
-    !! committed with the fresh start's zero shift
+    ! The probabilistic 2D search of a particle whose row had no valid distance (the table committed nothing): with
+    ! a populated stored class nothing is written, so class, angle, shift and score stay bit for bit; at a fresh
+    ! start, where no stored class exists, the populated class the search picks for any particle without one is
+    ! committed with the fresh start's zero shift
     subroutine test_strategy2D_prob_invalid_row()
         use simple_strategy2D_alloc, only: s2D, clean_strategy2D
         use simple_strategy2D_prob,  only: strategy2D_prob
@@ -1017,11 +1017,11 @@ contains
         deallocate(b, p)
     end subroutine test_strategy2D_prob_invalid_row
 
-    !> The dense 3D table's map path (shift_sigma > 0, the disk) for a particle whose row has no valid distance: with
-    !! its prepared image not a number every distance of its row is invalid, and the fill neither screens nor refines
-    !! it (no joint in-plane screen, no minimisation, no refined entry), where the joint in-plane screen would otherwise pool nearly the whole
-    !! bank for an assignment that discards it; the same fill of the valid particle screens and refines, so the path
-    !! is the one exercised
+    ! The dense 3D table's map path (shift_sigma > 0, the disk) for a particle whose row has no valid distance: with
+    ! its prepared image not a number every distance of its row is invalid, and the fill neither screens nor refines
+    ! it (no joint in-plane screen, no minimisation, no refined entry), where the joint in-plane screen would otherwise pool nearly the whole
+    ! bank for an assignment that discards it; the same fill of the valid particle screens and refines, so the path
+    ! is the one exercised
     subroutine test_map_path_invalid_row()
         use simple_eul_prob_tab, only: eul_prob_tab
         integer,           parameter           :: NREFS_MP = 8, NPTCLS_FIELD = 6, PROJS_NS_MP = 2
@@ -1067,7 +1067,7 @@ contains
 
     contains
 
-        !> particle 1's fill on a new table of the iteration model PROJS_NS_MP; whether its row holds no valid distance
+        ! particle 1's fill on a new table of the iteration model PROJS_NS_MP; whether its row holds no valid distance
         subroutine fill_one( l_inv )
             logical, intent(out) :: l_inv
             call tab%new_pipeline(p, b, [1])
@@ -1080,7 +1080,7 @@ contains
 
     ! ---- quadratic shift step from the coarse grid (multi-state table) -------
 
-    !> the pure step: exact recovery of a quadratic's stationary point, and each guard that refuses a fit
+    ! the pure step: exact recovery of a quadratic's stationary point, and each guard that refuses a fit
     subroutine test_grid_fit_step()
         real(dp), parameter :: HESS(2,2) = reshape([2.d0, 0.5d0, 0.5d0, 1.5d0], [2,2])
         real(dp) :: v(-1:1,-1:1), da, db
@@ -1149,8 +1149,8 @@ contains
 
     end subroutine test_grid_fit_step
 
-    !> grid_fit against the L-BFGS-B path from the same grid on the phantom: a kept fit is within 0.2 px of its
-    !! shift, a fallback and the option off are bit-identical to it. The printed counts say why a case did not fit.
+    ! grid_fit against the L-BFGS-B path from the same grid on the phantom: a kept fit is within 0.2 px of its
+    ! shift, a fallback and the option off are bit-identical to it. The printed counts say why a case did not fit.
     subroutine test_grid_fit_search()
         integer :: icase
         write(*,'(A)') 'test_grid_fit_search'
@@ -1160,7 +1160,7 @@ contains
 
     contains
 
-        !> one phantom fixture per call, so the builder and parameters are fresh every time
+        ! one phantom fixture per call, so the builder and parameters are fresh every time
         subroutine grid_fit_case( icase_loc )
             integer, intent(in) :: icase_loc
             real(sp),         parameter :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
@@ -1219,7 +1219,7 @@ contains
 
     ! ---- particle-frame shifts (the probabilistic tables) ----------------------
 
-    !> the two frame conversions: a quarter turn, the round trip, and a lattice corner that leaves the box
+    ! the two frame conversions: a quarter turn, the round trip, and a lattice corner that leaves the box
     subroutine test_shift_frames()
         real    :: u(2), s(2), c(2)
         integer :: irot
@@ -1240,8 +1240,8 @@ contains
         call assert_true(c(1) > TRS, 'a lattice corner can leave the search box: the start is clamped')
     end subroutine test_shift_frames
 
-    !> a bank entry (shifted particle memo) against the direct sum at the reference-frame shift it corresponds to
-    !! at every rotation, for both objectives, and the posterior route on the same entry
+    ! a bank entry (shifted particle memo) against the direct sum at the reference-frame shift it corresponds to
+    ! at every rotation, for both objectives, and the posterior route on the same entry
     subroutine test_particle_bank()
         real(dp),         parameter   :: TODAY_ATOL = 1.d-4 ! both kernels carry the Nyquist bin; a frame error is O(1)
         type(builder),    target      :: b
@@ -1303,8 +1303,8 @@ contains
 
     contains
 
-        !> the reference-frame score at one rotation: the direct sum for Euclid; for cc the direct sum is the
-        !! k-weighted correlation, a different objective from the FFT route, so the shifted-reference kernel is the reference
+        ! the reference-frame score at one rotation: the direct sum for Euclid; for cc the direct sum is the
+        ! k-weighted correlation, a different objective from the FFT route, so the shifted-reference kernel is the reference
         real(dp) function direct_reference( iobj_loc, s_loc, irot_loc, today_loc )
             integer,  intent(in) :: iobj_loc, irot_loc
             real(sp), intent(in) :: s_loc(2), today_loc(:)
@@ -1317,8 +1317,8 @@ contains
 
     end subroutine test_particle_bank
 
-    !> the particle-frame grid (multi-state table) on the phantom: option off is bit-identical, the bank is built once per particle, the result
-    !! agrees with the reference-frame grid, and the quadratic step works on the lattice
+    ! the particle-frame grid (multi-state table) on the phantom: option off is bit-identical, the bank is built once per particle, the result
+    ! agrees with the reference-frame grid, and the quadratic step works on the lattice
     subroutine test_grid_ptcl_search()
         integer :: icase
         write(*,'(A)') 'test_grid_ptcl_search'
@@ -1396,8 +1396,8 @@ contains
 
     ! ---- exact checks: loaded reference, the tables' kernels across threads ----
 
-    !> the evaluations of the shift search with the reference loaded once equal those that copy it every time and those
-    !! after a fresh load, exactly, also when other evaluations and loads come in between
+    ! the evaluations of the shift search with the reference loaded once equal those that copy it every time and those
+    ! after a fresh load, exactly, also when other evaluations and loads come in between
     subroutine test_loaded_reference()
         integer,          parameter   :: NREFS_LR = 6
         type(builder),    target      :: b
@@ -1437,11 +1437,11 @@ contains
         enddo
     end subroutine test_loaded_reference
 
-    !> the kernels the probability tables score with, over 24 references at one thread and 20 times at every
-    !! processor: the rows of gen_euclid_dists (shifted-reference kernel) and gen_euclid_dists_bank, the posterior
-    !! draws at a cold temperature (the row's argmin, deterministic) and the SHC strategies' single-sample draws, bit
-    !! for bit the same; and a draw at the particle's own temperature always returns a rotation of its row at the
-    !! row's value. cc has no posterior kernel: its rows are gen_objfun_vals and gen_objfun_vals_bank
+    ! the kernels the probability tables score with, over 24 references at one thread and 20 times at every
+    ! processor: the rows of gen_euclid_dists (shifted-reference kernel) and gen_euclid_dists_bank, the posterior
+    ! draws at a cold temperature (the row's argmin, deterministic) and the SHC strategies' single-sample draws, bit
+    ! for bit the same; and a draw at the particle's own temperature always returns a rotation of its row at the
+    ! row's value. cc has no posterior kernel: its rows are gen_objfun_vals and gen_objfun_vals_bank
     subroutine test_posterior_threads()
         integer,          parameter   :: NREFS_LT = 24, NRES = 10
         real(sp),         parameter   :: COLD = huge(1._sp)
@@ -1483,8 +1483,8 @@ contains
 
     contains
 
-        !> res: the cold draws (dist, irot) of the shifted and the bank kernel, then (euclid) the SHC strategies'
-        !! single-sample draws; rows: the two kernels' rows
+        ! res: the cold draws (dist, irot) of the shifted and the bank kernel, then (euclid) the SHC strategies'
+        ! single-sample draws; rows: the two kernels' rows
         subroutine score_refs( res, rows )
             real(sp), intent(out) :: res(:,:), rows(:,:,:)
             real(sp) :: pvec(nrots), dist, corr
@@ -1512,8 +1512,8 @@ contains
             !$omp end parallel do
         end subroutine score_refs
 
-        !> draws at the particle's temperature over the shifted kernel: the number whose rotation is outside the
-        !! row or whose value is not the row's at that rotation
+        ! draws at the particle's temperature over the shifted kernel: the number whose rotation is outside the
+        ! row or whose value is not the row's at that rotation
         integer function draws_off_row( rows ) result( nbad_loc )
             real(sp), intent(in) :: rows(:,:,:)
             real(sp) :: dist, temp
@@ -1534,15 +1534,15 @@ contains
 
     end subroutine test_posterior_threads
 
-    !> The shift prior of the probability tables' searches (shift_prior=yes): off, the search is the search
-    !! (bitwise, also on an object made anew after a prior was set); on, the correlation a search reports is the raw
-    !! correlation at its shift times exp(-|u - u0|^2 / (2 sigma^2 T)) with u0 the start as a stored shift and u the
-    !! candidate's stored shift at its rotation (the frame rule of test_shift_prior_frame), so the in-plane choice
-    !! is the argmax of the raw objective times the rotation's factor; a prior far wider than the move leaves the
-    !! free search's objective (its value, not its path: a factor within L-BFGS-B's stopping tolerance can end an
-    !! alternation elsewhere) and a prior far narrower pins the stored shift at its start, on the shift route and
-    !! on the joint refinement alike. And the width from a field: half the mean squared increment of the sampled
-    !! particles, floored by the band
+    ! The shift prior of the probability tables' searches (shift_prior=yes): off, the search is the search
+    ! (bitwise, also on an object made anew after a prior was set); on, the correlation a search reports is the raw
+    ! correlation at its shift times exp(-|u - u0|^2 / (2 sigma^2 T)) with u0 the start as a stored shift and u the
+    ! candidate's stored shift at its rotation (the frame rule of test_shift_prior_frame), so the in-plane choice
+    ! is the argmax of the raw objective times the rotation's factor; a prior far wider than the move leaves the
+    ! free search's objective (its value, not its path: a factor within L-BFGS-B's stopping tolerance can end an
+    ! alternation elsewhere) and a prior far narrower pins the stored shift at its start, on the shift route and
+    ! on the joint refinement alike. And the width from a field: half the mean squared increment of the sampled
+    ! particles, floored by the band
     subroutine test_shift_prior()
         real,             parameter   :: START(2) = [1.5, -1.0]
         type(builder),    target      :: b
@@ -1671,13 +1671,13 @@ contains
         deallocate(scores)
     end subroutine test_shift_prior
 
-    !> The frame of the shift prior (2026-10-28): the optimizer's shift x at rotation irot is the stored shift
-    !! rotated into the reference's frame, x = R(irot) u, so the prior's centre is kept as the stored shift u0 and
-    !! the factor at rotation irot is exp(-w |x - R(irot) u0|^2) = exp(-w |u - u0|^2). With a nonzero seed u0
-    !! expressed at irot_seed, the search's objective (its in-plane choice and value) at the seed's own x and at
-    !! the x that keeps the stored shift at another rotation is the raw objective times that factor at every
-    !! rotation; a zero seed is the same centre in every frame. And the search: a narrow prior keeps the stored
-    !! shift at the seed whatever rotation it ends on
+    ! The frame of the shift prior (2026-10-28): the optimizer's shift x at rotation irot is the stored shift
+    ! rotated into the reference's frame, x = R(irot) u, so the prior's centre is kept as the stored shift u0 and
+    ! the factor at rotation irot is exp(-w |x - R(irot) u0|^2) = exp(-w |u - u0|^2). With a nonzero seed u0
+    ! expressed at irot_seed, the search's objective (its in-plane choice and value) at the seed's own x and at
+    ! the x that keeps the stored shift at another rotation is the raw objective times that factor at every
+    ! rotation; a zero seed is the same centre in every frame. And the search: a narrow prior keeps the stored
+    ! shift at the seed whatever rotation it ends on
     subroutine test_shift_prior_frame()
         real,             parameter   :: U0(2)   = [2.0, -1.5]
         real(dp),         parameter   :: W_FRAME = 0.1d0 ! per px^2: a factor from 1 to exp(-2.5) over the rotations at |U0|
@@ -1723,8 +1723,8 @@ contains
 
     contains
 
-        !> the search's objective at x (select_best_discrete_angle: its in-plane choice and value) against the raw
-        !! objective times exp(-w |x - R(i) u0|^2) at every rotation i
+        ! the search's objective at x (select_best_discrete_angle: its in-plane choice and value) against the raw
+        ! objective times exp(-w |x - R(i) u0|^2) at every rotation i
         subroutine check_objective( x, u0_loc, label )
             real,             intent(in) :: x(2), u0_loc(2)
             character(len=*), intent(in) :: label
@@ -1750,13 +1750,13 @@ contains
 
     end subroutine test_shift_prior_frame
 
-    !> The shift prior through the quadratic grid step (grid_fit, the multi-state table's search), whose exact
-    !! re-score at the fitted shift is its own evaluation, not the all-rotation objective's: on both lattices (the
-    !! reference frame and the particle frame) the correlation a search reports is the raw correlation at its shift
-    !! times the prior's factor exp(-w |s|^2) (centred at zero, a search without a start), whether the fit was kept
-    !! or fell back to the alternations; and the fixture keeps a fit on each lattice, so the step's re-score is
-    !! exercised. w = 0.01 per px^2 is weak on the noise-free phantom (the search moves as without it) but its
-    !! factor, 0.3% to 2% at the cases' shifts, is far above the tolerance
+    ! The shift prior through the quadratic grid step (grid_fit, the multi-state table's search), whose exact
+    ! re-score at the fitted shift is its own evaluation, not the all-rotation objective's: on both lattices (the
+    ! reference frame and the particle frame) the correlation a search reports is the raw correlation at its shift
+    ! times the prior's factor exp(-w |s|^2) (centred at zero, a search without a start), whether the fit was kept
+    ! or fell back to the alternations; and the fixture keeps a fit on each lattice, so the step's re-score is
+    ! exercised. w = 0.01 per px^2 is weak on the noise-free phantom (the search moves as without it) but its
+    ! factor, 0.3% to 2% at the cases' shifts, is far above the tolerance
     subroutine test_shift_prior_grid_fit()
         real(sp),         parameter   :: TRUE_SHIFTS(2,3) = reshape([0.5, 0.3, 1.2, -0.8, 4.6, 0.0], [2,3])
         real(dp),         parameter   :: W_PRIOR          = 1.d-2 ! the prior's weight per px^2, in loss units
@@ -1820,8 +1820,8 @@ contains
         call assert_true(nkept(2) > 0, 'a kept fit on the particle-frame lattice exercises the step''s re-score')
     end subroutine test_shift_prior_grid_fit
 
-    !> the alternating shift search (as the probabilistic tables run it) over 24 references and three start shifts,
-    !! euclid and cc, at one thread and 20 times at every processor: every result bit for bit the same
+    ! the alternating shift search (as the probabilistic tables run it) over 24 references and three start shifts,
+    ! euclid and cc, at one thread and 20 times at every processor: every result bit for bit the same
     subroutine test_search_threads()
         integer,                parameter   :: NREFS_TH          = 24, NSTARTS = 3
         real,                   parameter   :: STARTS(2,NSTARTS) = reshape([0.,0., 1.5,-1., -2.,0.5], [2,NSTARTS])

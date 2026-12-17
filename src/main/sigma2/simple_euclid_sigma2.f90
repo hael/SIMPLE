@@ -21,17 +21,17 @@ public :: euclid_sigma2, sigma2_commit_iter, sigma2_half
 type euclid_sigma2
     private
     class(parameters), pointer             :: p_ptr => null()
-    real,              allocatable, public :: sigma2_noise(:,:)          !< the two global spectra (shell, half): column sigma2_half(eo)
-    real,              allocatable         :: sigma2_part(:,:)           !< the residual records of this part (matchers only)
-    logical,           allocatable         :: has_record(:)              !< the particles of this part with a residual record
-    real,              allocatable         :: sigma2_scoring(:,:)        !< anchor/measured log blend of scoring-noise annealing
+    real,              allocatable, public :: sigma2_noise(:,:)          ! the two global spectra (shell, half): column sigma2_half(eo)
+    real,              allocatable         :: sigma2_part(:,:)           ! the residual records of this part (matchers only)
+    logical,           allocatable         :: has_record(:)              ! the particles of this part with a residual record
+    real,              allocatable         :: sigma2_scoring(:,:)        ! anchor/measured log blend of scoring-noise annealing
     integer                                :: fromp
     integer                                :: top
     integer                                :: kfromto(2) = 0
     type(string)                           :: binfname
     logical                                :: exists           = .false.
-    integer(int64)                         :: spectra_gen      = 0_int64 !< bumped whenever the spectra change; never reset
-    logical                                :: replaces_records = .false. !< started from the open transaction's records (read_pending_records)
+    integer(int64)                         :: spectra_gen      = 0_int64 ! bumped whenever the spectra change; never reset
+    logical                                :: replaces_records = .false. ! started from the open transaction's records (read_pending_records)
     ! the reconstruction-plane grid of the spectra (shell table, resampled inverse spectra), memoised by
     ! prep_fplane_grid for one padded box and lowest shell; dropped whenever the spectra are (re)loaded
     type(fplane_grid), public              :: fplane
@@ -72,15 +72,15 @@ contains
         if( matcher_completed ) commit_iter = commit_iter + 1
     end function sigma2_commit_iter
 
-    !> The column of a particle's half (eo 0 even, 1 odd) in the two global spectra; any other
-    !! assignment is refused, as the reduction refuses it
+    ! The column of a particle's half (eo 0 even, 1 odd) in the two global spectra; any other
+    ! assignment is refused, as the reduction refuses it
     integer function sigma2_half( eo ) result( half )
         integer, intent(in) :: eo
         if( eo < 0 .or. eo > 1 ) THROW_HARD('particle without an even/odd assignment (eo='//int2str(eo)//') has no sigma2 spectrum')
         half = eo + 1
     end function sigma2_half
 
-    !> Polar pass: the noise table is shared with the polar calculator.
+    ! Polar pass: the noise table is shared with the polar calculator.
     subroutine new_pftc( self, params, pftc, binfname, box )
         class(euclid_sigma2), target, intent(inout) :: self
         class(parameters),    target, intent(in)    :: params
@@ -91,8 +91,8 @@ contains
         call pftc%assign_sigma2_noise(self%sigma2_noise, self%spectra_gen)
     end subroutine new_pftc
 
-    !> The two global spectra of a pass: a Cartesian pass, which constructs no polar calculator,
-    !! uses them alone; the polar constructor shares them with the calculator.
+    ! The two global spectra of a pass: a Cartesian pass, which constructs no polar calculator,
+    ! uses them alone; the polar constructor shares them with the calculator.
     subroutine new_cart( self, params, binfname, box )
         class(euclid_sigma2), target, intent(inout) :: self
         class(parameters),    target, intent(in)    :: params
@@ -116,9 +116,9 @@ contains
         kfromto = self%kfromto
     end function get_kfromto
 
-    !>  Set the reconstruction/alignment band. Used by workflows (e.g. flex_pca)
-    !!  that reconstruct at a cropped box without loaded sigma2 spectra, so the
-    !!  reconstruction backend uses the correct box_crop spectral range.
+    !  Set the reconstruction/alignment band. Used by workflows (e.g. flex_pca)
+    !  that reconstruct at a cropped box without loaded sigma2 spectra, so the
+    !  reconstruction backend uses the correct box_crop spectral range.
     subroutine set_kfromto( self, kfromto )
         class(euclid_sigma2), intent(inout) :: self
         integer,              intent(in)    :: kfromto(2)
@@ -127,8 +127,8 @@ contains
 
     ! I/O
 
-    !> An empty record set for this part's rows (shells kfromto, rows fromp:top): a matcher stores the residual
-    !! of each particle it updates (calc_sigma2) and writes those records (write_sigma2)
+    ! An empty record set for this part's rows (shells kfromto, rows fromp:top): a matcher stores the residual
+    ! of each particle it updates (calc_sigma2) and writes those records (write_sigma2)
     subroutine start_records( self )
         class(euclid_sigma2), intent(inout) :: self
         if( allocated(self%sigma2_part) ) deallocate(self%sigma2_part)
@@ -137,8 +137,8 @@ contains
         allocate(self%has_record(self%fromp:self%top), source=.false.)
     end subroutine start_records
 
-    !> The records an earlier pass of the open transaction wrote for this part (the discrete pass the continuous
-    !! follow-up starts from), so a particle the later pass leaves untouched keeps the residual of its current pose
+    ! The records an earlier pass of the open transaction wrote for this part (the discrete pass the continuous
+    ! follow-up starts from), so a particle the later pass leaves untouched keeps the residual of its current pose
     subroutine read_pending_records( self )
         class(euclid_sigma2), intent(inout) :: self
         real(real32), allocatable :: records(:,:)
@@ -165,7 +165,7 @@ contains
         call records_path%kill
     end subroutine read_pending_records
 
-    !> The two global spectra of the committed state, one per half
+    ! The two global spectra of the committed state, one per half
     subroutine read_global( self )
         class(euclid_sigma2), intent(inout) :: self
         real(real32), allocatable :: spectra(:,:)
@@ -184,7 +184,7 @@ contains
         call self%fplane%kill
     end subroutine read_global
 
-    !> Attach the scoring spectra of weight (form_scoring_sigma2) to the polar calculator.
+    ! Attach the scoring spectra of weight (form_scoring_sigma2) to the polar calculator.
     subroutine anneal_for_scoring( self, pftc, weight )
         class(euclid_sigma2), target, intent(inout) :: self
         class(polarft_calc),          intent(inout) :: pftc
@@ -198,8 +198,8 @@ contains
         endif
     end subroutine anneal_for_scoring
 
-    !> The anchor/measured log blend of scoring; none at weight 1 (measured). Reconstruction and residuals retain
-    !! measured spectra. A weight in [-1,0) blends the flat ceiling of the anchor over the matching band (-1) into the anchor (0).
+    ! The anchor/measured log blend of scoring; none at weight 1 (measured). Reconstruction and residuals retain
+    ! measured spectra. A weight in [-1,0) blends the flat ceiling of the anchor over the matching band (-1) into the anchor (0).
     subroutine form_scoring_sigma2( self, weight )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         use simple_sigma2_anchor,          only: read_sigma2_anchor, blend_sigma2, sigma2_flat_ceiling
@@ -235,7 +235,7 @@ contains
         if( status /= 0 ) THROW_HARD('invalid sigma2 scoring blend')
     end subroutine form_scoring_sigma2
 
-    !> A Cartesian batch's spectra: the scoring blend while annealing, otherwise the measured spectra.
+    ! A Cartesian batch's spectra: the scoring blend while annealing, otherwise the measured spectra.
     subroutine set_cart_sigma2( self, cftc )
         class(euclid_sigma2), intent(in)    :: self
         class(cartft_calc),   intent(inout) :: cftc
@@ -247,8 +247,8 @@ contains
         endif
     end subroutine set_cart_sigma2
 
-    !> The reconstruction-plane grid of a padded box box_croppd with the two spectra attached from shell
-    !! kfrom (fplane): built once and kept while the box, the shell and the spectra stay the same
+    ! The reconstruction-plane grid of a padded box box_croppd with the two spectra attached from shell
+    ! kfrom (fplane): built once and kept while the box, the shell and the spectra stay the same
     subroutine prep_fplane_grid( self, box_croppd, kfrom )
         class(euclid_sigma2), intent(inout) :: self
         integer,              intent(in)    :: box_croppd, kfrom
@@ -258,11 +258,11 @@ contains
         call self%fplane%set_sigma2(lbound(self%sigma2_noise,1), self%sigma2_noise, kfrom)
     end subroutine prep_fplane_grid
 
-    !>  Calculates and updates sigma2 within search resolution range
-    !> The sigma2 contribution of particle iptcl at its assigned polar orientation o; with eulspace (refkind 'proj', the
-    !! directions o's proj indexes) o's in-plane angle is read about its direction, since at a pole e3 sits in e1.
-    !! o's shift is the search's increment as stored (the particle frame); gen_sigma_contrib takes the shift of the
-    !! reference at the evaluated rotation (shift_ptcl2ref)
+    !  Calculates and updates sigma2 within search resolution range
+    ! The sigma2 contribution of particle iptcl at its assigned polar orientation o; with eulspace (refkind 'proj', the
+    ! directions o's proj indexes) o's in-plane angle is read about its direction, since at a pole e3 sits in e1.
+    ! o's shift is the search's increment as stored (the particle frame); gen_sigma_contrib takes the shift of the
+    ! reference at the evaluated rotation (shift_ptcl2ref)
     subroutine calc_sigma2_pftc( self, pftc, iptcl, o, refkind, eulspace )
         use simple_ori_utils, only: euler_about_cell
         class(euclid_sigma2),  intent(inout) :: self
@@ -293,8 +293,8 @@ contains
         self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_pftc
 
-    !> The sigma2 contribution of particle iptcl at the point x = (shift in the reference frame, rotation index, tilts)
-    !! of a valid view solve (cont_view) on the B-spline section of its reference (state, the particle's half, rotation rref)
+    ! The sigma2 contribution of particle iptcl at the point x = (shift in the reference frame, rotation index, tilts)
+    ! of a valid view solve (cont_view) on the B-spline section of its reference (state, the particle's half, rotation rref)
     subroutine calc_sigma2_view( self, pcont, iptcl, state, iseven, rref, x )
         class(euclid_sigma2),     intent(inout) :: self
         class(polarft_cont_calc), intent(inout) :: pcont
@@ -309,13 +309,13 @@ contains
         self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_view
 
-    !> The sigma2 contribution of particle iptcl at the committed Cartesian pose, from particle
-    !! slot islot of the Cartesian calculator (prepared for objfun=euclid; sigma2 belongs to the
-    !! Euclidean objective only, C5): the mean squared residual over two per sample per shell
-    !! of the slot's shell range (cartft_calc%sigma_contribution). rotmat and shift (cropped
-    !! pixels, the model shift relative to the slot's observation) are the committed pose;
-    !! state and iseven select the reference. THROW_HARD when the slot's shell range is not the
-    !! pass's band.
+    ! The sigma2 contribution of particle iptcl at the committed Cartesian pose, from particle
+    ! slot islot of the Cartesian calculator (prepared for objfun=euclid; sigma2 belongs to the
+    ! Euclidean objective only, C5): the mean squared residual over two per sample per shell
+    ! of the slot's shell range (cartft_calc%sigma_contribution). rotmat and shift (cropped
+    ! pixels, the model shift relative to the slot's observation) are the committed pose;
+    ! state and iseven select the reference. THROW_HARD when the slot's shell range is not the
+    ! pass's band.
     subroutine calc_sigma2_cart( self, cftc, islot, iptcl, state, iseven, rotmat, shift )
         class(euclid_sigma2), intent(inout) :: self
         class(cartft_calc),   intent(in)    :: cftc
@@ -336,8 +336,8 @@ contains
         self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_cart
 
-    !> calc_sigma2_cart from the shell residual of the evaluation that chose the committed pose
-    !! (cartft_pose_opt%get_shell_residual), without a pass of its own
+    ! calc_sigma2_cart from the shell residual of the evaluation that chose the committed pose
+    ! (cartft_pose_opt%get_shell_residual), without a pass of its own
     subroutine calc_sigma2_cart_residual( self, cftc, islot, iptcl, shell_residual )
         class(euclid_sigma2), intent(inout) :: self
         class(cartft_calc),   intent(in)    :: cftc
@@ -356,7 +356,7 @@ contains
         self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_cart_residual
 
-    !> The particle's sigma2 contribution of this part over the pass's band (as calc_sigma2 stored it).
+    ! The particle's sigma2 contribution of this part over the pass's band (as calc_sigma2 stored it).
     function get_sigma2_part( self, iptcl ) result( sigma2 )
         class(euclid_sigma2), intent(in) :: self
         integer,              intent(in) :: iptcl
@@ -367,7 +367,7 @@ contains
         sigma2 = self%sigma2_part(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2),iptcl)
     end function get_sigma2_part
 
-    !> A residual can be stored for particle iptcl: the records are started and the row is this part's.
+    ! A residual can be stored for particle iptcl: the records are started and the row is this part's.
     subroutine check_record( self, iptcl )
         class(euclid_sigma2), intent(in) :: self
         integer,              intent(in) :: iptcl
@@ -376,7 +376,7 @@ contains
             &THROW_HARD('particle index is outside sigma2 storage')
     end subroutine check_record
 
-    !> This part's records for the next generation: the residuals of the particles the pass updated, over its band
+    ! This part's records for the next generation: the residuals of the particles the pass updated, over its band
     subroutine write_sigma2( self )
         class(euclid_sigma2), intent(inout) :: self
         real(real32), allocatable :: records(:,:)

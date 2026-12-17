@@ -24,9 +24,9 @@ end type commander_center_ptcls
 
 contains
 
-    !> The project's active particles centred: references from a random sample (refine2D at lp on the library's crop
-    !! for that band, ncls classes, centred), then one refine2D pass of every particle against them at lpstop under
-    !! the polar shift map; the shifts and their widths go into ptcl2D and ptcl3D, nothing else changes
+    ! The project's active particles centred: references from a random sample (refine2D at lp on the library's crop
+    ! for that band, ncls classes, centred), then one refine2D pass of every particle against them at lpstop under
+    ! the polar shift map; the shifts and their widths go into ptcl2D and ptcl3D, nothing else changes
     subroutine exec_center_ptcls( self, cline )
         use simple_estimate_ssnr,   only: lpstages_setlims
         use simple_type_defs,       only: lp_crop_inf
@@ -145,8 +145,8 @@ contains
 
     contains
 
-        !> a refine2D child on a work project at a band: the probabilistic dense table under the polar shift map, on
-        !! the library's crop; the caller adds what differs between the references and the pass
+        ! a refine2D child on a work project at a band: the probabilistic dense table under the polar shift map, on
+        ! the library's crop; the caller adds what differs between the references and the pass
         subroutine set_child( cl, projfile, lp )
             type(cmdline),    intent(inout) :: cl
             character(len=*), intent(in)    :: projfile

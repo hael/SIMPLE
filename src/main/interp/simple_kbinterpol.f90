@@ -101,7 +101,7 @@ contains
 
     ! Calculators
 
-    !>  \brief  is the Kaiser-Bessel apodization function, abs(x) <= Whalf
+    ! is the Kaiser-Bessel apodization function, abs(x) <= Whalf
     pure elemental function apod( self, x ) result( r )
         class(kbinterpol), intent(in) :: self
         real,              intent(in) :: x
@@ -115,18 +115,18 @@ contains
         r = real(self%oneoW * bessi0(self%beta * sqrt(arg)), kind=kind(r))
     end function apod
 
-    !>  \brief  fast KB apodization for the common KBWINSZ=1.5, KBALPHA=2 kernel
-    !!
-    !! Method used:
-    !!   apod(x) = (1/W) * I0(beta * sqrt(u)), u = 1 - (2x/W)^2.
-    !! For the configured KBWINSZ=1.5, KBALPHA=2 beta this is evaluated as a
-    !! degree-14 polynomial in u using
-    !! the modified Bessel I0 power series,
-    !!   I0(beta*sqrt(u)) = sum_k ((beta^2/4)^k / (k!)^2) * u^k.
-    !! The coefficients below are those terms for k=0..14, evaluated with
-    !! Horner's rule in single precision because apod returns real(sp).
-    !! This is not a lookup table and performs no linear interpolation.  For
-    !! any other KB parameters the routine falls back to the original apod.
+    ! fast KB apodization for the common KBWINSZ=1.5, KBALPHA=2 kernel
+    !
+    ! Method used:
+    !   apod(x) = (1/W) * I0(beta * sqrt(u)), u = 1 - (2x/W)^2.
+    ! For the configured KBWINSZ=1.5, KBALPHA=2 beta this is evaluated as a
+    ! degree-14 polynomial in u using
+    ! the modified Bessel I0 power series,
+    !   I0(beta*sqrt(u)) = sum_k ((beta^2/4)^k / (k!)^2) * u^k.
+    ! The coefficients below are those terms for k=0..14, evaluated with
+    ! Horner's rule in single precision because apod returns real(sp).
+    ! This is not a lookup table and performs no linear interpolation.  For
+    ! any other KB parameters the routine falls back to the original apod.
     pure elemental function apod_fast( self, x ) result( r )
         class(kbinterpol), intent(in) :: self
         real,              intent(in) :: x
@@ -154,14 +154,14 @@ contains
         r = self%oneoW * p
     end function apod_fast
 
-    !>  \brief  Joint value and derivative of the standard fast KB polynomial.
-    !!
-    !! The derivative is with respect to the signed kernel argument x. Value
-    !! and derivative share one Horner traversal, so they use the same support
-    !! decision, clamping, coefficients and single-precision arithmetic. This
-    !! routine intentionally supports only the KBWINSZ=1.5, KBALPHA=2 branch:
-    !! apod_fast falls back to the separately approximated Bessel path for any
-    !! other parameters, whose code-consistent derivative is not implemented.
+    ! Joint value and derivative of the standard fast KB polynomial.
+    !
+    ! The derivative is with respect to the signed kernel argument x. Value
+    ! and derivative share one Horner traversal, so they use the same support
+    ! decision, clamping, coefficients and single-precision arithmetic. This
+    ! routine intentionally supports only the KBWINSZ=1.5, KBALPHA=2 branch:
+    ! apod_fast falls back to the separately approximated Bessel path for any
+    ! other parameters, whose code-consistent derivative is not implemented.
     pure elemental subroutine apod_fast_value_deriv( self, x, value, dvalue_dx )
         class(kbinterpol), intent(in)  :: self
         real(sp),          intent(in)  :: x
@@ -262,9 +262,9 @@ contains
         kbw   = kbw * recip
     end subroutine apod_mat_3d
 
-    !> Fast variant of apod_mat_2d: uses apod_fast (polynomial Bessel) and
-    !! drops the redundant final renormalization (after 1-D normalizations
-    !! sum(wrow)=sum(wcol)=1, so sum(kbw)=1 by construction).
+    ! Fast variant of apod_mat_2d: uses apod_fast (polynomial Bessel) and
+    ! drops the redundant final renormalization (after 1-D normalizations
+    ! sum(wrow)=sum(wcol)=1, so sum(kbw)=1 by construction).
     pure subroutine apod_mat_2d_fast(self, loc, iwinsz, wdim, kbw)
         class(kbinterpol), intent(in)  :: self
         real(sp),          intent(in)  :: loc(2)
@@ -288,9 +288,9 @@ contains
         end do
     end subroutine apod_mat_2d_fast
 
-    !> Fast variant of apod_mat_3d: uses apod_fast and drops the redundant
-    !! final renormalization (separable 1-D normalizations already give
-    !! sum(kbw) = sum(wx)*sum(wy)*sum(wz) = 1).
+    ! Fast variant of apod_mat_3d: uses apod_fast and drops the redundant
+    ! final renormalization (separable 1-D normalizations already give
+    ! sum(kbw) = sum(wx)*sum(wy)*sum(wz) = 1).
     pure subroutine apod_mat_3d_fast(self, loc, iwinsz, wdim, kbw)
         class(kbinterpol), intent(in)  :: self
         real(sp),          intent(in)  :: loc(3)
@@ -306,8 +306,8 @@ contains
         end do
     end subroutine apod_mat_3d_fast
 
-    !> The normalized 1-D factors of apod_mat_3d_fast, kbw(i,j,k) = wx(i) * (wy(j) * wz(k)), for callers that
-    !! keep the window separable; the caller owns the buffers (size wdim), so a call allocates nothing
+    ! The normalized 1-D factors of apod_mat_3d_fast, kbw(i,j,k) = wx(i) * (wy(j) * wz(k)), for callers that
+    ! keep the window separable; the caller owns the buffers (size wdim), so a call allocates nothing
     pure subroutine apod_vecs_3d_fast(self, loc, iwinsz, wx, wy, wz)
         class(kbinterpol), intent(in)  :: self
         real(sp),          intent(in)  :: loc(3)
@@ -329,7 +329,7 @@ contains
         wz = wz * (1.0_sp / sum(wz))
     end subroutine apod_vecs_3d_fast
 
-    !>  \brief  is the Kaiser-Bessel instrument function
+    ! is the Kaiser-Bessel instrument function
     elemental function instr( self, x ) result( r )
         class(kbinterpol), intent(in) :: self
         real,              intent(in) :: x
@@ -346,8 +346,8 @@ contains
         endif
     end function instr
 
-    !>  \brief returns the modified Bessel function I0(x) for any real x
-    !! p.378 Handbook of Mathematical Functions, Abramowitz and Stegun
+    ! returns the modified Bessel function I0(x) for any real x
+    ! p.378 Handbook of Mathematical Functions, Abramowitz and Stegun
     elemental pure real(dp) function bessi0( x )
         real(sp), intent(in) :: x
         real(dp) :: y, ax
@@ -367,8 +367,8 @@ contains
         end if
     end function bessi0
 
-    !>  \brief returns the modified Bessel function I0(x) for any real x
-    !! p.378 Handbook of Mathematical Functions, Abramowitz and Stegun
+    ! returns the modified Bessel function I0(x) for any real x
+    ! p.378 Handbook of Mathematical Functions, Abramowitz and Stegun
     elemental pure real(dp) function bessi0_dp( x )
         real(dp), intent(in) :: x
         real(dp) :: y, ax
@@ -427,7 +427,7 @@ contains
     end function bessi0f
 
     elemental pure function sinhc(xin) result (y)
-        !! The coefficients are #2029 from Hart & Cheney. (20.36D)
+        ! The coefficients are #2029 from Hart & Cheney. (20.36D)
         real(sp), intent(in) :: xin
         real(dp), parameter :: P0 = -0.6307673640497716991184787251d+6,&
             P1 = -0.8991272022039509355398013511d+05, &
@@ -449,9 +449,9 @@ contains
 
     ! PUBLIC FUNCTIONS
 
-    !>  \brief  is the Kaiser-Bessel apodization function
-    !>  It must be kept identical to apod! Its input is non-polymorphic, for fused loops (the batch projector).
-    !>  It is assumed the kbinterpol object has been constructed prior to call.
+    ! is the Kaiser-Bessel apodization function
+    ! It must be kept identical to apod! Its input is non-polymorphic, for fused loops (the batch projector).
+    ! It is assumed the kbinterpol object has been constructed prior to call.
     pure real elemental function apod_device( self, x )
         type(kbinterpol), intent(in) :: self
         real,             intent(in) :: x
@@ -465,9 +465,9 @@ contains
         apod_device = real(self%oneoW * bessi0(self%beta * sqrt(arg)), kind=kind(apod_device))
     end function apod_device
 
-    !>  \brief  is the Kaiser-Bessel apodization function
-    !>  It must be kept identical to apod_fast! Its input is non-polymorphic, for fused loops (the batch projector).
-    !>  It is assumed the kbinterpol object has been constructed prior to call.
+    ! is the Kaiser-Bessel apodization function
+    ! It must be kept identical to apod_fast! Its input is non-polymorphic, for fused loops (the batch projector).
+    ! It is assumed the kbinterpol object has been constructed prior to call.
     pure elemental function apod_fast_device( self, x ) result( r )
         type(kbinterpol), intent(in) :: self
         real,             intent(in) :: x

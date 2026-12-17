@@ -1,11 +1,11 @@
 !@descr: flex_pca disk plane cache with project, geometry, selection and worker-coverage validation
-!! cache_dir given and box_crop<box only. Record 1 is the validated contract; record p+1 is project row p.
-!! The master requires the exact selection. A worker requires matching provenance/geometry and rows covered
-!! by the completed master cache. The payload is the box_croppd Fourier block used before gen_fplane4rec.
-!! Location, space budget and publication: cache_dir (else $SIMPLE_PTCL_CACHE_DIR, else the execution
-!! directory), at most a quarter of the free space, built under a run-token name with the contract written last, then atomically
-!! renamed into place. The run that built it deletes it once the master has its embedding, since nothing
-!! after the embedding reads planes (with mkdir=yes no later run could adopt it).
+! cache_dir given and box_crop<box only. Record 1 is the validated contract; record p+1 is project row p.
+! The master requires the exact selection. A worker requires matching provenance/geometry and rows covered
+! by the completed master cache. The payload is the box_croppd Fourier block used before gen_fplane4rec.
+! Location, space budget and publication: cache_dir (else $SIMPLE_PTCL_CACHE_DIR, else the execution
+! directory), at most a quarter of the free space, built under a run-token name with the contract written last, then atomically
+! renamed into place. The run that built it deletes it once the master has its embedding, since nothing
+! after the embedding reads planes (with mkdir=yes no later run could adopt it).
 module simple_flex_pca_plane_cache
 !$ use omp_lib,             only: omp_get_thread_num
 use simple_core_module_api, only: del_file, dp, fclose, file_exists, filepath, fopen, fplane_type, int2str, logfhandle, &
@@ -36,7 +36,7 @@ integer(8),       parameter :: HASH_M2 = 2147483629_8, HASH_A2 = 48271_8 ! large
 
 type :: flex_pca_plane_cache
     private
-    complex, allocatable :: blk(:,:,:,:) !< (nph, npd, 1, MAXIMGBATCHSZ)
+    complex, allocatable :: blk(:,:,:,:) ! (nph, npd, 1, MAXIMGBATCHSZ)
     integer              :: funit    = 0
     integer              :: nph      = 0
     integer              :: npd      = 0
@@ -75,8 +75,8 @@ contains
         self%l_probed = .false.; self%l_avail = .false.
     end subroutine cache_kill
 
-    !> Close and delete the published cache file, then kill: the run that built the cache removes it once
-    !! the master has its embedding (nothing after the embedding reads planes)
+    ! Close and delete the published cache file, then kill: the run that built the cache removes it once
+    ! the master has its embedding (nothing after the embedding reads planes)
     subroutine cache_delete( self )
         class(flex_pca_plane_cache), intent(inout) :: self
         if( self%funit /= 0 ) call fclose(self%funit)
@@ -98,9 +98,9 @@ contains
 
     ! ---------------------------------------------------------------- naming and key
 
-    !> The published name: box_crop and a hash of the project path, in the particle cache's directory
-    !! (cache_dir, else $SIMPLE_PTCL_CACHE_DIR, else the execution directory). tmp=.true. gives the name it
-    !! is built under, which adds the run token, so concurrent runs on one project never write one file.
+    ! The published name: box_crop and a hash of the project path, in the particle cache's directory
+    ! (cache_dir, else $SIMPLE_PTCL_CACHE_DIR, else the execution directory). tmp=.true. gives the name it
+    ! is built under, which adds the run token, so concurrent runs on one project never write one file.
     function plane_cache_fname( params, tmp ) result( fname )
         class(parameters), intent(in) :: params
         logical, optional, intent(in) :: tmp
@@ -128,8 +128,8 @@ contains
         call basename_here%kill
     end function plane_cache_fname
 
-    !> The project path's FNV-1a hash (string%to_fnv1a_hash64) as a header field: its low 60 bits, so the
-    !! value read back from the hexadecimal digits is never negative
+    ! The project path's FNV-1a hash (string%to_fnv1a_hash64) as a header field: its low 60 bits, so the
+    ! value read back from the hexadecimal digits is never negative
     function path_hash( project_path ) result( h )
         character(len=*), intent(in) :: project_path
         integer(8)        :: h
@@ -153,7 +153,7 @@ contains
         end do
     end function selection_hash
 
-    !> Encode the persistent header contract from values independent of the cache implementation.
+    ! Encode the persistent header contract from values independent of the cache implementation.
     function plane_cache_contract_header( project_path, project_mtime, project_rows, box, box_crop, smpd, pinds ) &
         &result( key )
         character(len=*), intent(in) :: project_path
@@ -206,7 +206,7 @@ contains
         deallocate(statbuf)
     end subroutine project_provenance
 
-    !> The master key includes every provenance, geometry and selection field.
+    ! The master key includes every provenance, geometry and selection field.
     function header_key( params, build, pinds, nptcls ) result( key )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -229,7 +229,7 @@ contains
 
     ! ---------------------------------------------------------------- probe / open
 
-    !> Probe once with the master selection or a worker partition; later calls query that result.
+    ! Probe once with the master selection or a worker partition; later calls query that result.
     function plane_cache_probe( self, params, build, pinds, nptcls, worker ) result( in_use )
         class(flex_pca_plane_cache), intent(inout) :: self
         class(parameters),           intent(in)    :: params
@@ -279,7 +279,7 @@ contains
         in_use = self%l_avail
     end function plane_cache_probe
 
-    !> A worker may use the master cache only when its whole partition is covered.
+    ! A worker may use the master cache only when its whole partition is covered.
     subroutine plane_cache_adopt( self, params, build, pinds, nptcls )
         class(flex_pca_plane_cache), intent(inout) :: self
         class(parameters),           intent(in)    :: params
@@ -323,8 +323,8 @@ contains
 
     ! ---------------------------------------------------------------- build
 
-    !> Build the cache for the run's selection unless a valid one is already there. Over the space budget
-    !! the run reads its particles natively, as without cache=yes.
+    ! Build the cache for the run's selection unless a valid one is already there. Over the space budget
+    ! the run reads its particles natively, as without cache=yes.
     subroutine plane_cache_ensure( self, params, build, pinds, nptcls )
         class(flex_pca_plane_cache), intent(inout) :: self
         class(parameters),           intent(inout) :: params
@@ -447,7 +447,7 @@ contains
 
     ! ---------------------------------------------------------------- read
 
-    !> Read the blocks of batchlims of the pinds list into the batch buffer (slot i = batch position).
+    ! Read the blocks of batchlims of the pinds list into the batch buffer (slot i = batch position).
     subroutine plane_cache_read_batch( self, params, n, pinds, batchlims )
         class(flex_pca_plane_cache), intent(inout) :: self
         class(parameters),           intent(in)    :: params
@@ -461,7 +461,7 @@ contains
         end do
     end subroutine plane_cache_read_batch
 
-    !> Load batch slot i into a box_croppd image as its Fourier transform.
+    ! Load batch slot i into a box_croppd image as its Fourier transform.
     subroutine plane_cache_fill( self, i, img )
         class(flex_pca_plane_cache), intent(in)    :: self
         integer,                     intent(in)    :: i
@@ -472,7 +472,7 @@ contains
 
     ! ---------------------------------------------------------------- location, token, space
 
-    !> the cache's directory: cache_dir, else the environment's, else blank (the execution directory)
+    ! the cache's directory: cache_dir, else the environment's, else blank (the execution directory)
     function plane_cache_dir( params ) result( dirname )
         class(parameters), intent(in) :: params
         type(string)          :: dirname
@@ -490,8 +490,8 @@ contains
         endif
     end function plane_cache_dir
 
-    !> a per-run token: a hash of the execution directory, so concurrent runs sharing cache_dir stay apart and a
-    !! rerun in the same directory adopts or rebuilds what a killed run left
+    ! a per-run token: a hash of the execution directory, so concurrent runs sharing cache_dir stay apart and a
+    ! rerun in the same directory adopts or rebuilds what a killed run left
     function plane_cache_run_token( ) result( tok )
         type(string) :: tok
         integer(8)   :: h1, h2
@@ -513,7 +513,7 @@ contains
         h2 = mod(h2 * HASH_A2 + 255_8, HASH_M2)
     end subroutine fold_str
 
-    !> the space budget: at most 1/FREE_SPACE_DENOM of the free space at dirname; an unknown free space is no verdict
+    ! the space budget: at most 1/FREE_SPACE_DENOM of the free space at dirname; an unknown free space is no verdict
     logical function plane_cache_space_ok( dirname, want_bytes, label ) result( l_ok )
         class(string),    intent(in) :: dirname
         integer(8),       intent(in) :: want_bytes

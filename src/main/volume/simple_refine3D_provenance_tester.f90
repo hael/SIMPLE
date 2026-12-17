@@ -23,8 +23,8 @@ contains
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_provenance_tests
 
-    !> The stamp's observation digest of particle rows (slot and table keys, CTF flags, a flag longer than the
-    !! parallel read's buffer) is the serial row-by-row digest, on one thread and on a team of four
+    ! The stamp's observation digest of particle rows (slot and table keys, CTF flags, a flag longer than the
+    ! parallel read's buffer) is the serial row-by-row digest, on one thread and on a team of four
     subroutine test_observation_digest_team()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,           parameter   :: NROWS = 997, I_OBSERVATION = 5
@@ -89,7 +89,7 @@ contains
 
     contains
 
-        !> the row-by-row digest of each row's CTF observations, read one key at a time
+        ! the row-by-row digest of each row's CTF observations, read one key at a time
         subroutine serial_observations( hash, os )
             integer(int64), intent(inout) :: hash
             class(oris),    intent(in)    :: os
@@ -113,7 +113,7 @@ contains
 
     end subroutine test_observation_digest_team
 
-    !> the two files hold the same bytes
+    ! the two files hold the same bytes
     logical function same_file_bytes( fname1, fname2 ) result( l_same )
         character(len=*), intent(in) :: fname1, fname2
         character(len=1), allocatable :: b1(:), b2(:)
@@ -133,9 +133,9 @@ contains
         l_same = all(b1 == b2)
     end function same_file_bytes
 
-    !> A state sweep child's record (its work project's state 1) rebound to state 2 of the merged project: it
-    !! validates against the merged project, names the state-02 copy of its density envelope (same bytes) and keeps the
-    !! child's settings digest and matching LP; a pending record is refused and a missing one stays legacy
+    ! A state sweep child's record (its work project's state 1) rebound to state 2 of the merged project: it
+    ! validates against the merged project, names the state-02 copy of its density envelope (same bytes) and keeps the
+    ! child's settings digest and matching LP; a pending record is refused and a missing one stays legacy
     subroutine test_rebind_reference_set( automsk )
         use simple_fileio,            only: arr2file
         use simple_sigma2_state_file, only: sigma2_state_digest_file
@@ -289,7 +289,7 @@ contains
 
     end subroutine test_rebind_reference_set
 
-    !> Support records distinguish unmasked exports and replace their previous support on reuse.
+    ! Support records distinguish unmasked exports and replace their previous support on reuse.
     subroutine test_support_provenance()
         use simple_halfmap_diagnostics, only: write_support_provenance, read_support_provenance, &
             &remove_support_provenance
@@ -315,8 +315,8 @@ contains
         call fname%kill
     end subroutine test_support_provenance
 
-    !> The iteration FSC convention belongs to the reference settings: derivatives made under one value of envfsc
-    !! are not staged under the other; the sigma and chain handoffs do not depend on it
+    ! The iteration FSC convention belongs to the reference settings: derivatives made under one value of envfsc
+    ! are not staged under the other; the sigma and chain handoffs do not depend on it
     subroutine test_envfsc_settings()
         use simple_fileio, only: arr2file
         class(sp_project), allocatable :: project

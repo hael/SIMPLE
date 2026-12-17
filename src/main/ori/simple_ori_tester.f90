@@ -64,7 +64,7 @@ contains
         ! call report_summary()
     end subroutine run_all_ori_tests
 
-    !> Mirror-frame roundoff is snapped without changing resolved rotations.
+    ! Mirror-frame roundoff is snapped without changing resolved rotations.
     subroutine test_mirror_frame_angles()
         use simple_ori_utils, only: canonical_mirror_frame_angle
         call assert_double(0._dp,canonical_mirror_frame_angle(0.),'zero mirror frame')
@@ -137,9 +137,9 @@ contains
         end do
     end subroutine test_euler_matrix_roundtrip
 
-    !> GENFIRE/RESIRE angles: the single-axis tilt phi maps to SIMPLE (90+phi, 90, 180), the case verified
-    !! on the FePt tilt series (hand and frame check); triplets survive the round trip through SIMPLE's
-    !! rotation matrix, and away from theta = 0 or 180 the angles come back themselves
+    ! GENFIRE/RESIRE angles: the single-axis tilt phi maps to SIMPLE (90+phi, 90, 180), the case verified
+    ! on the FePt tilt series (hand and frame check); triplets survive the round trip through SIMPLE's
+    ! rotation matrix, and away from theta = 0 or 180 the angles come back themselves
     subroutine test_genfire_conversion()
         real, parameter :: TILTS(4)  = [-65.6, 0., 46.79, 64.]
         real, parameter :: PHIS(5)   = [-170., -60., 0., 33., 145.]
@@ -575,10 +575,10 @@ contains
         call test_geodesic_trace_self_distance()
     end subroutine test_geodesic_metrics
 
-    !> Every rotation is at distance ~0 from itself: round-off pushes the
-    !! cosine of the difference angle just past 1 for some rotations, which
-    !! must be clamped, not reported as a huge distance. 1000 seeded random
-    !! rotations, a sample in which that round-off occurs.
+    ! Every rotation is at distance ~0 from itself: round-off pushes the
+    ! cosine of the difference angle just past 1 for some rotations, which
+    ! must be clamped, not reported as a huge distance. 1000 seeded random
+    ! rotations, a sample in which that round-off occurs.
     subroutine test_geodesic_trace_self_distance()
         integer, parameter :: NROT = 1000
         type(ori) :: a
@@ -597,8 +597,8 @@ contains
         call assert_true(dmax < 1.e-2, 'geodesic_dist_trace of a rotation with itself is ~0 (clamped cosine)')
     end subroutine test_geodesic_trace_self_distance
 
-    !> The in-plane distance: the angle between the e3, or, both at the same pole, between the whole in-plane angles
-    !! (e1 + e3 at e2 = 0, e1 - e3 at e2 = 180), where set_euler leaves e3 at 0
+    ! The in-plane distance: the angle between the e3, or, both at the same pole, between the whole in-plane angles
+    ! (e1 + e3 at e2 = 0, e1 - e3 at e2 = 180), where set_euler leaves e3 at 0
     subroutine test_inplrotdist_poles()
         type(ori) :: a, b
         real      :: e(3)
@@ -630,9 +630,9 @@ contains
         call b%kill
     end subroutine test_inplrotdist_poles
 
-    !> A stored triplet read about a reference direction (euler_about_ref): itself off the poles; at either pole, where
-    !! set_euler leaves e3 at 0 with the angle in e1, the reference's e1, the in-plane angle about it and the same
-    !! rotation; a triplet beside a pole read about the pole takes e1 + e3, the angle about the axis
+    ! A stored triplet read about a reference direction (euler_about_ref): itself off the poles; at either pole, where
+    ! set_euler leaves e3 at 0 with the angle in e1, the reference's e1, the in-plane angle about it and the same
+    ! rotation; a triplet beside a pole read about the pole takes e1 + e3, the angle about the axis
     subroutine test_euler_about_ref()
         type(ori) :: a
         real      :: e(3), e_off(3)
@@ -658,9 +658,9 @@ contains
         call a%kill
     end subroutine test_euler_about_ref
 
-    !> A stored pose read about its cell (euler_about_cell): on the cell as stored, a fractional e3 included, and at a
-    !! pole as euler_about_ref; off the cell (a view-refined pose) the cell's direction with the in-plane angle that
-    !! brings it closest to the pose: only the tilt away from it, while the stored e3 read as is lies far off near the pole
+    ! A stored pose read about its cell (euler_about_cell): on the cell as stored, a fractional e3 included, and at a
+    ! pole as euler_about_ref; off the cell (a view-refined pose) the cell's direction with the in-plane angle that
+    ! brings it closest to the pose: only the tilt away from it, while the stored e3 read as is lies far off near the pole
     subroutine test_euler_about_cell()
         type(ori) :: a
         real      :: e(3), cell(3), pose(3), r_pose(3,3), tilt(3,3), c3, s3, ang_cell, ang_naive
@@ -688,7 +688,7 @@ contains
 
     contains
 
-        !> the angle (degrees) of the rotation between two matrices
+        ! the angle (degrees) of the rotation between two matrices
         real function rot_angle( r1, r2 )
             real, intent(in) :: r1(3,3), r2(3,3)
             real :: tr
@@ -698,8 +698,8 @@ contains
 
     end subroutine test_euler_about_cell
 
-    !> euler_inpl_closest against a brute-force scan of trace(R(e1_dir, e2_dir, e3) R^T) over e3: off the poles, at
-    !! both poles (a normalised triplet holds the in-plane angle in e1), beside them, and for the same direction
+    ! euler_inpl_closest against a brute-force scan of trace(R(e1_dir, e2_dir, e3) R^T) over e3: off the poles, at
+    ! both poles (a normalised triplet holds the in-plane angle in e1), beside them, and for the same direction
     subroutine test_euler_inpl_closest()
         type(ori) :: a
         real      :: e3, e3_best, dirs(3,6), poses(3,6)
@@ -1119,7 +1119,7 @@ contains
         call o%kill()
     end subroutine test_ctfvars_roundtrip
 
-    !> The Cartesian fields and cFAR round-trip through their particle-record slots.
+    ! The Cartesian fields and cFAR round-trip through their particle-record slots.
     subroutine test_cartesian_score_fields()
         type(ori) :: o, o2
         real      :: prec(N_PTCL_ORIPARAMS)

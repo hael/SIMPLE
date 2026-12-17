@@ -24,8 +24,8 @@ contains
         call test_correlated_background_pair()
     end subroutine run_all_halfmap_enhancer_tests
 
-    !> A constant solvent level contains no half-map-supported structure.  It is
-    !! preserved as the estimated background while all confidence products vanish.
+    ! A constant solvent level contains no half-map-supported structure.  It is
+    ! preserved as the estimated background while all confidence products vanish.
     subroutine test_constant_pair()
         real, allocatable :: even(:,:,:), odd(:,:,:), enhanced(:,:,:)
         real, allocatable :: confidence(:,:,:), locres(:,:,:), envelope(:,:,:)
@@ -40,7 +40,7 @@ contains
         call assert_real(0., maxval(locres), 1.e-6, 'a constant pair has no local resolution')
     end subroutine test_constant_pair
 
-    !> Equal and opposite half-maps have signal in each input but no common signal.
+    ! Equal and opposite half-maps have signal in each input but no common signal.
     subroutine test_unsupported_pair()
         real, allocatable :: even(:,:,:), odd(:,:,:), enhanced(:,:,:), signal(:,:,:)
         real, allocatable :: confidence(:,:,:), locres(:,:,:), envelope(:,:,:)
@@ -54,8 +54,8 @@ contains
         call assert_real(0., maxval(envelope), 1.e-6, 'opposite half-maps have an empty envelope')
     end subroutine test_unsupported_pair
 
-    !> Independent half-map noise around a common compact phantom is reduced.  The
-    !! test expectations come from that construction, not from the implementation.
+    ! Independent half-map noise around a common compact phantom is reduced.  The
+    ! test expectations come from that construction, not from the implementation.
     subroutine test_noisy_blob_pair()
         real,    allocatable :: truth(:,:,:), even(:,:,:), odd(:,:,:), raw(:,:,:)
         real,    allocatable :: enhanced(:,:,:), confidence(:,:,:), locres(:,:,:), envelope(:,:,:)
@@ -89,9 +89,9 @@ contains
         call assert_true(any(pack(locres > 0., core)), 'the supported core receives a local resolution')
     end subroutine test_noisy_blob_pair
 
-    !> Shared solvent texture is not independent half-map evidence and must not
-    !! expand the molecular envelope across the box.  This emulates archived
-    !! half-maps whose outer regions retain correlated processing background.
+    ! Shared solvent texture is not independent half-map evidence and must not
+    ! expand the molecular envelope across the box.  This emulates archived
+    ! half-maps whose outer regions retain correlated processing background.
     subroutine test_correlated_background_pair()
         real,    allocatable :: truth(:,:,:), shared(:,:,:), even(:,:,:), odd(:,:,:)
         real,    allocatable :: enhanced(:,:,:), confidence(:,:,:), locres(:,:,:), envelope(:,:,:)

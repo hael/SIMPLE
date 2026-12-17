@@ -9,8 +9,8 @@ implicit none
 public :: strategy3D
 private
 
-!> The particle spec and the deferred interface of every 3D strategy; the polar search
-!! object belongs to strategy3D_pftc (simple_strategy3D_pftc).
+! The particle spec and the deferred interface of every 3D strategy; the polar search
+! object belongs to strategy3D_pftc (simple_strategy3D_pftc).
 type, abstract :: strategy3D
     type(strategy3D_spec) :: spec
   contains

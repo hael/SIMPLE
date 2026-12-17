@@ -29,12 +29,12 @@ type, extends(strategy3D) :: strategy3D_cont
     private
     class(parameters), pointer :: p_ptr => null()
     class(builder),    pointer :: b_ptr => null()
-    type(cartft_pose_opt)      :: opt           !< the optimizer of this particle's search
-    type(ori)                  :: seed_ori      !< the stored pose, the transaction seed
-    type(ori)                  :: result_ori    !< the seed, or the accepted pose
+    type(cartft_pose_opt)      :: opt           ! the optimizer of this particle's search
+    type(ori)                  :: seed_ori      ! the stored pose, the transaction seed
+    type(ori)                  :: result_ori    ! the seed, or the accepted pose
     integer                    :: status   = CARTFT_NOT_ATTEMPTED
-    real                       :: score    = 0. !< corr_cart: at the result, at the seed when rejected
-    integer                    :: npix     = 0  !< pixels per evaluation of the particle's slot
+    real                       :: score    = 0. ! corr_cart: at the result, at the seed when rejected
+    integer                    :: npix     = 0  ! pixels per evaluation of the particle's slot
     logical                    :: searched = .false.
     logical                    :: exists   = .false.
   contains
@@ -66,9 +66,9 @@ contains
         valid = .true.
     end function cont_reference_geometry_is_valid
 
-    !> An initialized seed of a Cartesian pass: positive state, a half-set, a projection
-    !! direction from the discrete workflow the poses came from, finite Euler angles and shift.
-    !! The identity rotation is a valid pose. The caller turns false into a stop.
+    ! An initialized seed of a Cartesian pass: positive state, a half-set, a projection
+    ! direction from the discrete workflow the poses came from, finite Euler angles and shift.
+    ! The identity rotation is a valid pose. The caller turns false into a stop.
     pure logical function cont_seed_is_valid( seed ) result( valid )
         class(ori), intent(in) :: seed
         real    :: euler(3), shift(2)
@@ -91,10 +91,10 @@ contains
             &all(ieee_is_finite(euler)) .and. all(ieee_is_finite(shift))
     end function cont_seed_is_valid
 
-    !> The entry check of a Cartesian pass (C11): every active particle (state > 0) of the field
-    !! holds a valid seed (cont_seed_is_valid), so the pass continues from poses a discrete
-    !! workflow left in the project. THROW_HARD naming the requirement otherwise, or when no
-    !! particle is active.
+    ! The entry check of a Cartesian pass (C11): every active particle (state > 0) of the field
+    ! holds a valid seed (cont_seed_is_valid), so the pass continues from poses a discrete
+    ! workflow left in the project. THROW_HARD naming the requirement otherwise, or when no
+    ! particle is active.
     subroutine check_cont_seeds( os, selected )
         class(oris),       intent(in) :: os
         logical, optional, intent(in) :: selected(:)
@@ -123,8 +123,8 @@ contains
         endif
     end subroutine check_cont_seeds
 
-    !> Particle identity and the optimizer of the pass's policy: the total bounds trs and
-    !! athres_cont (O6).
+    ! Particle identity and the optimizer of the pass's policy: the total bounds trs and
+    ! athres_cont (O6).
     subroutine new_cont( self, params, spec, build )
         class(strategy3D_cont), intent(inout) :: self
         class(parameters),      intent(in)    :: params
@@ -152,9 +152,9 @@ contains
         self%b_ptr => build
     end subroutine bind
 
-    !> Refine the stored pose of the particle on its slot of the prepared batch. A state-zero
-    !! particle is rejected; an invalid seed or a particle the batch does not hold is a caller
-    !! contract violation.
+    ! Refine the stored pose of the particle on its slot of the prepared batch. A state-zero
+    ! particle is rejected; an invalid seed or a particle the batch does not hold is a caller
+    ! contract violation.
     subroutine srch_cont( self, os, ithr )
         class(strategy3D_cont), intent(inout) :: self
         class(oris),            intent(inout) :: os
@@ -209,9 +209,9 @@ contains
         call self%oris_assign
     end subroutine srch_cont
 
-    !> Commit the pose (when accepted), corr_cart, the improved flag and the status and, in a
-    !! refine=cont pass, the convergence fields of the seed-to-result pose update; a continuous followup pass
-    !! leaves those of the discrete search. corr stays as the last polar pass left it.
+    ! Commit the pose (when accepted), corr_cart, the improved flag and the status and, in a
+    ! refine=cont pass, the convergence fields of the seed-to-result pose update; a continuous followup pass
+    ! leaves those of the discrete search. corr stays as the last polar pass left it.
     subroutine oris_assign_cont( self )
         class(strategy3D_cont), intent(inout) :: self
         type(ori) :: symmetry_equivalent_ori
@@ -240,7 +240,7 @@ contains
         call symmetry_equivalent_ori%kill
     end subroutine oris_assign_cont
 
-    !> Add the particle's solve, a rejected state-zero particle included, to the bench work record.
+    ! Add the particle's solve, a rejected state-zero particle included, to the bench work record.
     subroutine add_work_cont( self, work )
         class(strategy3D_cont),  intent(in)    :: self
         class(cartft_pose_work), intent(inout) :: work

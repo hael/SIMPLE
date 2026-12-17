@@ -11,7 +11,7 @@ integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_local
     private
-    type(chash) :: env !< defines the local environment
+    type(chash) :: env ! defines the local environment
   contains
     procedure :: new               => new_local_env
     procedure :: submit_cmd        => get_local_submit_cmd
@@ -22,7 +22,7 @@ end type qsys_local
 
 contains
 
-    !> \brief  is a constructor
+    ! is a constructor
     subroutine new_local_env( self )
         class(qsys_local), intent(inout) :: self
         ! make the container
@@ -32,21 +32,21 @@ contains
         call self%env%push('qsys_submit_cmd', '$(command -v setsid) nohup')
     end subroutine new_local_env
 
-    !> \brief  is a getter
+    ! is a getter
     function get_local_submit_cmd( self ) result( cmd )
         class(qsys_local), intent(in) :: self
         type(string) :: cmd
         cmd = self%env%get('qsys_submit_cmd')
     end function get_local_submit_cmd
 
-    !> \brief  writes the header instructions
+    ! writes the header instructions
     subroutine write_local_header( self, q_descr, fhandle )
         class(qsys_local), intent(in) :: self
         class(chash),      intent(in) :: q_descr
         integer, optional, intent(in) :: fhandle
     end subroutine write_local_header
 
-    !> \brief  writes the array header instructions
+    ! writes the array header instructions
     subroutine write_local_array_header( self, q_descr, parts_fromto, fhandle, nactive )
         class(qsys_local), intent(in) :: self
         class(chash),      intent(in) :: q_descr
@@ -54,7 +54,7 @@ contains
         integer, optional, intent(in) :: fhandle, nactive
     end subroutine write_local_array_header
 
-    !> \brief  is a destructor
+    ! is a destructor
     subroutine kill_local_env( self )
         class(qsys_local), intent(inout) :: self
         call self%env%kill

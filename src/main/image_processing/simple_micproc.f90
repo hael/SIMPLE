@@ -25,9 +25,9 @@ contains
     end function sample_filetab
 
     subroutine read_mic_subtr_backgr_shrink( micname, smpd, scale, pcontrast, mic_raw, mic_shrink, l_empty, mic_mask )
-        class(string),                  intent(in)    :: micname !< micrograph file name
-        real,                           intent(in)    :: smpd    !< sampling distance in A
-        real,                           intent(in)    :: scale   !< scale factor
+        class(string),                  intent(in)    :: micname ! micrograph file name
+        real,                           intent(in)    :: smpd    ! sampling distance in A
+        real,                           intent(in)    :: scale   ! scale factor
         character(len=*),               intent(in)    :: pcontrast
         class(image),                   intent(inout) :: mic_raw, mic_shrink
         logical,                        intent(out)   :: l_empty
@@ -81,8 +81,8 @@ contains
     end subroutine read_mic_subtr_backgr_shrink
 
     subroutine read_mic_subtr_backgr( micname, smpd, pcontrast, mic_raw, l_empty )
-        class(string),    intent(in)    :: micname !< micrograph file name
-        real,             intent(in)    :: smpd    !< sampling distance in A
+        class(string),    intent(in)    :: micname ! micrograph file name
+        real,             intent(in)    :: smpd    ! sampling distance in A
         character(len=*), intent(in)    :: pcontrast
         class(image),     intent(inout) :: mic_raw
         logical,          intent(out)   :: l_empty
@@ -112,7 +112,7 @@ contains
     end subroutine read_mic_subtr_backgr
 
     subroutine read_mic( micname, mic_out )
-        class(string), intent(in)    :: micname !< micrograph file name
+        class(string), intent(in)    :: micname ! micrograph file name
         type(image),   intent(inout) :: mic_out
         integer :: nframes, ldim(3)
         real    :: smpd

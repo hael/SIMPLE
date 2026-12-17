@@ -59,7 +59,7 @@ type :: refine3D_provenance
     procedure, private :: reuse_matches
 end type refine3D_provenance
 
-!> what a record states about its producer, taken when the handoff is made; its files are digested when it is written
+! what a record states about its producer, taken when the handoff is made; its files are digested when it is written
 type :: provenance_stamp
     private
     character(len=:), allocatable :: kind, pgrp, filt_mode, automsk
@@ -78,7 +78,7 @@ interface publish_reference_set
 end interface
 
 interface
-    !> white-box tests (submodule simple_refine3D_provenance_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_refine3D_provenance_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_refine3D_provenance_tests()
     end subroutine run_all_refine3D_provenance_tests
 end interface
@@ -145,7 +145,7 @@ contains
         enddo
     end function contains_file
 
-    !> Reproduce the producer's B-fit envelope on replay, respecting explicit overrides.
+    ! Reproduce the producer's B-fit envelope on replay, respecting explicit overrides.
     subroutine apply_display_settings(self, cline, params)
         use simple_cmdline, only: cmdline
         class(refine3D_provenance), intent(in)    :: self
@@ -156,7 +156,7 @@ contains
         if( .not. cline%defined('edge') ) params%edge = self%edge
     end subroutine apply_display_settings
 
-    !> Resolve members of a validated reference set beside its anchor, including after state rebinding.
+    ! Resolve members of a validated reference set beside its anchor, including after state rebinding.
     subroutine display_sources(self, state, even, odd, generation)
         class(refine3D_provenance), intent(in)  :: self
         integer,                    intent(in)  :: state
@@ -194,7 +194,7 @@ contains
         fname = provenance_file(anchor)//'.pending'
     end function provenance_pending_file
 
-    !> Keep the published curve and its certificate when a startup seed needs the same working filename.
+    ! Keep the published curve and its certificate when a startup seed needs the same working filename.
     subroutine preserve_reference_fsc( volume, working_fsc )
         use simple_syslib, only: simple_atomic_replace
         class(string), intent(in) :: volume, working_fsc
@@ -303,7 +303,7 @@ contains
         end subroutine append
     end subroutine publish_pcg_reference_set
 
-    !> The merged map, even and odd halves, FSC, then the derivatives this reconstruction produced.
+    ! The merged map, even and odd halves, FSC, then the derivatives this reconstruction produced.
     subroutine publish_reference_files( params, project, particles, state, files, align_lp )
         class(parameters), intent(in) :: params
         class(sp_project), intent(in) :: project
@@ -315,11 +315,11 @@ contains
         call write_record(params, project, particles, 'reference', files(1), files, state, align_lp)
     end subroutine publish_reference_files
 
-    !> A state sweep child's reference record bound to the merged project: its
-    !! constituents, settings digest, map geometry and matching LP kept, the particle identity of project's ptcl3D and
-    !! the producer state set; the recorded state-01 masks copied to their state names beside the map and named instead.
-    !! REFSET_OK rebound, REFSET_LEGACY no record (left as it is), REFSET_INVALID a pending or invalid record (nothing
-    !! changed) or a rebound record that does not validate against project and state (message says which).
+    ! A state sweep child's reference record bound to the merged project: its
+    ! constituents, settings digest, map geometry and matching LP kept, the particle identity of project's ptcl3D and
+    ! the producer state set; the recorded state-01 masks copied to their state names beside the map and named instead.
+    ! REFSET_OK rebound, REFSET_LEGACY no record (left as it is), REFSET_INVALID a pending or invalid record (nothing
+    ! changed) or a rebound record that does not validate against project and state (message says which).
     integer function rebind_reference_set( volume, project, state, message ) result(status)
         class(string),     intent(in)  :: volume
         class(sp_project), intent(in)  :: project
@@ -444,8 +444,8 @@ contains
         status = REFSET_OK
     end function validate_reference_set
 
-    !> A volume may start a run as its lag-one reference when its record validates or it has none (a legacy
-    !! base pair). A pending, obsolete or damaged record refuses it: message says which.
+    ! A volume may start a run as its lag-one reference when its record validates or it has none (a legacy
+    ! base pair). A pending, obsolete or damaged record refuses it: message says which.
     logical function reference_set_usable( volume, message ) result(usable)
         class(string),    intent(in)  :: volume
         character(len=*), intent(out) :: message
@@ -523,8 +523,8 @@ contains
         call write_record(params, project, particles, kind, anchor, files, 0, 0.)
     end subroutine publish_reuse_provenance
 
-    !> the producer's part of the record publish_reuse_provenance would write now, for publish_stamped_provenance
-    !! to write later beside the files as they are then
+    ! the producer's part of the record publish_reuse_provenance would write now, for publish_stamped_provenance
+    ! to write later beside the files as they are then
     subroutine stamp_reuse_provenance( params, project, particles, kind, stamp )
         class(parameters),      intent(in)    :: params
         class(sp_project),      intent(in)    :: project
@@ -628,8 +628,8 @@ contains
         call hash_observations(identity%observation_digest, project%os_optics)
     end subroutine particle_identity
 
-    !> Each row's CTF observations in row order; the rows are read in parallel and hashed serially, so the digest
-    !! does not depend on the team
+    ! Each row's CTF observations in row order; the rows are read in parallel and hashed serially, so the digest
+    ! does not depend on the team
     subroutine hash_observations( hash, os )
         integer(int64), intent(inout) :: hash
         class(oris),    intent(in)    :: os
@@ -717,7 +717,7 @@ contains
         call stamp%kill
     end subroutine write_record
 
-    !> the producer's identity, settings and the values the record writes, as they are now
+    ! the producer's identity, settings and the values the record writes, as they are now
     subroutine take_stamp( params, project, particles, kind, state, align_lp, stamp )
         class(parameters),      intent(in)    :: params
         class(sp_project),      intent(in)    :: project
@@ -755,7 +755,7 @@ contains
         call identity%kill
     end subroutine take_stamp
 
-    !> the record of a stamp beside its files as they are now: their sizes and digests
+    ! the record of a stamp beside its files as they are now: their sizes and digests
     subroutine write_stamped( stamp, anchor, files )
         use simple_file_digest, only: files_digest
         type(provenance_stamp), intent(in) :: stamp

@@ -21,8 +21,8 @@ contains
         call test_missing_file()
     end subroutine run_all_epu_xml_tests
 
-    !> EPU's usual layout: the whole document on one line, ImageShift (also a:_x and a:_y) before
-    !! BeamShift and BeamTilt after it
+    ! EPU's usual layout: the whole document on one line, ImageShift (also a:_x and a:_y) before
+    ! BeamShift and BeamTilt after it
     subroutine test_single_line_document()
         real    :: x, y
         logical :: l_ok
@@ -40,7 +40,7 @@ contains
         call delete_doc
     end subroutine test_single_line_document
 
-    !> an indented document with line breaks around the values and exponent notation
+    ! an indented document with line breaks around the values and exponent notation
     subroutine test_indented_document()
         real    :: x, y
         logical :: l_ok
@@ -55,7 +55,7 @@ contains
         call delete_doc
     end subroutine test_indented_document
 
-    !> an element whose name begins with BeamShift is not BeamShift
+    ! an element whose name begins with BeamShift is not BeamShift
     subroutine test_longer_name_first()
         real    :: x, y
         logical :: l_ok

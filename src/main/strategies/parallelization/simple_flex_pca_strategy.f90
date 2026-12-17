@@ -1,13 +1,13 @@
 !@descr: flex_pca execution strategies: shared memory, distributed master, distributed worker
-!!
-!! The strategy owns the ROLE of a run and everything that follows from it: the qsys context,
-!! the partition of the particle selection, the rounds and their control state, and the
-!! worker's stage dispatch. Domain modules (model, em, rec3D) own the numerics; they receive the
-!! strategy as a `flex_pca_rounds` (simple_flex_pca_rounds) and never query their role
-!! otherwise. Same lifecycle as rec3D/refine3D: initialize -> execute -> finalize_run ->
-!! cleanup. The flex_pca commander selects shared memory or the distributed master
-!! (nparts>1); the worker commander runs the worker strategy. The master and shared-memory
-!! roles settle the canonical sigma2 state before any part command line exists.
+!
+! The strategy owns the ROLE of a run and everything that follows from it: the qsys context,
+! the partition of the particle selection, the rounds and their control state, and the
+! worker's stage dispatch. Domain modules (model, em, rec3D) own the numerics; they receive the
+! strategy as a `flex_pca_rounds` (simple_flex_pca_rounds) and never query their role
+! otherwise. Same lifecycle as rec3D/refine3D: initialize -> execute -> finalize_run ->
+! cleanup. The flex_pca commander selects shared memory or the distributed master
+! (nparts>1); the worker commander runs the worker strategy. The master and shared-memory
+! roles settle the canonical sigma2 state before any part command line exists.
 module simple_flex_pca_strategy
 use simple_core_module_api,          only: arr2txtfile, chash, del_file, int2str, int2str_pad, L_USE_SLURM_ARR, &
     &logfhandle, simple_exception, simple_mkdir, simple_rmdir, string, tic, timer_int_kind, toc, TXT_EXT
@@ -28,7 +28,7 @@ private
 
 public :: flex_pca_strategy, flex_pca_worker_strategy, create_flex_pca_strategy
 
-!> The lifecycle. Every strategy is also a flex_pca_rounds, which is what the domain code sees.
+! The lifecycle. Every strategy is also a flex_pca_rounds, which is what the domain code sees.
 type, abstract :: flex_pca_strategy
   contains
     procedure(init_interface),     deferred :: initialize
@@ -55,14 +55,14 @@ type, extends(flex_pca_strategy) :: flex_pca_worker_strategy
     procedure :: cleanup      => worker_cleanup
 end type flex_pca_worker_strategy
 
-!> The distributed master's qsys context: qenv, job_descr, one part_params per part (the
-!! part's particle list as pindfile=), the master thread budget.
+! The distributed master's qsys context: qenv, job_descr, one part_params per part (the
+! part's particle list as pindfile=), the master thread budget.
 type, extends(flex_pca_rounds) :: flex_pca_master_rounds
     type(qsys_env)           :: qenv
     type(chash)              :: job_descr
     type(chash), allocatable :: part_params(:)
-    integer                  :: nthr_master = 1 !< the master process's shared-memory budget (set_master_num_threads)
-    integer                  :: nthr_worker = 1 !< the per-worker nthr of the command line, which the part headers request
+    integer                  :: nthr_master = 1 ! the master process's shared-memory budget (set_master_num_threads)
+    integer                  :: nthr_worker = 1 ! the per-worker nthr of the command line, which the part headers request
   contains
     procedure :: plan_partitions => master_plan_partitions
     procedure :: run_stage       => master_run_stage
@@ -111,8 +111,8 @@ end interface
 
 contains
 
-    !> The flex_pca commander's role from the command-line shape: nparts>1 makes the distributed
-    !! master, anything else runs in shared memory (a part is the worker commander's)
+    ! The flex_pca commander's role from the command-line shape: nparts>1 makes the distributed
+    ! master, anything else runs in shared memory (a part is the worker commander's)
     function create_flex_pca_strategy( cline ) result( strategy )
         class(cmdline), intent(in) :: cline
         class(flex_pca_strategy), allocatable :: strategy
@@ -251,9 +251,9 @@ contains
         endif
     end subroutine master_cleanup
 
-    !> Partition the master's particle selection: one contiguous slice of pinds per part, written
-    !! to flex_pca_particles_part<NN>.txt and handed to that part as pindfile= through part_params.
-    !! Called once, after validation.
+    ! Partition the master's particle selection: one contiguous slice of pinds per part, written
+    ! to flex_pca_particles_part<NN>.txt and handed to that part as pindfile= through part_params.
+    ! Called once, after validation.
     subroutine master_plan_partitions( self, params, pinds )
         class(flex_pca_master_rounds), intent(inout) :: self
         type(parameters),              intent(inout) :: params
@@ -284,10 +284,10 @@ contains
         call flush(logfhandle)
     end subroutine master_plan_partitions
 
-    !> One qsys round. The request's control state travels in job_descr under registered keys
-    !! (the refine3D idiom): stage, pcafit, which_iter (the global EM iteration), maxits (the
-    !! budget) and nfits (1 single fit, 2 paired halves). extra_params=params has the scheduler
-    !! clear the previous round's sentinels itself.
+    ! One qsys round. The request's control state travels in job_descr under registered keys
+    ! (the refine3D idiom): stage, pcafit, which_iter (the global EM iteration), maxits (the
+    ! budget) and nfits (1 single fit, 2 paired halves). extra_params=params has the scheduler
+    ! clear the previous round's sentinels itself.
     subroutine master_run_stage( self, params, req )
         class(flex_pca_master_rounds), intent(inout) :: self
         type(parameters),              intent(in)    :: params
@@ -310,9 +310,9 @@ contains
 
     ! ------------------------------------------------------------------ distributed worker
 
-    !> A worker runs in the master's directory (mkdir=no), takes its particle list (pindfile=) and
-    !! its round state (stage, which_iter, maxits, nfits, pcafit) from the master's job_descr, and
-    !! never re-derives a master decision.
+    ! A worker runs in the master's directory (mkdir=no), takes its particle list (pindfile=) and
+    ! its round state (stage, which_iter, maxits, nfits, pcafit) from the master's job_descr, and
+    ! never re-derives a master decision.
     subroutine worker_initialize( self, params, build, cline )
         class(flex_pca_worker_strategy), intent(inout) :: self
         type(parameters),                intent(inout) :: params

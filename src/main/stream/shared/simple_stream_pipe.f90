@@ -33,8 +33,8 @@ end type stream_pipe
 
 contains
 
-    !> @p fd_read and @p fd_write are the ends this process uses (-1 for none);
-    !! @p max_frame_bytes bounds the payload of a received frame.
+    ! fd_read and fd_write are the ends this process uses (-1 for none);
+    ! max_frame_bytes bounds the payload of a received frame.
     subroutine new( self, fd_read, fd_write, max_frame_bytes, label )
         class(stream_pipe), intent(inout) :: self
         integer,            intent(in)    :: fd_read, fd_write, max_frame_bytes
@@ -45,22 +45,22 @@ contains
         self%label = label
     end subroutine new
 
-    !> A part-written frame is abandoned after @p nretries full-pipe retries, which breaks the channel until
-    !! discard; 0 waits as long as it takes.
+    ! A part-written frame is abandoned after nretries full-pipe retries, which breaks the channel until
+    ! discard; 0 waits as long as it takes.
     subroutine limit_partial_frames( self, nretries )
         class(stream_pipe), intent(inout) :: self
         integer,            intent(in)    :: nretries
         call self%frames%limit_partial_frames(nretries)
     end subroutine limit_partial_frames
 
-    !> .true. once a frame was abandoned part-written, until discard.
+    ! .true. once a frame was abandoned part-written, until discard.
     logical function is_broken( self )
         class(stream_pipe), intent(in) :: self
         is_broken = self%frames%is_broken()
     end function is_broken
 
-    !> Sends @p buffer as one frame; a no-op without a write end, with an empty buffer or on a
-    !! broken channel.
+    ! Sends `buffer` as one frame; a no-op without a write end, with an empty buffer or on a
+    ! broken channel.
     subroutine send( self, buffer )
         class(stream_pipe), intent(inout) :: self
         character(len=*),   intent(in)    :: buffer
@@ -78,7 +78,7 @@ contains
         end select
     end subroutine send
 
-    !> Sends one GUI metadata object as a frame, once it holds data.
+    ! Sends one GUI metadata object as a frame, once it holds data.
     subroutine send_meta( self, meta )
         class(stream_pipe),       intent(inout) :: self
         class(gui_metadata_base), intent(in)    :: meta
@@ -88,7 +88,7 @@ contains
         call self%send(buffer)
     end subroutine send_meta
 
-    !> Returns .true. with the next complete frame in @p buffer; reads what the pipe holds when none is buffered.
+    ! Returns .true. with the next complete frame in `buffer`; reads what the pipe holds when none is buffered.
     function receive( self, buffer ) result( got )
         class(stream_pipe),            intent(inout) :: self
         character(len=:), allocatable, intent(inout) :: buffer
@@ -107,19 +107,19 @@ contains
         got = status == FRAME_OK
     end function receive
 
-    !> Drops the bytes buffered and those waiting in the pipe, and any partial frame.
+    ! Drops the bytes buffered and those waiting in the pipe, and any partial frame.
     subroutine discard( self )
         class(stream_pipe), intent(inout) :: self
         call self%frames%discard()
     end subroutine discard
 
-    !> Bytes read and not yet returned as a frame.
+    ! Bytes read and not yet returned as a frame.
     integer function get_pending_bytes( self )
         class(stream_pipe), intent(in) :: self
         get_pending_bytes = self%frames%get_pending_bytes()
     end function get_pending_bytes
 
-    !> Forgets the descriptors and any partial frame.
+    ! Forgets the descriptors and any partial frame.
     subroutine kill( self )
         class(stream_pipe), intent(inout) :: self
         call self%frames%kill()

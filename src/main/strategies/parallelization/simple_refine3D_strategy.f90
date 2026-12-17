@@ -43,10 +43,10 @@ private
 
 integer, parameter :: PROB_MULTISTATE_MIN_POP = 5
 
-!> Minimal strategy interface - only divergent operations
+! Minimal strategy interface - only divergent operations
 type, abstract :: refine3D_strategy
     type(refine3D_startup), private              :: startup
-    type(rec_trail_store),  allocatable, private :: trail_store !< the run's trailing chain, written by finalize_run
+    type(rec_trail_store),  allocatable, private :: trail_store ! the run's trailing chain, written by finalize_run
   contains
     procedure(init_interface),          deferred :: initialize
     procedure(exec_iter_interface),     deferred :: execute_iteration
@@ -89,7 +89,7 @@ end type refine3D_bench_state
 type, extends(refine3D_strategy) :: refine3D_inmem_strategy
     type(refine3D_bench_state), private     :: bench
     type(convergence)                       :: conv
-    type(parameters),           allocatable :: params_followup !< the parameters of the continuous followup pass (pose_cont=yes)
+    type(parameters),           allocatable :: params_followup ! the parameters of the continuous followup pass (pose_cont=yes)
     real,                       private     :: requested_trs     = 0.
     logical,                    private     :: requested_doshift = .false.
     logical                                 :: l_sigma
@@ -111,8 +111,8 @@ type, extends(refine3D_strategy) :: refine3D_distr_strategy
     type(qsys_env)                          :: qenv
     type(chash)                             :: job_descr
     integer                                 :: nthr_master
-    type(resource_plan),        allocatable :: plan            !< a planned layout's plan (nparts=0)
-    type(qsys_lanes),           pointer     :: lanes => null() !< its lane table, which the controller submits to
+    type(resource_plan),        allocatable :: plan            ! a planned layout's plan (nparts=0)
+    type(qsys_lanes),           pointer     :: lanes => null() ! its lane table, which the controller submits to
     logical                                 :: l_multistates
     logical                                 :: l_combine_eo
     ! Prototypes / persistent command lines
@@ -163,8 +163,8 @@ abstract interface
         type(cmdline),            intent(inout) :: cline
     end subroutine finalize_run_interface
 
-    !> before the draws of iteration which_iter: the budget's start of the probability tables' annealing tail
-    !! (convergence%start_budget_tail), then the tail's first iteration into it (0: none yet)
+    ! before the draws of iteration which_iter: the budget's start of the probability tables' annealing tail
+    ! (convergence%start_budget_tail), then the tail's first iteration into it (0: none yet)
     subroutine prep_tail_interface(self, params, it)
         import :: refine3D_strategy, parameters
         class(refine3D_strategy), intent(inout) :: self
@@ -180,14 +180,14 @@ abstract interface
 end interface
 
 interface
-    !> white-box tests (submodule simple_refine3D_strategy_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_refine3D_strategy_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_refine3D_staging_tests()
     end subroutine run_all_refine3D_staging_tests
 end interface
 
 contains
 
-    !> Adopt an assembled reference triplet; no project or map files are written.
+    ! Adopt an assembled reference triplet; no project or map files are written.
     subroutine adopt_refine3D_reference( params, cline, state, volume )
         class(parameters), intent(inout) :: params
         class(cmdline),    intent(inout) :: cline
@@ -401,8 +401,8 @@ contains
 
     contains
 
-        !> a variant of the half pair (<half><suffix>) copied beside the staged halves when the source has both,
-        !! else a stale staged copy removed
+        ! a variant of the half pair (<half><suffix>) copied beside the staged halves when the source has both,
+        ! else a stale staged copy removed
         subroutine stage_pair_variant( suffix )
             character(len=*), intent(in) :: suffix
             type(string) :: src(2), dst(2)
@@ -420,7 +420,7 @@ contains
             enddo
         end subroutine stage_pair_variant
 
-        !> the envelope the producer's verified reference set records, beside the staged volume; else none there
+        ! the envelope the producer's verified reference set records, beside the staged volume; else none there
         subroutine stage_nu_envelope()
             type(string) :: dir, src, dst
             integer      :: s
@@ -602,17 +602,17 @@ contains
         enddo
     end function stage_refine3D_local_chain
 
-    !> The continuous pass (pose_cont=yes) is a refine=cont pass this strategy schedules
-    !! after every discrete pass over the same particle sample: refine=cont with pose_cont=yes
-    !! on the command line of refine3D names that internal pass.
+    ! The continuous pass (pose_cont=yes) is a refine=cont pass this strategy schedules
+    ! after every discrete pass over the same particle sample: refine=cont with pose_cont=yes
+    ! on the command line of refine3D names that internal pass.
     subroutine check_followup_request( params )
         type(parameters), intent(in) :: params
         if( params%l_cont_followup ) &
             &THROW_HARD('pose_cont=yes follows a discrete refine mode with a continuous pass; refine=cont runs the continuous pass alone')
     end subroutine check_followup_request
 
-    !> Whether a continuous followup pass follows the discrete pass of this iteration: pose_cont=yes in a
-    !! mode that searches (a residual-only sigma pass and an evaluation search nothing).
+    ! Whether a continuous followup pass follows the discrete pass of this iteration: pose_cont=yes in a
+    ! mode that searches (a residual-only sigma pass and an evaluation search nothing).
     logical function continuous_pass_follows( params )
         type(parameters), intent(in) :: params
         continuous_pass_follows = trim(params%pose_cont) == 'yes' .and. .not. params%l_cart_refine
@@ -622,8 +622,8 @@ contains
         end select
     end function continuous_pass_follows
 
-    !> Remove refine3D matcher-only options before invoking child workflows.
-    !! The parent and distributed matcher workers retain these options.
+    ! Remove refine3D matcher-only options before invoking child workflows.
+    ! The parent and distributed matcher workers retain these options.
     subroutine strip_refine3D_search_only_args( cline )
         use simple_default_clines, only: strip_sigma2_anneal_args
         type(cmdline), intent(inout) :: cline
@@ -640,8 +640,8 @@ contains
         call strip_sigma2_anneal_args(cline)
     end subroutine strip_refine3D_search_only_args
 
-    !> Resolve the operational FSC before a master or worker can use one. A legacy
-    !! or final curve is rebuilt with particle weights and a cold spherical PCG solve.
+    ! Resolve the operational FSC before a master or worker can use one. A legacy
+    ! or final curve is rebuilt with particle weights and a cold spherical PCG solve.
     subroutine ensure_spherical_startup(params,cline,project,box,smpd,require_curve)
         use simple_magic_boxes,      only: cropped_mask_radius
         use simple_rec3D_strategy,   only: run_rec3D
@@ -722,7 +722,7 @@ contains
         call child%kill
     end subroutine ensure_spherical_startup
 
-    !> Strategy selection based on command-line shape.
+    ! Strategy selection based on command-line shape.
     function create_refine3D_strategy(cline) result(strategy)
         class(cmdline), intent(inout) :: cline
         class(refine3D_strategy), allocatable :: strategy
@@ -736,8 +736,8 @@ contains
         call strategy%startup%read_cline(cline)
     end function create_refine3D_strategy
 
-    !> write: the NU matching low-pass handoff goes to the project file as well{.true.}; trail_store: the run's
-    !! trailing chain, blended in memory
+    ! write: the NU matching low-pass handoff goes to the project file as well{.true.}; trail_store: the run's
+    ! trailing chain, blended in memory
     subroutine assemble_refine3D_rec( cline, params, build, write, trail_store )
         use simple_rec3D_exec, only: filter_rec_nonuniform_maps
         type(cmdline),                    intent(inout) :: cline
@@ -845,7 +845,7 @@ contains
         if( allocated(has_fsc)  ) deallocate(has_fsc)
     end subroutine refresh_resolution_fields_from_fsc
 
-    !> l_memory: the builder's project holds what volume assembly wrote (its own), read instead of the file
+    ! l_memory: the builder's project holds what volume assembly wrote (its own), read instead of the file
     subroutine refresh_matching_lp_from_project( params, build, cline, l_memory )
         type(parameters),  intent(inout) :: params
         type(builder),     intent(inout) :: build
@@ -929,8 +929,8 @@ contains
         call lp_project%kill
     end subroutine refresh_matching_lp_from_project
 
-    !> Copy a previous run's trailing accumulator chains into the current directory as complete artifact sets
-    !! only: the paired raw (B,D) artifacts, since a halfmap cannot reconstruct those sufficient statistics
+    ! Copy a previous run's trailing accumulator chains into the current directory as complete artifact sets
+    ! only: the paired raw (B,D) artifacts, since a halfmap cannot reconstruct those sufficient statistics
     subroutine carry_over_trail_rec_chains( params, prev_refine_path )
         use simple_refine3D_provenance, only: provenance_file
         type(parameters), intent(in) :: params
@@ -1016,9 +1016,9 @@ contains
         call gen_labelling(build%spproj_field, params%nstates, 'uniform')
     end subroutine seed_multistate_startup_labels
 
-    !> .false. for a refine3D pass that searches no state (refine=sigma, eval, cont): it neither
-    !! seeds nor writes state labels, and leaves the particles' states as it found them (refine=cont
-    !! refines each pose against its own state, so an empty state is no inconsistency).
+    ! .false. for a refine3D pass that searches no state (refine=sigma, eval, cont): it neither
+    ! seeds nor writes state labels, and leaves the particles' states as it found them (refine=cont
+    ! refines each pose against its own state, so an empty state is no inconsistency).
     pure logical function labels_may_change( params ) result( l_may )
         type(parameters), intent(in) :: params
         select case(trim(params%refine))
@@ -1058,9 +1058,9 @@ contains
         call close_model_projector(traffic, device)
     end subroutine materialize_reprojection_model
 
-    !> The device that interpolates an iteration's polar model, made when the key mlx asks for the GPU and this node
-    !! has one; none on the CPU route, where no call of the GPU library is made. A required route that cannot be
-    !! had stops. traffic must live until close_model_projector.
+    ! The device that interpolates an iteration's polar model, made when the key mlx asks for the GPU and this node
+    ! has one; none on the CPU route, where no call of the GPU library is made. A required route that cannot be
+    ! had stops. traffic must live until close_model_projector.
     subroutine open_model_projector( params, traffic, device )
         use simple_compute_route,            only: compute_route, gpu_route_built
         use simple_gpu_device,               only: gpu_device
@@ -1095,7 +1095,7 @@ contains
         call route%kill
     end subroutine open_model_projector
 
-    !> Logs what the model's device did and releases it and its memory on the GPU.
+    ! Logs what the model's device did and releases it and its memory on the GPU.
     subroutine close_model_projector( traffic, device )
         type(gpu_traffic),                    intent(inout) :: traffic
         class(projector_device), allocatable, intent(inout) :: device
@@ -1107,11 +1107,11 @@ contains
         call traffic%kill
     end subroutine close_model_projector
 
-    !> The distributed master's reprojection model on its own builder: the general toolbox is made at the first
-    !! iteration (crop, directions and masks are fixed for one refine3D run), its volumes made again on later ones;
-    !! the search toolbox, the band and the model every iteration. The first iteration reads the segments the model uses
-    !! as the file holds them (the start reconstruction may have written them); the master then holds its project and
-    !! writes the particle field before the workers start and at the end of every iteration.
+    ! The distributed master's reprojection model on its own builder: the general toolbox is made at the first
+    ! iteration (crop, directions and masks are fixed for one refine3D run), its volumes made again on later ones;
+    ! the search toolbox, the band and the model every iteration. The first iteration reads the segments the model uses
+    ! as the file holds them (the start reconstruction may have written them); the master then holds its project and
+    ! writes the particle field before the workers start and at the end of every iteration.
     subroutine materialize_reprojection_model_master( self, params, cline, build )
         use simple_matcher_smpl_and_lplims, only: set_bp_range3D
         class(refine3D_distr_strategy), intent(inout) :: self
@@ -1174,8 +1174,8 @@ contains
         bench%frac_srch      = -1.
     end subroutine reset_refine3D_bench
 
-    !> Context of the sigma2 transaction for the strategy bench file: the committed store's
-    !! dimensions and the active rows carrying the current sampling marker (updated this iteration)
+    ! Context of the sigma2 transaction for the strategy bench file: the committed store's
+    ! dimensions and the active rows carrying the current sampling marker (updated this iteration)
 
     subroutine write_strategy_bench_report( params, bench, execution_mode )
         use simple_matcher_ptcl_io, only: write_mem_bench_context
@@ -1218,8 +1218,8 @@ contains
         call fclose(fnr)
     end subroutine write_strategy_bench_report
 
-    !> the probabilistic assignment's state readout (more than one state drawn) on the convergence object, for the
-    !! statistics file of this iteration's check_conv3D; from as many rows as the log line needs
+    ! the probabilistic assignment's state readout (more than one state drawn) on the convergence object, for the
+    ! statistics file of this iteration's check_conv3D; from as many rows as the log line needs
     subroutine store_state_readout( conv, rec )
         use simple_eul_prob_tab_utils, only: prob_readout, PROB_NEFF_MIN_ROWS
         type(convergence),  intent(inout) :: conv
@@ -1257,7 +1257,7 @@ contains
     ! SHARED-MEMORY STRATEGY METHODS
     ! ======================================================================
 
-    !> oritype=cls3D refines the class-average field: it must hold one entry per class average registered in out
+    ! oritype=cls3D refines the class-average field: it must hold one entry per class average registered in out
     subroutine check_cls3D_field( params, build )
         type(parameters), intent(in) :: params
         type(builder),    intent(in) :: build
@@ -1573,10 +1573,10 @@ contains
         call vol_iter%kill
     end subroutine inmem_finalize_run
 
-    !> Per-state populations that decide whether a state's map is registered or carried forward: the
-    !! hard labels, or with m_estimator=flex whether the state's frozen weights have applied mass (the
-    !! states the reconstruction assembled); a weighted populated state reports its rounded effective
-    !! sample size, at least 1
+    ! Per-state populations that decide whether a state's map is registered or carried forward: the
+    ! hard labels, or with m_estimator=flex whether the state's frozen weights have applied mass (the
+    ! states the reconstruction assembled); a weighted populated state reports its rounded effective
+    ! sample size, at least 1
     subroutine get_state_pops( params, build, state_pops )
         use simple_state_weight_set, only: state_weight_set
         class(parameters),    intent(in)    :: params
@@ -1608,7 +1608,7 @@ contains
         call kill_trail_store(self)
     end subroutine inmem_cleanup
 
-    !> the run's trailing chain is held from its first trailing assembly to finalize_run
+    ! the run's trailing chain is held from its first trailing assembly to finalize_run
     subroutine start_trail_store( self, params )
         class(refine3D_strategy), intent(inout) :: self
         class(parameters),        intent(in)    :: params
@@ -1618,7 +1618,7 @@ contains
         call self%trail_store%new(params%nstates)
     end subroutine start_trail_store
 
-    !> the chain pairs the run holds, written as the iteration that last published each would have left it
+    ! the chain pairs the run holds, written as the iteration that last published each would have left it
     subroutine write_trail_store( self )
         class(refine3D_strategy), intent(inout) :: self
         if( allocated(self%trail_store) ) call self%trail_store%write
@@ -1844,10 +1844,10 @@ contains
         call fsc_file%kill
     end subroutine distr_initialize
 
-    !> a planned layout (nparts=0): the plan on this node under the caps sets the run's parts, units (one per lane),
-    !! the lanes' threads and route on params and on the command line the parts and children inherit (a part on a
-    !! CPU lane of a layout with GPU lanes takes its route from its allocation record); the master takes every core
-    !! of the allowance: it computes only while no lane does
+    ! a planned layout (nparts=0): the plan on this node under the caps sets the run's parts, units (one per lane),
+    ! the lanes' threads and route on params and on the command line the parts and children inherit (a part on a
+    ! CPU lane of a layout with GPU lanes takes its route from its allocation record); the master takes every core
+    ! of the allowance: it computes only while no lane does
     subroutine apply_plan( self, params, cline )
         use simple_refine3D_demand,  only: plan_refine3D
         use simple_resource_records, only: write_resources_plan
@@ -1879,8 +1879,8 @@ contains
         call write_resources_plan(params%startit, self%plan%describe(params%startit), self%plan%master_threads())
     end subroutine apply_plan
 
-    !> the lanes of iteration iter: as many as its demands fit in the node's headroom now, never more than at the
-    !! start; none stops the run with the estimates, the headroom and the largest term
+    ! the lanes of iteration iter: as many as its demands fit in the node's headroom now, never more than at the
+    ! start; none stops the run with the estimates, the headroom and the largest term
     subroutine admit_lanes( self, params, iter )
         use simple_refine3D_demand,  only: admit_refine3D
         use simple_resource_records, only: write_resources_plan
@@ -1896,8 +1896,8 @@ contains
         call write_resources_plan(iter, self%plan%describe(iter), self%plan%master_threads())
     end subroutine admit_lanes
 
-    !> The canonical sigma2 state at refinement entry, through the one rebuild entry; a rebuild
-    !! registers the state in the project file, so projinfo is re-read
+    ! The canonical sigma2 state at refinement entry, through the one rebuild entry; a rebuild
+    ! registers the state in the project file, so projinfo is re-read
     subroutine ensure_canonical_sigma2(params, build, cline, iter)
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
         type(parameters), intent(in)    :: params
@@ -2236,7 +2236,7 @@ contains
         if( L_BENCH_GLOB ) self%bench%rt_tot = toc(self%bench%t_tot)
     end subroutine distr_execute_iteration
 
-    !> the master's RESOURCES record of an iteration: its demand beside the largest interval peak of its phases
+    ! the master's RESOURCES record of an iteration: its demand beside the largest interval peak of its phases
     subroutine write_master_resources( params, nthr_master, held, peak, kind )
         use simple_refine3D_demand,  only: refine3D_master_demand
         use simple_resource_records, only: write_resources_record
@@ -2321,12 +2321,12 @@ contains
         endif
     end subroutine distr_cleanup
 
-    !> one line per iteration with the master reconstruction wall time, its
-    !! thread budget, the thread-seconds product and the master's peak RSS, so
-    !! wall time, compute cost and memory read as separate quantities on both
-    !! backends
-    !> a search about the stored poses (prob_neigh_mode=geom), or keep_centring=yes, trusts their shifts: a run's first
-    !! iteration keeps the centring widths the workflow before left
+    ! one line per iteration with the master reconstruction wall time, its
+    ! thread budget, the thread-seconds product and the master's peak RSS, so
+    ! wall time, compute cost and memory read as separate quantities on both
+    ! backends
+    ! a search about the stored poses (prob_neigh_mode=geom), or keep_centring=yes, trusts their shifts: a run's first
+    ! iteration keeps the centring widths the workflow before left
     pure logical function keeps_shift_state( params )
         class(parameters), intent(in) :: params
         keeps_shift_state = trim(params%keep_centring) == 'yes' .or. &

@@ -10,11 +10,11 @@ contains
         call test_weighted_accumulation()
     end subroutine run_all_cavger_insert_tests
 
-    !> One particle plane gridded at in-plane angles with weights: a weight of one is the unweighted insertion bit
-    !! for bit; a power-of-two weight scales both sums exactly; two halves at one angle equal the whole; a set of
-    !! weights summing to one is the weighted sum of the single insertions (the insertion is linear in the plane)
-    !! and conserves the CTF^2 mass; the angle is periodic; a vanishing weight adds nothing. The plane is
-    !! asymmetric (a real part tilted in h, an imaginary part in k) so that a wrong sign or a lost angle shows
+    ! One particle plane gridded at in-plane angles with weights: a weight of one is the unweighted insertion bit
+    ! for bit; a power-of-two weight scales both sums exactly; two halves at one angle equal the whole; a set of
+    ! weights summing to one is the weighted sum of the single insertions (the insertion is linear in the plane)
+    ! and conserves the CTF^2 mass; the angle is periodic; a vanishing weight adds nothing. The plane is
+    ! asymmetric (a real part tilted in h, an imaginary part in k) so that a wrong sign or a lost angle shows
     subroutine test_weighted_accumulation()
         integer, parameter :: LDIM = 32
         real,    parameter :: ANGLE_A      = 30., ANGLE_B = 75.

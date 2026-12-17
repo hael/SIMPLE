@@ -6,7 +6,7 @@ use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
 use simple_cmdline,        only: cmdline
 implicit none
 
-!> extraction from the frames of a micrograph motion corrected under another convention, which must stop
+! extraction from the frames of a micrograph motion corrected under another convention, which must stop
 type, extends(forked_process) :: convention_extract
     type(ori)                  :: omic
     class(parameters), pointer :: params => null()
@@ -53,7 +53,7 @@ contains
         !$ call omp_set_num_threads(saved_omp)
     end subroutine test_movie_outlier_curation
 
-    !> the post-gain step of init_mov on seven cases, without an EER decoder fixture
+    ! the post-gain step of init_mov on seven cases, without an EER decoder fixture
     subroutine movie_outlier_curation_cases( self, gain_only, combined, flat_gain_only, flat_combined,&
         &no_gain, non_eer, clean_gain )
         class(ptcl_extractor), intent(inout) :: self

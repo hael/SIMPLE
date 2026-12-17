@@ -9,7 +9,7 @@ public :: oris, population_blend_weights, class_sample_quotas, class_sample_swee
 private
 #include "simple_local_flags.inc"
 
-!>  \brief struct type aggregates ori objects
+! struct type aggregates ori objects
 type :: oris
     private
     type(ori), allocatable :: o(:)

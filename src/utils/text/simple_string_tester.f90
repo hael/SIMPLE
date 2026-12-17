@@ -477,9 +477,9 @@ contains
 
     !---------------- comma-separated integer lists (simple_string_utils) ----------------
 
-    !> list_of_ints2arr, which reads state and class selections: blanks around an entry are
-    !! ignored, a single number is a list of one, and a trailing or doubled comma adds no entry
-    !! (a trailing comma once wrote past the array; was the stringmatch test)
+    ! list_of_ints2arr, which reads state and class selections: blanks around an entry are
+    ! ignored, a single number is a list of one, and a trailing or doubled comma adds no entry
+    ! (a trailing comma once wrote past the array; was the stringmatch test)
     subroutine test_list_of_ints2arr()
         integer, allocatable :: inds(:)
         write(*,'(A)') 'test_list_of_ints2arr'
@@ -505,9 +505,9 @@ contains
 
     !---------------- ANSI text formatting (simple_ansi_ctrls) ----------------
 
-    !> format_str wraps the text in ESC[<code>m ... ESC[0m, and the colour codes are the ANSI ones:
-    !! foreground 30-37 and background 40-47 for black, red, green, yellow, blue, magenta, cyan,
-    !! white (the white background was once 46, cyan's; was the ansi_colors test)
+    ! format_str wraps the text in ESC[<code>m ... ESC[0m, and the colour codes are the ANSI ones:
+    ! foreground 30-37 and background 40-47 for black, red, green, yellow, blue, magenta, cyan,
+    ! white (the white background was once 46, cyan's; was the ansi_colors test)
     subroutine test_ansi_format_str()
         character(len=2), parameter :: FG(8) = [C_BLACK, C_RED, C_GREEN, C_YELLOW, C_BLUE, C_MAGENTA, C_CYAN, C_WHITE]
         character(len=2), parameter :: BG(8) = [C_MARKED_BLACK, C_MARKED_RED, C_MARKED_GREEN, C_MARKED_YELLOW, &
@@ -529,8 +529,8 @@ contains
 
     !---------------- readout line formatting (simple_string_utils) ----------------
 
-    !> fmt_dec keeps the leading zero the F0.d edit drops and rounds to its decimals; log_item puts the text at the
-    !! label column (at least one blank after a long label)
+    ! fmt_dec keeps the leading zero the F0.d edit drops and rounds to its decimals; log_item puts the text at the
+    ! label column (at least one blank after a long label)
     subroutine test_log_format()
         character(len=:), allocatable :: line
         write(*,'(A)') 'test_log_format'

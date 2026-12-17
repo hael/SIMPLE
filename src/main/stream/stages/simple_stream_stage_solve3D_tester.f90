@@ -55,15 +55,15 @@ contains
         call test_finished()
     end subroutine run_all_stream_stage_solve3D_tests
 
-    !> the library tests: what takes the docking's time
+    ! the library tests: what takes the docking's time
     module subroutine run_all_stream_stage_solve3D_lib_tests()
         write(*,'(A)') '**** running all stream solve 3D stage library tests ****'
         call test_reference_docking()
     end subroutine run_all_stream_stage_solve3D_lib_tests
 
-    !> the states of an attempt compared after docking, in both hands (at the docking's smallest
-    !! box): two different structures are distinct; a structure and a rotated, mirrored copy of it,
-    !! as an independently refined state in another frame and hand would be, are near-duplicates
+    ! the states of an attempt compared after docking, in both hands (at the docking's smallest
+    ! box): two different structures are distinct; a structure and a rotated, mirrored copy of it,
+    ! as an independently refined state in another frame and hand would be, are near-duplicates
     subroutine test_reference_docking()
         class(stream_stage_solve3D), allocatable :: stage
         class(cmdline),              allocatable :: cline
@@ -100,7 +100,7 @@ contains
     contains
 
         ! solve3D_cavgs' result in memory: four class averages in its states 1, 1, 2 and 2, a
-        ! volume of Gaussian blobs per state (@p c1, @p a1, @p s1 and @p c2, @p a2, @p s2: centres in
+        ! volume of Gaussian blobs per state (c1, a1, s1 and c2, a2, s2: centres in
         ! voxels from the centre, amplitudes, widths in voxels) at the docking's smallest box, and
         ! halves that agree
         subroutine make_docking_result( proj, c1, a1, s1, c2, a2, s2 )
@@ -124,8 +124,8 @@ contains
             enddo
         end subroutine make_docking_result
 
-        ! a DOCK_BOX volume of Gaussian blobs at @p centres (voxels from the centre), amplitudes
-        ! @p amps and widths @p sigs (voxels)
+        ! a DOCK_BOX volume of Gaussian blobs at centres (voxels from the centre), amplitudes
+        ! `amps` and widths `sigs` (voxels)
         subroutine write_blob_volume( fname, centres, amps, sigs )
             class(string), intent(in) :: fname
             real,          intent(in) :: centres(:,:), amps(:), sigs(:)
@@ -177,7 +177,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_init_params
 
-    !> a restart removes a leftover termination file, which would end the restarted stage at once
+    ! a restart removes a leftover termination file, which would end the restarted stage at once
     subroutine test_restart_removes_term_stream()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline) :: cline
@@ -200,7 +200,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_restart_removes_term_stream
 
-    !> exports are taken in export order whatever order they are listed in, each once
+    ! exports are taken in export order whatever order they are listed in, each once
     subroutine test_watch_order_and_mskdiam()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)      :: cline
@@ -240,10 +240,10 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_watch_order_and_mskdiam
 
-    !> publications are merged into rows that only grow: a new stack is appended with both particle
-    !! segments; a stack the stage holds is matched by name in any order, its particles take the
-    !! publication's class and selection and keep their 3D parameters; a stack a publication lacks
-    !! keeps its rows, deselected; the classes are the newest publication's
+    ! publications are merged into rows that only grow: a new stack is appended with both particle
+    ! segments; a stack the stage holds is matched by name in any order, its particles take the
+    ! publication's class and selection and keep their 3D parameters; a stack a publication lacks
+    ! keeps its rows, deselected; the classes are the newest publication's
     subroutine test_merge_publications()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -316,8 +316,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_merge_publications
 
-    !> a publication's class averages and FRCs are copied into its quality folder and replace the
-    !! stage's earlier ones, whose state volume stays; a publication without FRCs cannot be used
+    ! a publication's class averages and FRCs are copied into its quality folder and replace the
+    ! stage's earlier ones, whose state volume stays; a publication without FRCs cannot be used
     subroutine test_take_cavgs()
         use simple_fileio, only: fname_size
         class(stream_stage_solve3D), allocatable :: stage
@@ -399,9 +399,9 @@ contains
 
     end subroutine test_take_cavgs
 
-    !> the first publication is taken as the pool selects it: its selected rows are the first set,
-    !! whose selection later publications do not change (also when they lack its stack); the
-    !! other rows follow them
+    ! the first publication is taken as the pool selects it: its selected rows are the first set,
+    ! whose selection later publications do not change (also when they lack its stack); the
+    ! other rows follow them
     subroutine test_first_publication()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -451,8 +451,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_first_publication
 
-    !> the mask diameter comes from every publication taken; a change is taken for the next run, and
-    !! a publication without one leaves it
+    ! the mask diameter comes from every publication taken; a change is taken for the next run, and
+    ! a publication without one leaves it
     subroutine test_mskdiam_from_each_publication()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -482,7 +482,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_mskdiam_from_each_publication
 
-    !> a publication whose stacks disagree with the rows is found before anything is merged
+    ! a publication whose stacks disagree with the rows is found before anything is merged
     subroutine test_rows_problem()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -517,8 +517,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_rows_problem
 
-    !> which job starts when, the best attempt and the final publication (the rules of the method:
-    !! simple_state_assignment_tester)
+    ! which job starts when, the best attempt and the final publication (the rules of the method:
+    ! simple_state_assignment_tester)
     subroutine test_rules()
         class(stream_stage_solve3D), allocatable :: stage
         allocate(stage)
@@ -541,10 +541,10 @@ contains
         call check_final_publication()
     end subroutine test_rules
 
-    !> solve3D_cavgs' volumes as attempts: the states that hold class averages renumbered from 1
-    !! and copied with their reprojections into state_refs/try_<n>/; a failing attempt is kept
-    !! aside and the route runs again; a passing one gives the references, which a restart takes
-    !! (the comparison of the states after docking: test_reference_docking, a library test)
+    ! solve3D_cavgs' volumes as attempts: the states that hold class averages renumbered from 1
+    ! and copied with their reprojections into state_refs/try_<n>/; a failing attempt is kept
+    ! aside and the route runs again; a passing one gives the references, which a restart takes
+    ! (the comparison of the states after docking: test_reference_docking, a library test)
     subroutine test_reference_volumes()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -598,9 +598,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_reference_volumes
 
-    !> after the route's last attempt the fallback waits for a publication; after the fallback,
-    !! or when the pool publishes no more, the attempt with the smallest angular distance gives the
-    !! references; without any volumes there are none
+    ! after the route's last attempt the fallback waits for a publication; after the fallback,
+    ! or when the pool publishes no more, the attempt with the smallest angular distance gives the
+    ! references; without any volumes there are none
     subroutine test_failed_attempts()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -653,11 +653,11 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_failed_attempts
 
-    !> a matching mapped onto the rows: each particle takes its sub-class's state and pose, so one
-    !! pool class may split across states; a sub-class that fits badly is rejected and its
-    !! particles deselected until the next publication (a first-set row is selected again by its
-    !! merge and judged again); a small margin is flagged; a later matching moves particles with
-    !! their sub-classes; a matching of other rows is not taken
+    ! a matching mapped onto the rows: each particle takes its sub-class's state and pose, so one
+    ! pool class may split across states; a sub-class that fits badly is rejected and its
+    ! particles deselected until the next publication (a first-set row is selected again by its
+    ! merge and judged again); a small margin is flagged; a later matching moves particles with
+    ! their sub-classes; a matching of other rows is not taken
     subroutine test_assignment()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline)    :: cline
@@ -721,7 +721,7 @@ contains
 
     contains
 
-        ! a matched copy of the stage's rows: particle i in sub-class @p icls(i) (its 2D alignment
+        ! a matched copy of the stage's rows: particle i in sub-class icls(i) (its 2D alignment
         ! set, as map2ptcls needs), and per sub-class its state, best correlation and margin, its
         ! population, and a direction with e2 = 45
         subroutine make_matching( proj, icls, states, corrs, margins )
@@ -752,10 +752,10 @@ contains
 
     end subroutine test_assignment
 
-    !> the local refinement: the assigned rows are valid refine=cont seeds (state, half-set of the
-    !! project's partition, one per micrograph and kept by the next assignment, projection
-    !! direction); its result comes back under the stage's states, those the job held renumbered
-    !! from 1 (an empty state left out), with the refined poses; a result of other rows is not taken
+    ! the local refinement: the assigned rows are valid refine=cont seeds (state, half-set of the
+    ! project's partition, one per micrograph and kept by the next assignment, projection
+    ! direction); its result comes back under the stage's states, those the job held renumbered
+    ! from 1 (an empty state left out), with the refined poses; a result of other rows is not taken
     subroutine test_local_refinement()
         class(stream_stage_solve3D), allocatable :: stage
         real,                        allocatable :: fsc(:)
@@ -836,8 +836,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_local_refinement
 
-    !> the newest quality folders and those the route started from are kept, and so is the latest
-    !! assignment; earlier assignments and folders set aside for unfinished jobs go
+    ! the newest quality folders and those the route started from are kept, and so is the latest
+    ! assignment; earlier assignments and folders set aside for unfinished jobs go
     subroutine test_retention()
         class(stream_stage_solve3D), allocatable :: stage
         type(string) :: cwd_saved, root
@@ -875,7 +875,7 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_retention
 
-    !> a publication flagged pool_final=yes in its out segment is the pool's final one
+    ! a publication flagged pool_final=yes in its out segment is the pool's final one
     subroutine check_final_publication()
         class(stream_stage_solve3D), allocatable :: stage
         type(sp_project) :: set
@@ -887,7 +887,7 @@ contains
         call set%kill
     end subroutine check_final_publication
 
-    !> one status message per call, with the stage name, the phase and the particle count
+    ! one status message per call, with the stage name, the phase and the particle count
     subroutine test_send_status()
         class(stream_stage_solve3D), allocatable :: stage
         character(len=:),            allocatable :: buffer
@@ -929,9 +929,9 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_status
 
-    !> after a reconstruction, each state with a volume is sent with its reprojection tiles, and its
-    !! resolution is kept; a state without a volume is not sent, and a state without an FSC
-    !! curve is sent without one (not with the previous state's)
+    ! after a reconstruction, each state with a volume is sent with its reprojection tiles, and its
+    ! resolution is kept; a state without a volume is not sent, and a state without an FSC
+    ! curve is sent without one (not with the previous state's)
     subroutine test_send_volumes()
         class(stream_stage_solve3D), allocatable :: stage
         type(json_value),            pointer     :: json_ptr
@@ -1030,8 +1030,8 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_volumes
 
-    !> the reference volumes go to the GUI under their states, without FSCs, populations or
-    !! orientations, with the reprojections copied beside them
+    ! the reference volumes go to the GUI under their states, without FSCs, populations or
+    ! orientations, with the reprojections copied beside them
     subroutine test_send_refs()
         class(stream_stage_solve3D), allocatable :: stage
         character(len=:),            allocatable :: buffer
@@ -1086,10 +1086,10 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_send_refs
 
-    !> a 3D snapshot request: before a result, answered as not written; from a result, the
-    !! particles of the selected states merged into state 1, the state volumes out of the project
-    !! and the selected ones copied beside it, answered with the file and the particle count; each
-    !! request is written once
+    ! a 3D snapshot request: before a result, answered as not written; from a result, the
+    ! particles of the selected states merged into state 1, the state volumes out of the project
+    ! and the selected ones copied beside it, answered with the file and the particle count; each
+    ! request is written once
     subroutine test_snapshot3D()
         class(stream_stage_solve3D), allocatable :: stage
         character(len=:),            allocatable :: buffer
@@ -1196,7 +1196,7 @@ contains
 
     end subroutine test_snapshot3D
 
-    !> the public loop waits for pool 2D's folder, then attaches; no job without particles
+    ! the public loop waits for pool 2D's folder, then attaches; no job without particles
     subroutine test_iterate_waits()
         class(stream_stage_solve3D), allocatable :: stage
         type(cmdline) :: cline
@@ -1331,7 +1331,7 @@ contains
 
     ! solve3D_cavgs' result in memory: four class averages in its states 3, none, 1 and 3 (its
     ! state 2 holds none), a volume for each of its states 1 to 3 with the even/odd values
-    ! @p angdist (the mean over every class) and @p overlap, with @p angdist_median (the median
+    ! angdist (the mean over every class) and `overlap`, with angdist_median (the median
     ! over the classes whose halves are in one state) when given, and the reprojections of its
     ! state 3. Each state's volume is a wave along its own axis (the fast tests compare no states:
     ! no docking).

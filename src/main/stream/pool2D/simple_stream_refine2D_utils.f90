@@ -56,8 +56,8 @@ contains
     end subroutine cleanup_root_folder
 
     ! Removes some unnecessary files
-    !> Removes the files of pool iteration @p iter (none when it is below 1): its class averages
-    !! (and their even and odd halves and JPEG), its class STAR file and its FRCs copy.
+    ! Removes the files of pool iteration `iter` (none when it is below 1): its class averages
+    ! (and their even and odd halves and JPEG), its class STAR file and its FRCs copy.
     subroutine tidy_2Dstream_iter( iter )
         integer, intent(in) :: iter
         type(string) :: prefix
@@ -71,9 +71,9 @@ contains
         call del_file(string(POOL_DIR)//swap_suffix(FRCS_FILE,"_iter"//int2str_pad(iter, 3)//".bin",".bin"))
     end subroutine tidy_2Dstream_iter
 
-    ! The sprite sheet set_cavgs_thumb wrote for the selected class averages of @p proj
+    ! The sprite sheet set_cavgs_thumb wrote for the selected class averages of proj
     ! (thumb, thumbnx, thumbny, thumbidx in its cls2D), so the GUI gets the snapshot's class
-    ! averages without recomputing their geometry; @p cavgsfname is their stack.
+    ! averages without recomputing their geometry; cavgsfname is their stack.
     subroutine snapshot_cavgs_meta( proj, cavgsfname, jpeg_path, mrc_path, ntilesx, ntilesy, cls_idx, cls_pop, cls_res )
         class(sp_project),    intent(in)  :: proj
         class(string),        intent(in)  :: cavgsfname
@@ -108,19 +108,19 @@ contains
         enddo
     end subroutine snapshot_cavgs_meta
 
-    !> The pool's classified state as a project for 3D: the stacks whose particles have been
-    !! through an iteration (updatecnt > 0), with their micrographs and particles (2D and 3D, the
-    !! 3D a copy of the 2D), and the classes. Stacks are renumbered from 1 and their particle
-    !! ranges and stack indices follow, so the project is self-consistent; a particle keeps its
-    !! image index in its stack. Stacks never classified are left out; within a published stack,
-    !! a particle never updated (a fractional update did not sample it) keeps its row but is
-    !! published deselected, since its class is the random one it was given on import. The 3D
-    !! particles are prepared as the final project's (2D clustering removed, shifts kept, no update
-    !! counts), and with @p optics_dir the newest optics map's groups and optics table are applied
-    !! (the pool keeps no optics table of its own). @p nstks is the number of stacks published
-    !! (0: nothing to publish, @p pub is empty).
-    !> The particles a publication of @p src selects (build_pool_publication): those an iteration
-    !! has updated and the pool keeps (state > 0).
+    ! The pool's classified state as a project for 3D: the stacks whose particles have been
+    ! through an iteration (updatecnt > 0), with their micrographs and particles (2D and 3D, the
+    ! 3D a copy of the 2D), and the classes. Stacks are renumbered from 1 and their particle
+    ! ranges and stack indices follow, so the project is self-consistent; a particle keeps its
+    ! image index in its stack. Stacks never classified are left out; within a published stack,
+    ! a particle never updated (a fractional update did not sample it) keeps its row but is
+    ! published deselected, since its class is the random one it was given on import. The 3D
+    ! particles are prepared as the final project's (2D clustering removed, shifts kept, no update
+    ! counts), and with optics_dir the newest optics map's groups and optics table are applied
+    ! (the pool keeps no optics table of its own). nstks is the number of stacks published
+    ! (0: nothing to publish, pub is empty).
+    ! The particles a publication of src selects (build_pool_publication): those an iteration
+    ! has updated and the pool keeps (state > 0).
     integer function pool_publication_nselected( src ) result( n )
         class(sp_project), intent(in) :: src
         integer :: iptcl
@@ -131,15 +131,15 @@ contains
         enddo
     end function pool_publication_nselected
 
-    !> The first publication for 3D built from the sieve's own 2D, from the sieve's
-    !! sets @p sets, each read whole (micrographs, stacks, particles, classes): their stacks
-    !! renumbered from 1 and their particles with their image index in the stack (indstk), as
-    !! build_pool_publication sets them; the sieve's 2D parameters and selection, each set's class
-    !! labels offset by the classes of the sets before it (a particle without a class of its set is
-    !! deselected); and the sets' class tables concatenated in set order, the sieve's states kept and
-    !! each population counted from the selected particles. The 3D particles are prepared as
-    !! build_pool_publication prepares them. @p nstks is the number of stacks published (0:
-    !! nothing), @p ncls the classes. The class averages go with it through combine_sieve_classes.
+    ! The first publication for 3D built from the sieve's own 2D, from the sieve's
+    ! sets `sets`, each read whole (micrographs, stacks, particles, classes): their stacks
+    ! renumbered from 1 and their particles with their image index in the stack (indstk), as
+    ! build_pool_publication sets them; the sieve's 2D parameters and selection, each set's class
+    ! labels offset by the classes of the sets before it (a particle without a class of its set is
+    ! deselected); and the sets' class tables concatenated in set order, the sieve's states kept and
+    ! each population counted from the selected particles. The 3D particles are prepared as
+    ! build_pool_publication prepares them. nstks is the number of stacks published (0:
+    ! nothing), ncls the classes. The class averages go with it through combine_sieve_classes.
     subroutine build_sieve_publication( sets, pub, nstks, ncls )
         class(sp_project), intent(inout) :: sets(:)
         class(sp_project), intent(inout) :: pub
@@ -224,13 +224,13 @@ contains
         call pub%os_ptcl3D%clean_entry('updatecnt', 'sampled')
     end subroutine build_sieve_publication
 
-    !> The sieve sets' class averages, their even and odd halves and their FRCs, concatenated in set
-    !! order into @p cavgsfname (its halves beside it) and @p frcsfname, the files of the publication
-    !! build_sieve_publication builds. @p stks(i) is set i's class-average stack ('' for a set
-    !! without classes) with its halves beside it (_even, _odd), @p frcs(i) its FRCs and @p ncls(i)
-    !! its classes; @p smpd is the class averages' pixel size. .false., with nothing written, when a
-    !! file is missing, a stack does not hold its set's classes, or the sets' boxes or FRC sizes
-    !! differ.
+    ! The sieve sets' class averages, their even and odd halves and their FRCs, concatenated in set
+    ! order into cavgsfname (its halves beside it) and frcsfname, the files of the publication
+    ! build_sieve_publication builds. `stks`(i) is set i's class-average stack ('' for a set
+    ! without classes) with its halves beside it (_even, _odd), frcs(i) its FRCs and ncls(i)
+    ! its classes; smpd is the class averages' pixel size. .false., with nothing written, when a
+    ! file is missing, a stack does not hold its set's classes, or the sets' boxes or FRC sizes
+    ! differ.
     function combine_sieve_classes( stks, frcs, ncls, smpd, cavgsfname, frcsfname ) result( l_ok )
         class(string), intent(in) :: stks(:), frcs(:)
         integer,       intent(in) :: ncls(:)
@@ -381,7 +381,7 @@ contains
         deallocate(l_stk)
     end subroutine build_pool_publication
 
-    !> Removes the publication @p projfile and the class averages and FRCs written beside it.
+    ! Removes the publication projfile and the class averages and FRCs written beside it.
     subroutine delete_pool_publication( projfile )
         use simple_fileio, only: strip_fext
         class(string), intent(in) :: projfile
@@ -398,7 +398,7 @@ contains
         call del_file(frcsfname)
     end subroutine delete_pool_publication
 
-    ! the class averages and FRCs files of the publication @p projfile, beside it
+    ! the class averages and FRCs files of the publication projfile, beside it
     subroutine pool_publication_names( projfile, cavgsfname, frcsfname )
         class(string), intent(in)  :: projfile
         type(string),  intent(out) :: cavgsfname, frcsfname
@@ -408,11 +408,11 @@ contains
         frcsfname  = fbody//'_'//FRCS_FILE
     end subroutine pool_publication_names
 
-    !> Appends the sieve sets @p sets to the pool project @p proj, in order: their micrographs, their
-    !! stacks renumbered after the project's (the particle ranges follow), and their particles as new
-    !! rows that point at their stack in the project, keep their shifts and have no 2D parameters,
-    !! update count or fractional-update weight. Sets without micrographs (the sieve's empty final
-    !! set) add nothing.
+    ! Appends the sieve sets `sets` to the pool project proj, in order: their micrographs, their
+    ! stacks renumbered after the project's (the particle ranges follow), and their particles as new
+    ! rows that point at their stack in the project, keep their shifts and have no 2D parameters,
+    ! update count or fractional-update weight. Sets without micrographs (the sieve's empty final
+    ! set) add nothing.
     subroutine append_project_sets( proj, sets )
         class(sp_project), intent(inout) :: proj
         class(sp_project), intent(inout) :: sets(:)
@@ -466,9 +466,9 @@ contains
         enddo
     end subroutine append_project_sets
 
-    ! Classes for the never-updated particles among the first @p nptcls of @p spproj, drawn among
-    ! its populated classes (of the first @p ncls) from a generator seeded with the iteration
-    ! @p iter, in one thread, so a run is reproducible; the process's generator state is restored
+    ! Classes for the never-updated particles among the first nptcls of spproj, drawn among
+    ! its populated classes (of the first ncls) from a generator seeded with the iteration
+    ! `iter`, in one thread, so a run is reproducible; the process's generator state is restored
     ! after. With no populated class they keep the class they have.
     subroutine draw_new_classes( spproj, nptcls, iter, ncls )
         use iso_fortran_env, only: int64

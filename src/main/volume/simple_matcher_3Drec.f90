@@ -27,9 +27,9 @@ end type
 
 contains
 
-    !> Appends one reconstruction pass to the partition's REC3D bench file:
-    !! reading, preparation, the accumulators' set-up and tear-down, the insertion alone (accumulation) and the
-    !! write of the part's accumulators, with the pass's read counts
+    ! Appends one reconstruction pass to the partition's REC3D bench file:
+    ! reading, preparation, the accumulators' set-up and tear-down, the insertion alone (accumulation) and the
+    ! write of the part's accumulators, with the pass's read counts
     subroutine write_rec3D_bench( self, params )
         use simple_bench_io, only: open_bench_report
         class(rec_worker_bench), intent(in) :: self
@@ -68,8 +68,8 @@ contains
         call fclose(fnr)
     end subroutine write_rec3D_bench
 
-    !> the poses a reconstruction pass inserts: one per particle image (its committed pose) and one per extra of the
-    !! weighted insertion that the search filled with a positive weight
+    ! the poses a reconstruction pass inserts: one per particle image (its committed pose) and one per extra of the
+    ! weighted insertion that the search filled with a positive weight
     integer(int64) function count_inserted_poses( pinds, extra ) result( nposes )
         integer,                           intent(in) :: pinds(:)
         type(prob_insert_poses), optional, intent(in) :: extra
@@ -86,7 +86,7 @@ contains
         enddo
     end function count_inserted_poses
 
-    !> Release reconstruction-only buffers after the final state is written.
+    ! Release reconstruction-only buffers after the final state is written.
     subroutine cleanup_rec_buffers( build, fplanes )
         use simple_imgarr_utils, only: dealloc_imgarr
         class(builder),                 intent(inout) :: build
@@ -105,11 +105,11 @@ contains
         call killimgbatch(build)
     end subroutine cleanup_rec_buffers
 
-    !>  Initiates objects required for online volumetric 3d reconstruction
-    !>  Does not read images
-    !>  cropped explicitly selects the box_crop pad-heap grid for the Fourier-crop
-    !!  path. It is explicit rather than inferred from params, so external init_rec
-    !!  callers (flex) keep full-size buffers unless they opt in.
+    !  Initiates objects required for online volumetric 3d reconstruction
+    !  Does not read images
+    !  cropped explicitly selects the box_crop pad-heap grid for the Fourier-crop
+    !  path. It is explicit rather than inferred from params, so external init_rec
+    !  callers (flex) keep full-size buffers unless they opt in.
     subroutine init_rec( params, build, maxbatchsz, fplanes, cropped )
         use simple_imgarr_utils, only: alloc_imgarr
         class(parameters),              intent(in)    :: params
@@ -141,13 +141,13 @@ contains
         endif
     end subroutine init_rec
 
-    !> Preprocess particle images for online 3D reconstruction. With crop_imgs, as the cropped 2D restoration
-    !! (cavger_update_sums): normalize at the native box, Fourier crop, taper and pad at box_crop without renorm,
-    !! shift and CTF in cropped pixels, and the sigma2 range capped at the crop Nyquist the cropped grid spans.
-    !! For model comparisons (FLEX's projected model): kfromto, the band (default the sigma2 range of build%esig;
-    !! the planes' Nyquist is then capped at it); observation_model, planes holding the whitened observation and
-    !! the forward transfer; whiten, whitening by the sigma2 spectra (default with the Euclidean objective).
-    !! records: the cropped observations come from the pass's records (take_records accepted pinds), ptcl_imgs unread.
+    ! Preprocess particle images for online 3D reconstruction. With crop_imgs, as the cropped 2D restoration
+    ! (cavger_update_sums): normalize at the native box, Fourier crop, taper and pad at box_crop without renorm,
+    ! shift and CTF in cropped pixels, and the sigma2 range capped at the crop Nyquist the cropped grid spans.
+    ! For model comparisons (FLEX's projected model): kfromto, the band (default the sigma2 range of build%esig;
+    ! the planes' Nyquist is then capped at it); observation_model, planes holding the whitened observation and
+    ! the forward transfer; whiten, whitening by the sigma2 spectra (default with the Euclidean objective).
+    ! records: the cropped observations come from the pass's records (take_records accepted pinds), ptcl_imgs unread.
     subroutine prep_imgs4rec( params, build, nptcls, ptcl_imgs, pinds, fplanes, crop_imgs, kfromto, &
         &observation_model, whiten, records )
         use simple_image, only: image
@@ -228,11 +228,11 @@ contains
         call grid%kill
     end subroutine prep_imgs4rec
 
-    !> The reconstruction plane of particle iptcl from its padded transform pad_img, prep_imgs4rec's
-    !! per-particle step: CTF and shift scaled to the cropped grid when cropped; whitened by the sigma2
-    !! spectrum of the particle's half when whiten; with observation_model the plane holds the whitened observation and the
-    !! forward transfer; with cap its Nyquist is capped at the band kfromto(2). grid is the plane grid of
-    !! pad_img's box, with the spectra attached when whiten (euclid_sigma2%prep_fplane_grid).
+    ! The reconstruction plane of particle iptcl from its padded transform pad_img, prep_imgs4rec's
+    ! per-particle step: CTF and shift scaled to the cropped grid when cropped; whitened by the sigma2
+    ! spectrum of the particle's half when whiten; with observation_model the plane holds the whitened observation and the
+    ! forward transfer; with cap its Nyquist is capped at the band kfromto(2). grid is the plane grid of
+    ! pad_img's box, with the spectra attached when whiten (euclid_sigma2%prep_fplane_grid).
     subroutine gen_rec_plane( params, build, iptcl, pad_img, cropped, kfromto, grid, whiten, observation_model, &
         &cap, fplane )
         use simple_image,         only: image

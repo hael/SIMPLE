@@ -55,8 +55,8 @@ contains
         call add_ui_program('solve2D', solve2D, prgtab, UI_CATEGORY)
     end subroutine new_solve2D
 
-    !> refine2D, the 2D counterpart of refine3D: shared memory, or the distributed master with nparts (its private
-    !! worker of the same name, simple_private_exec prg=refine2D, is checked against these required keys)
+    ! refine2D, the 2D counterpart of refine3D: shared memory, or the distributed master with nparts (its private
+    ! worker of the same name, simple_private_exec prg=refine2D, is checked against these required keys)
     subroutine new_refine2D( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
@@ -495,7 +495,7 @@ contains
         call add_ui_program('cls_expansion', cls_expansion, prgtab, UI_CATEGORY)
     end subroutine new_cls_expansion
 
-    !> center_ptcls: the particles centred from a sample's few low-resolution class averages and one wide-prior pass
+    ! center_ptcls: the particles centred from a sample's few low-resolution class averages and one wide-prior pass
     subroutine new_center_ptcls( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call center_ptcls%new(&
@@ -530,8 +530,8 @@ contains
         call add_ui_program('center_ptcls', center_ptcls, prgtab, UI_CATEGORY)
     end subroutine new_center_ptcls
 
-    !> validate_class_student: a solve2D teacher on a random sample, the class student trained on it and judged on the
-    !! rest against one dense pass
+    ! validate_class_student: a solve2D teacher on a random sample, the class student trained on it and judged on the
+    ! rest against one dense pass
     subroutine new_validate_class_student( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call validate_class_student%new(&

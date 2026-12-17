@@ -484,7 +484,7 @@ contains
         call o_stk%kill
     end subroutine add_stktab_2
     
-    !>  Only commits to disk when a change to the project is made
+    !  Only commits to disk when a change to the project is made
     module subroutine split_stk( self, nparts, dir )
         class(sp_project),       intent(inout) :: self
         integer,                 intent(in)    :: nparts

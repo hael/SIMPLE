@@ -64,8 +64,8 @@ contains
         call feats%kill
     end subroutine test_radial_input
 
-    !> a calculator of NPTCLS random particles without a CTF (the CTF matrices are ones), the Euclidean weights of
-    !! two unequal spectra memoised; the particles' rings and the weights are returned beside it
+    ! a calculator of NPTCLS random particles without a CTF (the CTF matrices are ones), the Euclidean weights of
+    ! two unequal spectra memoised; the particles' rings and the weights are returned beside it
     subroutine make_fixture( p, pftc, sigma2, ptcls, wk )
         type(parameters),                 intent(inout) :: p
         type(polarft_calc),               intent(inout) :: pftc
@@ -121,7 +121,7 @@ contains
         call cline%kill
     end subroutine make_fixture
 
-    !> a half ring shifted through the module's ramp equals the calculator's shift of the same particle
+    ! a half ring shifted through the module's ramp equals the calculator's shift of the same particle
     subroutine test_shift_ramp()
         real(sp),    allocatable, target :: sigma2(:,:)
         complex(sp), allocatable         :: ptcls(:,:,:), pft_sh(:,:), pft_calc(:,:)
@@ -181,8 +181,8 @@ contains
         deallocate(pft_sh, ctfmat, x_sh)
     end subroutine test_shift_feat
 
-    !> the conjugate wrap: the padding is the conjugate of the opposite end, a rotation by one grid step is the
-    !! Friedel-extended ring's cyclic shift, a half turn is the conjugate, a full turn the identity
+    ! the conjugate wrap: the padding is the conjugate of the opposite end, a rotation by one grid step is the
+    ! Friedel-extended ring's cyclic shift, a half turn is the conjugate, a full turn the identity
     subroutine test_conjugate_wrap()
         real(sp),    allocatable, target :: sigma2(:,:)
         complex(sp), allocatable         :: ptcls(:,:,:), pft_rot(:,:)
@@ -240,8 +240,8 @@ contains
         deallocate(ptcls, pft_rot, wk, sigma2, xrot, xpad, ctfmat)
     end subroutine test_conjugate_wrap
 
-    !> the Euclidean product of two packed tensors is the objective's weighted Hermitian product over the half ring,
-    !! half the full ring's; the weighted power is the calculator's self-term; the normalised tensor has unit norm
+    ! the Euclidean product of two packed tensors is the objective's weighted Hermitian product over the half ring,
+    ! half the full ring's; the weighted power is the calculator's self-term; the normalised tensor has unit norm
     subroutine test_packed_product()
         real(sp),    allocatable, target :: sigma2(:,:)
         complex(sp), allocatable         :: ptcls(:,:,:)
@@ -302,8 +302,8 @@ contains
         deallocate(ptcls, wk, sigma2, ctfa, ctfb)
     end subroutine test_packed_product
 
-    !> the ring mean of the CTF squared and its azimuthal variation; a tensor built from the calculator equals one
-    !! built from its arrays
+    ! the ring mean of the CTF squared and its azimuthal variation; a tensor built from the calculator equals one
+    ! built from its arrays
     subroutine test_ctf_ring_mean()
         real(sp),    allocatable, target :: sigma2(:,:)
         complex(sp), allocatable         :: ptcls(:,:,:)
@@ -357,8 +357,8 @@ contains
         deallocate(ptcls, wk, sigma2, ctfa)
     end subroutine test_ctf_ring_mean
 
-    !> the cache: written under a token and sealed with its contract, it serves the same project, selection, geometry
-    !! and weights bit for bit and refuses a change of any of them
+    ! the cache: written under a token and sealed with its contract, it serves the same project, selection, geometry
+    ! and weights bit for bit and refuses a change of any of them
     subroutine test_cache_contract()
         real(sp),    allocatable, target :: sigma2(:,:)
         complex(sp), allocatable         :: ptcls(:,:,:)
@@ -445,10 +445,10 @@ contains
         deallocate(ptcls, wk, wk_other, sigma2, ctfa)
     end subroutine test_cache_contract
 
-    !> The network's half ring: at most twice pi k_max angles, even, never above the calculator's (bgal at 15 A: 220
-    !! to 140; the medium assembly: 160 kept). A Friedel-symmetric ring whose angular harmonics lie inside the kept
-    !! band, given on the calculator's angles, is resampled exactly onto the network's angles, in both channels and
-    !! on every ring; the band's power scales with the angles, so the normalised tensor keeps unit weighted norm
+    ! The network's half ring: at most twice pi k_max angles, even, never above the calculator's (bgal at 15 A: 220
+    ! to 140; the medium assembly: 160 kept). A Friedel-symmetric ring whose angular harmonics lie inside the kept
+    ! band, given on the calculator's angles, is resampled exactly onto the network's angles, in both channels and
+    ! on every ring; the band's power scales with the angles, so the normalised tensor keeps unit weighted norm
     subroutine test_net_half_ring()
         integer,     parameter   :: N_IN = 72, KB(2) = [1, 4], JMAX = 10
         complex(sp), allocatable :: pft_in(:,:), pft_net(:,:)

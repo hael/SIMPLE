@@ -52,7 +52,7 @@ contains
         call set_fixed_seed(20261108)
     end subroutine init_params
 
-    !> Angular functions have the real-image Hermitian half-turn relation.
+    ! Angular functions have the real-image Hermitian half-turn relation.
     complex(sp) function angular_field(theta,k,bank,idir,half) result(value)
         real(dp), intent(in) :: theta
         integer,  intent(in) :: k,bank,idir,half
@@ -183,13 +183,13 @@ contains
         call cline%kill()
     end subroutine check_memo_banks
 
-    !> The rows of the shifted-particle bank (the 2D in-plane insertion's row: the particle shifted once by its shift
-    !! in its own frame, then every rotation of the reference) against two oracles, with a CTF that depends on the
-    !! angle (the astigmatic form 1 + a cos 2 theta + b sin 2 theta) and per-ring noise weights: the direct angular
-    !! sums of a particle multiplied by exp(-i phase) at its own samples' angles and the reference unshifted; and the
-    !! shifted-reference kernel at the shift R(theta_r) u of each rotation r (the frame rule of the refinement), whose
-    !! row at r is the bank's at r. The tolerance is that of the existing kernel against its oracle (single-precision
-    !! FFT sums). Run on the references as the last scoring pass left them (scaled by factor)
+    ! The rows of the shifted-particle bank (the 2D in-plane insertion's row: the particle shifted once by its shift
+    ! in its own frame, then every rotation of the reference) against two oracles, with a CTF that depends on the
+    ! angle (the astigmatic form 1 + a cos 2 theta + b sin 2 theta) and per-ring noise weights: the direct angular
+    ! sums of a particle multiplied by exp(-i phase) at its own samples' angles and the reference unshifted; and the
+    ! shifted-reference kernel at the shift R(theta_r) u of each rotation r (the frame rule of the refinement), whose
+    ! row at r is the bank's at r. The tolerance is that of the existing kernel against its oracle (single-precision
+    ! FFT sums). Run on the references as the last scoring pass left them (scaled by factor)
     subroutine check_bank_particle_frame(calc,refs,particles,ctfs,sigma2,factor)
         class(polarft_calc), intent(inout) :: calc
         complex(sp),         intent(in)    :: refs(:,:,:,:),particles(:,:,:)
@@ -232,8 +232,8 @@ contains
         deallocate(bank)
     end subroutine check_bank_particle_frame
 
-    !> The loss of the particle shifted by shift in its own frame (its samples multiplied by exp(-i phase) at their own
-    !! angles) against the unshifted reference at every rotation, as brute_scores sums it
+    ! The loss of the particle shifted by shift in its own frame (its samples multiplied by exp(-i phase) at their own
+    ! angles) against the unshifted reference at every rotation, as brute_scores sums it
     subroutine brute_particle_frame(ref,particle,ctf,sigma2,shift,expected_euclid)
         complex(sp), intent(in)  :: ref(:,2:),particle(:,2:)
         real(sp),    intent(in)  :: ctf(:,2:),sigma2(2:),shift(2)
@@ -266,7 +266,7 @@ contains
         enddo
     end subroutine brute_particle_frame
 
-    !> Direct angular sums, without FFTs or memoised reference terms.
+    ! Direct angular sums, without FFTs or memoised reference terms.
     subroutine brute_scores(ref,particle,ctf,sigma2,shift,expected_euclid,cc)
         complex(sp), intent(in)  :: ref(:,2:),particle(:,2:)
         real(sp),    intent(in)  :: ctf(:,2:),sigma2(2:),shift(2)
@@ -303,7 +303,7 @@ contains
         enddo
     end subroutine brute_scores
 
-    !> Finite angular harmonics, including the even/odd half-ring Nyquist mode.
+    ! Finite angular harmonics, including the even/odd half-ring Nyquist mode.
     complex(dp) function finite_field(theta,np) result(value)
         real(dp), intent(in) :: theta
         integer,  intent(in) :: np
@@ -316,7 +316,7 @@ contains
         endif
     end function finite_field
 
-    !> General-angle resampling agrees with closed forms without changing the source directions.
+    ! General-angle resampling agrees with closed forms without changing the source directions.
     subroutine check_frame_angles(np,nteam)
         integer, intent(in) :: np,nteam
         integer,             parameter           :: NSPACE      = 12, KS(2)=[2,6]

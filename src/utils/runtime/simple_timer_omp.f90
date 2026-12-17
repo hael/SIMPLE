@@ -3,7 +3,7 @@ module simple_timer_omp
 use simple_defs
 !$ use omp_lib
 implicit none
-real(dp), save :: last_time_point_mp = REAL(0., dp) !< Starting timesamp
+real(dp), save :: last_time_point_mp = REAL(0., dp) ! Starting timesamp
 public :: tic_omp, tickrate_omp
 public :: toc_omp, tdiff_omp, tocprint_omp
 public :: now_omp, reset_timer_omp
@@ -13,23 +13,23 @@ private
 
 contains
 
-    !> Force timestamps and clock rate to zero
+    ! Force timestamps and clock rate to zero
     subroutine reset_timer_omp()
         last_time_point_mp = REAL(0., dp)
     end subroutine reset_timer_omp
 
-    !< Get the clock tick count per second
+    ! Get the clock tick count per second
     real(dp) function tickrate_omp()
         tickrate_omp = REAL(1.0, dp)
     end function tickrate_omp
 
-    !< Get system_clock timestamp
+    ! Get system_clock timestamp
     real(dp) function tic_omp()
         tic_omp = OMP_get_wtime()
         last_time_point_mp = tic_omp
     end function tic_omp
 
-    !> Calculate the time from two timestamps
+    ! Calculate the time from two timestamps
     real(dp) function tdiff_omp(tend, tstart)
         real(dp), intent(in)           :: tend
         real(dp), intent(in), optional :: tstart
@@ -38,7 +38,7 @@ contains
         tdiff_omp = REAL(tend - last_time_point_mp, dp)
     end function tdiff_omp
 
-    !> Complete the timing regime using a reference timestamp or the one
+    ! Complete the timing regime using a reference timestamp or the one
     !  in last_time_point_mp
     real(dp) function toc_omp(start_optional)
         real(dp), intent(in), optional :: start_optional
@@ -49,7 +49,7 @@ contains
         last_time_point_mp = end_point_mp
     end function toc_omp
 
-    !> Complete the timing regime using a reference timestamp or the one
+    ! Complete the timing regime using a reference timestamp or the one
     !  in last_time_point_mp then print the results
     real(dp) function tocprint_omp(start_optional)
         real(dp), intent(in), optional :: start_optional
@@ -61,7 +61,7 @@ contains
         write (*, '(A,1d20.10)') " Elapsed time ", tocprint_omp
     end function tocprint_omp
 
-    !> print current time and date
+    ! print current time and date
     subroutine now_omp()
         character(len=8)  :: date
         character(len=10) :: time

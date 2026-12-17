@@ -5,8 +5,8 @@ implicit none
 
 contains
 
-    !> validate_class_student on 2 000 simulated beta-galactosidase particles with planted shifts, half of them the
-    !! teacher's: the programs' contract gated, the validation's reads reported to metrics.tsv
+    ! validate_class_student on 2 000 simulated beta-galactosidase particles with planted shifts, half of them the
+    ! teacher's: the programs' contract gated, the validation's reads reported to metrics.tsv
     module subroutine exec_test_class_student( self, cline )
         use simple_test_state_fixture,       only: state_fixture, FIX_SEARCH
         use simple_test_gate,                only: test_gate
@@ -20,9 +20,9 @@ contains
         integer, parameter :: NTRAIN    = 1000
         integer, parameter :: NCLS      = 10
         real,    parameter :: SNR       = 0.5
-        real,    parameter :: SHERR_PX  = 6. !< the planted shifts' range (pixels at 2.2 A): the center_ptcls test's
+        real,    parameter :: SHERR_PX  = 6. ! the planted shifts' range (pixels at 2.2 A): the center_ptcls test's
         integer, parameter :: NREADS    = 18
-        integer, parameter :: READ_TOP1 = 11 !< the read of the most likely class's agreement with the reference
+        integer, parameter :: READ_TOP1 = 11 ! the read of the most likely class's agreement with the reference
         ! each read: its file (1 the report, 2 the diagnostics), its row's label and the column of its number
         integer,           parameter   :: READ_FILE(NREADS) = [1,1,1,1,1,1,1,1,1,1, 2,2,2,2,2,2,2,2]
         integer,           parameter   :: READ_COL(NREADS)  = [1,1,1,1,2,1,2,1,1,1, 1,2,1,1,1,1,1,1]
@@ -140,9 +140,9 @@ contains
 
     contains
 
-        !> predict/'s particles predicted again in parts_check/shm (shared memory) and parts_check/distr (the master over
-        !! two parts), each from a copy of the project and its sigma2 store, with the model and the teacher's averages;
-        !! then one part whose range holds only an unselected row, in parts_check/empty
+        ! predict/'s particles predicted again in parts_check/shm (shared memory) and parts_check/distr (the master over
+        ! two parts), each from a copy of the project and its sigma2 store, with the model and the teacher's averages;
+        ! then one part whose range holds only an unselected row, in parts_check/empty
         subroutine master_as_shared_memory( l_table, l_cands, l_recs, l_clean, l_empty_part )
             use simple_fileio,                   only: files_identical
             use simple_defs_hhcnn,               only: CLASS_STUDENT_MODEL_FNAME, CLASS_STUDENT_PRED_TABLE, STUDENT_UNSEEN_PROJ
@@ -242,8 +242,8 @@ contains
             deallocate(input, runs)
         end subroutine master_as_shared_memory
 
-        !> each read's value: the READ_COL-th number after its label, on the first line of its file that starts with the
-        !! label (after leading blanks)
+        ! each read's value: the READ_COL-th number after its label, on the first line of its file that starts with the
+        ! label (after leading blanks)
         subroutine read_reads( v, found )
             use simple_defs_hhcnn, only: VALIDATE_CLASS_STUDENT_REPORT, VALIDATE_CLASS_STUDENT_DETAILS
             real,    intent(out) :: v(NREADS)

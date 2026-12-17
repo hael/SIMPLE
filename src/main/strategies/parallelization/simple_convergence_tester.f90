@@ -16,7 +16,7 @@ use simple_test_utils
 implicit none
 
 integer, parameter :: NPTCLS = 6
-integer, parameter :: NCONT  = 10 !< particles of the refine=cont rule fixture (90% is nine)
+integer, parameter :: NCONT  = 10 ! particles of the refine=cont rule fixture (90% is nine)
 real,    parameter :: TOL    = 1.e-5
 
 contains
@@ -67,9 +67,9 @@ contains
         call del_file(STATS_FILE)
     end subroutine run_all_convergence_tests
 
-    !> the state readout of the joint draw in STATS_FILE: set before a check, its n_eff at the draw's factor and at 1,
-    !! the mode fraction and the unrefined mass share of every state with rows are written (a state without rows,
-    !! share below zero, is not); the next check without a new readout writes none of them
+    ! the state readout of the joint draw in STATS_FILE: set before a check, its n_eff at the draw's factor and at 1,
+    ! the mode fraction and the unrefined mass share of every state with rows are written (a state without rows,
+    ! share below zero, is not); the next check without a new readout writes none of them
     subroutine test_state_readout_keys()
         class(parameters), allocatable :: params
         type(convergence) :: conv
@@ -119,16 +119,16 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_state_readout_keys
 
-    !> the polar shift map's centring exit (shift_sigma > 0 with the window's radius): two consecutive iterations
-    !! with no sampled particle carrying posterior mass beyond the window converge an otherwise unconverged run, an
-    !! iteration where they all do resets the count, and the key off never exits on it
+    ! the polar shift map's centring exit (shift_sigma > 0 with the window's radius): two consecutive iterations
+    ! with no sampled particle carrying posterior mass beyond the window converge an otherwise unconverged run, an
+    ! iteration where they all do resets the count, and the key off never exits on it
 
-    !> the 2D annealing tail (as the 3D one, keyed on the class overlap): a refine=prob run with prob_beta_end above
-    !! prob_beta whose class overlap converges starts the tail at the first converged iteration past minits (tail_start
-    !! = the next iteration) and converges at the tail's last iteration, PROB_BETA_TAIL after its start; before an
-    !! iteration's draws the budget starts the tail on the first of its last PROB_BETA_TAIL iterations, so it completes
-    !! at maxits, from the first iteration when the budget is PROB_BETA_TAIL (solve2D's last stage); a flat run has no
-    !! tail and converges as before
+    ! the 2D annealing tail (as the 3D one, keyed on the class overlap): a refine=prob run with prob_beta_end above
+    ! prob_beta whose class overlap converges starts the tail at the first converged iteration past minits (tail_start
+    ! = the next iteration) and converges at the tail's last iteration, PROB_BETA_TAIL after its start; before an
+    ! iteration's draws the budget starts the tail on the first of its last PROB_BETA_TAIL iterations, so it completes
+    ! at maxits, from the first iteration when the budget is PROB_BETA_TAIL (solve2D's last stage); a flat run has no
+    ! tail and converges as before
     subroutine test_posterior_anneal_tail2D()
         class(parameters), allocatable :: params
         type(convergence) :: conv, conv_short, conv_tight, conv_flat
@@ -215,7 +215,7 @@ contains
 
     contains
 
-        !> NPTCLS particles whose class overlap is complete and whose search scanned everything
+        ! NPTCLS particles whose class overlap is complete and whose search scanned everything
         subroutine converged_field( os_loc )
             type(oris), intent(inout) :: os_loc
             integer :: i
@@ -238,11 +238,11 @@ contains
 
     end subroutine test_posterior_anneal_tail2D
 
-    !> the annealing tail: a refine=prob run with prob_beta_end above prob_beta
-    !! searches flat while the resolution gains (FSC 0.5 or 0.143 finer than the previous iteration), starts the
-    !! tail at the first iteration where neither gained (tail_start = the next iteration), and converges at the
-    !! tail's last iteration, PROB_BETA_TAIL after its start; before an iteration's draws the budget starts the tail
-    !! on the first of its last PROB_BETA_TAIL iterations; a run without prob_beta_end never starts a tail
+    ! the annealing tail: a refine=prob run with prob_beta_end above prob_beta
+    ! searches flat while the resolution gains (FSC 0.5 or 0.143 finer than the previous iteration), starts the
+    ! tail at the first iteration where neither gained (tail_start = the next iteration), and converges at the
+    ! tail's last iteration, PROB_BETA_TAIL after its start; before an iteration's draws the budget starts the tail
+    ! on the first of its last PROB_BETA_TAIL iterations; a run without prob_beta_end never starts a tail
     subroutine test_posterior_anneal_tail()
         class(parameters), allocatable :: params
         type(convergence) :: conv, conv_short, conv_tight, conv_flat
@@ -328,11 +328,11 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_posterior_anneal_tail
 
-    !> the annealing tail's stall over every populated state (two states, the single draw's rule): a state still
-    !! gaining keeps the tail from starting although the best state stalls (state 1 flat from iteration 3, state 2
-    !! gaining until 4: the tail starts at 5); a state without a resolution is skipped (state 2 without one: state 1's
-    !! stall at iteration 3 starts the tail at 4); when no state is in both records, the best state's test decides
-    !! (state 2 alone at iteration 1, state 1 alone at 2, 8.5 / 7.5 A not finer than 8.0 / 7.0 A: the tail at 3)
+    ! the annealing tail's stall over every populated state (two states, the single draw's rule): a state still
+    ! gaining keeps the tail from starting although the best state stalls (state 1 flat from iteration 3, state 2
+    ! gaining until 4: the tail starts at 5); a state without a resolution is skipped (state 2 without one: state 1's
+    ! stall at iteration 3 starts the tail at 4); when no state is in both records, the best state's test decides
+    ! (state 2 alone at iteration 1, state 1 alone at 2, 8.5 / 7.5 A not finer than 8.0 / 7.0 A: the tail at 3)
     subroutine test_posterior_anneal_tail_states()
         class(parameters), allocatable :: params
         type(convergence) :: conv
@@ -396,9 +396,9 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_posterior_anneal_tail_states
 
-    !> NPTCLS particles (full scan, overlap 0.5: below the posterior overlap limit, so only the exits under test end a
-    !! stage), the first half in state 1 and the second in state 2, at each state's FSC=0.5 and FSC=0.143 resolutions
-    !! r(1:2) (0: none)
+    ! NPTCLS particles (full scan, overlap 0.5: below the posterior overlap limit, so only the exits under test end a
+    ! stage), the first half in state 1 and the second in state 2, at each state's FSC=0.5 and FSC=0.143 resolutions
+    ! r(1:2) (0: none)
     subroutine posterior_field_states( os_loc, r_s1, r_s2 )
         type(oris), intent(inout) :: os_loc
         real,       intent(in)    :: r_s1(2), r_s2(2)
@@ -423,8 +423,8 @@ contains
         end do
     end subroutine posterior_field_states
 
-    !> NPTCLS particles (full scan, overlap 0.5: below the posterior overlap limit, so only the exits under test end a
-    !! stage) at the given FSC=0.5 and FSC=0.143 resolutions
+    ! NPTCLS particles (full scan, overlap 0.5: below the posterior overlap limit, so only the exits under test end a
+    ! stage) at the given FSC=0.5 and FSC=0.143 resolutions
     subroutine posterior_field( os_loc, r05, r143 )
         type(oris), intent(inout) :: os_loc
         real,       intent(in)    :: r05, r143
@@ -442,12 +442,12 @@ contains
         end do
     end subroutine posterior_field
 
-    !> the weighted insertion's margin on the resolution exits (topk > 1): with a box of 100 pixels at 1 A the
-    !! shells are 100/k A, so lpexit 8 A (shell 13) becomes 7.143 A (shell 14), and no gain means none over two
-    !! iterations. A stage at 7.5, 7.0, 7.0, 7.0 A exits at its third iteration under the single draw and at its
-    !! fourth under topk 2; a stage settling at 7.2 A, past the limit but not past the next shell, exits under the
-    !! single draw and never under topk 2; the annealing tail's stall test (FSC 0.5 and 0.143 both flat) starts the
-    !! tail at the fourth iteration under the single draw and at the fifth under topk 2
+    ! the weighted insertion's margin on the resolution exits (topk > 1): with a box of 100 pixels at 1 A the
+    ! shells are 100/k A, so lpexit 8 A (shell 13) becomes 7.143 A (shell 14), and no gain means none over two
+    ! iterations. A stage at 7.5, 7.0, 7.0, 7.0 A exits at its third iteration under the single draw and at its
+    ! fourth under topk 2; a stage settling at 7.2 A, past the limit but not past the next shell, exits under the
+    ! single draw and never under topk 2; the annealing tail's stall test (FSC 0.5 and 0.143 both flat) starts the
+    ! tail at the fourth iteration under the single draw and at the fifth under topk 2
     subroutine test_posterior_exits_weighted_insertion()
         class(parameters), allocatable :: params
         type(convergence) :: conv1, conv2, conv_shell1, conv_shell2, tail1, tail2
@@ -506,7 +506,7 @@ contains
 
     contains
 
-        !> six iterations of a stage from a fresh stats file, the verdicts in at
+        ! six iterations of a stage from a fresh stats file, the verdicts in at
         subroutine run_stage( conv, at )
             type(convergence), intent(inout) :: conv
             logical,           intent(out)   :: at(6)
@@ -521,9 +521,9 @@ contains
 
     end subroutine test_posterior_exits_weighted_insertion
 
-    !> the plateau exit (lpexit set, here far finer than the stage reaches): no gain on the stage's best FSC=0.5
-    !! or FSC=0.143 and no overlap rise of 0.02 for three iterations ends the stage; any of them restarts the
-    !! count; a new startit starts new bests
+    ! the plateau exit (lpexit set, here far finer than the stage reaches): no gain on the stage's best FSC=0.5
+    ! or FSC=0.143 and no overlap rise of 0.02 for three iterations ends the stage; any of them restarts the
+    ! count; a new startit starts new bests
     subroutine test_stage_plateau_exit()
         class(parameters), allocatable :: params
         real,              parameter   :: MI_RISE(6) = [0.1, 0.2, 0.3, 0.31, 0.32, 0.33]
@@ -595,8 +595,8 @@ contains
 
     end subroutine test_stage_plateau_exit
 
-    !> A flat FSC crossing cannot terminate progress in the other crossing or the poses.
-    !! Small overlap gains accumulate; falling and returning to the same overlap is not a gain.
+    ! A flat FSC crossing cannot terminate progress in the other crossing or the poses.
+    ! Small overlap gains accumulate; falling and returning to the same overlap is not a gain.
     subroutine test_stage_exit_progress()
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: cline
@@ -668,7 +668,7 @@ contains
 
     end subroutine test_stage_exit_progress
 
-    !> 300 * 1.035 / 23 = 13.5 A: the weighted margin is the same shell as the measured FSC.
+    ! 300 * 1.035 / 23 = 13.5 A: the weighted margin is the same shell as the measured FSC.
     subroutine test_stage_exit_shell_boundary()
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: cline
@@ -713,12 +713,12 @@ contains
         deallocate(params, cline, os)
     end subroutine test_stage_exit_shell_boundary
 
-    !> the probability tables' posterior draws: a stage ends once the orientation overlap passes the stage's limit
-    !! (0.99 here; an intermediate solve3D stage's 0.95), at a small visited fraction too (a neighbourhood search
-    !! visits few references); 0.98 does not end a 0.99 stage but ends a 0.95 one; below the limit the lpexit rule
-    !! still ends the stage (a stalled 7.5 A past lpexit 8 at the stage's second iteration); the hill-climbing
-    !! neighbourhood modes (shc, snhc) never end on the overlap; with an annealing tail the overlap starts the tail,
-    !! which then ends the stage at its last iteration
+    ! the probability tables' posterior draws: a stage ends once the orientation overlap passes the stage's limit
+    ! (0.99 here; an intermediate solve3D stage's 0.95), at a small visited fraction too (a neighbourhood search
+    ! visits few references); 0.98 does not end a 0.99 stage but ends a 0.95 one; below the limit the lpexit rule
+    ! still ends the stage (a stalled 7.5 A past lpexit 8 at the stage's second iteration); the hill-climbing
+    ! neighbourhood modes (shc, snhc) never end on the overlap; with an annealing tail the overlap starts the tail,
+    ! which then ends the stage at its last iteration
     subroutine test_posterior_overlap_rule()
         class(parameters), allocatable :: params
         type(convergence) :: conv
@@ -771,8 +771,8 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_posterior_overlap_rule
 
-    !> Complete pose overlap cannot truncate a standalone sigma ramp; a solve3D stage (bounds on the command line) and
-    !! measured stages exit as any stage does.
+    ! Complete pose overlap cannot truncate a standalone sigma ramp; a solve3D stage (bounds on the command line) and
+    ! measured stages exit as any stage does.
     subroutine test_sigma2_annealing_convergence()
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: cline
@@ -828,7 +828,7 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_sigma2_annealing_convergence
 
-    !> Two populated states and one empty slot: current joint observations alone determine the minimum overlap.
+    ! Two populated states and one empty slot: current joint observations alone determine the minimum overlap.
     subroutine test_posterior_multistate_overlap()
         integer,           parameter   :: NROWS    = 400
         character(len=10), parameter   :: MODES(2) = [character(len=10) :: 'prob', 'prob_neigh']
@@ -927,7 +927,7 @@ contains
         call del_file(STATS_FILE)
     end subroutine check_multistate_overlap
 
-    !> A full-budget stage cannot exit early or begin its tail early; a shorter minimum still allows overlap exits.
+    ! A full-budget stage cannot exit early or begin its tail early; a shorter minimum still allows overlap exits.
     subroutine test_posterior_minimum_iterations()
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: cline
@@ -978,9 +978,9 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_posterior_minimum_iterations
 
-    !> check_conv3D of a single-state pass of NPTCLS frozen particles (frac 100, mi_proj 1 or mi) at FSC=0.5
-    !! 7.5 A, iteration which_iter of a stage from startit, with the refine mode, lpexit and, for prob_neigh, the
-    !! neighbourhood mode as given, at the cline overlap 0.99 or overlap
+    ! check_conv3D of a single-state pass of NPTCLS frozen particles (frac 100, mi_proj 1 or mi) at FSC=0.5
+    ! 7.5 A, iteration which_iter of a stage from startit, with the refine mode, lpexit and, for prob_neigh, the
+    ! neighbourhood mode as given, at the cline overlap 0.99 or overlap
     logical function frozen_converged( refine, lpexit, which_iter, startit, neigh_mode, mi, frac, overlap ) result( converged )
         character(len=*),           intent(in) :: refine
         real,                       intent(in) :: lpexit
@@ -1022,8 +1022,8 @@ contains
         deallocate(params)
     end function frozen_converged
 
-    !> Six particles: corr 0.1 i, corr_cart 0.5 + 0.05 i, improved on the odd ones; the
-    !! sampled mask holds particles 1, 2, 3 and 6.
+    ! Six particles: corr 0.1 i, corr_cart 0.5 + 0.05 i, improved on the odd ones; the
+    ! sampled mask holds particles 1, 2, 3 and 6.
     subroutine make_field( os, mask )
         type(oris), intent(inout) :: os
         logical,    intent(out)   :: mask(NPTCLS)
@@ -1068,9 +1068,9 @@ contains
         call os%kill
     end subroutine test_polar_pass_scores
 
-    !> with no transaction status recorded a Cartesian pass does not converge, and it still reports
-    !! its pose update statistics; the same field under a discrete mode, with or without the continuous pass,
-    !! converges by the discrete rule
+    ! with no transaction status recorded a Cartesian pass does not converge, and it still reports
+    ! its pose update statistics; the same field under a discrete mode, with or without the continuous pass,
+    ! converges by the discrete rule
     subroutine test_cartesian_pass_statistics()
         type(convergence) :: conv
         type(parameters)  :: params
@@ -1127,10 +1127,10 @@ contains
         call os%kill
     end subroutine test_cartesian_pass_statistics
 
-    !> three states of two particles, all updated: a mean scan of 96% with a joint overlap of 0.5 ends
-    !! solve3D's multi-state stage 2 (scan_exit=yes, fracsrch=95) and not stage 1 (no key, fracsrch=99),
-    !! nor the rule without the key at fracsrch=95; 94% does not end stage 2; with every state's
-    !! overlap above 0.96 the present rule still converges without the key
+    ! three states of two particles, all updated: a mean scan of 96% with a joint overlap of 0.5 ends
+    ! solve3D's multi-state stage 2 (scan_exit=yes, fracsrch=95) and not stage 1 (no key, fracsrch=99),
+    ! nor the rule without the key at fracsrch=95; 94% does not end stage 2; with every state's
+    ! overlap above 0.96 the present rule still converges without the key
     subroutine test_multistate_scan_exit()
         type(oris) :: os
         call make_multistate_field(os, frac=96., mi_proj=0.5)
@@ -1146,8 +1146,8 @@ contains
         call os%kill
     end subroutine test_multistate_scan_exit
 
-    !> NPTCLS particles, two per state 1-3, all sampled and updated in generation 1, each scanning
-    !! frac % of the search space with orientation overlap mi_proj
+    ! NPTCLS particles, two per state 1-3, all sampled and updated in generation 1, each scanning
+    ! frac % of the search space with orientation overlap mi_proj
     subroutine make_multistate_field( os, frac, mi_proj )
         type(oris), intent(inout) :: os
         real,       intent(in)    :: frac, mi_proj
@@ -1165,7 +1165,7 @@ contains
         end do
     end subroutine make_multistate_field
 
-    !> check_conv3D of a three-state shc pass on os with the stage's fracsrch, with or without scan_exit
+    ! check_conv3D of a three-state shc pass on os with the stage's fracsrch, with or without scan_exit
     logical function multistate_converged( os, fracsrch, l_scan_exit ) result( converged )
         type(oris), intent(inout) :: os
         real,       intent(in)    :: fracsrch
@@ -1188,11 +1188,11 @@ contains
         deallocate(params)
     end function multistate_converged
 
-    !> lpexit=8 A over consecutive iterations of a stage from iteration 1: 9 A holds it, 7.5 A still
-    !! gaining holds it, a repeated 7.5 A ends it and so does a loss to 7.6 A; the first iteration of
-    !! a stage from 5 does not compare with the last of the previous stage, an earlier stage's stats
-    !! are not this stage's and without lpexit a stalled 7.5 A holds; with three states the best
-    !! (7.5 A, not the particle average of 8.83 A) is compared with the previous best
+    ! lpexit=8 A over consecutive iterations of a stage from iteration 1: 9 A holds it, 7.5 A still
+    ! gaining holds it, a repeated 7.5 A ends it and so does a loss to 7.6 A; the first iteration of
+    ! a stage from 5 does not compare with the last of the previous stage, an earlier stage's stats
+    ! are not this stage's and without lpexit a stalled 7.5 A holds; with three states the best
+    ! (7.5 A, not the particle average of 8.83 A) is compared with the previous best
     subroutine test_lpexit_gain_guard()
         call del_file(STATS_FILE)
         call assert_false(lpexit_converged([9.0], 1, 1, 8.), 'the stage ended short of lpexit')
@@ -1208,9 +1208,9 @@ contains
         call del_file(STATS_FILE)
     end subroutine test_lpexit_gain_guard
 
-    !> check_conv3D of a shc pass at iteration which_iter of a stage from startit, NPTCLS particles
-    !! split evenly over size(res05) states at FSC=0.5 resolutions res05; a 50% scan with overlap 0.5
-    !! holds the regular rule, so only the lpexit rule can converge
+    ! check_conv3D of a shc pass at iteration which_iter of a stage from startit, NPTCLS particles
+    ! split evenly over size(res05) states at FSC=0.5 resolutions res05; a 50% scan with overlap 0.5
+    ! holds the regular rule, so only the lpexit rule can converge
     logical function lpexit_converged( res05, which_iter, startit, lpexit ) result( converged )
         real,    intent(in) :: res05(:), lpexit
         integer, intent(in) :: which_iter, startit
@@ -1246,7 +1246,7 @@ contains
         deallocate(params)
     end function lpexit_converged
 
-    !> the bounds are inclusive; only an accepted or a finite no-improvement outcome is stable
+    ! the bounds are inclusive; only an accepted or a finite no-improvement outcome is stable
     subroutine test_cont_particle_stable()
         integer :: rejected(6), i
         call assert_true(cont_particle_stable(CARTFT_ACCEPTED, 0.5, 1.0, CONT_CONV_ROT_DEG, CONT_CONV_SHIFT_A), &
@@ -1267,9 +1267,9 @@ contains
         enddo
     end subroutine test_cont_particle_stable
 
-    !> every particle sampled: nine of ten stable converges, eight does not, a finite no-improvement
-    !! converges, an all-rejected pass at zero pose update does not, the shift bound is in A, one state
-    !! below 90% vetoes, and minits holds
+    ! every particle sampled: nine of ten stable converges, eight does not, a finite no-improvement
+    ! converges, an all-rejected pass at zero pose update does not, the shift bound is in A, one state
+    ! below 90% vetoes, and minits holds
     subroutine test_cont_rule_full_sample()
         type(convergence) :: conv
         type(oris)        :: os
@@ -1309,9 +1309,9 @@ contains
         call os%kill
     end subroutine test_cont_rule_full_sample
 
-    !> half samples: a passing first half covers 50% (no convergence), the passing second half
-    !! completes the streak (convergence); a failing iteration resets the streak, after which one
-    !! passing half covers 50% again
+    ! half samples: a passing first half covers 50% (no convergence), the passing second half
+    ! completes the streak (convergence); a failing iteration resets the streak, after which one
+    ! passing half covers 50% again
     subroutine test_cont_rule_streak()
         type(convergence) :: conv, conv_fresh
         type(oris)        :: os
@@ -1339,9 +1339,9 @@ contains
         call os%kill
     end subroutine test_cont_rule_streak
 
-    !> the parameters cont_conv_rot, cont_conv_shift and cont_conv_frac replace the defaults: a 0.4 deg
-    !! move fails a 0.3 deg bound, a 0.5 A shift fails 0.4 A, eight of ten stable pass a 0.8 fraction,
-    !! and the tight tomography bounds (0.05 deg, 0.1 A) accept only small pose update; fresh histories
+    ! the parameters cont_conv_rot, cont_conv_shift and cont_conv_frac replace the defaults: a 0.4 deg
+    ! move fails a 0.3 deg bound, a 0.5 A shift fails 0.4 A, eight of ten stable pass a 0.8 fraction,
+    ! and the tight tomography bounds (0.05 deg, 0.1 A) accept only small pose update; fresh histories
     subroutine test_cont_rule_tunable()
         class(parameters), allocatable :: defaults
         type(oris) :: os
@@ -1365,7 +1365,7 @@ contains
         call os%kill
     end subroutine test_cont_rule_tunable
 
-    !> check_conv3D of a refine=cont pass at smpd 1 with a fresh history and optional bounds
+    ! check_conv3D of a refine=cont pass at smpd 1 with a fresh history and optional bounds
     logical function fresh_cont_converged( os, rot_lim, shift_lim, frac_lim ) result( converged )
         type(oris),     intent(inout) :: os
         real, optional, intent(in)    :: rot_lim, shift_lim, frac_lim
@@ -1373,8 +1373,8 @@ contains
         converged = cont_converged(conv, os, 1., 1, .false., rot_lim=rot_lim, shift_lim=shift_lim, frac_lim=frac_lim)
     end function fresh_cont_converged
 
-    !> NCONT particles of state 1, all sampled in generation 1, every transaction ending with status
-    !! (default accepted), rotation rot/2 + rot/2 deg (default 0.2 + 0.2) and shift sh px (default 0.5)
+    ! NCONT particles of state 1, all sampled in generation 1, every transaction ending with status
+    ! (default accepted), rotation rot/2 + rot/2 deg (default 0.2 + 0.2) and shift sh px (default 0.5)
     subroutine make_cont_field( os, status, rot, sh )
         type(oris),        intent(inout) :: os
         integer, optional, intent(in)    :: status
@@ -1403,7 +1403,7 @@ contains
         end do
     end subroutine make_cont_field
 
-    !> no particle sampled or updated yet
+    ! no particle sampled or updated yet
     subroutine clear_samples( os )
         type(oris), intent(inout) :: os
         integer :: i
@@ -1413,7 +1413,7 @@ contains
         end do
     end subroutine clear_samples
 
-    !> half ihalf (1: particles 1-5, 2: 6-10) sampled in generation gen
+    ! half ihalf (1: particles 1-5, 2: 6-10) sampled in generation gen
     subroutine sample_half( os, ihalf, gen )
         type(oris), intent(inout) :: os
         integer,    intent(in)    :: ihalf, gen
@@ -1424,7 +1424,7 @@ contains
         end do
     end subroutine sample_half
 
-    !> check_conv3D of a refine=cont pass on os, with the history conv carries
+    ! check_conv3D of a refine=cont pass on os, with the history conv carries
     logical function cont_converged( conv, os, smpd, nstates, l_frac, minits, rot_lim, shift_lim, frac_lim ) result( converged )
         type(convergence), intent(inout) :: conv
         type(oris),        intent(inout) :: os

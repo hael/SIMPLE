@@ -30,10 +30,10 @@ private
 
 contains
 
-    !> One message per class average @p inds(i) (or picking reference) as tile i of the sprite
-    !! sheet @p jpg, row by row in an @p xtiles x @p ytiles grid; @p stk is the stack the tiles
-    !! come from. The messages carry each class's resolution and population when given, either
-    !! from @p os_cls2D (indexed by class) or as @p res and @p pop (indexed like @p inds).
+    ! One message per class average `inds`(i) (or picking reference) as tile i of the sprite
+    ! sheet jpg, row by row in an xtiles x ytiles grid; stk is the stack the tiles
+    ! come from. The messages carry each class's resolution and population when given, either
+    ! from os_cls2D (indexed by class) or as `res` and pop (indexed like `inds`).
     subroutine send_cavgs( pipe, meta, jpg, inds, stk, xtiles, ytiles, os_cls2D, res, pop )
         class(stream_pipe),        intent(inout) :: pipe
         type(gui_metadata_cavg2D), intent(inout) :: meta
@@ -85,9 +85,9 @@ contains
 
     end subroutine send_cavgs
 
-    !> The three orthogonal reprojections of state @p istate (of @p nstates) as tiles 1-3 of the
-    !! one-row sprite sheet @p jpg of volume @p vol, one message each: index @p istate, position
-    !! (istate - 1) * 3 + tile of 3 * @p nstates, and the state's population @p pop.
+    ! The three orthogonal reprojections of state istate (of nstates) as tiles 1-3 of the
+    ! one-row sprite sheet jpg of volume `vol`, one message each: index istate, position
+    ! (istate - 1) * 3 + tile of 3 * nstates, and the state's population pop.
     subroutine send_reproj_tiles( pipe, meta, jpg, vol, istate, nstates, pop )
         class(stream_pipe),        intent(inout) :: pipe
         type(gui_metadata_cavg2D), intent(inout) :: meta
@@ -106,9 +106,9 @@ contains
         enddo
     end subroutine send_reproj_tiles
 
-    !> Thumbnail, CTF values and picked positions of the @p nmax most recent micrographs of
-    !! @p os_mic, one message each; nothing when the segment has no thumbnails or box files yet.
-    !! A micrograph whose box file is missing is sent without positions.
+    ! Thumbnail, CTF values and picked positions of the nmax most recent micrographs of
+    ! os_mic, one message each; nothing when the segment has no thumbnails or box files yet.
+    ! A micrograph whose box file is missing is sent without positions.
     subroutine send_recent_micrographs( pipe, meta, os_mic, nmax )
         class(stream_pipe),            intent(inout) :: pipe
         type(gui_metadata_micrograph), intent(inout) :: meta

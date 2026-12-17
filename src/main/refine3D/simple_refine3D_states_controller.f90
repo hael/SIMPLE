@@ -31,13 +31,13 @@ integer, parameter :: MINITS_REFINE3D_STATES                      = 10
 integer, parameter :: MAXITS_REFINE3D_STATES_CAP                  = 50
 real,    parameter :: TARGET_UPDATES_PER_PARTICLE_REFINE3D_STATES = 4.0
 
-!> the settings that differ between the lineages the controller serves; the defaults are the particle lineage's
+! the settings that differ between the lineages the controller serves; the defaults are the particle lineage's
 type :: refine3D_states_policy
-    character(len=STDLEN)           :: label = ''                   !< workflow label of the log lines and errors
-    type(refine3D_flex_init_policy) :: flex                         !< the flex_pca initialization; its weights are discarded
-    logical                         :: l_full_batch       = .false. !< every active row in every iteration, no sample
-    logical                         :: l_gui_stages       = .true.  !< every stage map is published to the GUI
-    logical                         :: l_final_assignment = .true.  !< draw every particle's final state and pose
+    character(len=STDLEN)           :: label = ''                   ! workflow label of the log lines and errors
+    type(refine3D_flex_init_policy) :: flex                         ! the flex_pca initialization; its weights are discarded
+    logical                         :: l_full_batch       = .false. ! every active row in every iteration, no sample
+    logical                         :: l_gui_stages       = .true.  ! every stage map is published to the GUI
+    logical                         :: l_final_assignment = .true.  ! draw every particle's final state and pose
 end type refine3D_states_policy
 
 type :: refine3D_states_controller
@@ -103,8 +103,8 @@ contains
         self%policy = policy
     end subroutine new
 
-    !> Before params%new: refuses volume inputs and derived keys, and translates pose_policy and the
-    !! local pose bounds into the matcher's keys
+    ! Before params%new: refuses volume inputs and derived keys, and translates pose_policy and the
+    ! local pose bounds into the matcher's keys
     subroutine normalize_inputs( self, cline )
         use simple_linalg, only: deg2rad
         use simple_math,   only: round2even
@@ -149,8 +149,8 @@ contains
         call pose_policy_arg%kill
     end subroutine normalize_inputs
 
-    !> Before params%new: state=0/1 input is initialized by flex_pca; a project that already carries
-    !! multi-state labels refines those states instead
+    ! Before params%new: state=0/1 input is initialized by flex_pca; a project that already carries
+    ! multi-state labels refines those states instead
     subroutine resolve_states( self, cline )
         use simple_defs_flex, only: FLEX_INIT_MIN_NSTATES
         class(refine3D_states_controller), intent(inout) :: self
@@ -168,7 +168,7 @@ contains
         endif
     end subroutine resolve_states
 
-    !> Before params%new: the default sample size and the planner-driven downscaling
+    ! Before params%new: the default sample size and the planner-driven downscaling
     subroutine resolve_sampling( self, cline )
         class(refine3D_states_controller), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
@@ -185,7 +185,7 @@ contains
         call cline%set('autoscale', 'yes')
     end subroutine resolve_sampling
 
-    !> Before params%new: an explicit maxits caps the march
+    ! Before params%new: an explicit maxits caps the march
     subroutine read_maxits( self, cline )
         class(refine3D_states_controller), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
@@ -226,8 +226,8 @@ contains
         end select
     end subroutine validate
 
-    !> state=0/1 input: flex_pca labels the particles and delivers the state maps; flex_mean replaces the
-    !! project consensus map flex would otherwise pick up
+    ! state=0/1 input: flex_pca labels the particles and delivers the state maps; flex_mean replaces the
+    ! project consensus map flex would otherwise pick up
     subroutine initialize_states( self, params, cline, flex_mean )
         class(refine3D_states_controller), intent(inout) :: self
         class(parameters),                 intent(inout) :: params
@@ -243,7 +243,7 @@ contains
         endif
     end subroutine initialize_states
 
-    !> the sample per iteration, the stage cap, the downscaling and the coverage report
+    ! the sample per iteration, the stage cap, the downscaling and the coverage report
     subroutine plan( self, params, cline )
         class(refine3D_states_controller), intent(inout) :: self
         class(parameters),                 intent(inout) :: params
@@ -253,7 +253,7 @@ contains
         call self%report_coverage(params)
     end subroutine plan
 
-    !> labelled input: state maps from the project or reconstructed from the labels
+    ! labelled input: state maps from the project or reconstructed from the labels
     subroutine startup_maps( self, params, cline )
         class(refine3D_states_controller), intent(inout) :: self
         class(parameters),                 intent(in)    :: params
@@ -261,7 +261,7 @@ contains
         if( .not. self%l_flex_init ) call self%initialize_state_volumes(params, cline)
     end subroutine startup_maps
 
-    !> iters_done: refinement iterations the caller already ran, so the march numbers its own after them
+    ! iters_done: refinement iterations the caller already ran, so the march numbers its own after them
     subroutine run_march( self, params, cline, xrefine3D, gui_comm, iters_done )
         use simple_strategy_sigma2, only: prepare_start_sigma_anchor
         class(refine3D_states_controller), intent(inout) :: self
@@ -366,7 +366,7 @@ contains
         enddo
     end subroutine reject_input_volumes
 
-    !> whether the input project already carries populated multi-state labels
+    ! whether the input project already carries populated multi-state labels
     logical function project_has_multistate_labels( self, cline ) result( l_multi )
         class(refine3D_states_controller), intent(in)    :: self
         class(cmdline),                    intent(inout) :: cline
@@ -500,8 +500,8 @@ contains
         endif
     end subroutine set_sampling
 
-    !> The sampling units of balance=cavg (none without selected class averages) on CLASS_SAMPLING_FILE;
-    !! returns the draws one full sweep of the active particles takes
+    ! The sampling units of balance=cavg (none without selected class averages) on CLASS_SAMPLING_FILE;
+    ! returns the draws one full sweep of the active particles takes
     integer function prepare_sampling_units( self, params, cline ) result( sweep )
         use simple_class_sample_io,         only: write_class_samples
         use simple_defs_fname,              only: CLASS_SAMPLING_FILE
@@ -526,8 +526,8 @@ contains
         call sampling_proj%kill
     end function prepare_sampling_units
 
-    !> the unit table against the draws planned: the frequency blocks of the prob_neigh march, one
-    !! sticky subset each
+    ! the unit table against the draws planned: the frequency blocks of the prob_neigh march, one
+    ! sticky subset each
     subroutine report_coverage( self, params )
         use simple_view_partition_sampling, only: report_class_sample_coverage
         class(refine3D_states_controller), intent(inout) :: self
@@ -716,7 +716,7 @@ contains
 
     contains
 
-        !> the log-blend weight at a planned iteration: 0 before the ramp, 1 at the march's last iteration
+        ! the log-blend weight at a planned iteration: 0 before the ramp, 1 at the march's last iteration
         real function ramp_weight( iter )
             integer, intent(in) :: iter
             if( ramp_last == ramp_first )then
@@ -840,7 +840,7 @@ contains
         call update_proj%kill
     end subroutine read_update_coverage
 
-    !> Draw every active particle's state and pose at the physical posterior on the march's final maps.
+    ! Draw every active particle's state and pose at the physical posterior on the march's final maps.
     subroutine run_final_assignment( self, params, cline, xrefine3D )
         use simple_defs,   only: PI
         use simple_linalg, only: rad2deg

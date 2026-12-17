@@ -17,18 +17,18 @@ integer :: ftexp_transf_kzero ! index shift for transfer & b-factor matrix
 
 type :: ft_expanded
     private
-    complex,     allocatable :: cmat(:,:)           !< Fourier components
-    logical,     allocatable :: bandmsk(:,:)        !< for band-passed correlation
-    complex(dp), allocatable :: tmp_cmat12(:,:)     !< temporary matrix for shift search
-    real                     :: hp                  !< high-pass limit
-    real                     :: lp                  !< low-pass limit
-    real                     :: smpd  = 0.          !< sampling distance of originating image
-    real(dp)                 :: sumsq = 0.d0        !< sum of squares
-    integer                  :: lims(3,2)           !< physical limits for the Fourier transform
-    integer                  :: flims(3,2)          !< shifted limits
-    integer                  :: ldim(3) = [1,1,1]   !< logical dimension of originating image
-    integer                  :: kzero               !< to determine shift index to be applied to access the transfer matrix
-    logical                  :: existence = .false. !< existence
+    complex,     allocatable :: cmat(:,:)           ! Fourier components
+    logical,     allocatable :: bandmsk(:,:)        ! for band-passed correlation
+    complex(dp), allocatable :: tmp_cmat12(:,:)     ! temporary matrix for shift search
+    real                     :: hp                  ! high-pass limit
+    real                     :: lp                  ! low-pass limit
+    real                     :: smpd  = 0.          ! sampling distance of originating image
+    real(dp)                 :: sumsq = 0.d0        ! sum of squares
+    integer                  :: lims(3,2)           ! physical limits for the Fourier transform
+    integer                  :: flims(3,2)          ! shifted limits
+    integer                  :: ldim(3) = [1,1,1]   ! logical dimension of originating image
+    integer                  :: kzero               ! to determine shift index to be applied to access the transfer matrix
+    logical                  :: existence = .false. ! existence
   contains
     ! constructors
     procedure          :: new
@@ -400,9 +400,9 @@ contains
 
     ! FOR SHIFT OPTIMIZATION
 
-    !< allocate & calculate tmp matrix for cost function
+    ! allocate & calculate tmp matrix for cost function
     subroutine alloc_and_calc_tmp_cmat12( self, self_reference, denominator )
-        class(ft_expanded), intent(inout) :: self !< is the particle instance
+        class(ft_expanded), intent(inout) :: self ! is the particle instance
         class(ft_expanded), intent(in)    :: self_reference
         real(dp),           intent(out)   :: denominator
         logical :: do_alloc, valid
@@ -436,7 +436,7 @@ contains
         if(allocated(self%tmp_cmat12)) deallocate(self%tmp_cmat12)
     end subroutine dealloc_tmp_cmat12
 
-    !< cost function for minimizer, cost only
+    ! cost function for minimizer, cost only
     pure function corr_shifted_cost_8( self, shvec, denominator )result( r )
         class(ft_expanded), intent(in) :: self
         real(dp),           intent(in) :: shvec(2), denominator
@@ -474,7 +474,7 @@ contains
         r = (r1 + 2.d0*r2) * num / denominator
     end function corr_shifted_cost_8
 
-    !< cost function for minimizer, gradient only
+    ! cost function for minimizer, gradient only
     subroutine corr_gshifted_cost_8( self, shvec, denominator, grad )
         class(ft_expanded), intent(inout) :: self
         real(dp),           intent(in)    :: shvec(2), denominator
@@ -513,7 +513,7 @@ contains
         grad(2) = (g1(2)+ 2.d0*g2(2)) * num / denominator
     end subroutine corr_gshifted_cost_8
 
-    !< cost function for minimizer, f and gradient
+    ! cost function for minimizer, f and gradient
     subroutine corr_fdfshifted_cost_8( self, shvec, denominator, f, grad )
         class(ft_expanded), intent(inout) :: self
         real(dp),           intent(in)    :: shvec(2), denominator
@@ -560,9 +560,9 @@ contains
         grad(2) = (g1(2)+ 2.d0*g2(2)) * num / denominator
     end subroutine corr_fdfshifted_cost_8
 
-    !< the cost's Gauss-Newton matrix for the Levenberg-Marquardt shift search: num/denominator times the sum over the
-    !! band of w |T| t t^T (T = tmp_cmat12, t the transfer vector, w 1 at h = 0 and 2 beyond), the Hessian at a zero
-    !! residual; it does not depend on the shift
+    ! the cost's Gauss-Newton matrix for the Levenberg-Marquardt shift search: num/denominator times the sum over the
+    ! band of w |T| t t^T (T = tmp_cmat12, t the transfer vector, w 1 at h = 0 and 2 beyond), the Hessian at a zero
+    ! residual; it does not depend on the shift
     subroutine corr_shifted_curv_8( self, denominator, curv )
         class(ft_expanded), intent(in)  :: self
         real(dp),           intent(in)  :: denominator
@@ -594,7 +594,7 @@ contains
 
     ! DESTRUCTOR
 
-    !>  \brief  is a destructor
+    ! is a destructor
     subroutine kill( self )
         class(ft_expanded), intent(inout) :: self
         if( self%existence )then

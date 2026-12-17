@@ -11,7 +11,7 @@ public :: param_registry
 type :: char_binding
     character(len=KEYLEN)     :: key   = ''
     character(len=:), pointer :: var   => null()
-    logical                   :: yesno = .false. !< a yes/no key: any other value stops
+    logical                   :: yesno = .false. ! a yes/no key: any other value stops
 end type char_binding
 
 type :: string_binding
@@ -108,8 +108,8 @@ contains
         self%char_bindings(self%nchars)%var => var
     end subroutine add_char_fixed
 
-    !> a key declared with the choices (yes|no): apply_cmdline refuses any other value
-    !! (scripts/simple_check.py cli_chain requires this binding for every such key)
+    ! a key declared with the choices (yes|no): apply_cmdline refuses any other value
+    ! (scripts/simple_check.py cli_chain requires this binding for every such key)
     subroutine add_yesno(self, key, var)
         class(param_registry),    intent(inout) :: self
         character(len=*),         intent(in)    :: key

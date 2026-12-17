@@ -370,21 +370,21 @@ contains
         call simple_end('**** trajectory_import NORMAL STOP ****')
     end subroutine exec_trajectory_import
 
-    !> every frame the kernel pre-image of the frames that look like it and lie near it in time
-    !! (simple_flex_traj_denoise). Frames as given: no shift, rotation or interpolation; each frame's mean removed and
-    !! restored in the output. The mask (mskdiam when given, else the box's inscribed circle) shapes the similarity
-    !! only: the weights compare soft-masked frames and average the frames themselves, so the output is the whole box,
-    !! unmasked. Writes outstk (same rows, box and sampling) and trajectory_denoise_flex.txt (per frame: Kish
-    !! population of its weights, the CV's rank, tau, h)
+    ! every frame the kernel pre-image of the frames that look like it and lie near it in time
+    ! (simple_flex_traj_denoise). Frames as given: no shift, rotation or interpolation; each frame's mean removed and
+    ! restored in the output. The mask (mskdiam when given, else the box's inscribed circle) shapes the similarity
+    ! only: the weights compare soft-masked frames and average the frames themselves, so the output is the whole box,
+    ! unmasked. Writes outstk (same rows, box and sampling) and trajectory_denoise_flex.txt (per frame: Kish
+    ! population of its weights, the CV's rank, tau, h)
     subroutine exec_trajectory_denoise( self, cline )
         use simple_flex_traj_denoise, only: flex_traj_denoise
         use simple_memoize_ft_maps,   only: memoize_ft_maps, forget_ft_maps, ft_map_lims, ft_map_phys_addrh, ft_map_phys_addrk
         class(commander_trajectory_denoise), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
         integer,     parameter   :: SEED  = 20261026
-        integer,     parameter   :: BATCH = 256                 !< frames read (written) one by one, then processed in parallel
+        integer,     parameter   :: BATCH = 256                 ! frames read (written) one by one, then processed in parallel
         type(image), allocatable :: imgs(:)
-        complex(sp), allocatable :: ym(:,:), yu(:,:), yden(:,:) !< masked frames (similarity), frames, pre-images
+        complex(sp), allocatable :: ym(:,:), yu(:,:), yden(:,:) ! masked frames (similarity), frames, pre-images
         real(dp),    allocatable :: ess(:), choice(:,:)
         real(sp),    allocatable :: wq(:), avgs(:)
         integer,     allocatable :: hidx(:), kidx(:), shell(:)

@@ -19,9 +19,9 @@ public :: projector_device_mlx
 private
 
 integer,          parameter :: THREADGROUP = 64
-integer,          parameter :: NCOEF       = 15               !< the terms of the window's polynomial
-integer,          parameter :: IWINSZ      = 1                !< the window reaches this many samples either side of the nearest one
-integer(int64),   parameter :: INDEX_MAX   = 4294967295_int64 !< the kernel indexes with 32 unsigned bits
+integer,          parameter :: NCOEF       = 15               ! the terms of the window's polynomial
+integer,          parameter :: IWINSZ      = 1                ! the window reaches this many samples either side of the nearest one
+integer(int64),   parameter :: INDEX_MAX   = 4294967295_int64 ! the kernel indexes with 32 unsigned bits
 real(real32),     parameter :: TRIAL_TOL   = 1.e-4_real32
 character(len=1), parameter :: NL          = achar(10)
 ! the window's polynomial in u = 1 - (2x/W)**2, the host's literals of the default window
@@ -97,19 +97,19 @@ character(len=*), parameter :: KERNEL_BODY = &
 
 type, extends(projector_device) :: projector_device_mlx
     private
-    type(mlx_custom_kernel)        :: kernels(2)                  !< the kernel of a full tile and of a model's last, shorter one
-    integer                        :: kernel_shapes(3,2) = 0      !< the rotations, shells and directions each was made for
-    type(mlx_array)                :: coef                        !< the window's polynomial, 2/W and 1/W
-    type(mlx_array)                :: par                         !< the window's half-width and the scale of a sample
-    type(gpu_traffic), pointer     :: traffic => null()           !< the owner's: what crosses is counted there
-    real(real32),      allocatable :: tile(:,:,:,:)               !< a fetched tile's real and imaginary parts
-    integer(int64)                 :: tile_bytes      = 0_int64   !< the bytes a tile's bank may take on the device
-    integer(int64)                 :: largest         = -1_int64  !< the largest buffer the device allocates; negative unknown
+    type(mlx_custom_kernel)        :: kernels(2)                  ! the kernel of a full tile and of a model's last, shorter one
+    integer                        :: kernel_shapes(3,2) = 0      ! the rotations, shells and directions each was made for
+    type(mlx_array)                :: coef                        ! the window's polynomial, 2/W and 1/W
+    type(mlx_array)                :: par                         ! the window's half-width and the scale of a sample
+    type(gpu_traffic), pointer     :: traffic => null()           ! the owner's: what crosses is counted there
+    real(real32),      allocatable :: tile(:,:,:,:)               ! a fetched tile's real and imaginary parts
+    integer(int64)                 :: tile_bytes      = 0_int64   ! the bytes a tile's bank may take on the device
+    integer(int64)                 :: largest         = -1_int64  ! the largest buffer the device allocates; negative unknown
     integer(int64)                 :: nbanks          = 0_int64
     integer(int64)                 :: sent            = 0_int64
     integer(int64)                 :: fetched         = 0_int64
-    real(real64)                   :: seconds(4)      = 0._real64 !< the uploads, the kernels, the fetches, the host's copies
-    integer                        :: previous_device = -1        !< MLX's default device before this one took the GPU
+    real(real64)                   :: seconds(4)      = 0._real64 ! the uploads, the kernels, the fetches, the host's copies
+    integer                        :: previous_device = -1        ! MLX's default device before this one took the GPU
     logical                        :: exists          = .false.
   contains
     procedure :: new
@@ -121,8 +121,8 @@ end type projector_device_mlx
 
 contains
 
-    !> Takes the GPU as MLX's default device, uploads the window's constants and proves the kernel on a trial of
-    !! one sample; status 0, or why not: a window without a device form, or the library's message
+    ! Takes the GPU as MLX's default device, uploads the window's constants and proves the kernel on a trial of
+    ! one sample; status 0, or why not: a window without a device form, or the library's message
     subroutine new( self, winsz, alpha, tile_bytes, largest_buffer, traffic, status, message )
         class(projector_device_mlx),    intent(inout) :: self
         real,                           intent(in)    :: winsz, alpha
@@ -178,14 +178,14 @@ contains
         call traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
     end subroutine new
 
-    !> whether the window is the one the kernel's polynomial was fitted to
+    ! whether the window is the one the kernel's polynomial was fitted to
     pure logical function default_window( winsz, alpha )
         real, intent(in) :: winsz, alpha
         default_window = abs(winsz - KBWINSZ) <= 1.e-6 .and. abs(alpha - KBALPHA) <= 1.e-6
     end function default_window
 
-    !> One sample of a constant volume through project: the kernel's source is compiled at its first evaluation, so
-    !! a back end that refuses it says so here; the weights sum to one, so the sample is the constant times the scale
+    ! One sample of a constant volume through project: the kernel's source is compiled at its first evaluation, so
+    ! a back end that refuses it says so here; the weights sum to one, so the sample is the constant times the scale
     subroutine trial( self, status, message )
         class(projector_device_mlx),   intent(inout) :: self
         integer,                       intent(out)   :: status
@@ -344,8 +344,8 @@ contains
 
     end subroutine project
 
-    !> The kernel that writes a tile of tn directions of pftsz rotations by nk shells: the first slot keeps a
-    !! model's full tile, the second its last, shorter one; either is made again when the sizes change
+    ! The kernel that writes a tile of tn directions of pftsz rotations by nk shells: the first slot keeps a
+    ! model's full tile, the second its last, shorter one; either is made again when the sizes change
     subroutine kernel_for( self, pftsz, nk, tn, slot, status )
         class(projector_device_mlx), intent(inout) :: self
         integer,                     intent(in)    :: pftsz, nk, tn
@@ -389,8 +389,8 @@ contains
         line = 'MLX projector device, '//trim(buf)
     end function describe
 
-    !> Releases everything the device holds and MLX's cache, and notes MLX's peak and its active memory, which is
-    !! then what others hold
+    ! Releases everything the device holds and MLX's cache, and notes MLX's peak and its active memory, which is
+    ! then what others hold
     subroutine kill( self )
         class(projector_device_mlx), intent(inout) :: self
         integer :: slot, st

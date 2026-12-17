@@ -5,9 +5,9 @@ implicit none
 
 contains
 
-    !> On the reconstruct3D project projfile= names, or, without one, on a project of known inputs the
-    !! multi-state test fixture builds in the working directory (600 particles of one blob phantom at
-    !! their true poses, objfun=cc): a hermetic test
+    ! On the reconstruct3D project projfile= names, or, without one, on a project of known inputs the
+    ! multi-state test fixture builds in the working directory (600 particles of one blob phantom at
+    ! their true poses, objfun=cc): a hermetic test
     module subroutine exec_test_rec3D_frac_update( self, cline )
         use simple_builder,            only: builder
         use simple_parameters,         only: parameters
@@ -43,10 +43,10 @@ contains
         call simple_end('**** SIMPLE_TEST_REC3D_FRAC_UPDATE NORMAL STOP ****', print_simple=.false.)
     end subroutine exec_test_rec3D_frac_update
 
-    !> Project-backed pre-integration gate for accumulator-domain fractional
-    !! updates. The caller supplies exactly the reconstruction project and
-    !! geometry; complementary subsets, realized fractions and continuation
-    !! artifacts are generated deterministically here.
+    ! Project-backed pre-integration gate for accumulator-domain fractional
+    ! updates. The caller supplies exactly the reconstruction project and
+    ! geometry; complementary subsets, realized fractions and continuation
+    ! artifacts are generated deterministically here.
     subroutine validate_rec3D_rec_fractional_updates( params, build, cline )
         use simple_builder,           only: builder
         use simple_parameters,        only: parameters

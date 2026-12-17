@@ -51,8 +51,8 @@ contains
         call leave_fixture(cwd_saved, fixture_root, nfail_before)
     end subroutine run_all_halfmap_diagnostics_tests
 
-    !> automsk=density: the installed curve, both resolutions and FSC MODE are those of phase_rand_fsc of the
-    !! pair in the window with the iteration's seed; cFAR and the direct crossing stay
+    ! automsk=density: the installed curve, both resolutions and FSC MODE are those of phase_rand_fsc of the
+    ! pair in the window with the iteration's seed; cFAR and the direct crossing stay
     subroutine test_density_oracle( even, odd, window, direct )
         class(image),                     intent(in) :: even, odd, window
         type(halfmap_diagnostics_result), intent(in) :: direct
@@ -83,7 +83,7 @@ contains
         call diag%kill
     end subroutine test_density_oracle
 
-    !> automsk=nu takes the nu envelope, not the density window; without an envelope the direct curve stays
+    ! automsk=nu takes the nu envelope, not the density window; without an envelope the direct curve stays
     subroutine test_nu_selection( even, odd, window, envelope, direct )
         class(image),                     intent(in) :: even, odd, window, envelope
         type(halfmap_diagnostics_result), intent(in) :: direct
@@ -114,7 +114,7 @@ contains
         call diag%kill
     end subroutine test_nu_selection
 
-    !> each iteration draws its own phases, reproducibly: the seed is FSC_PHASE_SEED plus the iteration
+    ! each iteration draws its own phases, reproducibly: the seed is FSC_PHASE_SEED plus the iteration
     subroutine test_iteration_seed( even, odd, window, direct )
         class(image),                     intent(in) :: even, odd, window
         type(halfmap_diagnostics_result), intent(in) :: direct
@@ -137,8 +137,8 @@ contains
         call again%kill
     end subroutine test_iteration_seed
 
-    !> a mask over empty solvent: the scorer keeps the direct curve, recorded as the masked measurement's outcome,
-    !! and the reported crossing is the direct one
+    ! a mask over empty solvent: the scorer keeps the direct curve, recorded as the masked measurement's outcome,
+    ! and the reported crossing is the direct one
     subroutine test_guard_invariant( even, odd, small, direct )
         class(image),                     intent(in) :: even, odd, small
         type(halfmap_diagnostics_result), intent(in) :: direct
@@ -154,7 +154,7 @@ contains
         call diag%kill
     end subroutine test_guard_invariant
 
-    !> the record of the curve names the mask it was corrected in; the earlier records name none
+    ! the record of the curve names the mask it was corrected in; the earlier records name none
     subroutine test_record_conventions()
         use simple_fileio,      only: arr2file, fopen, fclose
         use simple_file_digest, only: file_digest
@@ -209,7 +209,7 @@ contains
         call assert_false(valid, 'a changed curve invalidates its record whatever its mask')
     end subroutine test_record_conventions
 
-    !> what a run reuses: a recorded curve on its own mask convention; its own startup also takes a direct seed
+    ! what a run reuses: a recorded curve on its own mask convention; its own startup also takes a direct seed
     subroutine test_convention_rules()
         write(*,'(A)') 'test_convention_rules'
         call assert_char('none',    iteration_fsc_convention(.false., 'density'), 'envfsc=no measures directly')

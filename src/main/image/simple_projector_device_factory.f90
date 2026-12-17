@@ -13,10 +13,10 @@ private
 
 contains
 
-    !> The projector's device on the GPU for the interpolation window of half-width winsz and oversampling alpha,
-    !! a tile of directions taking at most tile_bytes there and a volume at most largest_buffer (negative: unknown);
-    !! it counts on traffic, which must outlive it. status 0: device is allocated; otherwise it is not and message
-    !! says why (a build without MLX, a window without a device form, or the library's refusal)
+    ! The projector's device on the GPU for the interpolation window of half-width winsz and oversampling alpha,
+    ! a tile of directions taking at most tile_bytes there and a volume at most largest_buffer (negative: unknown);
+    ! it counts on traffic, which must outlive it. status 0: device is allocated; otherwise it is not and message
+    ! says why (a build without MLX, a window without a device form, or the library's refusal)
     subroutine make_projector_device( winsz, alpha, tile_bytes, largest_buffer, traffic, device, status, message )
         real,                                 intent(in)    :: winsz, alpha
         integer(int64),                       intent(in)    :: tile_bytes, largest_buffer

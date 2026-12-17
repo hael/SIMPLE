@@ -33,7 +33,7 @@ use simple_test_sigma2_fixture, only: write_test_sigma2_store
 use simple_forked_process,      only: forked_process, FORK_STATUS_FAILED
 implicit none
 
-!> evaluates a Euclidean slot after new spectra unprepared it, which must stop
+! evaluates a Euclidean slot after new spectra unprepared it, which must stop
 type, extends(forked_process) :: stale_slot_user
   contains
     procedure :: execute => use_stale_slot
@@ -138,9 +138,9 @@ contains
         call test_cc_kernel_scale_invariance()
     end subroutine run_all_cartft_calc_tests
 
-    !> The euclid kernel on single-precision terms (pose_normal_terms_sp) against the double kernel
-    !! (pose_normal_terms_dp) on the same slots: objective, gradient, Gauss-Newton matrix and shell residual at their
-    !! scales, per block length of the float32 partials; pose_normal_terms of a euclid slot is the first
+    ! The euclid kernel on single-precision terms (pose_normal_terms_sp) against the double kernel
+    ! (pose_normal_terms_dp) on the same slots: objective, gradient, Gauss-Newton matrix and shell residual at their
+    ! scales, per block length of the float32 partials; pose_normal_terms of a euclid slot is the first
     subroutine test_euclid_kernel_single_precision()
         use simple_linalg, only: matinv
         ! the calibration seed, then the two judged seeds; the tolerances, from the calibration at the production block,
@@ -219,9 +219,9 @@ contains
         call calc%kill
     end subroutine test_euclid_kernel_single_precision
 
-    !> The cc kernel on single-precision terms (pose_normal_terms_cc_sp) against the double kernel on cc slots of the
-    !! euclid kernel's particles: objective (absolute on 1 - cc), gradient as the Gauss-Newton step H^-1 dg at and away
-    !! from the truth, Gauss-Newton matrix, per block length; pose_normal_terms of a cc slot is the first at its block
+    ! The cc kernel on single-precision terms (pose_normal_terms_cc_sp) against the double kernel on cc slots of the
+    ! euclid kernel's particles: objective (absolute on 1 - cc), gradient as the Gauss-Newton step H^-1 dg at and away
+    ! from the truth, Gauss-Newton matrix, per block length; pose_normal_terms of a cc slot is the first at its block
     subroutine test_cc_kernel_single_precision()
         use simple_linalg, only: matinv
         ! the judged seeds (the tolerances are SPK_CC_TOLS)
@@ -324,9 +324,9 @@ contains
         call calc%kill
     end subroutine test_cc_kernel_single_precision
 
-    !> The LM's acceptance on float32 objectives: damped Gauss-Newton trials from the truth and a nearby pose that
-    !! the pose solves would evaluate; each kernel's actual reduction against the double oracle's (oracle_objective)
-    !! in the units of the acceptance ratio; production judged on decisions and margin, the double kernel reported
+    ! The LM's acceptance on float32 objectives: damped Gauss-Newton trials from the truth and a nearby pose that
+    ! the pose solves would evaluate; each kernel's actual reduction against the double oracle's (oracle_objective)
+    ! in the units of the acceptance ratio; production judged on decisions and margin, the double kernel reported
     subroutine test_sp_kernels_lm_decision()
         use simple_linalg,      only: matinv
         use simple_defs_cartft, only: CARTFT_LM_RELATIVE_TOL
@@ -437,9 +437,9 @@ contains
         call calc%kill
     end subroutine test_sp_kernels_lm_decision
 
-    !> The Gauss-Newton step of the production kernels against the double oracle's gradient (Richardson-extrapolated
-    !! central differences of oracle_objective), at and away from the truth: the step ceiling with an
-    !! oracle that shares no gather with the kernels (for cc without -O3, its looser step tolerance)
+    ! The Gauss-Newton step of the production kernels against the double oracle's gradient (Richardson-extrapolated
+    ! central differences of oracle_objective), at and away from the truth: the step ceiling with an
+    ! oracle that shares no gather with the kernels (for cc without -O3, its looser step tolerance)
     subroutine test_sp_kernels_oracle_step()
         use simple_linalg, only: matinv
         real(dp),         parameter   :: STEP_CEILINGS(2) = [1.e-7_dp, SPK_CC_TOLS(2)]
@@ -505,8 +505,8 @@ contains
         call calc%kill
     end subroutine test_sp_kernels_oracle_step
 
-    !> 1 - cc ignores the scales of the observation and of the reference: the float32 cc kernel at scaled inputs
-    !! against the double kernel at unit scale, within the kernel's tolerances (SPK_CC_TOLS)
+    ! 1 - cc ignores the scales of the observation and of the reference: the float32 cc kernel at scaled inputs
+    ! against the double kernel at unit scale, within the kernel's tolerances (SPK_CC_TOLS)
     subroutine test_cc_kernel_scale_invariance()
         use simple_linalg, only: matinv
         real,    parameter   :: OBS_SCALES(3) = [3.1e-6, 1., 2.7e5], REF_SCALES(3) = [1.3e-3, 1., 7.9e3]
@@ -573,8 +573,8 @@ contains
 
     ! FIXTURES
 
-    !> A slot's objective in double from the float32 coefficients: pose_normal_terms_dp's sums, with the location,
-    !! the B-spline weights and the contraction in double (oracle_gather); the decision tests' oracle
+    ! A slot's objective in double from the float32 coefficients: pose_normal_terms_dp's sums, with the location,
+    ! the B-spline weights and the contraction in double (oracle_gather); the decision tests' oracle
     function oracle_objective( calc, rotmat, shift ) result( objective )
         type(cartft_calc), intent(in) :: calc
         real(dp),          intent(in) :: rotmat(3,3), shift(2)
@@ -621,7 +621,7 @@ contains
         end associate
     end function oracle_objective
 
-    !> The packed B-spline gather of simple_cartesian_fourier in double: location, weights and contraction
+    ! The packed B-spline gather of simple_cartesian_fourier in double: location, weights and contraction
     function oracle_gather( cmat, wrap_lower, wrap, loc ) result( value )
         complex,  intent(in) :: cmat(:,:,:)
         integer,  intent(in) :: wrap_lower
@@ -654,8 +654,8 @@ contains
         end do
     end function oracle_gather
 
-    !> The single-precision kernels' fixture: a one-state calculator of the blob volume in a SPK_BOX cube, the truth
-    !! pose (pose 1) and two perturbed ones, the truth's prediction and its rms, and the particles' CTF
+    ! The single-precision kernels' fixture: a one-state calculator of the blob volume in a SPK_BOX cube, the truth
+    ! pose (pose 1) and two perturbed ones, the truth's prediction and its rms, and the particles' CTF
     subroutine sp_kernel_fixture( calc, poses, shifts, prediction, rms, ctfparms )
         type(cartft_calc),    intent(inout) :: calc
         real(dp),             intent(out)   :: poses(3,3,SPK_NPOSES), shifts(2,SPK_NPOSES)
@@ -685,8 +685,8 @@ contains
         ctfparms%ctfflag = CTFFLAG_YES
     end subroutine sp_kernel_fixture
 
-    !> A particle of the single-precision kernels' fixture: |CTF| times the prediction plus Hermitian noise of level
-    !! times rms, drawn on the half plane from the caller's random state and mirrored
+    ! A particle of the single-precision kernels' fixture: |CTF| times the prediction plus Hermitian noise of level
+    ! times rms, drawn on the half plane from the caller's random state and mirrored
     subroutine sp_kernel_particle( prediction, rms, level, ctfparms, observed )
         complex,         intent(in)  :: prediction(-SPK_BOX/2:,-SPK_BOX/2:)
         real,            intent(in)  :: rms, level
@@ -723,8 +723,8 @@ contains
         end do
     end subroutine sp_kernel_particle
 
-    !> Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume), or in a cube of
-    !! box when given.
+    ! Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume), or in a cube of
+    ! box when given.
     subroutine build_test_volume( volume, box )
         real,    allocatable, intent(out) :: volume(:,:,:)
         integer, optional,    intent(in)  :: box
@@ -751,7 +751,7 @@ contains
         end do
     end subroutine build_test_volume
 
-    !> A smooth SMALL_BOX volume (the adapter tester's volume).
+    ! A smooth SMALL_BOX volume (the adapter tester's volume).
     subroutine build_small_volume( volume )
         real, allocatable, intent(out) :: volume(:,:,:)
         integer :: i, j, k
@@ -765,7 +765,7 @@ contains
         end do
     end subroutine build_small_volume
 
-    !> A one-state calculator with the same volume in both halves and one particle slot.
+    ! A one-state calculator with the same volume in both halves and one particle slot.
     subroutine new_test_calc( calc, volume )
         type(cartft_calc), intent(inout) :: calc
         real,              intent(in)    :: volume(:,:,:)
@@ -774,7 +774,7 @@ contains
         call calc%set_ref(1, .false., volume)
     end subroutine new_test_calc
 
-    !> Slot 1 for OBJFUN_EUCLID from an observation without CTF and with unit sigma2.
+    ! Slot 1 for OBJFUN_EUCLID from an observation without CTF and with unit sigma2.
     subroutine set_unweighted_particle( calc, observed, kfromto )
         type(cartft_calc), intent(inout) :: calc
         complex,           intent(in)    :: observed(:,:)
@@ -790,8 +790,8 @@ contains
         call set_euclid_slot(calc, 1, observed, no_ctf, sigma2, active_range)
     end subroutine set_unweighted_particle
 
-    !> Slot islot for OBJFUN_EUCLID whitened by its own spectrum sigma2 (shells from 0): the
-    !! calculator holds it as the spectrum of both halves and the slot is prepared as half 1.
+    ! Slot islot for OBJFUN_EUCLID whitened by its own spectrum sigma2 (shells from 0): the
+    ! calculator holds it as the spectrum of both halves and the slot is prepared as half 1.
     subroutine set_euclid_slot( calc, islot, observed, ctfparms, sigma2, kfromto )
         class(cartft_calc), intent(inout) :: calc
         integer,            intent(in)    :: islot, kfromto(2)
@@ -802,8 +802,8 @@ contains
         call calc%set_ptcl(islot, observed, ctfparms, 1, kfromto)
     end subroutine set_euclid_slot
 
-    !> sum |X|^2/sigma2 over the pixels whose shell nint(|(h,k)|) lies in kfromto (unit sigma2
-    !! when absent): the normalizer of the euclid loss.
+    ! sum |X|^2/sigma2 over the pixels whose shell nint(|(h,k)|) lies in kfromto (unit sigma2
+    ! when absent): the normalizer of the euclid loss.
     function whitened_power( observed, kfromto, sigma2 ) result( power )
         complex,        intent(in) :: observed(-TEST_BOX/2:,-TEST_BOX/2:)
         integer,        intent(in) :: kfromto(2)
@@ -834,8 +834,8 @@ contains
 
     ! TESTS
 
-    !> gather_ref, the point query of the polar continuous view refinement: at the pixels of the Nyquist disk it is the
-    !! unshifted prediction bit for bit, and its gradient per native lattice unit matches central differences of itself
+    ! gather_ref, the point query of the polar continuous view refinement: at the pixels of the Nyquist disk it is the
+    ! unshifted prediction bit for bit, and its gradient per native lattice unit matches central differences of itself
     subroutine test_gather_ref()
         real,     allocatable :: volume(:,:,:)
         real(sp), parameter   :: STEP = 1.e-2
@@ -1082,7 +1082,7 @@ contains
         call calc%kill
     end subroutine test_cc_objective_formula
 
-    !> Known Hermitian samples on the nine pixels of shells 0 and 1 give a closed-form whitened power.
+    ! Known Hermitian samples on the nine pixels of shells 0 and 1 give a closed-form whitened power.
     subroutine test_particle_power()
         real, allocatable :: volume(:,:,:)
         type(cartft_calc) :: calc
@@ -1433,7 +1433,7 @@ contains
 
     contains
 
-        !> the objective at the pose displaced by si steps along coordinate i and sj along j (none for j = 0)
+        ! the objective at the pose displaced by si steps along coordinate i and sj along j (none for j = 0)
         real(dp) function objective_at( i, si, j, sj )
             integer,  intent(in) :: i, j
             real(dp), intent(in) :: si, sj
@@ -1876,7 +1876,7 @@ contains
 
     end subroutine test_polar_grid_pose_agreement
 
-    !> A Fourier-space image whose expand_ft is the Hermitian full-disk plane.
+    ! A Fourier-space image whose expand_ft is the Hermitian full-disk plane.
     subroutine plane_to_image( plane, img )
         complex,     intent(in)    :: plane(:,:)
         type(image), intent(inout) :: img
@@ -2018,10 +2018,10 @@ contains
         call padded%kill
     end subroutine test_observation_preparation
 
-    !> Two states of distinct volumes: state 1 the blobs (even) and -0.5 times them (odd),
-    !! state 2 the blobs mirrored along x (even) and 1.5 times those (odd).
+    ! Two states of distinct volumes: state 1 the blobs (even) and -0.5 times them (odd),
+    ! state 2 the blobs mirrored along x (even) and 1.5 times those (odd).
     subroutine build_two_state_volumes( volumes )
-        real, allocatable, intent(out) :: volumes(:,:,:,:,:) !< (box,box,box,half,state)
+        real, allocatable, intent(out) :: volumes(:,:,:,:,:) ! (box,box,box,half,state)
         real, allocatable :: volume(:,:,:)
         call build_test_volume(volume)
         allocate(volumes(TEST_BOX,TEST_BOX,TEST_BOX,2,2))
@@ -2031,7 +2031,7 @@ contains
         volumes(:,:,:,2,2) = 1.5*volume(TEST_BOX:1:-1,:,:)
     end subroutine build_two_state_volumes
 
-    !> True when every state and half of the two calculators gives the same prediction bit for bit.
+    ! True when every state and half of the two calculators gives the same prediction bit for bit.
     logical function same_predictions( calc_a, calc_b, nstates )
         type(cartft_calc), intent(in) :: calc_a, calc_b
         integer,           intent(in) :: nstates
@@ -2177,7 +2177,7 @@ contains
         deallocate(build, params)
     end subroutine test_reference_volume_handoff
 
-    !> A smooth raw particle of box n with a Gaussian blob, and optional added noise.
+    ! A smooth raw particle of box n with a Gaussian blob, and optional added noise.
     subroutine build_raw_particle( img, n, smpd, seed_offset )
         type(image), intent(inout) :: img
         integer,     intent(in)    :: n
@@ -2228,9 +2228,9 @@ contains
         call oracle_work%kill
     end subroutine test_observation_established_path
 
-    !> The inputs of a small CTF batch of NB particles: raw images of box 2*SMALL_BOX, stored
-    !! shifts on the cropped grid, CTF parameters, the two sigma2 spectra (one per half) and the
-    !! particles' halves.
+    ! The inputs of a small CTF batch of NB particles: raw images of box 2*SMALL_BOX, stored
+    ! shifts on the cropped grid, CTF parameters, the two sigma2 spectra (one per half) and the
+    ! particles' halves.
     subroutine build_batch_fixture( nb, raws, crop_shifts, ctfs, sigma2, halves, noise_mask )
         integer,                      intent(in)  :: nb
         type(image),     allocatable, intent(out) :: raws(:)
@@ -2261,7 +2261,7 @@ contains
         call masker%kill
     end subroutine build_batch_fixture
 
-    !> Objectives and gradients of every slot at one fixed pose, for comparing preparations.
+    ! Objectives and gradients of every slot at one fixed pose, for comparing preparations.
     subroutine slot_signatures( calc, nb, values )
         type(cartft_calc), intent(in)  :: calc
         integer,           intent(in)  :: nb
@@ -2272,7 +2272,7 @@ contains
         end do
     end subroutine slot_signatures
 
-    !> slot i's objective and gradient at a fixed pose
+    ! slot i's objective and gradient at a fixed pose
     subroutine slot_signature( calc, i, values )
         type(cartft_calc), intent(in)  :: calc
         integer,           intent(in)  :: i
@@ -2398,8 +2398,8 @@ contains
     ! N26: objective, gradient, residual, both normal-term blocks and the pose transaction of NP
     ! particles, concurrently on different particles at every processor, 20 times, equal the results
     ! at one thread bit for bit (the calculator is intent(in) in every evaluation)
-    !> new spectra unprepare a Euclidean slot (whitened by the old ones), whose use then stops; a cc slot does
-    !! not depend on them
+    ! new spectra unprepare a Euclidean slot (whitened by the old ones), whose use then stops; a cc slot does
+    ! not depend on them
     subroutine test_sigma2_invalidates_slots()
         real, allocatable :: volume(:,:,:)
         type(stale_slot_user) :: child
@@ -2500,7 +2500,7 @@ contains
 
     contains
 
-        !> every particle's evaluations at a pose off its truth, then its pose transaction from there
+        ! every particle's evaluations at a pose off its truth, then its pose transaction from there
         subroutine evaluate_all( res, sig )
             real(dp), intent(out) :: res(NRES,NP)
             real,     intent(out) :: sig(KFROMTO(1):KFROMTO(2),NP)
@@ -3182,7 +3182,7 @@ contains
 
     contains
 
-        !> ptcl: the signal of particle i, its projection at the true pose times its CTF, real space
+        ! ptcl: the signal of particle i, its projection at the true pose times its CTF, real space
         subroutine make_signal( i )
             integer, intent(in) :: i
             truth = real(euler2m([e1(i), e2(i), e3 - psi_off(i)*step]), dp)
@@ -3305,9 +3305,9 @@ contains
 
     ! FIXTURES OF THE CANONICAL SIGMA2 STATE
 
-    !> A committed canonical sigma2 state at path (generation 1, both global spectra seed over the shells 1..box/2
-    !! of np particles) and a builder whose project registers it, np particles in
-    !! state 1 with alternating halves; params gets what the sigma owner of a Cartesian euclid pass reads.
+    ! A committed canonical sigma2 state at path (generation 1, both global spectra seed over the shells 1..box/2
+    ! of np particles) and a builder whose project registers it, np particles in
+    ! state 1 with alternating halves; params gets what the sigma owner of a Cartesian euclid pass reads.
     subroutine new_sigma2_fixture( path, np, box, seed, params, build )
         character(len=*),       intent(in)    :: path
         integer,                intent(in)    :: np, box
@@ -3346,7 +3346,7 @@ contains
         params%box           = box
     end subroutine new_sigma2_fixture
 
-    !> The committed state at path and the candidates and part-1 records of generations 1..ngen.
+    ! The committed state at path and the candidates and part-1 records of generations 1..ngen.
     subroutine remove_sigma2_files( path, ngen )
         character(len=*), intent(in) :: path
         integer,          intent(in) :: ngen

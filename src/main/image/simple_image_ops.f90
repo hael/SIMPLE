@@ -9,7 +9,7 @@ contains
     ! Insertions
     !===========================
 
-    !> \brief insert  inserts a box*box particle image into a micrograph
+    ! insert  inserts a box*box particle image into a micrograph
     module subroutine insert( self_in, coord, self_out )
         class(image), intent(in)    :: self_in
         integer,      intent(in)    :: coord(2)
@@ -179,7 +179,7 @@ contains
     ! Background
     !===========================
 
-    !>  Estimates background from gaussian filtered image, for micrographs
+    !  Estimates background from gaussian filtered image, for micrographs
     module subroutine estimate_background( self, freq, backgr, mode )
         class(image),     intent(in)    :: self
         real,             intent(in)    :: freq
@@ -288,7 +288,7 @@ contains
         call tmp%kill()
     end subroutine subtr_backgr
 
-    !>  subtracts background linear ramp including mean
+    !  subtracts background linear ramp including mean
     module subroutine subtr_backgr_ramp( self, lmsk )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
@@ -320,7 +320,7 @@ contains
         enddo
     end subroutine subtr_backgr_ramp
 
-    !>  Subtracts background, for micrographs
+    !  Subtracts background, for micrographs
     module subroutine subtract_background( self, freq, mode )
         class(image),               intent(inout) :: self
         real,                       intent(in)    :: freq
@@ -481,11 +481,11 @@ contains
         self%ft   = .false.
     end subroutine zero_and_unflag_ft
 
-    !>  \brief  zeroes the padding of the real-space array (the rows ldim(1)+1 .. 2*fdim(ldim(1)) of
-    !!          the first dimension: at most 2 x ldim(2) x ldim(3) stores). In real space the padding
-    !!          holds zeros; this is called wherever an image comes to real space with something
-    !!          else there: after a complex-to-real transform, whose output padding FFTW leaves
-    !!          undefined, and after the box of a buffer that held Fourier data is filled
+    ! zeroes the padding of the real-space array (the rows ldim(1)+1 .. 2*fdim(ldim(1)) of
+    ! the first dimension: at most 2 x ldim(2) x ldim(3) stores). In real space the padding
+    ! holds zeros; this is called wherever an image comes to real space with something
+    ! else there: after a complex-to-real transform, whose output padding FFTW leaves
+    ! undefined, and after the box of a buffer that held Fourier data is filled
     module pure subroutine zero_padding( self )
         class(image), intent(inout) :: self
         self%rmat(self%ldim(1)+1:,:,:) = 0.
@@ -569,7 +569,7 @@ contains
         where( self%rmat < thres ) self%rmat = 0.
     end subroutine zero_below
 
-    !>  \brief  putting the edge around the image to zero (necessary for avoiding FT artefacts)
+    ! putting the edge around the image to zero (necessary for avoiding FT artefacts)
     module subroutine zero_edgeavg( self )
         class(image), intent(inout) :: self
         real :: edges_sum, edges_ave
@@ -802,8 +802,8 @@ contains
         end select
     end subroutine apply_dose_weighing
 
-    !> Weights from a per-frame contrast c and B-factor (A^2), of unit squared sum over frange at every frequency:
-    !! w_f(k) = c_f exp(-B_f k^2/4) / sqrt(sum_g c_g^2 exp(-B_g k^2/2)). Frames outside frange are untouched.
+    ! Weights from a per-frame contrast c and B-factor (A^2), of unit squared sum over frange at every frequency:
+    ! w_f(k) = c_f exp(-B_f k^2/4) / sqrt(sum_g c_g^2 exp(-B_g k^2/2)). Frames outside frange are untouched.
     module subroutine apply_frame_bfactor_weights( self, nframes, frames, frange, cfrac, bfrac )
         class(image), intent(inout) :: self ! the call handle only, as for apply_dose_weighing
         integer,      intent(in)    :: nframes

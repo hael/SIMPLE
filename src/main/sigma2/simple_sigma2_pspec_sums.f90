@@ -22,15 +22,15 @@ character(len=16), parameter :: PSPEC_SUMS_MAGIC = 'SIMPLE_PSPECSUM2'
 
 contains
 
-    !> the per-half sums file of partition ipart
+    ! the per-half sums file of partition ipart
     function pspec_part_sums_fname( ipart ) result( fname )
         integer, intent(in) :: ipart
         character(len=:), allocatable :: fname
         fname = 'init_pspec_part'//int2str(ipart)//'.dat'
     end function pspec_part_sums_fname
 
-    !> writes the per-half sums sums(shells,2) of the partition covering particles fromp:top, and the number
-    !! nimgs of images its Fourier sum holds
+    ! writes the per-half sums sums(shells,2) of the partition covering particles fromp:top, and the number
+    ! nimgs of images its Fourier sum holds
     subroutine write_pspec_part_sums( fname, fromp, top, nimgs, sums )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: fromp, top, nimgs
@@ -46,10 +46,10 @@ contains
         if( io_stat /= 0 ) THROW_HARD('cannot write the bootstrap sums of a partition')
     end subroutine write_pspec_part_sums
 
-    !> reads a partition's per-half sums over nshell_expected shells, the particle range it covers and the
-    !! number of images its Fourier sum holds; status /= 0 with a message for a missing, foreign, truncated
-    !! or oversized file, one summed over another number of shells, or an image count outside the range.
-    !! Shell count and file size are checked before anything is allocated.
+    ! reads a partition's per-half sums over nshell_expected shells, the particle range it covers and the
+    ! number of images its Fourier sum holds; status /= 0 with a message for a missing, foreign, truncated
+    ! or oversized file, one summed over another number of shells, or an image count outside the range.
+    ! Shell count and file size are checked before anything is allocated.
     subroutine read_pspec_part_sums( fname, nshell_expected, fromp, top, nimgs, sums, status, message )
         character(len=*),          intent(in)  :: fname
         integer,                   intent(in)  :: nshell_expected
@@ -103,9 +103,9 @@ contains
         message = ''
     end subroutine read_pspec_part_sums
 
-    !> The seed spectrum of each half (seeds(shells,2)) from the sums over all partitions: the sum over the
-    !! half's number of active particles nactive (sampled or not), minus pspec_ave (the average image's
-    !! power over two), then repaired (remove_negative_sigmas); a half without active particles gets 1.
+    ! The seed spectrum of each half (seeds(shells,2)) from the sums over all partitions: the sum over the
+    ! half's number of active particles nactive (sampled or not), minus pspec_ave (the average image's
+    ! power over two), then repaired (remove_negative_sigmas); a half without active particles gets 1.
     subroutine bootstrap_seed_spectra( sums, nactive, pspec_ave, seeds )
         real(real64), intent(in)  :: sums(:,:)
         integer,      intent(in)  :: nactive(2)
@@ -125,9 +125,9 @@ contains
         enddo
     end subroutine bootstrap_seed_spectra
 
-    !> non-finite values become 1; a spectrum with nothing above DTINY becomes 1 throughout; any other
-    !! value at or below DTINY takes the previous shell's value when that is positive, else the next
-    !! positive value, else 1
+    ! non-finite values become 1; a spectrum with nothing above DTINY becomes 1 throughout; any other
+    ! value at or below DTINY takes the previous shell's value when that is positive, else the next
+    ! positive value, else 1
     subroutine remove_negative_sigmas( spec, half, weight )
         real(real64), intent(inout) :: spec(:)
         integer,      intent(in)    :: half, weight

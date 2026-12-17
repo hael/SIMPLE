@@ -172,7 +172,7 @@ type :: stream_stage_refpick
 end type stream_stage_refpick
 
 interface
-    !> white-box tests (submodule simple_stream_stage_refpick_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_refpick_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_refpick_tests()
     end subroutine run_all_stream_stage_refpick_tests
 end interface
@@ -181,8 +181,8 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline, re-imports a previous run when
-    !! restarting, and prepares job submission and the GUI.
+    ! Builds the parameters from the normalised cline, re-imports a previous run when
+    ! restarting, and prepares job submission and the GUI.
     subroutine new( self, cline )
         class(stream_stage_refpick), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
@@ -198,8 +198,8 @@ contains
         call self%send_status(string('waiting for picking references'))
     end subroutine new
 
-    !> The stage's project file (made and given a computing environment) and its parameters; the
-    !! project must start without micrographs.
+    ! The stage's project file (made and given a computing environment) and its parameters; the
+    ! project must start without micrographs.
     subroutine init_params( self, cline )
         class(stream_stage_refpick), intent(inout) :: self
         class(cmdline),              intent(inout) :: cline
@@ -234,7 +234,7 @@ contains
         allocate(self%set_projects(0))
     end subroutine init_params
 
-    !> The job sets (job and completed folders) and the folders the workers write to.
+    ! The job sets (job and completed folders) and the folders the workers write to.
     subroutine init_job_dirs( self )
         class(stream_stage_refpick), intent(inout) :: self
         call self%sets%new(string(DIR_STREAM), string(DIR_STREAM_COMPLETED), self%params%numlen)
@@ -242,8 +242,8 @@ contains
         call simple_mkdir(PATH_HERE//DIR_EXTRACT)
     end subroutine init_job_dirs
 
-    !> Restart: re-imports the completed sets, or with clear=yes discards them and the picking and
-    !! extraction outputs.
+    ! Restart: re-imports the completed sets, or with clear=yes discards them and the picking and
+    ! extraction outputs.
     subroutine resume_previous_run( self )
         class(stream_stage_refpick), intent(inout) :: self
         write(logfhandle,'(A)') '>>> RESTARTING EXISTING JOB'
@@ -256,7 +256,7 @@ contains
         call self%import_previous_sets()
     end subroutine resume_previous_run
 
-    !> The queue environment the pick_extract jobs are submitted through.
+    ! The queue environment the pick_extract jobs are submitted through.
     subroutine init_queue( self )
         class(stream_stage_refpick), intent(inout) :: self
         character(len=STDLEN) :: partition_env
@@ -271,8 +271,8 @@ contains
         call self%qenv_local%new(self%params, 1, stream=.true., qsys_name=string('local'))
     end subroutine init_queue
 
-    !> The worker command line (the stage's own, as pick_extract run in the job folder without a
-    !! new output folder) and the make_pickrefs command line (its pixel size is set once known).
+    ! The worker command line (the stage's own, as pick_extract run in the job folder without a
+    ! new output folder) and the make_pickrefs command line (its pixel size is set once known).
     subroutine build_worker_cline( self, cline )
         class(stream_stage_refpick), intent(inout) :: self
         class(cmdline),              intent(in)    :: cline
@@ -306,7 +306,7 @@ contains
         if( cline%defined('ext') ) call self%cline_pickrefs%set('ext', self%params%ext)
     end subroutine build_worker_cline
 
-    !> The GUI metadata objects and the pipe ends to the master (-1: none).
+    ! The GUI metadata objects and the pipe ends to the master (-1: none).
     subroutine init_gui( self, fd_read, fd_write )
         class(stream_stage_refpick), intent(inout) :: self
         integer,                     intent(in)    :: fd_read, fd_write
@@ -316,8 +316,8 @@ contains
         call self%pipe%new(fd_read, fd_write, max_metadata_size(), 'reference_picking')
     end subroutine init_gui
 
-    !> One pass: wait for the upstream folder and the picking references, submit the new upstream
-    !! projects, import finished sets, report.
+    ! One pass: wait for the upstream folder and the picking references, submit the new upstream
+    ! projects, import finished sets, report.
     subroutine iterate( self )
         class(stream_stage_refpick), intent(inout) :: self
         integer :: n_imported
@@ -352,14 +352,14 @@ contains
         call sleep(self%wait_s)
     end subroutine iterate
 
-    !> .true. once the stream is told to stop.
+    ! .true. once the stream is told to stop.
     logical function finished( self )
         class(stream_stage_refpick), intent(in) :: self
         finished = file_exists(TERM_STREAM)
     end function finished
 
-    !> The project with every set's stacks and particles, removal of the job scripts, and the
-    !! finished marker: nothing more is handed on.
+    ! The project with every set's stacks and particles, removal of the job scripts, and the
+    ! finished marker: nothing more is handed on.
     subroutine finalize( self )
         class(stream_stage_refpick), intent(inout) :: self
         call log_rss('finalize/start')
@@ -515,8 +515,8 @@ contains
         if( nmics > 0 ) write(logfhandle,'(A,I4,A,A)') '>>> ', nmics, ' NEW MICROGRAPHS ADDED; ', cast_time_char(simple_gettime())
     end subroutine submit_new_projects
 
-    ! Writes the accepted micrographs of the upstream project @p upstream_fname as the next job
-    ! set, recording the upstream project as its origin; @p nselected is 0 when none is accepted
+    ! Writes the accepted micrographs of the upstream project upstream_fname as the next job
+    ! set, recording the upstream project as its origin; nselected is 0 when none is accepted
     ! (and no set is written).
     subroutine create_set_project( self, upstream_fname, nselected )
         class(stream_stage_refpick), intent(inout) :: self
@@ -647,7 +647,7 @@ contains
 
     !---------------- import ----------------
 
-    ! Imports the finished sets and counts the failed jobs; @p n_imported is the number of
+    ! Imports the finished sets and counts the failed jobs; n_imported is the number of
     ! micrographs imported now.
     subroutine collect_jobs( self, n_imported )
         class(stream_stage_refpick), intent(inout) :: self
@@ -660,7 +660,7 @@ contains
         call self%import_finished_sets(done, n_imported)
     end subroutine collect_jobs
 
-    ! The finished sets @p job_fnames (absolute paths in the job folder): those with micrographs
+    ! The finished sets job_fnames (absolute paths in the job folder): those with micrographs
     ! (pick_extract keeps only micrographs with particles) move to the completed folder and are
     ! imported.
     subroutine import_finished_sets( self, job_fnames, n_imported )
@@ -684,7 +684,7 @@ contains
         if( size(completed) > 0 ) call self%import_sets(completed, n_imported)
     end subroutine import_finished_sets
 
-    ! Appends every micrograph of the completed sets @p fnames to the stage's project; the sets
+    ! Appends every micrograph of the completed sets fnames to the stage's project; the sets
     ! are remembered, in order, for the project write.
     subroutine import_sets( self, fnames, n_imported )
         class(stream_stage_refpick), intent(inout) :: self
@@ -872,7 +872,7 @@ contains
 
     !---------------- helpers ----------------
 
-    ! an empty folder in place of @p dir
+    ! an empty folder in place of `dir`
     subroutine reset_dir( dir )
         class(string), intent(in) :: dir
         call simple_rmdir(dir)

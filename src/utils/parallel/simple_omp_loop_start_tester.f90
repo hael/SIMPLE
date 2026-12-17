@@ -18,7 +18,7 @@ contains
         call test_ordered_loop()
     end subroutine run_all_omp_loop_start_tests
 
-    !> Chains of loops without a barrier between them, so that the threads start each loop close together
+    ! Chains of loops without a barrier between them, so that the threads start each loop close together
     subroutine test_schedule( schedule )
         character(len=*), intent(in) :: schedule
         integer :: hits(NMAX,NLOOPS), noutside, nwrong, ipass, l, i, n, chunk
@@ -56,7 +56,7 @@ contains
         call assert_int(0, noutside, schedule//' loops run no iteration outside their bounds')
     end subroutine test_schedule
 
-    !> The ordered part of a loop runs once per iteration, in the order of the iterations
+    ! The ordered part of a loop runs once per iteration, in the order of the iterations
     subroutine test_ordered_loop()
         integer, parameter :: N = 64
         integer :: order(N), nseen, i
@@ -74,7 +74,7 @@ contains
         call assert_true(all(order == [(i, i=1,N)]), 'an ordered loop keeps the order of its iterations')
     end subroutine test_ordered_loop
 
-    !> Counts one run of iteration i of a loop over 1 to n
+    ! Counts one run of iteration i of a loop over 1 to n
     subroutine visit( i, n, hits, noutside )
         integer, intent(in)    :: i, n
         integer, intent(inout) :: hits(NMAX), noutside

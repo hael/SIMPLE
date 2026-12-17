@@ -44,14 +44,14 @@ real,    parameter :: STEP_SUBSET_FRAC = 0.05
 integer, parameter :: STEP_SUBSET_MIN  = 256
 integer, parameter :: STEP_SUBSET_MAX  = 1000
 
-!> the raw density of a half's flat operator, kept from end_accum for its regularization
+! the raw density of a half's flat operator, kept from end_accum for its regularization
 type :: raw_density
     real, allocatable :: d(:,:,:)
 end type raw_density
 
-!> One half's objective in volts, L(V) = 1/2 sum w |y - p(V)|^2 + 1/2 kappa^2 V^T P V / boxpd^3 (P the flat PCG
-!! operator's ML prior, kappa the scale link); preconditioner and support the PCG operator's, curvature and line
-!! losses on the step subset
+! One half's objective in volts, L(V) = 1/2 sum w |y - p(V)|^2 + 1/2 kappa^2 V^T P V / boxpd^3 (P the flat PCG
+! operator's ML prior, kappa the scale link); preconditioner and support the PCG operator's, curvature and line
+! losses on the step subset
 type, extends(nlcg_objective) :: rec3D_wave_objective
     private
     class(parameters),       pointer     :: params => null()
@@ -59,14 +59,14 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     class(reconstructor),    pointer     :: recop  => null()
     type(wave_projector),    allocatable :: wp
     type(ptcl_read_session), allocatable :: rsess
-    type(image),             allocatable :: obs(:)        !< per-thread observation work images
-    integer,                 allocatable :: pinds(:)      !< the half's particles, the step subset first
-    complex,                 allocatable :: ybatch(:,:,:) !< one batch of observation planes
-    complex,                 allocatable :: ysub(:,:,:)   !< the step subset's observation planes
-    real,                    allocatable :: supp(:,:,:)   !< the solve support, 0 or 1
+    type(image),             allocatable :: obs(:)        ! per-thread observation work images
+    integer,                 allocatable :: pinds(:)      ! the half's particles, the step subset first
+    complex,                 allocatable :: ybatch(:,:,:) ! one batch of observation planes
+    complex,                 allocatable :: ysub(:,:,:)   ! the step subset's observation planes
+    real,                    allocatable :: supp(:,:,:)   ! the solve support, 0 or 1
     integer                              :: n       = 0, nsub = 0, box = 0, lims2(2,2) = 0, sqlp = 0
     real(dp)                             :: kappa2  = 0.0_dp, subscale = 1.0_dp
-    real                                 :: gain    = 1.0 !< g of the scale link
+    real                                 :: gain    = 1.0 ! g of the scale link
     integer                              :: npasses = 0, nsubpasses = 0
     real(timer_int_kind)                 :: rt_prep = 0.
   contains
@@ -84,9 +84,9 @@ end type rec3D_wave_objective
 
 contains
 
-    !> The program body (shared memory): per state, the flat PCG start of each half, the ML prior from the
-    !! FSC of the two start maps, the wave solve of each half, the maps at SIMPLE's scale, the FSC of the
-    !! unfiltered pair; the maps and FSC files registered in the out segment, which is written once
+    ! The program body (shared memory): per state, the flat PCG start of each half, the ML prior from the
+    ! FSC of the two start maps, the wave solve of each half, the maps at SIMPLE's scale, the FSC of the
+    ! unfiltered pair; the maps and FSC files registered in the out segment, which is written once
     subroutine exec_rec3D_wave( params, build )
         type(parameters), target, intent(inout) :: params
         type(builder),    target, intent(inout) :: build
@@ -251,7 +251,7 @@ contains
 
     contains
 
-        !> the voltage of the particles pinds_here, which must share it (the PCG map's scale in volts is one number)
+        ! the voltage of the particles pinds_here, which must share it (the PCG map's scale in volts is one number)
         subroutine state_scale( pinds_here, kv_here )
             integer, intent(in)  :: pinds_here(:)
             real,    intent(out) :: kv_here
@@ -265,8 +265,8 @@ contains
             end do
         end subroutine state_scale
 
-        !> the flat PCG solve of one half from its particle pass (the PCG worker's accumulation and the master's
-        !! base solve in one process); recops(ihalf_here) keeps its finalized operator for the regularization
+        ! the flat PCG solve of one half from its particle pass (the PCG worker's accumulation and the master's
+        ! base solve in one process); recops(ihalf_here) keeps its finalized operator for the regularization
         subroutine base_solve( ihalf_here, pinds_here, vol )
             integer,     intent(in)    :: ihalf_here, pinds_here(:)
             type(image), intent(inout) :: vol
@@ -296,8 +296,8 @@ contains
             deallocate(xbase)
         end subroutine base_solve
 
-        !> the regularized flat map of a half: its operator under the ML prior (set_ml_prior first), the
-        !! closed-form shrink of the base map and maxits_ml coupled iterations, as the PCG master's
+        ! the regularized flat map of a half: its operator under the ML prior (set_ml_prior first), the
+        ! closed-form shrink of the base map and maxits_ml coupled iterations, as the PCG master's
         subroutine regularize_start( ihalf_here, vol, xout )
             integer,           intent(in)    :: ihalf_here
             type(image),       intent(in)    :: vol
@@ -360,9 +360,9 @@ contains
 
     ! THE OBJECTIVE
 
-    !> the objective of the particles pinds_here (one half of a state) on the operator recop_here, which
-    !! holds the half's ML prior and preconditioner; model, kappa_here, gain_here as wave_projector%new;
-    !! scale_volts the PCG map's scale per volt
+    ! the objective of the particles pinds_here (one half of a state) on the operator recop_here, which
+    ! holds the half's ML prior and preconditioner; model, kappa_here, gain_here as wave_projector%new;
+    ! scale_volts the PCG map's scale per volt
     subroutine objective_new( self, params, build, recop_here, pinds_here, model, kappa_here, gain_here, scale_volts )
         class(rec3D_wave_objective),  intent(inout) :: self
         class(parameters),    target, intent(inout) :: params
@@ -435,7 +435,7 @@ contains
         n = self%box**3
     end function objective_size
 
-    !> L(x) and its gradient: one pass over the half's particles
+    ! L(x) and its gradient: one pass over the half's particles
     subroutine objective_eval( self, x, loss, g )
         class(rec3D_wave_objective), intent(inout) :: self
         real, contiguous, target,    intent(in)    :: x(:)
@@ -463,7 +463,7 @@ contains
         self%npasses = self%npasses + 1
     end subroutine objective_eval
 
-    !> the Gauss-Newton curvature along d at x on the step subset, scaled to the half, plus the prior's
+    ! the Gauss-Newton curvature along d at x on the step subset, scaled to the half, plus the prior's
     real(dp) function objective_curvature( self, x, d ) result( curv )
         class(rec3D_wave_objective), intent(inout) :: self
         real, contiguous, target,    intent(in)    :: x(:), d(:)
@@ -479,7 +479,7 @@ contains
         self%nsubpasses = self%nsubpasses + 1
     end function objective_curvature
 
-    !> L(x + t(j) d) on the step subset, its data term scaled to the half
+    ! L(x + t(j) d) on the step subset, its data term scaled to the half
     subroutine objective_line_losses( self, x, d, t, losses )
         class(rec3D_wave_objective), intent(inout) :: self
         real, contiguous, target,    intent(in)    :: x(:), d(:)
@@ -526,9 +526,9 @@ contains
         v3 = v3 * self%supp
     end subroutine objective_project
 
-    !> The gain the data prefer (a diagnostic): the one-scalar fit of the data's nonlinear part
-    !! at v over the half (wave_projector%gain_terms), with its two sums; zero when the fit of the nonlinear
-    !! part is not positive (the data hold no measurable nonlinear part)
+    ! The gain the data prefer (a diagnostic): the one-scalar fit of the data's nonlinear part
+    ! at v over the half (wave_projector%gain_terms), with its two sums; zero when the fit of the nonlinear
+    ! part is not positive (the data hold no measurable nonlinear part)
     real(dp) function objective_fitted_gain( self, v, snum, sden ) result( g_fit )
         class(rec3D_wave_objective), intent(inout) :: self
         real,                        intent(in)    :: v(self%box,self%box,self%box)
@@ -554,7 +554,7 @@ contains
         if( snum > 0.0_dp ) g_fit = real(self%gain,dp) * sden / snum
     end function objective_fitted_gain
 
-    !> idempotent
+    ! idempotent
     subroutine objective_kill( self )
         class(rec3D_wave_objective), intent(inout) :: self
         if( allocated(self%wp) )then

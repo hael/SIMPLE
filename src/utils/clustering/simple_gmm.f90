@@ -20,28 +20,28 @@ public :: gmm
 private
 #include "simple_local_flags.inc"
 
-integer,  parameter :: GMM_MAX_RESPAWN = 8      !< respawns per fit
-real(dp), parameter :: GMM_MERGE_D2    = 1.0_dp !< squared Mahalanobis separation below which two means are one
+integer,  parameter :: GMM_MAX_RESPAWN = 8      ! respawns per fit
+real(dp), parameter :: GMM_MERGE_D2    = 1.0_dp ! squared Mahalanobis separation below which two means are one
 
 type gmm
     private
     integer               :: n          = 0, d = 0, k = 0
     integer               :: maxits     = 0
-    integer               :: niters     = 0     !< EM iterations of the last fit
-    integer               :: nrespawn   = 0     !< respawns of the last fit
-    real(dp)              :: reg        = 0._dp !< ridge added to the tied covariance
-    real(dp)              :: tol        = 0._dp !< relative log-likelihood change of convergence
-    real(dp)              :: pi_floor   = 0._dp !< mixing-proportion floor (0: none)
-    real(dp)              :: resp_floor = 0._dp !< responsibility floor of get_resp (0: none)
-    real(dp)              :: ll         = 0._dp !< mean log-likelihood per point of the last fit
+    integer               :: niters     = 0     ! EM iterations of the last fit
+    integer               :: nrespawn   = 0     ! respawns of the last fit
+    real(dp)              :: reg        = 0._dp ! ridge added to the tied covariance
+    real(dp)              :: tol        = 0._dp ! relative log-likelihood change of convergence
+    real(dp)              :: pi_floor   = 0._dp ! mixing-proportion floor (0: none)
+    real(dp)              :: resp_floor = 0._dp ! responsibility floor of get_resp (0: none)
+    real(dp)              :: ll         = 0._dp ! mean log-likelihood per point of the last fit
     logical               :: l_respawn  = .true.
     logical               :: l_fitted   = .false.
-    real(dp), allocatable :: X(:,:)             !< (n,d) points
-    real(dp), allocatable :: mu(:,:)            !< (d,k) component means
-    real(dp), allocatable :: S(:,:)             !< (d,d) tied covariance
-    real(dp), allocatable :: pival(:)           !< (k) mixing proportions
-    real(dp), allocatable :: resp(:,:)          !< (n,k) responsibilities
-    real(dp), allocatable :: nresp(:)           !< (k) responsibility mass
+    real(dp), allocatable :: X(:,:)             ! (n,d) points
+    real(dp), allocatable :: mu(:,:)            ! (d,k) component means
+    real(dp), allocatable :: S(:,:)             ! (d,d) tied covariance
+    real(dp), allocatable :: pival(:)           ! (k) mixing proportions
+    real(dp), allocatable :: resp(:,:)          ! (n,k) responsibilities
+    real(dp), allocatable :: nresp(:)           ! (k) responsibility mass
     logical               :: exists = .false.
   contains
     procedure          :: new
@@ -63,18 +63,18 @@ end type gmm
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new( self, X, k, means0, reg, tol, maxits, pi_floor, resp_floor, respawn )
         class(gmm),         intent(inout) :: self
-        real(dp),           intent(in)    :: X(:,:)      !< (n,d) points
-        integer,            intent(in)    :: k           !< nr of components
-        real(dp),           intent(in)    :: means0(:,:) !< (d,k) initial means
-        real(dp),           intent(in)    :: reg         !< ridge of the tied covariance
-        real(dp),           intent(in)    :: tol         !< relative log-likelihood change of convergence
-        integer,            intent(in)    :: maxits      !< EM iteration cap
-        real(dp), optional, intent(in)    :: pi_floor    !< mixing-proportion floor (default none)
-        real(dp), optional, intent(in)    :: resp_floor  !< responsibility floor of get_resp (default none)
-        logical,  optional, intent(in)    :: respawn     !< respawn redundant components (default yes)
+        real(dp),           intent(in)    :: X(:,:)      ! (n,d) points
+        integer,            intent(in)    :: k           ! nr of components
+        real(dp),           intent(in)    :: means0(:,:) ! (d,k) initial means
+        real(dp),           intent(in)    :: reg         ! ridge of the tied covariance
+        real(dp),           intent(in)    :: tol         ! relative log-likelihood change of convergence
+        integer,            intent(in)    :: maxits      ! EM iteration cap
+        real(dp), optional, intent(in)    :: pi_floor    ! mixing-proportion floor (default none)
+        real(dp), optional, intent(in)    :: resp_floor  ! responsibility floor of get_resp (default none)
+        logical,  optional, intent(in)    :: respawn     ! respawn redundant components (default yes)
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)
@@ -97,8 +97,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !>  \brief  expectation maximization from the initial means; ok is .false. when the tied covariance
-    !!          turns singular, and the object then holds no fit
+    ! expectation maximization from the initial means; ok is .false. when the tied covariance
+    ! turns singular, and the object then holds no fit
     subroutine fit( self, ok )
         class(gmm), intent(inout) :: self
         logical,    intent(out)   :: ok
@@ -235,7 +235,7 @@ contains
         ok = .true.
     end subroutine fit
 
-    !>  \brief  relabels the components by decreasing hard-assignment population, ties by smallest member
+    ! relabels the components by decreasing hard-assignment population, ties by smallest member
     subroutine order_by_population( self )
         class(gmm), intent(inout) :: self
         integer,  allocatable :: cnt(:), first_member(:), order(:)
@@ -272,11 +272,11 @@ contains
         deallocate(cnt, first_member, order, tmp2, tmp1)
     end subroutine order_by_population
 
-    !>  \brief  responsibilities floored at resp_floor and renormalized: entries below the floor become exact
-    !!          zeros, and a point whose every entry falls below keeps its best component with weight one
+    ! responsibilities floored at resp_floor and renormalized: entries below the floor become exact
+    ! zeros, and a point whose every entry falls below keeps its best component with weight one
     subroutine get_resp( self, resp )
         class(gmm), intent(in)  :: self
-        real(dp),   intent(out) :: resp(:,:) !< (n,k)
+        real(dp),   intent(out) :: resp(:,:) ! (n,k)
         real(dp) :: lsum
         integer  :: i, c
         if( .not. self%l_fitted ) THROW_HARD('no fit; get_resp')
@@ -303,10 +303,10 @@ contains
         !$omp end parallel do
     end subroutine get_resp
 
-    !>  \brief  hard labels, the argmax of the responsibilities
+    ! hard labels, the argmax of the responsibilities
     subroutine get_labels( self, labels )
         class(gmm), intent(in)  :: self
-        integer,    intent(out) :: labels(:) !< (n)
+        integer,    intent(out) :: labels(:) ! (n)
         integer :: i
         if( .not. self%l_fitted ) THROW_HARD('no fit; get_labels')
         do i = 1, self%n
@@ -316,42 +316,42 @@ contains
 
     subroutine get_means( self, means )
         class(gmm), intent(in)  :: self
-        real(dp),   intent(out) :: means(:,:) !< (d,k)
+        real(dp),   intent(out) :: means(:,:) ! (d,k)
         means = self%mu
     end subroutine get_means
 
     subroutine get_cov( self, cov )
         class(gmm), intent(in)  :: self
-        real(dp),   intent(out) :: cov(:,:) !< (d,d)
+        real(dp),   intent(out) :: cov(:,:) ! (d,d)
         cov = self%S
     end subroutine get_cov
 
     subroutine get_pi( self, pival )
         class(gmm), intent(in)  :: self
-        real(dp),   intent(out) :: pival(:) !< (k)
+        real(dp),   intent(out) :: pival(:) ! (k)
         pival = self%pival
     end subroutine get_pi
 
-    !>  \brief  responsibility mass of every component (its effective population)
+    ! responsibility mass of every component (its effective population)
     subroutine get_mass( self, mass )
         class(gmm), intent(in)  :: self
-        real(dp),   intent(out) :: mass(:) !< (k)
+        real(dp),   intent(out) :: mass(:) ! (k)
         mass = self%nresp
     end subroutine get_mass
 
-    !>  \brief  mean log-likelihood per point of the last fit
+    ! mean log-likelihood per point of the last fit
     pure real(dp) function get_loglik( self )
         class(gmm), intent(in) :: self
         get_loglik = self%ll
     end function get_loglik
 
-    !>  \brief  EM iterations of the last fit
+    ! EM iterations of the last fit
     pure integer function get_niters( self )
         class(gmm), intent(in) :: self
         get_niters = self%niters
     end function get_niters
 
-    !>  \brief  Bayesian information criterion of the tied model, k*d + d(d+1)/2 + k - 1 free parameters
+    ! Bayesian information criterion of the tied model, k*d + d(d+1)/2 + k - 1 free parameters
     pure real(dp) function get_bic( self )
         class(gmm), intent(in) :: self
         integer :: nfree
@@ -359,8 +359,8 @@ contains
         get_bic  = -2._dp*self%ll*real(self%n,dp) + real(nfree,dp)*log(real(self%n,dp))
     end function get_bic
 
-    !>  \brief  integrated completed likelihood: the BIC plus twice the assignment entropy, which prefers
-    !!          separated components where the BIC spends components on one populated region
+    ! integrated completed likelihood: the BIC plus twice the assignment entropy, which prefers
+    ! separated components where the BIC spends components on one populated region
     real(dp) function get_icl( self )
         class(gmm), intent(in) :: self
         real(dp) :: ent
@@ -376,11 +376,11 @@ contains
         get_icl = self%get_bic() + 2._dp*ent
     end function get_icl
 
-    !>  \brief  pairwise Mahalanobis separation of the fitted means under the tied covariance; ok is
-    !!          .false. (and sep left at -1) when the covariance is singular
+    ! pairwise Mahalanobis separation of the fitted means under the tied covariance; ok is
+    ! .false. (and sep left at -1) when the covariance is singular
     subroutine get_pairsep( self, sep, ok )
         class(gmm), intent(in)  :: self
-        real(dp),   intent(out) :: sep(:,:) !< (k,k)
+        real(dp),   intent(out) :: sep(:,:) ! (k,k)
         logical,    intent(out) :: ok
         real(dp), allocatable :: Sinv(:,:), dev(:)
         real(dp) :: d2pair

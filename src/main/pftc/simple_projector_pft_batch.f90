@@ -10,9 +10,9 @@ private
 
 contains
 
-    !> Fully fused oversampled projection of one state's full reference bank.
-    !> refs_state is indexed (irot, k_local, iproj) where k_local = k-kfromto(1)+1.
-    !> A device, when handed one, interpolates in place of the host's loop; a failure of it stops.
+    ! Fully fused oversampled projection of one state's full reference bank.
+    ! refs_state is indexed (irot, k_local, iproj) where k_local = k-kfromto(1)+1.
+    ! A device, when handed one, interpolates in place of the host's loop; a failure of it stops.
     subroutine fproject_polar_batch_opt( vol_pad, eulspace, nspace, pftc, refs_state, mirr_proj, device )
         use simple_kbinterpol,       only: apod_fast_device
         use simple_polarft_calc,     only: polarft_calc

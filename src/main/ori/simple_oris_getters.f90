@@ -62,7 +62,7 @@ contains
         endif
     end function get_noris
 
-    !> Return reciprocal half-set partners and the in-plane angles removed from their stored frames.
+    ! Return reciprocal half-set partners and the in-plane angles removed from their stored frames.
     module subroutine get_mirror_pairs(self, partners, frame_angles)
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(oris),          intent(in)  :: self
@@ -300,7 +300,7 @@ contains
         get_eo = self%o(i)%get_eo()
     end function get_eo
 
-    !> the half of a row a half sum takes: 0 even, 1 odd; a row in no half (eo = -1) stops
+    ! the half of a row a half sum takes: 0 even, 1 odd; a row in no half (eo = -1) stops
     module function get_half( self, i ) result( eo )
         class(oris), intent(in) :: self
         integer,     intent(in) :: i
@@ -313,7 +313,7 @@ contains
         THROW_HARD(trim(msg))
     end function get_half
 
-    !> the first key of particle row i that no named slot holds ('' when none): a project write drops it
+    ! the first key of particle row i that no named slot holds ('' when none): a project write drops it
     module function nonslot_key( self, i ) result( key )
         class(oris), intent(in) :: self
         integer,     intent(in) :: i
@@ -494,7 +494,7 @@ contains
         endif
     end function get_pop_array
 
-    !> pops(v): the active records with label value v (1..max(get_n(label), maxn)); with eo, those of that half only
+    ! pops(v): the active records with label value v (1..max(get_n(label), maxn)); with eo, those of that half only
     module subroutine get_pops( self, pops, label, maxn, eo )
         class(oris),          intent(in)  :: self
         integer, allocatable, intent(out) :: pops(:)
@@ -846,7 +846,7 @@ contains
         end do
     end function count_state_gt_zero
 
-    !> rows in a state (> 0) updated at least once (updatecnt > 0); 0 when no row holds updatecnt
+    ! rows in a state (> 0) updated at least once (updatecnt > 0); 0 when no row holds updatecnt
     module function count_state_updated( self ) result( cnt )
         class(oris), intent(in) :: self
         integer :: i, cnt
@@ -1028,8 +1028,8 @@ contains
         call counts2fracs(nrep, nsmp, rho)
     end subroutine get_state_update_fracs
 
-    !> The active particles of every class, in index order. The 3D sampling units use this order; a selection
-    !! tool that picks by score passes score_key, which ranks each class best first (rank_class_samples).
+    ! The active particles of every class, in index order. The 3D sampling units use this order; a selection
+    ! tool that picks by score passes score_key, which ranks each class best first (rank_class_samples).
     module subroutine get_class_sample_stats( self, clsinds, clssmp, label, score_key )
         class(oris),                     intent(inout) :: self
         integer,                         intent(in)    :: clsinds(:)
@@ -1063,7 +1063,7 @@ contains
         if( present(score_key) ) call self%rank_class_samples(clssmp, score_key)
     end subroutine get_class_sample_stats
 
-    !> Rank the particles of every class by score_key, best first, with the scores in ccs.
+    ! Rank the particles of every class by score_key, best first, with the scores in ccs.
     module subroutine rank_class_samples( self, clssmp, score_key )
         class(oris),        intent(in)    :: self
         type(class_sample), intent(inout) :: clssmp(:)

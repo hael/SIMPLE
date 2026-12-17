@@ -25,7 +25,7 @@ end type commander_refine2D_distr_worker
 
 contains
 
-    !> Single entrypoint (shared-memory OR distributed master), driven by a strategy.
+    ! Single entrypoint (shared-memory OR distributed master), driven by a strategy.
     subroutine exec_refine2D( self, cline )
         use simple_refine2D_strategy
         use simple_eul_prob_tab_utils, only: prob_beta_at
@@ -104,8 +104,8 @@ contains
         call simple_end('**** SIMPLE_REFINE2D NORMAL STOP ****')
     end subroutine exec_refine2D
 
-    !> Distributed worker (single-iteration execution). This should be the command
-    !> invoked by the scheduler for each partition.
+    ! Distributed worker (single-iteration execution). This should be the command
+    ! invoked by the scheduler for each partition.
     subroutine exec_refine2D_distr_worker( self, cline )
         use simple_strategy2D_matcher, only: refine2D_exec
         class(commander_refine2D_distr_worker), intent(inout) :: self

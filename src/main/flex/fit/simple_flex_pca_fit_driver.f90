@@ -25,19 +25,19 @@ public :: run_flex_pca_paired, probe_worker_pass, embed_worker_pass
 
 contains
 
-    !> Paired engine: two resident probe fits over the mod-4 halves of the selection, advanced by one
-    !! shared loop (fit_engine_iterate with nfits=2) from identical data-free bases, then merged by
-    !! probe_paired_merge. Fit A writes flex_pca_pc*/flex_pca_probe.txt, fit B flex_pca_fitB_pc*/flex_pca_probe_fitB.txt.
+    ! Paired engine: two resident probe fits over the mod-4 halves of the selection, advanced by one
+    ! shared loop (fit_engine_iterate with nfits=2) from identical data-free bases, then merged by
+    ! probe_paired_merge. Fit A writes flex_pca_pc*/flex_pca_probe.txt, fit B flex_pca_fitB_pc*/flex_pca_probe_fitB.txt.
     subroutine run_flex_pca_paired( params, build, plane_store, rec_env, sel, col_sep, neigs_req, model, rounds )
         type(flex_selection),            intent(in)    :: sel
-        type(flex_fit_model),            intent(inout) :: model !< the merged product: basis, prior variances, rank, noise level
+        type(flex_fit_model),            intent(inout) :: model ! the merged product: basis, prior variances, rank, noise level
         class(flex_pca_rounds),          intent(inout) :: rounds
         class(parameters),               intent(inout) :: params
         type(builder),                   intent(inout) :: build
         class(flex_plane_store),         intent(inout) :: plane_store
         class(flex_support_environment), intent(in)    :: rec_env
         integer,                         intent(in)    :: col_sep, neigs_req
-        !> per merged component: the cross-half match |cos| (the axis weight below)
+        ! per merged component: the cross-half match |cos| (the axis weight below)
         real(dp),             allocatable :: mergecos(:)
         type(flex_probe_fit), target      :: fits(2)
         type(flex_mean_ref)  :: means(2)
@@ -204,8 +204,8 @@ contains
         end do
     end subroutine run_flex_pca_paired
 
-    !> Per-fit eigenvalue table (the paired-local equivalent of write_covariance_eigenvolumes'
-    !! table): fit A keeps the legacy name, fit B gets the fitB namespace.
+    ! Per-fit eigenvalue table (the paired-local equivalent of write_covariance_eigenvolumes'
+    ! table): fit A keeps the legacy name, fit B gets the fitB namespace.
     subroutine write_paired_eigen_table( fit )
         type(flex_probe_fit), intent(in) :: fit
         character(len=:), allocatable :: fn
@@ -224,11 +224,11 @@ contains
         close(u)
     end subroutine write_paired_eigen_table
 
-    !> DISTRIBUTED PAIRED WORKER: one relaunch per master iteration. Loads BOTH
-    !! fits' metas and bases (per-fit namespaces), splits this worker's fromp/top shard by the
-    !! ONE mod-4 rule and runs the engine for one iteration keyed to the master's global stamp:
-    !! the same shared E-step pass the shared-memory master runs, then one shared-codec part carrying both
-    !! fits' accumulator blocks. No master tail runs here (the engine returns on a worker).
+    ! DISTRIBUTED PAIRED WORKER: one relaunch per master iteration. Loads BOTH
+    ! fits' metas and bases (per-fit namespaces), splits this worker's fromp/top shard by the
+    ! ONE mod-4 rule and runs the engine for one iteration keyed to the master's global stamp:
+    ! the same shared E-step pass the shared-memory master runs, then one shared-codec part carrying both
+    ! fits' accumulator blocks. No master tail runs here (the engine returns on a worker).
     subroutine run_flex_pca_paired_worker( params, build, plane_store, rec_env, sel, it_stamp, niters_stamp, rounds )
         type(flex_selection),            intent(in)    :: sel
         class(flex_pca_rounds),          intent(inout) :: rounds
@@ -304,7 +304,7 @@ contains
     end subroutine run_flex_pca_paired_worker
 
     subroutine probe_worker_pass( params, build, plane_store, rec_env, model, sel, rounds )
-        type(flex_fit_model),            intent(inout) :: model !< the workers mean in; the basis of this round loaded here
+        type(flex_fit_model),            intent(inout) :: model ! the workers mean in; the basis of this round loaded here
         type(flex_selection),            intent(in)    :: sel
         class(flex_pca_rounds),          intent(inout) :: rounds
         class(parameters),               intent(inout) :: params
@@ -339,7 +339,7 @@ contains
         if( allocated(model%eigvals) ) deallocate(model%eigvals)
     end subroutine probe_worker_pass
 
-    !> Give every resident fit an exact copy of the run's already-resampled support.
+    ! Give every resident fit an exact copy of the run's already-resampled support.
     subroutine prepare_fit_environments( rec_env, fits )
         class(flex_support_environment), intent(in)    :: rec_env
         type(flex_probe_fit),            intent(inout) :: fits(:)
@@ -350,8 +350,8 @@ contains
         end do
     end subroutine prepare_fit_environments
 
-    !> Same handoff as the probe worker (basis on disk as flex_pca_pc*.mrc, dimension/prior
-    !! variances/noise level in flex_pca_probe.txt) but one round: the basis is final by now.
+    ! Same handoff as the probe worker (basis on disk as flex_pca_pc*.mrc, dimension/prior
+    ! variances/noise level in flex_pca_probe.txt) but one round: the basis is final by now.
     subroutine embed_worker_pass( params, build, plane_store, model, sel , rounds)
         type(flex_fit_model),    intent(inout) :: model
         type(flex_selection),    intent(in)    :: sel

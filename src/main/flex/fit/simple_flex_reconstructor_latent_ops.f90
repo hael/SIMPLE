@@ -15,18 +15,18 @@ use simple_parameters,          only: parameters
 implicit none
 
 public :: project_fplanes_mean_basis, LATENT_WDIM
-!> the projection-aware latent model (merged from simple_flex_projected_latent_model)
+! the projection-aware latent model (merged from simple_flex_projected_latent_model)
 public :: planes_batch_load, prep_imgs4projected_model, projected_model_kfromto, pair_index
 private
 #include "simple_local_flags.inc"
 
-!> the KB window width of the particle-plane samplers (the polar bank's 2D gather)
+! the KB window width of the particle-plane samplers (the polar bank's 2D gather)
 integer, parameter :: LATENT_WDIM = 2 * ceiling(KBWINSZ - 0.5) + 1
 
 contains
 
-    !> The mean's and the basis volumes' central sections (S) at the samples of plane fpl_ref (orientation o),
-    !! times the forward transfer with apply_ctf_amp: one sample set (the thread's), gathered from every volume
+    ! The mean's and the basis volumes' central sections (S) at the samples of plane fpl_ref (orientation o),
+    ! times the forward transfer with apply_ctf_amp: one sample set (the thread's), gathered from every volume
     subroutine project_fplanes_mean_basis( mean_vol, basis_vols, o, fpl_ref, samples, mean_fpl, basis_fpls, apply_ctf_amp )
         type(flex_lattice_volume), intent(in)    :: mean_vol
         type(flex_lattice_volume), intent(in)    :: basis_vols(:)
@@ -55,7 +55,7 @@ contains
         ipair = (r * (r - 1)) / 2 + q
     end function pair_index
 
-    !> Serve a batch from the resident store when possible; otherwise read, prepare and retain it.
+    ! Serve a batch from the resident store when possible; otherwise read, prepare and retain it.
     subroutine planes_batch_load( plane_store, params, build, n, pinds, batchlims, fpls, cached, reads, sec_read, sec_prep )
         class(flex_plane_store),        intent(inout) :: plane_store
         class(parameters),              intent(in)    :: params
@@ -63,7 +63,7 @@ contains
         integer,                        intent(in)    :: n, pinds(n), batchlims(2)
         type(fplane_type),              intent(inout) :: fpls(:)
         logical,                        intent(in)    :: cached
-        class(ptcl_read_session),       intent(inout) :: reads !< the read session of the pass
+        class(ptcl_read_session),       intent(inout) :: reads ! the read session of the pass
         real(timer_int_kind), optional, intent(inout) :: sec_read, sec_prep
         integer(timer_int_kind) :: t
         integer                 :: batchsz
@@ -85,11 +85,11 @@ contains
         call plane_store%store(pinds(batchlims(1):batchlims(2)), fpls(:batchsz))
     end subroutine planes_batch_load
 
-    !> The projected model's particle planes, prepared as the reconstruction prepares them (prep_imgs4rec):
-    !! on the projected model's band, as observation-model planes (whitened observation and forward
-    !! transfer), whitened when ML regularization is on. cached: the batch comes from the plane cache, which
-    !! holds the full-box preparation's padded transform on the box_crop grid, so only the plane generation
-    !! (gen_rec_plane) runs, on the cropped grid.
+    ! The projected model's particle planes, prepared as the reconstruction prepares them (prep_imgs4rec):
+    ! on the projected model's band, as observation-model planes (whitened observation and forward
+    ! transfer), whitened when ML regularization is on. cached: the batch comes from the plane cache, which
+    ! holds the full-box preparation's padded transform on the box_crop grid, so only the plane generation
+    ! (gen_rec_plane) runs, on the cropped grid.
     subroutine prep_imgs4projected_model( params, build, nptcls, ptcl_imgs, pinds, fplanes, cached, plane_store )
         class(parameters),                 intent(in)    :: params
         class(builder),                    intent(inout) :: build
@@ -97,7 +97,7 @@ contains
         class(image),                      intent(inout) :: ptcl_imgs(nptcls)
         integer,                           intent(in)    :: pinds(nptcls)
         type(fplane_type),                 intent(inout) :: fplanes(nptcls)
-        logical,                 optional, intent(in)    :: cached !< serve reads from the downscaled cache
+        logical,                 optional, intent(in)    :: cached ! serve reads from the downscaled cache
         class(flex_plane_store), optional, intent(in)    :: plane_store
         type(fplane_grid) :: grid
         integer           :: i, ithr, kfromto(2)

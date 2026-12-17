@@ -14,18 +14,18 @@ private
 ! ------------------------------------------------------------------
 ! Module-level constants
 ! ------------------------------------------------------------------
-integer, parameter :: MAXENVITEMS = 100 !< chash capacity for env vars
+integer, parameter :: MAXENVITEMS = 100 ! chash capacity for env vars
 
 ! ------------------------------------------------------------------
 ! qsys_persistent_worker type definition
 ! ------------------------------------------------------------------
 
-!> Submission/environment manager for the worker backend, extends qsys_base.
-!> Holds a key-value store mapping job-description keys to script header
-!> directives.  Initialise with new(); write headers with write_instr().
+! Submission/environment manager for the worker backend, extends qsys_base.
+! Holds a key-value store mapping job-description keys to script header
+! directives.  Initialise with new(); write headers with write_instr().
 type, extends(qsys_base) :: qsys_persistent_worker
     private
-    type(chash) :: env !< submission environment key-value store
+    type(chash) :: env ! submission environment key-value store
   contains
     procedure :: new               => new_worker_env
     procedure :: submit_cmd        => get_worker_submit_cmd
@@ -40,8 +40,8 @@ contains
     ! qsys_persistent_worker lifecycle
     ! ------------------------------------------------------------------
 
-    !> Constructor: initialise the environment key-value store and create
-    !> the standard error/output staging directory.
+    ! Constructor: initialise the environment key-value store and create
+    ! the standard error/output staging directory.
     subroutine new_worker_env( self )
         class(qsys_persistent_worker), intent(inout) :: self
         character(len=STDLEN) :: stderrout
@@ -50,7 +50,7 @@ contains
         call simple_mkdir(trim(stderrout))
     end subroutine new_worker_env
 
-    !> Return the submission command string stored in the environment hash.
+    ! Return the submission command string stored in the environment hash.
     function get_worker_submit_cmd( self ) result( cmd )
         class(qsys_persistent_worker), intent(in) :: self
         type(string) :: cmd
@@ -61,8 +61,8 @@ contains
     ! Script header I/O
     ! ------------------------------------------------------------------
 
-    !> Write per-job script header lines derived from the job description hash.
-    !> Writes to \p fhandle when present, otherwise to logfhandle.
+    ! Write per-job script header lines derived from the job description hash.
+    ! Writes to fhandle when present, otherwise to logfhandle.
     subroutine write_worker_header( self, q_descr, fhandle )
         class(qsys_persistent_worker), intent(in) :: self
         class(chash),                  intent(in) :: q_descr
@@ -94,16 +94,16 @@ contains
         end if
     end subroutine write_worker_header
 
-    !> Write per-array-job script header lines (qsys_base interface requirement).
-    !> The implementation is identical to write_worker_header; array-specific
-    !> parameters \p parts_fromto and \p nactive are required by the base
-    !> interface but are not used by this backend.
+    ! Write per-array-job script header lines (qsys_base interface requirement).
+    ! The implementation is identical to write_worker_header; array-specific
+    ! parameters parts_fromto and nactive are required by the base
+    ! interface but are not used by this backend.
     subroutine write_worker_array_header( self, q_descr, parts_fromto, fhandle, nactive )
         class(qsys_persistent_worker), intent(in) :: self
         class(chash),                  intent(in) :: q_descr
-        integer,                       intent(in) :: parts_fromto(2) !< reserved: array partition range
+        integer,                       intent(in) :: parts_fromto(2) ! reserved: array partition range
         integer, optional,             intent(in) :: fhandle
-        integer, optional,             intent(in) :: nactive         !< reserved: active array element count
+        integer, optional,             intent(in) :: nactive         ! reserved: active array element count
         type(string) :: key, sbatch_cmd, sbatch_val
         integer      :: i, which
         logical      :: write2file
@@ -131,8 +131,8 @@ contains
         end if
     end subroutine write_worker_array_header
 
-    !> Destructor: release the environment key-value store.
-    !> persistent_worker%server belongs to simple_qsys_env; do not tear it down here.
+    ! Destructor: release the environment key-value store.
+    ! persistent_worker%server belongs to simple_qsys_env; do not tear it down here.
     subroutine kill_worker_env( self )
         class(qsys_persistent_worker), intent(inout) :: self
         call self%env%kill()

@@ -17,8 +17,8 @@ private
 
 contains
 
-    !> Incoming measured spectra versus the fixed scoring spectra, on the band this iteration actually searched.
-    !! Read before the iteration's residual commit, so it reports the spectra the iteration scored against.
+    ! Incoming measured spectra versus the fixed scoring spectra, on the band this iteration actually searched.
+    ! Read before the iteration's residual commit, so it reports the spectra the iteration scored against.
     subroutine report_sigma2_anchor( params, build, band )
         use, intrinsic :: iso_fortran_env, only: real64
         use simple_sigma2_anchor,          only: sigma2_anchor_band_stats
@@ -46,7 +46,7 @@ contains
         call fname%kill
     end subroutine report_sigma2_anchor
 
-    !> The refinement owner saves/verifies the scoring anchor; reads the caller's project, writes only the companion.
+    ! The refinement owner saves/verifies the scoring anchor; reads the caller's project, writes only the companion.
     subroutine prepare_canonical_sigma_anchor( params, build )
         use simple_sigma2_anchor, only: prepare_sigma2_anchor
         type(parameters), intent(in) :: params
@@ -63,8 +63,8 @@ contains
         call state_path%kill
     end subroutine prepare_canonical_sigma_anchor
 
-    !> A refinement controller's annealed start: the anchor smooths the committed spectra the run starts from;
-    !! without them the refinement bootstraps and anchors its own store.
+    ! A refinement controller's annealed start: the anchor smooths the committed spectra the run starts from;
+    ! without them the refinement bootstraps and anchors its own store.
     subroutine prepare_start_sigma_anchor( projfile )
         use simple_sigma2_anchor,     only: prepare_sigma2_anchor
         use simple_sigma2_state_file, only: SIGMA2_STATE_COMMITTED
@@ -95,8 +95,8 @@ contains
         call state_path%kill
     end subroutine prepare_start_sigma_anchor
 
-    !> before the parts write their records for the next generation: the committed store validated, nothing left by another
-    !! transaction of that generation
+    ! before the parts write their records for the next generation: the committed store validated, nothing left by another
+    ! transaction of that generation
     subroutine prepare_canonical_sigma_update( params, build )
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
@@ -111,8 +111,8 @@ contains
         call state_path%kill
     end subroutine prepare_canonical_sigma_update
 
-    !> the canonical store's size for a bench record: particles, shells, bytes and the rows updated this iteration;
-    !! unchanged when the project has no store
+    ! the canonical store's size for a bench record: particles, shells, bytes and the rows updated this iteration;
+    ! unchanged when the project has no store
     subroutine read_sigma2_bench_counts( build, nptcls, nshells, nbytes, nrows_updated )
         type(builder),  intent(inout) :: build
         integer,        intent(inout) :: nptcls, nshells, nrows_updated
@@ -136,8 +136,8 @@ contains
         call state_path%kill
     end subroutine read_sigma2_bench_counts
 
-    !> the sigma2 commit on its own parameters and builder, built from cline: the workers' ranges of the next generation
-    !! assembled into the canonical store and published
+    ! the sigma2 commit on its own parameters and builder, built from cline: the workers' ranges of the next generation
+    ! assembled into the canonical store and published
     subroutine run_commit_sigma2( cline )
         use simple_core_module_api
         use simple_cmdline, only: cmdline
@@ -153,9 +153,9 @@ contains
         call simple_end('**** SIMPLE_COMMIT_SIGMA2 NORMAL STOP ****', print_simple=.false.)
     end subroutine run_commit_sigma2
 
-    !> the sigma2 commit on the caller's parameters and builder (the particles' states and halves and the canonical
-    !! sigma2 path of its project): nthr threads (the caller restores its own); which_iter: the iteration the commit
-    !! reports (refine2D passes the iteration the committed store feeds, refine3D the matcher iteration)
+    ! the sigma2 commit on the caller's parameters and builder (the particles' states and halves and the canonical
+    ! sigma2 path of its project): nthr threads (the caller restores its own); which_iter: the iteration the commit
+    ! reports (refine2D passes the iteration the committed store feeds, refine3D the matcher iteration)
     subroutine commit_sigma2_exec( params, build, which_iter, nthr )
         use simple_core_module_api
         use simple_refine3D_provenance, only: publish_reuse_provenance
@@ -172,8 +172,8 @@ contains
         call simple_touch('COMMIT_SIGMA2_FINISHED')
     contains
 
-        !> the commit: the candidate's spectra formed from the parts' records of the next generation, then
-        !! published; the record files are deleted only after publication
+        ! the commit: the candidate's spectra formed from the parts' records of the next generation, then
+        ! published; the record files are deleted only after publication
         subroutine consolidate_canonical
             type(string), allocatable :: records_paths(:)
             logical,      allocatable :: active(:)
@@ -229,8 +229,8 @@ contains
             call candidate_path%kill
         end subroutine consolidate_canonical
 
-        !> The SIGMA2_COMMIT bench record, at the which_iter the commit is given (refine2D passes the
-        !! iteration the committed store feeds, refine3D the matcher iteration)
+        ! The SIGMA2_COMMIT bench record, at the which_iter the commit is given (refine2D passes the
+        ! iteration the committed store feeds, refine3D the matcher iteration)
         subroutine write_commit_bench( header, nrows_merged, rt_assemble, rt_publish, rt_tot )
             use simple_bench_io, only: open_bench_report
             type(sigma2_state_header), intent(in) :: header

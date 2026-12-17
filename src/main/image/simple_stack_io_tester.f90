@@ -285,7 +285,7 @@ contains
         call actual%kill
     end subroutine test_float16_chunked_roundtrip
 
-    !> values that float16 cannot hold are rounded half to even; the bits on disk are the IEEE half encodings
+    ! values that float16 cannot hold are rounded half to even; the bits on disk are the IEEE half encodings
     subroutine test_float16_rounding_and_payload()
         integer,            parameter :: NTEST_IMGS = 5
         real(kind=c_float), pointer   :: actual_rmat(:,:,:) => null(), expected_rmat(:,:,:) => null()
@@ -320,7 +320,7 @@ contains
         call expected_img%kill
     end subroutine test_float16_rounding_and_payload
 
-    !> the image layer: float16 on the first write, inherited by the next, kept by a header-statistics update
+    ! the image layer: float16 on the first write, inherited by the next, kept by a header-statistics update
     subroutine test_float16_image_roundtrip()
         real(kind=c_float), pointer :: actual_rmat(:,:,:) => null(), expected_rmat(:,:,:) => null()
         type(image) :: source, actual, expected_img
@@ -356,7 +356,7 @@ contains
         call expected_img%kill
     end subroutine test_float16_image_roundtrip
 
-    !> subnormals are exact, half the smallest subnormal rounds to a signed zero, 3/2 of it to twice it
+    ! subnormals are exact, half the smallest subnormal rounds to a signed zero, 3/2 of it to twice it
     subroutine test_float16_encoder_boundaries()
         integer(int32),     parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
             &0_int32,32768_int32,2_int32,32770_int32]
@@ -395,7 +395,7 @@ contains
 
     !---------------- discrete stack reads ----------------
 
-    !> float32 stacks, three open and read concurrently through dstack_io
+    ! float32 stacks, three open and read concurrently through dstack_io
     subroutine test_dstack_parallel_read_float32()
         real(kind=c_float), pointer :: rmat(:,:,:) => null()
         type(string) :: stknames(DSTK_NSTKS)
@@ -415,7 +415,7 @@ contains
         call read_stacks_concurrently(stknames, 'float32 discrete read')
     end subroutine test_dstack_parallel_read_float32
 
-    !> 16-bit integer stacks (MRC mode 1) through the same concurrent reader
+    ! 16-bit integer stacks (MRC mode 1) through the same concurrent reader
     subroutine test_dstack_parallel_read_int16()
         type(string) :: stknames(DSTK_NSTKS)
         integer      :: istk
@@ -427,8 +427,8 @@ contains
         call read_stacks_concurrently(stknames, 'int16 discrete read')
     end subroutine test_dstack_parallel_read_int16
 
-    !> opens DSTK_WINDOW stacks at a time, reads their images on one thread per stack, checks
-    !! every image (constant 100*istk + iimg) and deletes the stacks
+    ! opens DSTK_WINDOW stacks at a time, reads their images on one thread per stack, checks
+    ! every image (constant 100*istk + iimg) and deletes the stacks
     subroutine read_stacks_concurrently( stknames, label )
         type(string),     intent(inout) :: stknames(DSTK_NSTKS)
         character(len=*), intent(in)    :: label
@@ -473,9 +473,9 @@ contains
 
     !---------------- the read session ----------------
 
-    !> Images delivered by the session are byte for byte those of single reads, in the order asked,
-    !! for sorted, unsorted and repeated indices over stacks of 1, 5 and 200 images, read in batches
-    !! of four so that stacks are split across batch boundaries
+    ! Images delivered by the session are byte for byte those of single reads, in the order asked,
+    ! for sorted, unsorted and repeated indices over stacks of 1, 5 and 200 images, read in batches
+    ! of four so that stacks are split across batch boundaries
     subroutine test_session_bitexact( mode )
         integer, intent(in) :: mode
         integer, allocatable :: istk(:), inds(:)
@@ -499,8 +499,8 @@ contains
         call delete_stacks(stks)
     end subroutine test_session_bitexact
 
-    !> A pass over more stacks than there are read streams opens every stack once and reads it
-    !! exactly, the stacks split across batches of four
+    ! A pass over more stacks than there are read streams opens every stack once and reads it
+    ! exactly, the stacks split across batches of four
     subroutine test_session_many_stacks()
         type(string) :: stks(NMANY_STKS)
         type(string) :: one(3)
@@ -525,8 +525,8 @@ contains
         end do
     end subroutine test_session_many_stacks
 
-    !> One open per stack per pass: a stack split across two batches is opened once; a stack
-    !! reached again later in a batch (two stack rows sharing one file) is one group, one open
+    ! One open per stack per pass: a stack split across two batches is opened once; a stack
+    ! reached again later in a batch (two stack rows sharing one file) is one group, one open
     subroutine test_session_one_open_per_stack()
         type(stack_read_session) :: sess
         type(stack_read_counts)  :: c
@@ -558,8 +558,8 @@ contains
         call delete_stacks(stks)
     end subroutine test_session_one_open_per_stack
 
-    !> Spans: adjacent and near images share a request; the over-read of a span never exceeds the
-    !! bytes it needs, so distant images stay separate requests
+    ! Spans: adjacent and near images share a request; the over-read of a span never exceeds the
+    ! bytes it needs, so distant images stay separate requests
     subroutine test_session_spans()
         integer(kind=8), parameter :: IMG_BYTES = int(BOX*BOX*4,8)
         type(string) :: stks(3)
@@ -576,8 +576,8 @@ contains
         call delete_stacks(stks)
     end subroutine test_session_spans
 
-    !> A span bridges a gap only within SPAN_GAP_BUDGET bytes and within the image cap of a span;
-    !! the session's cap depends on its stream count, so the planner is checked with explicit caps
+    ! A span bridges a gap only within SPAN_GAP_BUDGET bytes and within the image cap of a span;
+    ! the session's cap depends on its stream count, so the planner is checked with explicit caps
     subroutine test_session_gap_budget()
         integer(kind=8) :: ibytes
         integer         :: nsp, first(16), last(16), mfrom(16), mto(16)
@@ -600,7 +600,7 @@ contains
         call assert_true(first(1) == 3 .and. last(1) == 9 .and. mto(1) == 6 .and. first(2) == 20, 'spans 3..9 and 20')
     end subroutine test_session_gap_budget
 
-    !> The session checks every stack's header against its box: a mismatch stops the process
+    ! The session checks every stack's header against its box: a mismatch stops the process
     subroutine test_session_dimension_mismatch_stops()
         type(string) :: stks(3)
         write(*,'(A)') 'test_session_dimension_mismatch_stops'
@@ -609,8 +609,8 @@ contains
         call delete_stacks(stks)
     end subroutine test_session_dimension_mismatch_stops
 
-    !> Reading ahead changes no byte: a pass read in batches, each followed by the prefetch of the next,
-    !! equals single reads; a correct guess serves every later batch from the window, a wrong one nothing
+    ! Reading ahead changes no byte: a pass read in batches, each followed by the prefetch of the next,
+    ! equals single reads; a correct guess serves every later batch from the window, a wrong one nothing
     subroutine test_session_prefetch()
         type(string)    :: stks(3)
         integer         :: istk(23), inds(23), k
@@ -626,7 +626,7 @@ contains
         call delete_stacks(stks)
     end subroutine test_session_prefetch
 
-    !> An extended header (nsymbt > 0) moves the first image: the descriptor path finds it as the unit path does
+    ! An extended header (nsymbt > 0) moves the first image: the descriptor path finds it as the unit path does
     subroutine test_posix_extended_header()
         type(string) :: stks(1)
         integer      :: k_all
@@ -638,7 +638,7 @@ contains
         call del_file(stks(1))
     end subroutine test_posix_extended_header
 
-    !> A stack whose last image lies beyond 4 GiB (sparse file): 64-bit offsets on both paths
+    ! A stack whose last image lies beyond 4 GiB (sparse file): 64-bit offsets on both paths
     subroutine test_posix_offsets_beyond_4GiB()
         integer, parameter :: NBIG = 4300000 ! 1 KiB images: image NBIG starts beyond 4 GiB
         type(string) :: stks(1)
@@ -658,8 +658,8 @@ contains
         call del_file(string(TRUNC_STACK))
     end subroutine test_posix_missing_and_truncated_stop
 
-    !> Reads of at most 100 bytes per call with an EINTR every third call, and advice the platform does not
-    !! give, change no byte
+    ! Reads of at most 100 bytes per call with an EINTR every third call, and advice the platform does not
+    ! give, change no byte
     subroutine test_posix_short_reads_eintr_and_advice()
         type(string) :: stks(3)
         integer      :: fd, rc
@@ -677,7 +677,7 @@ contains
         call delete_stacks(stks)
     end subroutine test_posix_short_reads_eintr_and_advice
 
-    !> A mode the descriptor path does not decode (4, complex) goes to the image file reader, unchanged
+    ! A mode the descriptor path does not decode (4, complex) goes to the image file reader, unchanged
     subroutine test_posix_fallback_mode()
         type(string) :: stks(1)
         write(*,'(A)') 'test_posix_fallback_mode'
@@ -687,8 +687,8 @@ contains
         call del_file(stks(1))
     end subroutine test_posix_fallback_mode
 
-    !> Ten passes over more stacks than streams, the stacks opened in parallel each time: no descriptor
-    !! outlives its session, and a session holds at most the window's stacks and the boundary stack
+    ! Ten passes over more stacks than streams, the stacks opened in parallel each time: no descriptor
+    ! outlives its session, and a session holds at most the window's stacks and the boundary stack
     subroutine test_posix_parallel_opens_no_leak()
         type(stack_read_session) :: sess
         type(string)             :: stks(NMANY_STKS), one(3)
@@ -733,7 +733,7 @@ contains
         end do
     end subroutine test_posix_parallel_opens_no_leak
 
-    !> Out of descriptors, an open fails and the session stops the process with the reason
+    ! Out of descriptors, an open fails and the session stops the process with the reason
     subroutine test_posix_descriptor_exhaustion_stops()
         type(string) :: stks(3)
         write(*,'(A)') 'test_posix_descriptor_exhaustion_stops'
@@ -742,9 +742,9 @@ contains
         call delete_stacks(stks)
     end subroutine test_posix_descriptor_exhaustion_stops
 
-    !> The particle buffer's slab: images read, put and sealed come back bit for bit (padding zeroed, real space)
-    !! into junk-filled images, as often as asked (one copy per state of a weighted reconstruction), and
-    !! changing a copy leaves the slab unchanged
+    ! The particle buffer's slab: images read, put and sealed come back bit for bit (padding zeroed, real space)
+    ! into junk-filled images, as often as asked (one copy per state of a weighted reconstruction), and
+    ! changing a copy leaves the slab unchanged
     subroutine test_slab_roundtrip_reuse_and_immutable()
         real(kind=c_float), pointer :: a(:,:,:) => null(), b(:,:,:) => null()
         type(stack_read_session) :: sess
@@ -795,8 +795,8 @@ contains
         call delete_stacks(stks)
     end subroutine test_slab_roundtrip_reuse_and_immutable
 
-    !> the parallel copy of many slots (the batches served from the particle buffer): at one thread and 20 times at
-    !! every processor, every image bit for bit its slot, padding zeroed, real space, whatever the images held
+    ! the parallel copy of many slots (the batches served from the particle buffer): at one thread and 20 times at
+    ! every processor, every image bit for bit its slot, padding zeroed, real space, whatever the images held
     subroutine test_slab_get_many_threads()
         integer,            parameter :: NSLOTS   = 97, NGET = 61, SBOX = 40
         real(kind=c_float), pointer   :: a(:,:,:) => null(), b(:,:,:) => null()
@@ -859,7 +859,7 @@ contains
         call slab%kill
     end subroutine test_slab_get_many_threads
 
-    !> float32 pixels, a signalling NaN with a payload among them, pass the read and the slab bit for bit
+    ! float32 pixels, a signalling NaN with a payload among them, pass the read and the slab bit for bit
     subroutine test_slab_float32_nan_payload()
         integer(int32),     parameter :: NAN_BITS = int(z'7FA00001', int32)
         real(kind=c_float), pointer   :: a(:,:,:) => null(), b(:,:,:) => null()
@@ -909,7 +909,7 @@ contains
         call del_file(stks(1))
     end subroutine test_slab_float32_nan_payload
 
-    !> A slab above its budget, or one whose allocation fails, stays empty and reports why
+    ! A slab above its budget, or one whose allocation fails, stays empty and reports why
     subroutine test_slab_budget_and_failed_allocation()
         type(image_slab) :: slab
         integer          :: status
@@ -967,8 +967,8 @@ contains
         call imgs(1)%kill
     end subroutine read_and_fail
 
-    !> an MRC stack of nimgs float32 (mode 2) or complex-flagged (mode 4) images of box BOX, nsymbt bytes of
-    !! extended header, with only the images listed written (the rest left a hole: a sparse file)
+    ! an MRC stack of nimgs float32 (mode 2) or complex-flagged (mode 4) images of box BOX, nsymbt bytes of
+    ! extended header, with only the images listed written (the rest left a hole: a sparse file)
     subroutine write_raw_float_stack( stkname, mode, nimgs, nsymbt, written )
         class(string), intent(in) :: stkname
         integer,       intent(in) :: mode, nimgs, nsymbt, written(:)
@@ -1004,7 +1004,7 @@ contains
         call header%kill
     end subroutine write_raw_float_stack
 
-    !> pixel (2,2) of image iimg read through a session holds the image index (session_pixel)
+    ! pixel (2,2) of image iimg read through a session holds the image index (session_pixel)
     subroutine check_pixel_value( stkname, iimg, label )
         type(string),     intent(in) :: stkname
         integer,          intent(in) :: iimg
@@ -1019,9 +1019,9 @@ contains
         call imgs(1)%kill
     end subroutine check_pixel_value
 
-    !> reads the list in batches of four through one session and compares every image, all of its
-    !! storage padding included, bit for bit with a single read of the same image
-    !! ahead=1: each batch is followed by the prefetch of the next; ahead=2: by the prefetch of a wrong guess
+    ! reads the list in batches of four through one session and compares every image, all of its
+    ! storage padding included, bit for bit with a single read of the same image
+    ! ahead=1: each batch is followed by the prefetch of the next; ahead=2: by the prefetch of a wrong guess
     subroutine check_session_against_single_reads( stks, istk, inds, label, nopens, prefetched, used, ahead )
         type(string),              intent(in)  :: stks(:)
         integer,                   intent(in)  :: istk(:), inds(:)
@@ -1075,8 +1075,8 @@ contains
         call assert_int(0, nwrong, label//': every image equals its single read bit for bit')
     end subroutine check_session_against_single_reads
 
-    !> padding and pixels set to a value no read gives, the image flagged as a Fourier transform: a read
-    !! must leave neither behind
+    ! padding and pixels set to a value no read gives, the image flagged as a Fourier transform: a read
+    ! must leave neither behind
     subroutine fill_with_junk( img )
         type(image), intent(inout) :: img
         real(kind=c_float), pointer :: a(:,:,:) => null()
@@ -1085,7 +1085,7 @@ contains
         call img%set_ft(.true.)
     end subroutine fill_with_junk
 
-    !> indices no batch of the prefetch tests asks for: the last image of the stack, then counting down
+    ! indices no batch of the prefetch tests asks for: the last image of the stack, then counting down
     function wrong_guess( inds ) result( guess )
         integer, intent(in) :: inds(:)
         integer :: guess(size(inds)), k
@@ -1119,8 +1119,8 @@ contains
         call sess%kill
     end subroutine check_span_counts
 
-    !> stacks of 1, 5 and 200 images of distinct pixels in MRC mode 2 or 12 (written by stack_io) or
-    !! 0, 1 or 6 (written raw: unsigned bytes, signed and unsigned 16-bit integers over their whole range)
+    ! stacks of 1, 5 and 200 images of distinct pixels in MRC mode 2 or 12 (written by stack_io) or
+    ! 0, 1 or 6 (written raw: unsigned bytes, signed and unsigned 16-bit integers over their whole range)
     subroutine write_session_stacks( stks, mode )
         type(string), intent(out) :: stks(3)
         integer,      intent(in)  :: mode
@@ -1151,7 +1151,7 @@ contains
         end do
     end subroutine write_session_stacks
 
-    !> an MRC stack of SESS_NIMGS(istk) integer images in mode 0, 1 or 6 with the image index at pixel (2,2)
+    ! an MRC stack of SESS_NIMGS(istk) integer images in mode 0, 1 or 6 with the image index at pixel (2,2)
     subroutine write_raw_integer_stack( stkname, mode, istk )
         class(string), intent(in) :: stkname
         integer,       intent(in) :: mode, istk
@@ -1196,7 +1196,7 @@ contains
         fname = 'tmp_session_m'//int2str(mode)//'_'//int2str(SESS_NIMGS(istk))//'.mrc'
     end function session_stack_name
 
-    !> image index at pixel (2,2), elsewhere a smooth signed pattern that float16 does not hold exactly
+    ! image index at pixel (2,2), elsewhere a smooth signed pattern that float16 does not hold exactly
     real function session_pixel( i, j, iimg, istk )
         integer, intent(in) :: i, j, iimg, istk
         if( i == 2 .and. j == 2 )then
@@ -1330,9 +1330,9 @@ contains
         call header%kill
     end subroutine assert_mrc_header
 
-    !> image index as background; first row: exactly representable values (as in fill_pattern), and at
-    !! 9 and 10 values float16 cannot hold: 1 + 2^-11 lies halfway and rounds to even (1), 1.0006 rounds to
-    !! 1 + 2^-10; quantized=.true. gives what must be read back
+    ! image index as background; first row: exactly representable values (as in fill_pattern), and at
+    ! 9 and 10 values float16 cannot hold: 1 + 2^-11 lies halfway and rounds to even (1), 1.0006 rounds to
+    ! 1 + 2^-10; quantized=.true. gives what must be read back
     subroutine set_f16_rounding_pattern(img,iimg,quantized)
         type(image), intent(inout) :: img
         integer,     intent(in)    :: iimg
@@ -1359,7 +1359,7 @@ contains
         endif
     end subroutine set_f16_rounding_pattern
 
-    !> the first row of the rounding pattern as IEEE half-precision bit patterns on disk
+    ! the first row of the rounding pattern as IEEE half-precision bit patterns on disk
     subroutine assert_f16_payload(fname, label)
         class(string),    intent(in) :: fname
         character(len=*), intent(in) :: label
@@ -1370,7 +1370,7 @@ contains
         call assert_true(all(bits == EXPECTED_BITS), label//': half-precision bit patterns on disk')
     end subroutine assert_f16_payload
 
-    !> the leading pixels of the first image of a float16 MRC file as unsigned 16-bit patterns
+    ! the leading pixels of the first image of a float16 MRC file as unsigned 16-bit patterns
     subroutine read_f16_first_row(fname, bits)
         class(string),  intent(in)  :: fname
         integer(int32), intent(out) :: bits(:)
@@ -1389,7 +1389,7 @@ contains
         enddo
     end subroutine read_f16_first_row
 
-    !> a mode-1 (int16) MRC stack of DSTK_NIMGS constant images 100*istk + iimg, written by hand
+    ! a mode-1 (int16) MRC stack of DSTK_NIMGS constant images 100*istk + iimg, written by hand
     subroutine write_int16_stack(stkname, istk)
         class(string), intent(in) :: stkname
         integer,       intent(in) :: istk

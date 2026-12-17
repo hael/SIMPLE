@@ -185,7 +185,7 @@ contains
         fname = string('solve3D_addon_frozen_context')//TXT_EXT
     end function refine3D_frozen_context_fname
 
-    !> Gridding frozen set: <fbody>_{even,odd}.mrc, rho_<fbody>_{even,odd}.mrc and the manifest <fbody>.txt
+    ! Gridding frozen set: <fbody>_{even,odd}.mrc, rho_<fbody>_{even,odd}.mrc and the manifest <fbody>.txt
     type(string) function refine3D_frozen_rec_fbody( state, box ) result(fname)
         integer, intent(in) :: state, box
         fname = string('frozen_state')//state_tag(state)//'_box'//int2str_pad(box, 4)
@@ -217,16 +217,16 @@ contains
         fname = string('reprojection_model')//half_suffix(half)//BIN_EXT
     end function refine3D_reproj_model_fname
 
-    !> The pose-posterior diagnostic's reprojection model of the real half maps (prob_post_diag=yes;
-    !! reprojection_model_diag_even.bin, reprojection_model_diag_odd.bin), beside the matcher's
-    !! model, which solve3D's LP-set stages make from the merged map.
+    ! The pose-posterior diagnostic's reprojection model of the real half maps (prob_post_diag=yes;
+    ! reprojection_model_diag_even.bin, reprojection_model_diag_odd.bin), beside the matcher's
+    ! model, which solve3D's LP-set stages make from the merged map.
     type(string) function refine3D_reproj_model_diag_fname( half ) result(fname)
         character(len=*), intent(in) :: half
         fname = string('reprojection_model_diag')//half_suffix(half)//BIN_EXT
     end function refine3D_reproj_model_diag_fname
 
-    !> The prepared Cartesian reference volumes of every state for one half-set
-    !! (cart_refvols_even.bin, cart_refvols_odd.bin).
+    ! The prepared Cartesian reference volumes of every state for one half-set
+    ! (cart_refvols_even.bin, cart_refvols_odd.bin).
     type(string) function refine3D_cart_refvols_fname( half ) result(fname)
         character(len=*), intent(in) :: half
         fname = string('cart_refvols')//half_suffix(half)//BIN_EXT
@@ -237,13 +237,13 @@ contains
         fname = string('orientations_distribution_state')//state_tag(state)//JPG_EXT
     end function refine3D_oris_heatmap_fname
 
-    !> the JPEG of a state volume's orthogonal reprojections, written beside the volume
+    ! the JPEG of a state volume's orthogonal reprojections, written beside the volume
     type(string) function refine3D_reprojs_fname( state ) result(fname)
         integer, intent(in) :: state
         fname = string('orthogonal_reprojs_state')//state_tag(state)//JPG_EXT
     end function refine3D_reprojs_fname
 
-    !> the state sweep's table in its directory: per state, the child's directory and work project
+    ! the state sweep's table in its directory: per state, the child's directory and work project
     type(string) function refine3D_state_sweep_fname() result(fname)
         fname = string('refine3D_state_sweep')//TXT_EXT
     end function refine3D_state_sweep_fname

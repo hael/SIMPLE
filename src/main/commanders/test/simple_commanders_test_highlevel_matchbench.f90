@@ -23,44 +23,44 @@ character(len=*), parameter :: ROWS_TSV                             = 'polar_row
 character(len=*), parameter :: ROWSCHECK_TSV                        = 'polar_rows_check.tsv'
 character(len=*), parameter :: DEVICECHECK_TSV                      = 'polar_mlx_check.tsv'
 character(len=*), parameter :: JOINT_INPL_SCREENCHECK_TSV           = 'polar_mlx_joint_inpl_screen_check.tsv'
-integer,          parameter :: DEVICE_JOINT_INPL_SCREEN_NCANDIDATES = 110          !< the joint in-plane screen's candidate pool in suite mlx: the dense fill's least at the real data's refined count
-real(dp),         parameter :: JOINT_INPL_SCREEN_LOSS_TOL           = 2.d-6        !< a mode's loss, the device's against the host's rows (frozen)
-real(dp),         parameter :: JOINT_INPL_SCREEN_SDEV_TOL           = 1.d-3        !< a width in pixels, the same (frozen)
-integer,          parameter :: NPTCLS_DEVICE                        = 256          !< particles of suite mlx unless nptcls is given
-integer,          parameter :: NSPACE_FILLS                         = 200          !< directions of suite fills unless nspace is given
-integer,          parameter :: NSTATES_FILLS(2)                     = [1, 2]       !< its states unless nstates is given
-integer,          parameter :: NPTCLS_FILLS                         = 64           !< its particles unless nptcls is given
-integer,          parameter :: NKEEP_IDENTITY                       = 32           !< particles of suite identity unless nptcls is given
-integer,          parameter :: NREPS                                = 3            !< timing: best of three after one warm-up
-integer,          parameter :: NREPS_CHECK                          = 5            !< identity: repeats at the full team
+integer,          parameter :: DEVICE_JOINT_INPL_SCREEN_NCANDIDATES = 110          ! the joint in-plane screen's candidate pool in suite mlx: the dense fill's least at the real data's refined count
+real(dp),         parameter :: JOINT_INPL_SCREEN_LOSS_TOL           = 2.d-6        ! a mode's loss, the device's against the host's rows (frozen)
+real(dp),         parameter :: JOINT_INPL_SCREEN_SDEV_TOL           = 1.d-3        ! a width in pixels, the same (frozen)
+integer,          parameter :: NPTCLS_DEVICE                        = 256          ! particles of suite mlx unless nptcls is given
+integer,          parameter :: NSPACE_FILLS                         = 200          ! directions of suite fills unless nspace is given
+integer,          parameter :: NSTATES_FILLS(2)                     = [1, 2]       ! its states unless nstates is given
+integer,          parameter :: NPTCLS_FILLS                         = 64           ! its particles unless nptcls is given
+integer,          parameter :: NKEEP_IDENTITY                       = 32           ! particles of suite identity unless nptcls is given
+integer,          parameter :: NREPS                                = 3            ! timing: best of three after one warm-up
+integer,          parameter :: NREPS_CHECK                          = 5            ! identity: repeats at the full team
 integer,          parameter :: NPTCLS_ONE_THREAD                    = 200
 integer,          parameter :: BLOCKED_BSZ(4)                       = [4, 8, 16, 32]
-integer,          parameter :: BLOCKED_RSZ                          = 8            !< 8 references of one half: 1.4 MB, within a performance core's share of L2
+integer,          parameter :: BLOCKED_RSZ                          = 8            ! 8 references of one half: 1.4 MB, within a performance core's share of L2
 integer,          parameter :: MATRIX_RSZ(3)                        = [32, 64, 128]
 integer,          parameter :: MATRIX_BSZ(4)                        = [4, 8, 16, 32]
-integer,          parameter :: BLOCK_BSZ(3)                         = [4, 8, 16]   !< the block kernel's blocks (at most PFTC_BLOCK_NB)
-integer,          parameter :: BLOCK_RSZ                            = 32           !< its tile (PFTC_BLOCK_NR, fixed in the kernel)
-real,             parameter :: BLOCK_FLIP_RATE                      = 2.e-5        !< its drawn rotations may differ in max(1, this share) of pairs
-real,             parameter :: BLOCK_RTOL                           = 1.e-6        !< its drawn losses within this relative difference
-real,             parameter :: BLOCK_TSCALES(2)                     = [1.e25, 0.1] !< the draws' temperature scales of the sensitivity check
-integer,          parameter :: BLOCK_BSZ_SENS                       = 16           !< the block of the sensitivity check
-integer,          parameter :: NSPACE_NEIGH                         = 5000         !< suite neigh: the late stages' directions unless nspace is given
-integer,          parameter :: NSTATES_NEIGH(2)                     = [1, 2]       !< its states unless nstates is given
+integer,          parameter :: BLOCK_BSZ(3)                         = [4, 8, 16]   ! the block kernel's blocks (at most PFTC_BLOCK_NB)
+integer,          parameter :: BLOCK_RSZ                            = 32           ! its tile (PFTC_BLOCK_NR, fixed in the kernel)
+real,             parameter :: BLOCK_FLIP_RATE                      = 2.e-5        ! its drawn rotations may differ in max(1, this share) of pairs
+real,             parameter :: BLOCK_RTOL                           = 1.e-6        ! its drawn losses within this relative difference
+real,             parameter :: BLOCK_TSCALES(2)                     = [1.e25, 0.1] ! the draws' temperature scales of the sensitivity check
+integer,          parameter :: BLOCK_BSZ_SENS                       = 16           ! the block of the sensitivity check
+integer,          parameter :: NSPACE_NEIGH                         = 5000         ! suite neigh: the late stages' directions unless nspace is given
+integer,          parameter :: NSTATES_NEIGH(2)                     = [1, 2]       ! its states unless nstates is given
 character(len=2), parameter :: NEIGH_PGRPS(2)                       = ['c1', 'd2']
-integer,          parameter :: NEIGH_NREPS                          = 2            !< timed repeats per team
-integer,          parameter :: NEIGH_TEAM_ID                        = 4            !< the team of the identity pass
-integer,          parameter :: NSPACE_MAPS                          = 2500         !< suite shiftmap: directions unless nspace is given (block_prod's largest case)
-integer,          parameter :: NSTATES_MAPS(1)                      = [4]          !< its states unless nstates is given
-integer,          parameter :: NCAND_MAPS                           = 16           !< its candidate references per particle (at most nrefs)
-integer,          parameter :: NCHECK_MAPS                          = 64           !< its team identity: particles compared at one thread and the full team
-integer,          parameter :: NSTATES_ROWS(2)                      = [1, 4]       !< suite rows: its states unless nstates is given
-integer,          parameter :: ROWS_CANDIDATE_POOLS(4)              = [16, 64, 80, 256] !< its candidate pools
-integer,          parameter :: ROWS_CANDIDATE_POOL_VERDICT          = 80                !< the candidate pool of the verdict, the agreement's and the outcome's
-integer,          parameter :: ROWS_PAIRS_THREAD                    = 1100              !< candidate pairs a thread per timed joint in-plane screen
-integer,          parameter :: NCHECK_ROWS                          = 32                !< particles of the agreement and of the team identity
-integer,          parameter :: NOUTCOME_ROWS                        = 192               !< particles of the refinement's outcome
-real(dp),         parameter :: ROWS_AGREE_TOL                       = 1.d-4             !< the agreement at whole direction steps (frozen)
-real(dp),         parameter :: ROWS_OUTCOME_LOGP                    = 0.01d0            !< the outcome's resolution in log-probability (frozen)
+integer,          parameter :: NEIGH_NREPS                          = 2            ! timed repeats per team
+integer,          parameter :: NEIGH_TEAM_ID                        = 4            ! the team of the identity pass
+integer,          parameter :: NSPACE_MAPS                          = 2500         ! suite shiftmap: directions unless nspace is given (block_prod's largest case)
+integer,          parameter :: NSTATES_MAPS(1)                      = [4]          ! its states unless nstates is given
+integer,          parameter :: NCAND_MAPS                           = 16           ! its candidate references per particle (at most nrefs)
+integer,          parameter :: NCHECK_MAPS                          = 64           ! its team identity: particles compared at one thread and the full team
+integer,          parameter :: NSTATES_ROWS(2)                      = [1, 4]       ! suite rows: its states unless nstates is given
+integer,          parameter :: ROWS_CANDIDATE_POOLS(4)              = [16, 64, 80, 256] ! its candidate pools
+integer,          parameter :: ROWS_CANDIDATE_POOL_VERDICT          = 80                ! the candidate pool of the verdict, the agreement's and the outcome's
+integer,          parameter :: ROWS_PAIRS_THREAD                    = 1100              ! candidate pairs a thread per timed joint in-plane screen
+integer,          parameter :: NCHECK_ROWS                          = 32                ! particles of the agreement and of the team identity
+integer,          parameter :: NOUTCOME_ROWS                        = 192               ! particles of the refinement's outcome
+real(dp),         parameter :: ROWS_AGREE_TOL                       = 1.d-4             ! the agreement at whole direction steps (frozen)
+real(dp),         parameter :: ROWS_OUTCOME_LOGP                    = 0.01d0            ! the outcome's resolution in log-probability (frozen)
 
 contains
 
@@ -215,8 +215,8 @@ contains
         call simple_end('**** SIMPLE_TEST_POLAR_MATCHING_BENCH NORMAL STOP ****')
     end subroutine exec_test_polar_matching_bench
 
-    !> The timings of one case: per layout and team, best of NREPS after a warm-up; the tile sizes of layouts 2 and 4
-    !! are swept at the full team and the fastest is timed at the others
+    ! The timings of one case: per layout and team, best of NREPS after a warm-up; the tile sizes of layouts 2 and 4
+    ! are swept at the full team and the fastest is timed at the others
     subroutine time_case( nspace, nstates, nptcls, nthrs, layouts, l_measure )
         use simple_rnd, only: has_global_seed
         integer, intent(in) :: nspace, nstates, nptcls, nthrs(:), layouts(:)
@@ -287,9 +287,9 @@ contains
         deallocate(bench)
     end subroutine time_case
 
-    !> one timing row: warm-up, best of NREPS, appended to the TSV with the calculator's FFTW planner; returns the best
-    !! wall time. Under estimated plans the drawn entries of per_pair and block_prod go to polar_matching_draws_*.bin,
-    !! the shift searches' records of shsrch to polar_matching_shsrch_*.bin
+    ! one timing row: warm-up, best of NREPS, appended to the TSV with the calculator's FFTW planner; returns the best
+    ! wall time. Under estimated plans the drawn entries of per_pair and block_prod go to polar_matching_draws_*.bin,
+    ! the shift searches' records of shsrch to polar_matching_shsrch_*.bin
     function time_one( bench, layout, nspace, nstates, nptcls, nthr, bsz, rsz, plans ) result( wall_best )
         class(polar_matching_bench), intent(inout) :: bench
         integer,                     intent(in)    :: layout, nspace, nstates, nptcls, nthr, bsz, rsz
@@ -353,9 +353,9 @@ contains
         endif
     end function time_one
 
-    !> The shift maps of one case: the window and the joint in-plane screen map, per team, best of NREPS after a warm-up; then each
-    !! map's results on NCHECK_MAPS particles at one thread, held to the full team's and, under estimated plans, written
-    !! for comparing builds
+    ! The shift maps of one case: the window and the joint in-plane screen map, per team, best of NREPS after a warm-up; then each
+    ! map's results on NCHECK_MAPS particles at one thread, held to the full team's and, under estimated plans, written
+    ! for comparing builds
     subroutine shiftmap_case( nspace, nstates, nptcls, nthrs, l_measure )
         integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
         logical, intent(in) :: l_measure
@@ -400,8 +400,8 @@ contains
         deallocate(bench)
     end subroutine shiftmap_case
 
-    !> one shift-map row: warm-up, best of NREPS, appended to the TSV with the map's geometry and the last repeat's
-    !! thread microseconds per map of construction, cell selection and posterior reduction
+    ! one shift-map row: warm-up, best of NREPS, appended to the TSV with the map's geometry and the last repeat's
+    ! thread microseconds per map of construction, cell selection and posterior reduction
     subroutine time_maps( bench, imap, nspace, nstates, nptcls, nthr, l_measure )
         use simple_rnd, only: has_global_seed
         class(polar_matching_bench), intent(inout) :: bench
@@ -455,9 +455,9 @@ contains
             &' us/map/thread, ', maps_per_s, ' maps/s'
     end subroutine time_maps
 
-    !> The maps' joint in-plane screen against the rows of shifted particles on one case: per
-    !! map and candidate pool both forms on the same particles and candidate pools, interleaved per team (best of NREPS); at the verdict's candidate pool
-    !! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either joint in-plane screen
+    ! The maps' joint in-plane screen against the rows of shifted particles on one case: per
+    ! map and candidate pool both forms on the same particles and candidate pools, interleaved per team (best of NREPS); at the verdict's candidate pool
+    ! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either joint in-plane screen
     subroutine rows_case( nspace, nstates, nptcls, nthrs, l_measure )
         use simple_rnd, only: has_global_seed
         integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
@@ -574,7 +574,7 @@ contains
         deallocate(bench)
     end subroutine rows_case
 
-    !> one row of the rows suite's checks: the check, its count, its value, the bound and whether it passed
+    ! one row of the rows suite's checks: the check, its count, its value, the bound and whether it passed
     subroutine write_rows_check( mapname, nspace, nstates, ncandidates, check, n, val, bound, l_pass )
         character(len=*), intent(in) :: mapname, check
         integer,          intent(in) :: nspace, nstates, ncandidates, n
@@ -594,10 +594,10 @@ contains
             &val, ', bound ', bound, ', pass ', merge('yes', 'no ', l_pass)
     end subroutine write_rows_check
 
-    !> The identity checks of one case on nkeep particles, on the full rows over the rotations (the losses the posterior
-    !! draws run over): production (layout 1) at one thread is the reference every layout is held to byte for byte, the
-    !! replica at one thread a second reference for layouts 2-4, and each layout's own one-thread run its thread identity.
-    !! Production's block kernel is held to production's per-pair draws (rows of polar_block_check.tsv).
+    ! The identity checks of one case on nkeep particles, on the full rows over the rotations (the losses the posterior
+    ! draws run over): production (layout 1) at one thread is the reference every layout is held to byte for byte, the
+    ! replica at one thread a second reference for layouts 2-4, and each layout's own one-thread run its thread identity.
+    ! Production's block kernel is held to production's per-pair draws (rows of polar_block_check.tsv).
     subroutine check_case( nspace, nstates, nthr_max )
         integer, intent(in) :: nspace, nstates, nthr_max
         class(polar_matching_bench), allocatable, target :: bench
@@ -815,9 +815,9 @@ contains
 
     end subroutine check_case
 
-    !> The production kernels of one case on nkeep particles, euclid and cc (prod_kernels): the one-thread result is
-    !! written to polar_kernel_identity_<objfun>_<nspace>x<nstates>.bin for a comparison between builds, and NREPS_CHECK
-    !! runs at the full team are compared with it byte for byte (rows of polar_kernel_identity.tsv)
+    ! The production kernels of one case on nkeep particles, euclid and cc (prod_kernels): the one-thread result is
+    ! written to polar_kernel_identity_<objfun>_<nspace>x<nstates>.bin for a comparison between builds, and NREPS_CHECK
+    ! runs at the full team are compared with it byte for byte (rows of polar_kernel_identity.tsv)
     subroutine identity_case( nspace, nstates, nkeep, nthr_max )
         !$ use omp_lib, only: omp_get_wtime
         integer, intent(in) :: nspace, nstates, nkeep, nthr_max
@@ -878,19 +878,19 @@ contains
         deallocate(bench)
     end subroutine identity_case
 
-    !> The dense rows on the GPU (the calculator's device through its port) against score_block_posterior's on the
-    !! same pairs, both halves: the row minima and the distances drawn at the same rotation within 2e-6 of the row's
-    !! largest distance, the changed draws at most twice the control's (the host's per-pair kernel against its block
-    !! kernel on the same pairs, keys and temperatures) plus two and at most 10 in 10,000 pairs, invalid entries
-    !! invalid on both sides, the same bytes from a second run and from tiles of another size. Rows of
-    !! polar_mlx_check.tsv; the run fails on any of them, and on MLX's peak memory less the resident references
-    !! above the budget's tile. The times are reported, never judged
+    ! The dense rows on the GPU (the calculator's device through its port) against score_block_posterior's on the
+    ! same pairs, both halves: the row minima and the distances drawn at the same rotation within 2e-6 of the row's
+    ! largest distance, the changed draws at most twice the control's (the host's per-pair kernel against its block
+    ! kernel on the same pairs, keys and temperatures) plus two and at most 10 in 10,000 pairs, invalid entries
+    ! invalid on both sides, the same bytes from a second run and from tiles of another size. Rows of
+    ! polar_mlx_check.tsv; the run fails on any of them, and on MLX's peak memory less the resident references
+    ! above the budget's tile. The times are reported, never judged
     subroutine device_case( nspace, nstates, nptcls, nthr_max, nfailed )
         use, intrinsic :: iso_fortran_env,        only: int64
         use simple_polar_matching_bench,          only: PMB_DEVICE_GPU
         use simple_test_pftc_host_device_fixture, only: device_rows_agreement
         integer, intent(in)    :: nspace, nstates, nptcls, nthr_max
-        integer, intent(inout) :: nfailed !< the suite's halves that failed, over its cases
+        integer, intent(inout) :: nfailed ! the suite's halves that failed, over its cases
         integer,                     parameter           :: TILE_OTHER = 7
         class(polar_matching_bench), allocatable, target :: bench
         type(device_rows_agreement) :: agree(2)
@@ -944,13 +944,13 @@ contains
         nfailed = nfailed + nfail + nfail_joint_inpl_screen
     end subroutine device_case
 
-    !> The joint in-plane screen on the GPU (the calculator's device through its port) against the host's rows on the same candidate
-    !! pairs (check_device_joint_inpl_screen), both halves, odd particles on the disk and even ones on the window: a mode's loss
-    !! within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels where the mode is the
-    !! same, the changed modes counted, the same bytes from a second run and from tiles of another size, MLX's peak
-    !! less the resident references within the budget's tile; then what the refinement ends with after either joint in-plane screen
-    !! on each map: the pairs worse under the device's joint in-plane screen less those better, beyond ROWS_OUTCOME_LOGP, within
-    !! twice the root of their sum plus one. Rows of polar_mlx_joint_inpl_screen_check.tsv; nfail counts the failed checks
+    ! The joint in-plane screen on the GPU (the calculator's device through its port) against the host's rows on the same candidate
+    ! pairs (check_device_joint_inpl_screen), both halves, odd particles on the disk and even ones on the window: a mode's loss
+    ! within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels where the mode is the
+    ! same, the changed modes counted, the same bytes from a second run and from tiles of another size, MLX's peak
+    ! less the resident references within the budget's tile; then what the refinement ends with after either joint in-plane screen
+    ! on each map: the pairs worse under the device's joint in-plane screen less those better, beyond ROWS_OUTCOME_LOGP, within
+    ! twice the root of their sum plus one. Rows of polar_mlx_joint_inpl_screen_check.tsv; nfail counts the failed checks
     subroutine joint_inpl_screen_check( bench, nspace, nstates, nptcls, nthr_max, tile_other, nfail )
         use, intrinsic :: iso_fortran_env,        only: int64
         use simple_polar_matching_bench,          only: PMB_JOINT_INPL_SCREEN_DEVICE, PMB_JOINT_INPL_SCREEN_ROWS
@@ -1033,16 +1033,16 @@ contains
 
     end subroutine joint_inpl_screen_check
 
-    !> The frozen-input harness of the probabilistic routes: each
-    !! route's batch pipeline (the fill, the selection and the extras the matchers run, in parts as the distributed
-    !! parts run it) on the bench's synthetic references and particles at one thread, one batch and one part (the
-    !! reference), then repeated as it is, at the full team, in batches of a third, in three parts, all three together,
-    !! and in three parts with the earlier parts' committed outputs perturbed before the later parts' fills (the
-    !! input-boundary regression of the iteration's model); the entries differing from the reference are counted by
-    !! particle and reference identity per category (rows of polar_fill_identity.tsv: the rows' distances, in-plane
-    !! indices, refined shifts, temperatures, seeds, assignments, extras). Every draw is keyed on the run, the pass,
-    !! the iteration, the particle and the draw, so every configuration must give the reference's entries: the run
-    !! fails on any differing entry.
+    ! The frozen-input harness of the probabilistic routes: each
+    ! route's batch pipeline (the fill, the selection and the extras the matchers run, in parts as the distributed
+    ! parts run it) on the bench's synthetic references and particles at one thread, one batch and one part (the
+    ! reference), then repeated as it is, at the full team, in batches of a third, in three parts, all three together,
+    ! and in three parts with the earlier parts' committed outputs perturbed before the later parts' fills (the
+    ! input-boundary regression of the iteration's model); the entries differing from the reference are counted by
+    ! particle and reference identity per category (rows of polar_fill_identity.tsv: the rows' distances, in-plane
+    ! indices, refined shifts, temperatures, seeds, assignments, extras). Every draw is keyed on the run, the pass,
+    ! the iteration, the particle and the draw, so every configuration must give the reference's entries: the run
+    ! fails on any differing entry.
     subroutine fills_case( nspace, nstates, nptcls, nthr_max )
         !$ use omp_lib, only: omp_get_wtime
         integer, intent(in) :: nspace, nstates, nptcls, nthr_max
@@ -1114,10 +1114,10 @@ contains
         write(logfhandle,'(a)') '>>> the fill harness gives identical rows, selections and extras in every configuration'
     end subroutine fills_case
 
-    !> the dense 3D fill's refinement on the reference fill: the budget projs_ns split over the states' blocks, so no block
-    !! holds more refined entries than its share (ceil(projs_ns / nstates)) and no particle more than projs_ns up to
-    !! rounding; the shift map records a refinement only where it beats the stored shift, so the particles left without a
-    !! refined entry in some block are reported, not held to zero
+    ! the dense 3D fill's refinement on the reference fill: the budget projs_ns split over the states' blocks, so no block
+    ! holds more refined entries than its share (ceil(projs_ns / nstates)) and no particle more than projs_ns up to
+    ! rounding; the shift map records a refinement only where it beats the stored shift, so the particles left without a
+    ! refined entry in some block are reported, not held to zero
     subroutine check_dense_refinement( res, nspace, nstates )
         type(pmb_fill_result), intent(in) :: res
         integer,               intent(in) :: nspace, nstates
@@ -1146,13 +1146,13 @@ contains
         if( nover > 0 ) THROW_HARD('the dense fill refines more than a state''s share or the budget')
     end subroutine check_dense_refinement
 
-    !> The neighbourhood route of one case: per path and team (the full one,
-    !! then one thread), NEIGH_NREPS repeats of the per-pair routine and of the block path at the particles' temperatures
-    !! (timed; their entries against the first repeat at the full team), and the per-pair routine over the blocks of
-    !! the cell order (reported: how a fill in blocks would score a path left per pair); the block path once at a
-    !! team of NEIGH_TEAM_ID (identity); then the check: at the temperature scale that makes the draw the best
-    !! rotation, the best rotations differ in at most max(1, BLOCK_FLIP_RATE of the pairs) and the distances lie
-    !! within BLOCK_RTOL where they agree; the drawn rotations' differences at the particles' temperatures are reported
+    ! The neighbourhood route of one case: per path and team (the full one,
+    ! then one thread), NEIGH_NREPS repeats of the per-pair routine and of the block path at the particles' temperatures
+    ! (timed; their entries against the first repeat at the full team), and the per-pair routine over the blocks of
+    ! the cell order (reported: how a fill in blocks would score a path left per pair); the block path once at a
+    ! team of NEIGH_TEAM_ID (identity); then the check: at the temperature scale that makes the draw the best
+    ! rotation, the best rotations differ in at most max(1, BLOCK_FLIP_RATE of the pairs) and the distances lie
+    ! within BLOCK_RTOL where they agree; the drawn rotations' differences at the particles' temperatures are reported
     subroutine neigh_case( nspace, nstates, pgrp, nptcls, nthr_max )
         use, intrinsic :: iso_fortran_env, only: int64
         integer,          intent(in) :: nspace, nstates, nptcls, nthr_max

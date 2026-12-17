@@ -25,10 +25,10 @@ integer, parameter :: STAGE_MINBOX             = 88 ! smallest cropped box of a 
 
 contains
 
-    !> \brief  converts the FSC to SSNR (the 2.* is because of the division of the data)
+    ! converts the FSC to SSNR (the 2.* is because of the division of the data)
     function fsc2ssnr( corrs ) result( ssnr )
-        real, intent(in) :: corrs(:) !< FSC
-        real, allocatable :: ssnr(:) !< SSNR
+        real, intent(in) :: corrs(:) ! FSC
+        real, allocatable :: ssnr(:) ! SSNR
         integer :: nyq, k
         real    :: fsc
         nyq = size(corrs)
@@ -39,9 +39,9 @@ contains
         end do
     end function fsc2ssnr
 
-    !> Convert a merged-map FSC to the per-observation N/S term used by a
-    !! Wiener CTF correction. nobs is the number of independent original
-    !! observations represented by the merged FSC, not the number per half-map.
+    ! Convert a merged-map FSC to the per-observation N/S term used by a
+    ! Wiener CTF correction. nobs is the number of independent original
+    ! observations represented by the merged FSC, not the number per half-map.
     function fsc2wiener_regularizer( corrs, nobs ) result( noise_to_signal )
         real,    intent(in) :: corrs(:)
         integer, intent(in) :: nobs
@@ -52,10 +52,10 @@ contains
         where( ssnr > TINY ) noise_to_signal = real(nobs) / ssnr
     end function fsc2wiener_regularizer
 
-    !> \brief  converts the FSC to the optimal low-pass filter
+    ! converts the FSC to the optimal low-pass filter
     function fsc2optlp( corrs ) result( filt )
-        real, intent(in) :: corrs(:) !< fsc plot (correlations)
-        real, allocatable :: filt(:) !< output filter coefficients
+        real, intent(in) :: corrs(:) ! fsc plot (correlations)
+        real, allocatable :: filt(:) ! output filter coefficients
         integer :: nyq
         nyq = size(corrs)
         allocate( filt(nyq) )
@@ -64,16 +64,16 @@ contains
         where( filt  > 0.99999 ) filt = 0.99999
     end function fsc2optlp
 
-    !> \brief  converts the FSC to the Rosenthal & Henderson (2003) figure-of-merit
-    !!         weight C_ref = sqrt(2FSC/(1+FSC)), with RELION's truncation
-    !!         (postprocessing.cpp applyFscWeighting): zero where FSC <= 0 and
-    !!         for every shell from the first one where FSC < 1e-4 onwards.
-    !!         The square root of fsc2optlp: the correlation-optimal weight of a
-    !!         merged unregularized map, milder than the Wiener form (0.5 against
-    !!         0.25 at FSC=0.143)
+    ! converts the FSC to the Rosenthal & Henderson (2003) figure-of-merit
+    ! weight C_ref = sqrt(2FSC/(1+FSC)), with RELION's truncation
+    ! (postprocessing.cpp applyFscWeighting): zero where FSC <= 0 and
+    ! for every shell from the first one where FSC < 1e-4 onwards.
+    ! The square root of fsc2optlp: the correlation-optimal weight of a
+    ! merged unregularized map, milder than the Wiener form (0.5 against
+    ! 0.25 at FSC=0.143)
     function fsc2cref( corrs ) result( filt )
-        real, intent(in) :: corrs(:) !< fsc plot (correlations)
-        real, allocatable :: filt(:) !< output weights
+        real, intent(in) :: corrs(:) ! fsc plot (correlations)
+        real, allocatable :: filt(:) ! output weights
         integer :: k
         filt = sqrt(fsc2optlp(corrs))
         do k = 1,size(corrs)
@@ -84,11 +84,11 @@ contains
         end do
     end function fsc2cref
 
-    !> \brief  converts the FSC to the optimal low-pass filter
+    ! converts the FSC to the optimal low-pass filter
     subroutine fsc2optlp_sub( filtsz, corrs, filt, merged )
-        integer,           intent(in)  :: filtsz        !< sz of filter
-        real,              intent(in)  :: corrs(filtsz) !< fsc plot (correlations)
-        real,              intent(out) :: filt(filtsz)  !< output filter coefficients
+        integer,           intent(in)  :: filtsz        ! sz of filter
+        real,              intent(in)  :: corrs(filtsz) ! fsc plot (correlations)
+        real,              intent(out) :: filt(filtsz)  ! output filter coefficients
         logical, optional, intent(in)  :: merged
         logical :: l_merged
         l_merged = .false.
@@ -102,10 +102,10 @@ contains
         where( filt  > 0.99999 ) filt = 0.99999
     end subroutine fsc2optlp_sub
 
-    !> \brief  converts the SSNR to FSC
+    ! converts the SSNR to FSC
     function ssnr2fsc( ssnr ) result( corrs )
-        real, intent(in) :: ssnr(:) !< input SSNR array
-        real, allocatable :: corrs(:) !< output FSC result
+        real, intent(in) :: ssnr(:) ! input SSNR array
+        real, allocatable :: corrs(:) ! output FSC result
         integer :: nyq, k
         nyq = size(ssnr)
         allocate( corrs(nyq) )
@@ -114,10 +114,10 @@ contains
         end do
     end function ssnr2fsc
 
-    ! !> \brief  converts the SSNR 2 the optimal low-pass filter
+    ! ! converts the SSNR 2 the optimal low-pass filter
     function ssnr2optlp( ssnr ) result( w )
-        real, intent(in) :: ssnr(:) !<  instrument SSNR
-        real, allocatable :: w(:) !<  FIR low-pass filter
+        real, intent(in) :: ssnr(:) !  instrument SSNR
+        real, allocatable :: w(:) !  FIR low-pass filter
         integer :: nyq, k
         nyq = size(ssnr)
         allocate( w(nyq) )
@@ -160,12 +160,12 @@ contains
         enddo
     end subroutine gaussian_filter
 
-    !> \brief  per-shell factor that caps a B-factor sharpening at shell kcut:
-    !!         1 up to kcut and exp((B/4)(s_k^2 - s_kcut^2)) beyond, s_k = k/(box smpd),
-    !!         so that a volume sharpened by apply_bfac(B) (exp(-B s^2/4), B < 0) and then
-    !!         filtered with it carries the cutoff shell's gain exp(-B s_kcut^2/4) on every
-    !!         shell beyond kcut instead of a gain that keeps growing to Nyquist. Identity
-    !!         for B >= 0 (nothing to cap). Shell indices as apply_filter reads them
+    ! per-shell factor that caps a B-factor sharpening at shell kcut:
+    ! 1 up to kcut and exp((B/4)(s_k^2 - s_kcut^2)) beyond, s_k = k/(box smpd),
+    ! so that a volume sharpened by apply_bfac(B) (exp(-B s^2/4), B < 0) and then
+    ! filtered with it carries the cutoff shell's gain exp(-B s_kcut^2/4) on every
+    ! shell beyond kcut instead of a gain that keeps growing to Nyquist. Identity
+    ! for B >= 0 (nothing to cap). Shell indices as apply_filter reads them
     function bfac_cap_filter( filtsz, box, smpd, bfac, kcut ) result( filt )
         integer, intent(in) :: filtsz, box, kcut
         real,    intent(in) :: smpd, bfac
@@ -228,12 +228,12 @@ contains
         enddo
     end subroutine calc_dose_weights
 
-    !>   calculates the resolution values given corrs and res params
-    !! \param corrs Fourier shell correlations
-    !! \param res resolution value
+    !   calculates the resolution values given corrs and res params
+    ! corrs: Fourier shell correlations
+    ! res: resolution value
     subroutine get_resolution( corrs, res, fsc05, fsc0143 )
-        real, intent(in)  :: corrs(:), res(:) !<  corrs Fourier shell correlation
-        real, intent(out) :: fsc05, fsc0143   !<  fsc05 resolution at FSC=0.5,  fsc0143 resolution at FSC=0.143
+        real, intent(in)  :: corrs(:), res(:) !  corrs Fourier shell correlation
+        real, intent(out) :: fsc05, fsc0143   !  fsc05 resolution at FSC=0.5,  fsc0143 resolution at FSC=0.143
         integer :: n, ires0143, ires05
         n        = size(corrs)
         ! Start the scan from the first shell that is above the 0.143 threshold.
@@ -309,8 +309,8 @@ contains
         endif 
     end subroutine get_resolution_at_fsc
 
-    !> stage @p inf (its lp set) of a box @p box at @p smpd autoscaled towards @p smpd_target: the cropped
-    !! box, sampling and scale, the translation limit and whether it crops
+    ! stage inf (its lp set) of a box `box` at smpd autoscaled towards smpd_target: the cropped
+    ! box, sampling and scale, the translation limit and whether it crops
     subroutine stage_autoscale( box, smpd, smpd_target, inf )
         use simple_magic_boxes, only: autoscale
         integer,           intent(in)    :: box
@@ -321,7 +321,7 @@ contains
         inf%l_autoscale = inf%box_crop < box
     end subroutine stage_autoscale
 
-    !> stage @p inf cropped to the given box @p box_crop of a box @p box at @p smpd
+    ! stage inf cropped to the given box box_crop of a box `box` at smpd
     subroutine stage_box( box, smpd, box_crop, inf )
         integer,           intent(in)    :: box, box_crop
         real,              intent(in)    :: smpd
@@ -333,7 +333,7 @@ contains
         inf%l_autoscale = box_crop < box
     end subroutine stage_box
 
-    !> a stage's translation limit (pixels): an alpha-helix width at the cropped sampling, within [2,8]
+    ! a stage's translation limit (pixels): an alpha-helix width at the cropped sampling, within [2,8]
     elemental real function stage_trslim( smpd_crop )
         real, intent(in) :: smpd_crop
         stage_trslim = min(8., max(2.0, AHELIX_WIDTH / smpd_crop))
@@ -377,7 +377,7 @@ contains
         endif
     end subroutine lpstages_fast
 
-    !> a linear ladder from lpstart to lpstop; the end stages cropped to their limits, a linear box ramp between
+    ! a linear ladder from lpstart to lpstop; the end stages cropped to their limits, a linear box ramp between
     subroutine lpstages_setlims( box, nstages, smpd, lpstart, lpstop, lpinfo, verbose, first_stage, trslim_override )
         use simple_magic_boxes
         integer,           intent(in)  :: box, nstages

@@ -9,11 +9,11 @@ private
 
 type :: ori
     private
-    real        :: pparms(N_PTCL_ORIPARAMS) = 0. !< hardcoded per-particle parameters (see simple_defs_ori)
-    type(hash)  :: htab                          !< hash table for dynamic parameters
-    type(chash) :: chtab                         !< hash table for filenames etc.
-    logical     :: is_ptcl   = .false.           !< to indicate whether the info is of particle kind
-    logical     :: existence = .false.           !< to indicate existence
+    real        :: pparms(N_PTCL_ORIPARAMS) = 0. ! hardcoded per-particle parameters (see simple_defs_ori)
+    type(hash)  :: htab                          ! hash table for dynamic parameters
+    type(chash) :: chtab                         ! hash table for filenames etc.
+    logical     :: is_ptcl   = .false.           ! to indicate whether the info is of particle kind
+    logical     :: existence = .false.           ! to indicate existence
   contains
     ! CONSTRUCTOR
     procedure          :: new_ori
@@ -151,10 +151,10 @@ contains
         self%existence = .true.
     end subroutine new_ori
 
-    !>  \brief  is a parameterized constructor
+    ! is a parameterized constructor
     subroutine ori_from_rotmat( self, rotmat, is_ptcl )
         class(ori), intent(inout) :: self
-        real,       intent(in)    :: rotmat(3,3) !< rotation matrix
+        real,       intent(in)    :: rotmat(3,3) ! rotation matrix
         logical,    intent(in)    :: is_ptcl
         real :: euls(3)
         call self%new(is_ptcl)
@@ -164,7 +164,7 @@ contains
 
     ! SETTERS
 
-    !>  \brief  sets parameters for particle rejection
+    ! sets parameters for particle rejection
     subroutine reject( self )
         class(ori), intent(inout) :: self
         call self%set_euler([0., 0., 0.])
@@ -554,7 +554,7 @@ contains
         endif
     end subroutine set_ogid
 
-    !>  \brief  for generating a random Euler angle
+    ! for generating a random Euler angle
     subroutine rnd_euler_full( self )
         class(ori), intent(inout) :: self
         real :: euls(3), rmat(3,3)
@@ -563,10 +563,10 @@ contains
         call self%set_euler(euls)
     end subroutine rnd_euler_full
 
-    !>  \brief  for generating a random Euler angle
+    ! for generating a random Euler angle
     subroutine rnd_euler_lims( self, eullims )
         class(ori), intent(inout) :: self
-        real,       intent(inout) :: eullims(3,2) !< Euler angle limits
+        real,       intent(inout) :: eullims(3,2) ! Euler angle limits
         logical :: found
         real    :: euls(3), rmat(3,3)
         found = .false.
@@ -584,12 +584,12 @@ contains
         call self%set_euler(euls)
     end subroutine rnd_euler_lims
 
-    !>  \brief  for generating a random Euler angle neighbour to o_prev
+    ! for generating a random Euler angle neighbour to o_prev
     subroutine rnd_euler_near( self, o_prev, athres, eullims )
-        class(ori), intent(inout) :: self         !< instance
-        class(ori), intent(in)    :: o_prev       !< template ori
-        real,       intent(in)    :: athres       !< Euler angle threshold in degrees
-        real,       intent(inout) :: eullims(3,2) !< Euler angle limits
+        class(ori), intent(inout) :: self         ! instance
+        class(ori), intent(in)    :: o_prev       ! template ori
+        real,       intent(in)    :: athres       ! Euler angle threshold in degrees
+        real,       intent(inout) :: eullims(3,2) ! Euler angle limits
         real :: euls(3)
         euls(1) = o_prev%e1get()
         euls(2) = o_prev%e2get()
@@ -607,10 +607,10 @@ contains
     end subroutine rnd_euler_near
 
     subroutine rnd_euler_near_projinpl( self, o_prev, athres_proj, athres_inpl, eullims )
-        class(ori), intent(inout) :: self                     !< instance
-        class(ori), intent(in)    :: o_prev                   !< template ori
-        real,       intent(in)    :: athres_proj, athres_inpl !< Euler angle thresholds in degrees
-        real,       intent(inout) :: eullims(3,2)             !< Euler angle limits
+        class(ori), intent(inout) :: self                     ! instance
+        class(ori), intent(in)    :: o_prev                   ! template ori
+        real,       intent(in)    :: athres_proj, athres_inpl ! Euler angle thresholds in degrees
+        real,       intent(inout) :: eullims(3,2)             ! Euler angle limits
         real :: euls(3)
         euls(1) = o_prev%e1get()
         euls(2) = o_prev%e2get()
@@ -628,9 +628,9 @@ contains
     end subroutine rnd_euler_near_projinpl
 
     subroutine rnd_euler_offset( self, uni_thres, eullims )
-        class(ori), intent(inout) :: self         !< instance
+        class(ori), intent(inout) :: self         ! instance
         real,       intent(in)    :: uni_thres(3)
-        real,       intent(inout) :: eullims(3,2) !< Euler angle limits
+        real,       intent(inout) :: eullims(3,2) ! Euler angle limits
         real :: euls(3)
         euls(1) = self%e1get()
         euls(2) = self%e2get()
@@ -647,11 +647,11 @@ contains
         call self%set_euler(euls)
     end subroutine rnd_euler_offset
 
-    !>  \brief  for generating random ori
+    ! for generating random ori
     subroutine rnd_ori( self, trs, eullims )
         class(ori),     intent(inout) :: self
-        real, optional, intent(in)    :: trs          !< threshold
-        real, optional, intent(inout) :: eullims(3,2) !< Euler angles
+        real, optional, intent(in)    :: trs          ! threshold
+        real, optional, intent(inout) :: eullims(3,2) ! Euler angles
         real :: x, y, z
         if( present(trs) )then
             if( abs(trs) < 1e-3 )then
@@ -676,14 +676,14 @@ contains
 
     subroutine rnd_inpl( self, trs )
         class(ori), intent(inout)        :: self
-        real,       intent(in), optional :: trs !< threshold
+        real,       intent(in), optional :: trs ! threshold
         if( present(trs) ) call self%rnd_shift(trs)
         call self%e3set(ran3()*359.99)
     end subroutine rnd_inpl
 
     subroutine rnd_shift( self, trs )
         class(ori), intent(inout) :: self
-        real,       intent(in)    :: trs !< threshold
+        real,       intent(in)    :: trs ! threshold
         real :: x, y
         if( abs(trs) < 1e-3 )then
             x = 0.
@@ -698,7 +698,7 @@ contains
 
     subroutine gau_rnd_shift( self, std )
         class(ori), intent(inout) :: self
-        real,       intent(in)    :: std !< standard deviation
+        real,       intent(in)    :: std ! standard deviation
         real :: sh(2)
         if( std < 1e-3 )then
             return
@@ -828,7 +828,7 @@ contains
         endif
     end function get_int
 
-    !>  \brief  is a getter with fixed length return string
+    ! is a getter with fixed length return string
     function get_str( self, key ) result( val )
         class(ori),       intent(in) :: self
         character(len=*), intent(in) :: key
@@ -1037,7 +1037,7 @@ contains
         isstate = (self%get_state() == state)
     end function isstate
 
-    !>  \brief  check wether the orientation has any typical search parameter
+    ! check wether the orientation has any typical search parameter
     pure logical function has_been_searched( self )
         class(ori), intent(in) :: self
         has_been_searched = .true.
@@ -1225,8 +1225,8 @@ contains
         self%pparms(I_PHSHIFT) = canonical_phshift(self%pparms(I_PHSHIFT))
     end subroutine prec2ori
 
-    !>  \brief  length of the text ori2str produces: the non-empty parts (chash, pparms, hash)
-    !!          joined by single spaces; binoris sizes its records with the maximum over an oris
+    ! length of the text ori2str produces: the non-empty parts (chash, pparms, hash)
+    ! joined by single spaces; binoris sizes its records with the maximum over an oris
     pure integer function ori_strlen_trim( self )
         class(ori), intent(in) :: self
         integer :: chashlen, pprmslen, hashlen, nparts
@@ -1267,7 +1267,7 @@ contains
         if( allocated(line_buffer) ) deallocate(line_buffer)
     end subroutine chash2ori
 
-    !>  \brief  converts euler angles into BILD Chimera readable format
+    ! converts euler angles into BILD Chimera readable format
     subroutine write2bild( self, fnr )
         class(ori), intent(inout) :: self
         integer,    intent(in)    :: fnr
@@ -1327,7 +1327,7 @@ contains
         call self%set('angast', ctfvars%angast)
     end subroutine set_ctfvars
 
-    !> the first key of a particle record that no named slot holds ('' when none): a project write drops it
+    ! the first key of a particle record that no named slot holds ('' when none): a project write drops it
     function nonslot_key( self ) result( key )
         class(ori), intent(in) :: self
         type(string) :: key
@@ -1345,7 +1345,7 @@ contains
         key = ''
     end function nonslot_key
 
-    !> removes the keys of a particle record that no named slot holds (a project write would drop them)
+    ! removes the keys of a particle record that no named slot holds (a project write would drop them)
     subroutine strip_nonslot_keys( self )
         class(ori), intent(inout) :: self
         type(string) :: key
@@ -1396,7 +1396,7 @@ contains
         endif
     end function get_keys
 
-    !<  \brief  to print the rotation matrix
+    ! to print the rotation matrix
     subroutine print_mat( self )
         class(ori), intent(inout) :: self
         real :: euls(3), rmat(3,3)
@@ -1444,17 +1444,17 @@ contains
 
     ! CALCULATORS
 
-    !>  \brief  rounds the origin shifts
+    ! rounds the origin shifts
     subroutine round_shifts( self )
         class(ori), intent(inout) :: self
         call self%set('x', real(nint(self%get('x'))))
         call self%set('y', real(nint(self%get('y'))))
     end subroutine round_shifts
 
-    !>  \brief  is for composing Euler angles
-    !! multiplication of two rotation matrices commute (n>2 not)
-    !! the composed rotation matrix is constructed
-    !! \param self1,self2 ori class type rotational matrices
+    ! is for composing Euler angles
+    ! multiplication of two rotation matrices commute (n>2 not)
+    ! the composed rotation matrix is constructed
+    ! self1,self2: ori class type rotational matrices
     subroutine compeuler( self1, self2, self_out )
         class(ori), intent(in)    :: self1, self2
         type(ori),  intent(inout) :: self_out
@@ -1471,8 +1471,8 @@ contains
         call self_out%set_euler(euls)
     end subroutine compeuler
 
-    !>  combines 3d and 2d oris and flags for ptcl mirroring
-    !! \param ori3d,ori2d,o_out ori class type rotational matrices
+    !  combines 3d and 2d oris and flags for ptcl mirroring
+    ! ori3d,ori2d,o_out: ori class type rotational matrices
     subroutine compose3d2d( ori3d, ori2d, o_out )
         class(ori), intent(inout) :: ori3d, ori2d, o_out
         real    :: ori3dx, ori3dy, x, y, e3, euls(3)
@@ -1509,7 +1509,7 @@ contains
 
     contains
 
-        !>  extracts in-plane parameters from transformation matrix
+        !  extracts in-plane parameters from transformation matrix
         subroutine transfmat2inpls( R, psi, tx, ty )
             real, intent(inout) :: psi, tx, ty
             real, intent(in)    :: R(3,3)
@@ -1521,7 +1521,7 @@ contains
 
     end subroutine compose3d2d
 
-    !>  Returns the 3D composed in-plane shift with projection direction
+    !  Returns the 3D composed in-plane shift with projection direction
     subroutine compose2dshift3d( self3D, shift3d )
         class(ori), intent(in)  :: self3D
         real,       intent(out) :: shift3d(3)
@@ -1535,7 +1535,7 @@ contains
 
     subroutine map3dshift22d( self, sh3d )
         class(ori), intent(inout) :: self
-        real,       intent(in)    :: sh3d(3) !< 3D shift
+        real,       intent(in)    :: sh3d(3) ! 3D shift
         real :: old_x, old_y, x, y, cx, cy
         real :: u(3), v(3), shift(3), euls(3)
         real :: phi, cosphi, sinphi, rmat(3,3)
@@ -1578,9 +1578,9 @@ contains
         offset(2) = sh(1) * sinpsi + sh(2) * cospsi
     end subroutine calc_offset2D
 
-    !>  \brief  generates the opposite hand of an Euler angle
-    !!          so that a set of Euler angles transformed by
-    !!          this operation changes the handedness of the volume
+    ! generates the opposite hand of an Euler angle
+    ! so that a set of Euler angles transformed by
+    ! this operation changes the handedness of the volume
     subroutine mirror3d( self )
         class(ori), intent(inout) :: self
         real :: mirr_mat(3,3), rmat(3,3), euls(3)
@@ -1597,9 +1597,9 @@ contains
         call self%set_euler(euls)
     end subroutine mirror3d
 
-    !>  \brief  generates the mirror of the projection
-    !!          can be equivalently accomplished by mirror('y')
-    !!          the image after projection
+    ! generates the mirror of the projection
+    ! can be equivalently accomplished by mirror('y')
+    ! the image after projection
     subroutine mirror2d( self )
         class(ori), intent(inout) :: self
         real :: euls(3), euls_mirr(3)
@@ -1620,7 +1620,7 @@ contains
 
     ! GEODESIC DISTANCE METRIC
 
-    !! \param self1,self2 ori class type rotational matrices
+    ! self1,self2: ori class type rotational matrices
     pure real function geodesic_dist_frobdev( self1, self2 )
         class(ori), intent(in) :: self1, self2
         geodesic_dist_frobdev = geodesic_frobdev(self1%get_euler(), self2%get_euler())
@@ -1643,8 +1643,8 @@ contains
 
     ! CLASSIC DISTANCE METRICS
 
-    !>  \brief  calculates the distance (in radians) btw two Euler angles
-    !! \param self1,self2 ori class type rotational matrices
+    ! calculates the distance (in radians) btw two Euler angles
+    ! self1,self2: ori class type rotational matrices
     pure function euldist( self1, self2 ) result( dist )
         class(ori), intent(in) :: self1, self2
         real :: dist, normal1(3), normal2(3)
@@ -1653,9 +1653,9 @@ contains
         dist = myacos(dot_product(normal1, normal2))
     end function euldist
 
-    !>  \brief  calculates the distance (in radians) btw the in-plane rotations (euler_inplrotdist: the whole in-plane
-    !!          angles when both sit at the same pole)
-    !! \param self1,self2 ori class type rotaional matrices
+    ! calculates the distance (in radians) btw the in-plane rotations (euler_inplrotdist: the whole in-plane
+    ! angles when both sit at the same pole)
+    ! self1,self2: ori class type rotaional matrices
     pure function inplrotdist( self1, self2 ) result( dist )
         class(ori), intent(in) :: self1, self2
         real :: dist

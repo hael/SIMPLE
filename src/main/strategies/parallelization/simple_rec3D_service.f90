@@ -21,38 +21,38 @@ public :: REC3D_DISPATCH_INPROC, REC3D_DISPATCH_QUEUE
 private
 #include "simple_local_flags.inc"
 
-!> weight source: the hard state labels of the particle field
+! weight source: the hard state labels of the particle field
 integer,          parameter :: REC3D_WEIGHTS_HARD     = 1
-!> weight source: the state weight set the project registers (m_estimator=flex; workers open it themselves)
+! weight source: the state weight set the project registers (m_estimator=flex; workers open it themselves)
 integer,          parameter :: REC3D_WEIGHTS_SET      = 2
-!> weight source: a transient table the caller owns (FLEX's trial weights; in-process dispatch only)
+! weight source: a transient table the caller owns (FLEX's trial weights; in-process dispatch only)
 integer,          parameter :: REC3D_WEIGHTS_TABLE    = 3
-!> raw: assembled half maps and merged map only; delivered: also post-processing
+! raw: assembled half maps and merged map only; delivered: also post-processing
 integer,          parameter :: REC3D_OUTPUT_RAW       = 1
 integer,          parameter :: REC3D_OUTPUT_DELIVERED = 2
 integer,          parameter :: REC3D_DISPATCH_INPROC  = 1
 integer,          parameter :: REC3D_DISPATCH_QUEUE   = 2
 character(len=*), parameter :: PINDS_FNAME            = 'rec3D_service_pinds.txt'
 
-!> What to reconstruct and how
+! What to reconstruct and how
 type :: rec3D_request
-    integer, allocatable :: pinds(:)                !< particle rows of the field, increasing
-    real,    allocatable :: weights_table(:,:)      !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
+    integer, allocatable :: pinds(:)                ! particle rows of the field, increasing
+    real,    allocatable :: weights_table(:,:)      ! REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
     integer              :: weights = REC3D_WEIGHTS_HARD
     integer              :: output  = REC3D_OUTPUT_DELIVERED
-    type(string)         :: prefix                  !< blank: the canonical recvol_stateNN names
-    logical              :: register      = .false. !< state maps and FSCs into the project out segment
+    type(string)         :: prefix                  ! blank: the canonical recvol_stateNN names
+    logical              :: register      = .false. ! state maps and FSCs into the project out segment
     integer              :: dispatch      = REC3D_DISPATCH_INPROC
     ! settings the reconstruction takes instead of the caller's parameters, which execute restores after
-    integer              :: nstates       = 0       !< states (weight columns); 0: params%nstates
-    logical              :: one_part      = .false. !< a single part (nparts, part, numlen 1)
-    logical              :: no_nonuniform = .false. !< no nonuniform filter
-    logical              :: no_trail_rec  = .false. !< no trailing reconstruction
-    logical              :: all_states    = .false. !< every state, whatever state= says
-    logical              :: no_automsk    = .false. !< no automask (automsk=no)
+    integer              :: nstates       = 0       ! states (weight columns); 0: params%nstates
+    logical              :: one_part      = .false. ! a single part (nparts, part, numlen 1)
+    logical              :: no_nonuniform = .false. ! no nonuniform filter
+    logical              :: no_trail_rec  = .false. ! no trailing reconstruction
+    logical              :: all_states    = .false. ! every state, whatever state= says
+    logical              :: no_automsk    = .false. ! no automask (automsk=no)
 end type rec3D_request
 
-!> The caller's values of the parameters a request overrides
+! The caller's values of the parameters a request overrides
 type :: rec3D_saved_params
     type(string), allocatable :: vols(:)
     character(len=STDLEN)     :: automsk = ''
@@ -61,7 +61,7 @@ type :: rec3D_saved_params
     logical                   :: active = .false.
 end type rec3D_saved_params
 
-!> The service; the queue environment lives here when the dispatch is the queue
+! The service; the queue environment lives here when the dispatch is the queue
 type :: rec3D_service
     private
     type(qsys_env), allocatable :: qenv
@@ -76,8 +76,8 @@ end type rec3D_service
 
 contains
 
-    !> For the queue dispatch, the partitions (balanced over the particles with state > 0) and the
-    !! job description of cline
+    ! For the queue dispatch, the partitions (balanced over the particles with state > 0) and the
+    ! job description of cline
     subroutine new( self, params, build, cline, dispatch )
         class(rec3D_service), intent(inout) :: self
         type(parameters),     intent(inout) :: params
@@ -98,7 +98,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> Reconstruct every state of params from the requested rows, then name, post-process and register
+    ! Reconstruct every state of params from the requested rows, then name, post-process and register
     subroutine execute( self, params, build, cline, request )
         class(rec3D_service), intent(inout) :: self
         type(parameters),     intent(inout) :: params
@@ -138,7 +138,7 @@ contains
         call restore_params(params, saved)
     end subroutine execute
 
-    !> the request's settings replace the caller's parameters for this reconstruction; saved keeps them
+    ! the request's settings replace the caller's parameters for this reconstruction; saved keeps them
     subroutine apply_request( params, request, saved )
         type(parameters),         intent(inout) :: params
         type(rec3D_request),      intent(in)    :: request
@@ -227,7 +227,7 @@ contains
         call wset%kill
     end subroutine execute_inproc
 
-    !> The parts run the private reconstruct3D worker on their range of the requested rows (pindfile)
+    ! The parts run the private reconstruct3D worker on their range of the requested rows (pindfile)
     subroutine execute_queue( self, params, build, cline, request )
         class(rec3D_service), intent(inout) :: self
         type(parameters),     intent(inout) :: params
@@ -246,9 +246,9 @@ contains
         call assemble_rec(params, build, cline, request%output == REC3D_OUTPUT_DELIVERED .and. .not. cline%defined('part'))
     end subroutine execute_queue
 
-    !> The PCG master: reduce the parts' raw accumulators and solve; with nonuniform filtering also the
-    !! NU competition and the matching low-pass handoff, so the outputs equal a refinement iteration's.
-    !! Appends the master's REC_ASSEMBLE bench record (L_BENCH_GLOB)
+    ! The PCG master: reduce the parts' raw accumulators and solve; with nonuniform filtering also the
+    ! NU competition and the matching low-pass handoff, so the outputs equal a refinement iteration's.
+    ! Appends the master's REC_ASSEMBLE bench record (L_BENCH_GLOB)
     subroutine assemble_rec( params, build, cline, delivered )
         type(parameters), intent(inout) :: params
         type(builder),    intent(inout) :: build
@@ -274,8 +274,8 @@ contains
         endif
     end subroutine assemble_rec
 
-    !> The state maps and FSCs into the project out segment. A state this run did not reconstruct (no
-    !! particles, or no weight) has no FSC file: assembly dropped it, and its entries are left as they are
+    ! The state maps and FSCs into the project out segment. A state this run did not reconstruct (no
+    ! particles, or no weight) has no FSC file: assembly dropped it, and its entries are left as they are
     subroutine register_outputs( params, build )
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
@@ -302,7 +302,7 @@ contains
         call build%spproj%write_segment_inside('out', params%projfile)
     end subroutine register_outputs
 
-    !> the weight set a weighted reconstruction uses, recorded in its log (D3: the kind with every result)
+    ! the weight set a weighted reconstruction uses, recorded in its log (D3: the kind with every result)
     subroutine report_weight_set( params, build )
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
@@ -322,7 +322,7 @@ contains
         call wset%kill
     end subroutine report_weight_set
 
-    !> Caller-owned names of raw output: <prefix>_stateNN{,_even,_odd,_even_unfil,_odd_unfil}.mrc and <prefix>_fsc_stateNN.bin
+    ! Caller-owned names of raw output: <prefix>_stateNN{,_even,_odd,_even_unfil,_odd_unfil}.mrc and <prefix>_fsc_stateNN.bin
     subroutine rename_outputs( params, prefix )
         type(parameters), intent(in) :: params
         class(string),    intent(in) :: prefix

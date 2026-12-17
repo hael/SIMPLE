@@ -31,19 +31,19 @@ integer,        parameter :: NREFS = 6, NPTCLS = 4
 integer(int64), parameter :: REF_TILE_BYTES = 2448000_int64
 
 ! the scenarios of the device's contract a child runs
-integer,          parameter :: SCENARIO_LIFECYCLE        = 1 !< adopts, loads and kills as the pass does: it ends normally
-integer,          parameter :: SCENARIO_LATE_ADOPTION    = 2 !< adopts a stand-in device after the references are memoised: it stops
-integer,          parameter :: SCENARIO_REQUIRED_REFUSAL = 3 !< its required stand-in device refuses the references: it stops
-integer,          parameter :: SCENARIO_STALE_TILE       = 4 !< submits a tile opened before the references were memoised again: it stops
-integer,          parameter :: SCENARIO_UNSUBMITTED_TILE = 5 !< collects a tile whose rows were never submitted: it stops
-integer,          parameter :: SCENARIO_FOREIGN_TILE     = 6 !< submits a tile another calculator's device opened: it stops
-integer,          parameter :: SCENARIO_TEARDOWN_TILE    = 7 !< submits a tile opened before the calculator was killed and made again: it stops
+integer,          parameter :: SCENARIO_LIFECYCLE        = 1 ! adopts, loads and kills as the pass does: it ends normally
+integer,          parameter :: SCENARIO_LATE_ADOPTION    = 2 ! adopts a stand-in device after the references are memoised: it stops
+integer,          parameter :: SCENARIO_REQUIRED_REFUSAL = 3 ! its required stand-in device refuses the references: it stops
+integer,          parameter :: SCENARIO_STALE_TILE       = 4 ! submits a tile opened before the references were memoised again: it stops
+integer,          parameter :: SCENARIO_UNSUBMITTED_TILE = 5 ! collects a tile whose rows were never submitted: it stops
+integer,          parameter :: SCENARIO_FOREIGN_TILE     = 6 ! submits a tile another calculator's device opened: it stops
+integer,          parameter :: SCENARIO_TEARDOWN_TILE    = 7 ! submits a tile opened before the calculator was killed and made again: it stops
 ! the joint in-plane screen's harness on the GPU: its directions, particles, team and candidate pool, and the bounds of the joint in-plane screen's acceptance
 integer,          parameter :: JOINT_INPL_SCREEN_NSPACE = 40, JOINT_INPL_SCREEN_NPTCLS = 24, JOINT_INPL_SCREEN_NTHR = 4, JOINT_INPL_SCREEN_NCANDIDATES = 12
 double precision, parameter :: JOINT_INPL_SCREEN_LOSS_TOL = 2.d-6, JOINT_INPL_SCREEN_SDEV_TOL = 1.d-3
 
-!> one scenario of the device's contract in a process of its own: all but the first must stop, and a stop here
-!! would end the tester
+! one scenario of the device's contract in a process of its own: all but the first must stop, and a stop here
+! would end the tester
 type, extends(forked_process) :: pftc_contract_child
     integer :: scenario = SCENARIO_LIFECYCLE
   contains
@@ -65,7 +65,7 @@ contains
         call test_gpu_small_budget()
     end subroutine run_all_polarft_mlx_tests
 
-    !> a stand-in device behind the calculator's port, refusing its loads or not
+    ! a stand-in device behind the calculator's port, refusing its loads or not
     subroutine host_device( calc, refuse, device )
         class(polarft_calc), target,      intent(in)  :: calc
         logical,                          intent(in)  :: refuse
@@ -77,8 +77,8 @@ contains
         end select
     end subroutine host_device
 
-    !> The lifecycle on the stand-in, twice: the calculator takes the device, memoize_refs loads it (again at every
-    !! memoisation), kill releases it; without a device the calculator is on the CPU route
+    ! The lifecycle on the stand-in, twice: the calculator takes the device, memoize_refs loads it (again at every
+    ! memoisation), kill releases it; without a device the calculator is on the CPU route
     subroutine test_host_lifecycle()
         class(parameters),   allocatable         :: p
         class(polarft_calc), allocatable, target :: calc
@@ -105,7 +105,7 @@ contains
         deallocate(p, calc)
     end subroutine test_host_lifecycle
 
-    !> a device that is not required and refuses the references is dropped: the calculator is on the CPU route
+    ! a device that is not required and refuses the references is dropped: the calculator is on the CPU route
     subroutine test_host_refusal()
         class(parameters),   allocatable         :: p
         class(polarft_calc), allocatable, target :: calc
@@ -122,10 +122,10 @@ contains
         deallocate(p, calc)
     end subroutine test_host_refusal
 
-    !> The device's contract, a scenario a process of its own: the lifecycle in its order ends normally, and the six
-    !! breaches stop (adoption after memoize_refs, a required device that refuses the references, a tile submitted
-    !! against older references, collected before its submit, opened by another calculator's device, or opened
-    !! before the calculator was killed and made again)
+    ! The device's contract, a scenario a process of its own: the lifecycle in its order ends normally, and the six
+    ! breaches stop (adoption after memoize_refs, a required device that refuses the references, a tile submitted
+    ! against older references, collected before its submit, opened by another calculator's device, or opened
+    ! before the calculator was killed and made again)
     subroutine test_stops()
         integer,           parameter :: NSCENARIOS = 7
         integer,           parameter :: SCENARIOS(NSCENARIOS) = [SCENARIO_LIFECYCLE, SCENARIO_LATE_ADOPTION,&
@@ -159,7 +159,7 @@ contains
         call cline%kill
     end subroutine test_stops
 
-    !> the calculator scored and ready for a tile: the references and particles memoised, the weights, the draws' scope
+    ! the calculator scored and ready for a tile: the references and particles memoised, the weights, the draws' scope
     subroutine ready_to_score( calc, scope )
         class(polarft_calc), intent(inout) :: calc
         type(rnd_key),       intent(out)   :: scope
@@ -170,7 +170,7 @@ contains
         call calc%set_rnd_scope(scope)
     end subroutine ready_to_score
 
-    !> the particles of one half of the fixture calculator (odd indices are even-half particles)
+    ! the particles of one half of the fixture calculator (odd indices are even-half particles)
     function half_particles( nptcls, l_even ) result( iptcls )
         integer, intent(in) :: nptcls
         logical, intent(in) :: l_even
@@ -179,8 +179,8 @@ contains
         iptcls = pack([(i, i=1,nptcls)], [(mod(i,2) == 1, i=1,nptcls)] .eqv. l_even)
     end function half_particles
 
-    !> The tile calls on the stand-in: the calculator gathers a tile's labels, the port's tile answers with the
-    !! block kernel, and the rows are score_block_posterior's bit for bit at tile sizes of 1, 7 and the whole half
+    ! The tile calls on the stand-in: the calculator gathers a tile's labels, the port's tile answers with the
+    ! block kernel, and the rows are score_block_posterior's bit for bit at tile sizes of 1, 7 and the whole half
     subroutine test_host_tile()
         integer,             parameter           :: NR = 40, NP = 46, SIZES(3) = [1, 7, 23]
         class(parameters),   allocatable         :: p
@@ -213,7 +213,7 @@ contains
         deallocate(p, calc)
     end subroutine test_host_tile
 
-    !> The child's scenario, each with its own order of the calls; the calculator is the fixture's
+    ! The child's scenario, each with its own order of the calls; the calculator is the fixture's
     subroutine run_scenario( self, cline )
         class(pftc_contract_child), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -285,7 +285,7 @@ contains
         end select
     end subroutine run_scenario
 
-    !> the joint in-plane screen on the GPU: test=gpu_route's suite, too long for the fast gate's entry
+    ! the joint in-plane screen on the GPU: test=gpu_route's suite, too long for the fast gate's entry
     subroutine run_all_polarft_mlx_joint_inpl_screen_tests()
         write(*,'(A)') '**** running all polar calculator device joint in-plane screen tests ****'
         call test_gpu_joint_inpl_screen(1)
@@ -293,11 +293,11 @@ contains
         call test_gpu_joint_inpl_screen_kinds()
     end subroutine run_all_polarft_mlx_joint_inpl_screen_tests
 
-    !> The joint in-plane screen on the GPU, nstates states: every particle's candidate pool of JOINT_INPL_SCREEN_NCANDIDATES references screened through the
-    !! calculator's device (odd particles on the disk, even ones on the window, every fourth about a centre under the prior) against the host's rows on the same
-    !! pairs: a mode's loss within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels,
-    !! the same bytes again and in tiles of one particle, MLX's peak less the resident references within the budget's
-    !! tile; the changed modes are reported
+    ! The joint in-plane screen on the GPU, nstates states: every particle's candidate pool of JOINT_INPL_SCREEN_NCANDIDATES references screened through the
+    ! calculator's device (odd particles on the disk, even ones on the window, every fourth about a centre under the prior) against the host's rows on the same
+    ! pairs: a mode's loss within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels,
+    ! the same bytes again and in tiles of one particle, MLX's peak less the resident references within the budget's
+    ! tile; the changed modes are reported
     subroutine test_gpu_joint_inpl_screen( nstates )
         integer, intent(in) :: nstates
         class(polar_matching_bench), allocatable, target :: bench
@@ -328,10 +328,10 @@ contains
         deallocate(bench)
     end subroutine test_gpu_joint_inpl_screen
 
-    !> The kinds of a joint in-plane screen on the GPU, through the port: of one tile's three pairs, one of a particle with finite
-    !! copies against a reference of the second reference tile only, two of a particle whose copies are not finite,
-    !! the first comes back with a rotation and a finite loss and the other two without a rotation, which the
-    !! calculator turns into the host's stop; what is fetched is the pairs' results, whatever the reference tiles
+    ! The kinds of a joint in-plane screen on the GPU, through the port: of one tile's three pairs, one of a particle with finite
+    ! copies against a reference of the second reference tile only, two of a particle whose copies are not finite,
+    ! the first comes back with a rotation and a finite loss and the other two without a rotation, which the
+    ! calculator turns into the host's stop; what is fetched is the pairs' results, whatever the reference tiles
     subroutine test_gpu_joint_inpl_screen_kinds()
         integer,             parameter           :: NR = 300, NP = 8, NKB = 2
         class(parameters),   allocatable         :: p
@@ -391,7 +391,7 @@ contains
         deallocate(p, calc)
     end subroutine test_gpu_joint_inpl_screen_kinds
 
-    !> a build without MLX: the factory makes no device and says why
+    ! a build without MLX: the factory makes no device and says why
     subroutine test_factory_without_gpu_build()
         type(gpu_budget),   target      :: budget
         type(gpu_traffic),  target      :: traffic
@@ -406,7 +406,7 @@ contains
         call assert_char('built without MLX', message, 'and says why')
     end subroutine test_factory_without_gpu_build
 
-    !> whether the GPU's tests run here: a build with MLX on a node whose GPU this process can use
+    ! whether the GPU's tests run here: a build with MLX on a node whose GPU this process can use
     logical function gpu_here( gpu, what )
         type(gpu_device), intent(inout) :: gpu
         character(len=*), intent(in)    :: what
@@ -420,9 +420,9 @@ contains
         if( .not. gpu_here ) write(*,'(A)') what//': skipped, '//gpu%why_not()
     end function gpu_here
 
-    !> The lifecycle on the GPU, twice: the factory's device adopted, the references' tiles uploaded at
-    !! memoize_refs and counted by the traffic, the device released at kill with MLX's active memory back where
-    !! it was
+    ! The lifecycle on the GPU, twice: the factory's device adopted, the references' tiles uploaded at
+    ! memoize_refs and counted by the traffic, the device released at kill with MLX's active memory back where
+    ! it was
     subroutine test_gpu_lifecycle()
         class(parameters),   allocatable         :: p
         class(polarft_calc), allocatable, target :: calc
@@ -465,8 +465,8 @@ contains
         deallocate(p, calc)
     end subroutine test_gpu_lifecycle
 
-    !> a load the GPU device refuses (tiles beyond the largest buffer the budget knows of) leaves a calculator that
-    !! does not require its device on the CPU route, with nothing left on the GPU
+    ! a load the GPU device refuses (tiles beyond the largest buffer the budget knows of) leaves a calculator that
+    ! does not require its device on the CPU route, with nothing left on the GPU
     subroutine test_gpu_refusal()
         class(parameters),   allocatable         :: p
         class(polarft_calc), allocatable, target :: calc
@@ -501,11 +501,11 @@ contains
         deallocate(p, calc)
     end subroutine test_gpu_refusal
 
-    !> The dense rows on the GPU against the block kernel's, on random references and particles that cross a
-    !! reference tile and an engine tile, both halves, one particle's image not a number: the row minima and the
-    !! distances drawn at the same rotation within 2e-6 of the row's largest distance, the changed draws at the rate
-    !! of the host's own two kernels, invalid entries invalid on both sides; the same bytes from a
-    !! second run and from tiles of another size
+    ! The dense rows on the GPU against the block kernel's, on random references and particles that cross a
+    ! reference tile and an engine tile, both halves, one particle's image not a number: the row minima and the
+    ! distances drawn at the same rotation within 2e-6 of the row's largest distance, the changed draws at the rate
+    ! of the host's own two kernels, invalid entries invalid on both sides; the same bytes from a
+    ! second run and from tiles of another size
     subroutine test_gpu_rows()
         integer,             parameter           :: NR = 300, NP = 180
         class(parameters),   allocatable         :: p
@@ -589,9 +589,9 @@ contains
         deallocate(p, calc)
     end subroutine test_gpu_rows
 
-    !> A part whose share of the device leaves its tiles the budget's least: the device scores within it (MLX's
-    !! peak above the resident references is at most the budget's tile); at rows too long for one tile of that
-    !! budget the load is refused before anything is sent, and the calculator is on the CPU route
+    ! A part whose share of the device leaves its tiles the budget's least: the device scores within it (MLX's
+    ! peak above the resident references is at most the budget's tile); at rows too long for one tile of that
+    ! budget the load is refused before anything is sent, and the calculator is on the CPU route
     subroutine test_gpu_small_budget()
         integer,             parameter           :: NR = 300, NP = 180
         class(parameters),   allocatable         :: p
@@ -605,7 +605,7 @@ contains
         character(len=:), allocatable :: message
         integer,          allocatable :: iptcls(:), di(:,:)
         real(sp),         allocatable :: dd(:,:), dm(:,:)
-        integer,          parameter   :: NBINS_LONG = 96 !< one tile of rows this long takes more than the least budget
+        integer,          parameter   :: NBINS_LONG = 96 ! one tile of rows this long takes more than the least budget
         integer(int64) :: over, mem0
         integer        :: status, i, nh
         if( .not. gpu_here(gpu, 'test_gpu_small_budget') ) return

@@ -221,7 +221,7 @@ contains
         call add_ui_program('tseries_motion_correct', tseries_motion_correct, prgtab, UI_CATEGORY)
     end subroutine new_tseries_motion_correct
 
-    !> filtered frame averages and project metadata for point-and-click tracking
+    ! filtered frame averages and project metadata for point-and-click tracking
     subroutine new_tseries_prep4tracking( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call tseries_prep4tracking%new(&

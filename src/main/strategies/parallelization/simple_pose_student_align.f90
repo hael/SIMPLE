@@ -15,8 +15,8 @@ public :: pose_student_align, pose_align_result
 private
 #include "simple_local_flags.inc"
 
-!> an alignment's result: the reference (the grid direction), its rotation index, score (larger is better), the shift
-!! increment from the stored shift in the particle's axes and its map's posterior width (pixels)
+! an alignment's result: the reference (the grid direction), its rotation index, score (larger is better), the shift
+! increment from the stored shift in the particle's axes and its map's posterior width (pixels)
 type :: pose_align_result
     integer  :: iref  = 0
     integer  :: irot  = 0
@@ -25,16 +25,16 @@ type :: pose_align_result
     real(sp) :: sdev  = -1.
 end type pose_align_result
 
-!> one per thread; the shift maps on the calculator are set up once before the parallel region (setup_shiftmap_srch)
+! one per thread; the shift maps on the calculator are set up once before the parallel region (setup_shiftmap_srch)
 type :: pose_student_align
     private
     class(builder), pointer     :: b_ptr => null()
     type(shiftmap_srch)         :: smap
-    real,           allocatable :: vals(:)    !< a reference's objective over the rotations at the stored shift
-    real,           allocatable :: corrs0(:)  !< per reference of the list: the stored shift's best score
-    integer,        allocatable :: irots0(:)  !< and its rotation
-    integer,        allocatable :: refs(:)    !< the list: the directions and their partners, each once
-    integer                     :: nmax   = 0 !< the longest list align takes
+    real,           allocatable :: vals(:)    ! a reference's objective over the rotations at the stored shift
+    real,           allocatable :: corrs0(:)  ! per reference of the list: the stored shift's best score
+    integer,        allocatable :: irots0(:)  ! and its rotation
+    integer,        allocatable :: refs(:)    ! the list: the directions and their partners, each once
+    integer                     :: nmax   = 0 ! the longest list align takes
     logical                     :: exists = .false.
   contains
     procedure :: new
@@ -44,7 +44,7 @@ end type pose_student_align
 
 contains
 
-    !> the search objects for lists of at most nmax references (directions and partners together)
+    ! the search objects for lists of at most nmax references (directions and partners together)
     subroutine new( self, params, build, nmax )
         class(pose_student_align), intent(inout) :: self
         class(parameters), target, intent(in)    :: params
@@ -60,8 +60,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> particle iptcl against the directions dirs and their partners mirr(dirs) (each reference once, in that order):
-    !! the best alignment over every rotation and the disk; res%iref 0 when the list is empty or exceeds nmax
+    ! particle iptcl against the directions dirs and their partners mirr(dirs) (each reference once, in that order):
+    ! the best alignment over every rotation and the disk; res%iref 0 when the list is empty or exceeds nmax
     subroutine align( self, iptcl, dirs, mirr, res )
         class(pose_student_align), intent(inout) :: self
         integer,                   intent(in)    :: iptcl, dirs(:), mirr(:)

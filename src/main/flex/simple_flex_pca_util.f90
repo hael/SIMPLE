@@ -15,10 +15,10 @@ real(dp), parameter :: COV_SIGNAL_FACTOR = 4.0d0
 
 contains
 
-    !> Unimodality of the 1-D two-component equal-variance mixture p1*N(0,1) + p2*N(d,1).
-    !! With a tied covariance the density along the line between two component means IS this
-    !! mixture, so the test is exact, and it is parameter-free: adjacent tiles of one continuum
-    !! overlap into a single mode, a discrete island keeps a dip between the modes.
+    ! Unimodality of the 1-D two-component equal-variance mixture p1*N(0,1) + p2*N(d,1).
+    ! With a tied covariance the density along the line between two component means IS this
+    ! mixture, so the test is exact, and it is parameter-free: adjacent tiles of one continuum
+    ! overlap into a single mode, a discrete island keeps a dip between the modes.
     logical function two_gauss_unimodal( d, p1, p2 )
         real(dp), intent(in) :: d, p1, p2
         real(dp) :: g(0:200), t
@@ -41,9 +41,9 @@ contains
         two_gauss_unimodal = minval(g(j1:j2)) >= (1.d0 - 1.d-9)*min(g(j1), g(j2))
     end function two_gauss_unimodal
 
-    !> Replace a real-space volume by its dilation mode (x - c) . grad rho on the box: the direction
-    !! a uniform magnification/defocus scatter ('breathing') moves the density along. Central
-    !! differences; the outermost layer is zeroed.
+    ! Replace a real-space volume by its dilation mode (x - c) . grad rho on the box: the direction
+    ! a uniform magnification/defocus scatter ('breathing') moves the density along. Central
+    ! differences; the outermost layer is zeroed.
     subroutine dilation_template( img, box )
         class(image), intent(inout) :: img
         integer,      intent(in)    :: box
@@ -73,7 +73,7 @@ contains
     ! so the leading signal directions cannot inflate it. Scale-free.
     pure integer function cov_signal_rank( eval, n ) result( d )
         integer,  intent(in) :: n
-        real(dp), intent(in) :: eval(n) !< DESCENDING eigenvalues
+        real(dp), intent(in) :: eval(n) ! DESCENDING eigenvalues
         real(dp) :: noise
         integer  :: lo, m
         d = 1
@@ -145,7 +145,7 @@ contains
         endif
     end subroutine cov_stage_subsample
 
-    !>  Bytes of the packed [d(d+1)/2]^2 array model that cov_dim_budget sizes d against.
+    !  Bytes of the packed [d(d+1)/2]^2 array model that cov_dim_budget sizes d against.
     pure real(dp) function cov_accum_bytes( d ) result( nbytes )
         integer, intent(in) :: d
         real(dp) :: n
@@ -153,7 +153,7 @@ contains
         nbytes = 8.d0*n*n
     end function cov_accum_bytes
 
-    !> Largest d with cov_accum_bytes(d) <= FLEX_ACCUM_BYTE_BUDGET.
+    ! Largest d with cov_accum_bytes(d) <= FLEX_ACCUM_BYTE_BUDGET.
     pure integer function cov_dim_budget() result( d )
         ! d(d+1)/2 = sqrt(BUDGET/8)  =>  d = (-1 + sqrt(1 + 8*sqrt(BUDGET/8)))/2
         d = max(1, int((-1.d0 + sqrt(1.d0 + 8.d0*sqrt(FLEX_ACCUM_BYTE_BUDGET/8.d0)))/2.d0))

@@ -20,7 +20,7 @@ public :: pftc_joint_inpl_screen_mlx
 private
 
 integer,          parameter :: THREADGROUP = 64
-integer,          parameter :: REDUCE_TG   = 64 !< threads a pair in the reduction (a power of two)
+integer,          parameter :: REDUCE_TG   = 64 ! threads a pair in the reduction (a power of two)
 character(len=1), parameter :: NL          = achar(10)
 
 ! Each backend's spellings: the fused multiply-add, the exponential, the smaller and larger of two, the square root,
@@ -316,7 +316,7 @@ character(len=*), parameter :: SRC_REDUCE = &
 
 type :: pftc_joint_inpl_screen_mlx
     private
-    type(mlx_array) :: par !< the reduction's constants: the cut, the weights' argument bound
+    type(mlx_array) :: par ! the reduction's constants: the cut, the weights' argument bound
     integer         :: pftsz  = 0
     integer         :: nrots  = 0
     logical         :: exists = .false.
@@ -331,7 +331,7 @@ end type pftc_joint_inpl_screen_mlx
 
 contains
 
-    !> the engine for rows of 2 pftsz rotations; status 0, or the library's refusal
+    ! the engine for rows of 2 pftsz rotations; status 0, or the library's refusal
     subroutine new( self, pftsz, status, message, ncalls )
         class(pftc_joint_inpl_screen_mlx), intent(inout) :: self
         integer,                           intent(in)    :: pftsz
@@ -347,9 +347,9 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> One pair of one zero copy against the first reference of the resident half g, evaluated: the
-    !! kernels' sources are compiled at their first evaluation, so a driver that refuses one says so here. status 0,
-    !! or the library's message; nothing of the trial stays on the device
+    ! One pair of one zero copy against the first reference of the resident half g, evaluated: the
+    ! kernels' sources are compiled at their first evaluation, so a driver that refuses one says so here. status 0,
+    ! or the library's message; nothing of the trial stays on the device
     subroutine prove( self, g, status, message, ncalls )
         class(pftc_joint_inpl_screen_mlx), intent(inout) :: self
         type(mlx_array),                   intent(in)    :: g
@@ -398,14 +398,14 @@ contains
         call sdev%kill()
     end subroutine prove
 
-    !> One chunk of np pairs of nsh copies each, queued on the device. Of the tile: sh the rows a particle's copies
-    !! share (2, nkb, nt, pftsz+1), tp the particles' transforms on the band (2, nkb, pftsz, nt), wb the half's weight a
-    !! band row; of the map: shp its copies' shift phases (2, nkb, pftsz, nsh), gm their log measure, log multiplicity,
-    !! squared radius and shift (5, nsh). Of the chunk: its groups of one particle's pairs (gb a group's particle, gq0
-    !! its first pair, gnp its pairs, all 0-based; npmax the largest group), pref a pair's reference in the resident
-    !! half g, pw its rows' normalisation times the rotations, pt, pp and ph its mode's temperature, the map's prior
-    !! weight and the physical temperature, pc (2, np) the centre of its particle's copies. Each result is (np): the mode's copy and rotation (1-based; 0 for a pair
-    !! without a finite loss), its loss and the pair's physical width
+    ! One chunk of np pairs of nsh copies each, queued on the device. Of the tile: sh the rows a particle's copies
+    ! share (2, nkb, nt, pftsz+1), tp the particles' transforms on the band (2, nkb, pftsz, nt), wb the half's weight a
+    ! band row; of the map: shp its copies' shift phases (2, nkb, pftsz, nsh), gm their log measure, log multiplicity,
+    ! squared radius and shift (5, nsh). Of the chunk: its groups of one particle's pairs (gb a group's particle, gq0
+    ! its first pair, gnp its pairs, all 0-based; npmax the largest group), pref a pair's reference in the resident
+    ! half g, pw its rows' normalisation times the rotations, pt, pp and ph its mode's temperature, the map's prior
+    ! weight and the physical temperature, pc (2, np) the centre of its particle's copies. Each result is (np): the mode's copy and rotation (1-based; 0 for a pair
+    ! without a finite loss), its loss and the pair's physical width
     subroutine joint_inpl_screen( self, np, nsh, ng, npmax, sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, pc, gm, mode, irot, loss, sdev, status )
         class(pftc_joint_inpl_screen_mlx), intent(inout) :: self
         integer,                           intent(in)    :: np, nsh, ng, npmax
@@ -502,7 +502,7 @@ contains
         call kill_all(routs)
     end subroutine joint_inpl_screen
 
-    !> a kernel's outputs released
+    ! a kernel's outputs released
     subroutine kill_all( outs )
         type(mlx_array), allocatable, intent(inout) :: outs(:)
         integer :: i
@@ -513,7 +513,7 @@ contains
         deallocate(outs)
     end subroutine kill_all
 
-    !> a backend's spellings for the reduction: its arithmetic, the threadgroup's size, its thread and its pair
+    ! a backend's spellings for the reduction: its arithmetic, the threadgroup's size, its thread and its pair
     function reduce_defs( math, group ) result( src )
         character(len=*), intent(in) :: math, group
         character(len=:), allocatable :: src
@@ -522,13 +522,13 @@ contains
         src = math//'#define TG '//trim(tg)//NL//group
     end function reduce_defs
 
-    !> the bytes a chunk of np pairs of nsh copies in ng groups and ncp copies of nkb band rows may hold on the
-    !! device while it is evaluated, every array counted as if all were alive at once, with a margin. A copy's band
-    !! row over the rotations: its complex form, the transform's output and two buffers of its own for a length that
-    !! is no power of two, and a contiguous copy of each side (48 a rotation), counted as 64. A pair: its shared sums
-    !! and a contiguous copy (16 a bin); a copy's padded half spectrum, the inverse transform's output and two
-    !! buffers, and a contiguous copy (40 a rotation), counted with 24 a bin more; its parameters and results (44).
-    !! A group's labels (16)
+    ! the bytes a chunk of np pairs of nsh copies in ng groups and ncp copies of nkb band rows may hold on the
+    ! device while it is evaluated, every array counted as if all were alive at once, with a margin. A copy's band
+    ! row over the rotations: its complex form, the transform's output and two buffers of its own for a length that
+    ! is no power of two, and a contiguous copy of each side (48 a rotation), counted as 64. A pair: its shared sums
+    ! and a contiguous copy (16 a bin); a copy's padded half spectrum, the inverse transform's output and two
+    ! buffers, and a contiguous copy (40 a rotation), counted with 24 a bin more; its parameters and results (44).
+    ! A group's labels (16)
     pure integer(int64) function chunk_bytes( self, np, nsh, ng, ncp, nkb )
         class(pftc_joint_inpl_screen_mlx), intent(in) :: self
         integer,                           intent(in) :: np, nsh, ng, ncp, nkb
@@ -539,9 +539,9 @@ contains
             &16_int64 * int(ng, int64)
     end function chunk_bytes
 
-    !> the bytes a tile of nptcls particles holds on the device while its chunks are screened, each array with a
-    !! contiguous copy: a particle's shared rows and its transform on nkb band rows, the half's weights, and nsh
-    !! copies' shift phases and measures over the tile's maps
+    ! the bytes a tile of nptcls particles holds on the device while its chunks are screened, each array with a
+    ! contiguous copy: a particle's shared rows and its transform on nkb band rows, the half's weights, and nsh
+    ! copies' shift phases and measures over the tile's maps
     pure integer(int64) function tile_bytes( self, nptcls, nsh, nkb )
         class(pftc_joint_inpl_screen_mlx), intent(in) :: self
         integer,                           intent(in) :: nptcls, nsh, nkb

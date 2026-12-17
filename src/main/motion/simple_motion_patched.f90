@@ -17,7 +17,7 @@ public :: motion_patched
 #include "simple_local_flags.inc"
 
 ! module global constants
-real,    parameter :: TOL         = 1e-6 !< tolerance parameter
+real,    parameter :: TOL         = 1e-6 ! tolerance parameter
 real,    parameter :: TRS_DEFAULT = 5.
 integer, parameter :: PATCH_PDIM  = 18   ! dimension of fitted polynomial
 
@@ -460,7 +460,7 @@ contains
         shift(2) = apply_patch_poly(self%poly_coeffs(:,2), xx,yy,t)
     end subroutine get_local_shift
 
-    !>  Generates the micrograph by summing the frames deformed by the polynomial model
+    !  Generates the micrograph by summing the frames deformed by the polynomial model
     subroutine gen_micrograph( self, frames, weights, mic)
         class(motion_patched), intent(inout) :: self
         type(image),           intent(inout) :: frames(self%nframes)

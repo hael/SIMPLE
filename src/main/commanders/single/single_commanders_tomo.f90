@@ -22,8 +22,8 @@ end type commander_refine_tomo
 
 contains
 
-    !> A tilt series as a project refine=cont continues from: every projection active, its half-set by index
-    !! parity and its projection direction the nearest node of an nspace spiral; poses from angtab in angconv
+    ! A tilt series as a project refine=cont continues from: every projection active, its half-set by index
+    ! parity and its projection direction the nearest node of an nspace spiral; poses from angtab in angconv
     subroutine exec_import_tilt_series( self, cline )
         class(commander_import_tilt_series), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
@@ -66,9 +66,9 @@ contains
         call simple_end('**** IMPORT_TILT_SERIES NORMAL STOP ****')
     end subroutine exec_import_tilt_series
 
-    !> Per-projection SIMPLE Euler angles and shifts (pixels) from a text file: simple, an oritab (e1 e2 e3, x y);
-    !! tilt, one tilt angle per line (single-axis about image x) with optional x y; genfire, phi theta psi in the
-    !! GENFIRE/RESIRE convention with optional x y. Comment and blank lines are skipped in the numeric formats
+    ! Per-projection SIMPLE Euler angles and shifts (pixels) from a text file: simple, an oritab (e1 e2 e3, x y);
+    ! tilt, one tilt angle per line (single-axis about image x) with optional x y; genfire, phi theta psi in the
+    ! GENFIRE/RESIRE convention with optional x y. Comment and blank lines are skipped in the numeric formats
     subroutine read_tilt_angles( fname, angconv, angs, shifts )
         use simple_ori_utils, only: genfire2euler
         class(string),     intent(in)  :: fname
@@ -117,9 +117,9 @@ contains
         if( n < 1 ) THROW_HARD('angtab holds no projections; read_tilt_angles')
     end subroutine read_tilt_angles
 
-    !> Gridding from the imported poses, a density mask, masked PCG as the first reference, then refine=cont: by default
-    !! one stage of two iterations at 2 A, since longer refinement drifts along the tilt-scale and frame-rotation modes
-    !! (nstages > 1 marches the low-pass from lpstart to lpstop); the final map and the poses in both conventions
+    ! Gridding from the imported poses, a density mask, masked PCG as the first reference, then refine=cont: by default
+    ! one stage of two iterations at 2 A, since longer refinement drifts along the tilt-scale and frame-rotation modes
+    ! (nstages > 1 marches the low-pass from lpstart to lpstop); the final map and the poses in both conventions
     subroutine exec_refine_tomo( self, cline )
         use simple_commanders_rec,      only: commander_rec3D
         use simple_commanders_refine3D, only: commander_refine3D
@@ -229,7 +229,7 @@ contains
 
     contains
 
-        !> reconstruct3D in this directory from the project's current poses, with the mask as PCG support
+        ! reconstruct3D in this directory from the project's current poses, with the mask as PCG support
         subroutine reconstruct( l_mask )
             logical, intent(in) :: l_mask
             type(cmdline) :: cline_rec
@@ -247,7 +247,7 @@ contains
             call cline_rec%kill
         end subroutine reconstruct
 
-        !> density envelope of a map (automask3D at amsklp, grown by binwidth, soft edge), written as the PCG support
+        ! density envelope of a map (automask3D at amsklp, grown by binwidth, soft edge), written as the PCG support
         subroutine make_mask( vol_fname )
             class(string), intent(in) :: vol_fname
             type(image)     :: vol
@@ -262,7 +262,7 @@ contains
             call vol%kill
         end subroutine make_mask
 
-        !> low-pass limit of a stage: geometric from lpstart to lpstop over nstages
+        ! low-pass limit of a stage: geometric from lpstart to lpstop over nstages
         real function scheduled_lp( istage )
             integer, intent(in) :: istage
             if( params%nstages == 1 )then
@@ -272,7 +272,7 @@ contains
             endif
         end function scheduled_lp
 
-        !> FSC 0.143 resolution of the last reconstruction in this directory (0 without one)
+        ! FSC 0.143 resolution of the last reconstruction in this directory (0 without one)
         real function map_res0143()
             real, allocatable :: fsc(:), res(:)
             real    :: res05
@@ -286,7 +286,7 @@ contains
             call get_resolution(fsc(1:n), res(1:n), res05, map_res0143)
         end function map_res0143
 
-        !> the project's final poses as an oritab and in the GENFIRE/RESIRE convention (re-importable, angconv=genfire)
+        ! the project's final poses as an oritab and in the GENFIRE/RESIRE convention (re-importable, angconv=genfire)
         subroutine write_poses
             type(sp_project) :: spproj
             type(string)     :: fname

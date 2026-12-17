@@ -20,19 +20,19 @@ public :: xd_gmm, xd_select_k
 private
 #include "simple_local_flags.inc"
 
-real(dp), parameter :: XD_RIDGE_REL = 1.d-6 !< Sigma_k ridge, relative to the mean variance
+real(dp), parameter :: XD_RIDGE_REL = 1.d-6 ! Sigma_k ridge, relative to the mean variance
 
 type xd_gmm
     private
     integer               :: d      = 0
     integer               :: k      = 0
     integer               :: maxits = 0
-    real(dp)              :: tol    = 0._dp !< relative log-likelihood change of convergence
-    real(dp)              :: pi_min = 0._dp !< mixing floor: a component below it freezes
-    real(dp)              :: ll     = 0._dp !< log-likelihood of the last fit (sum over points)
-    real(dp), allocatable :: mu(:,:)        !< (d,k)
-    real(dp), allocatable :: Sig(:,:,:)     !< (d,d,k)
-    real(dp), allocatable :: pik(:)         !< (k)
+    real(dp)              :: tol    = 0._dp ! relative log-likelihood change of convergence
+    real(dp)              :: pi_min = 0._dp ! mixing floor: a component below it freezes
+    real(dp)              :: ll     = 0._dp ! log-likelihood of the last fit (sum over points)
+    real(dp), allocatable :: mu(:,:)        ! (d,k)
+    real(dp), allocatable :: Sig(:,:,:)     ! (d,d,k)
+    real(dp), allocatable :: pik(:)         ! (k)
     logical               :: exists = .false.
   contains
     procedure          :: new
@@ -50,7 +50,7 @@ end type xd_gmm
 
 contains
 
-    !>  \brief  is a constructor
+    ! is a constructor
     subroutine new( self, d, k, maxits, tol, pi_min )
         class(xd_gmm), intent(inout) :: self
         integer,       intent(in)    :: d, k, maxits
@@ -66,14 +66,14 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !>  \brief  start: equal-mass quantile means along the axis of largest observed variance (or the means the
-    !!          caller supplies), every Sigma_k the observed covariance minus the mean noise (PSD-clipped),
-    !!          uniform mixing proportions
+    ! start: equal-mass quantile means along the axis of largest observed variance (or the means the
+    ! caller supplies), every Sigma_k the observed covariance minus the mean noise (PSD-clipped),
+    ! uniform mixing proportions
     subroutine init( self, X, Nz, means0 )
         class(xd_gmm),      intent(inout) :: self
-        real(dp),           intent(in)    :: X(:,:)      !< (n,d) observations
-        real(dp),           intent(in)    :: Nz(:,:,:)   !< (d,d,n) noise covariances
-        real(dp), optional, intent(in)    :: means0(:,:) !< (d,k) initial means
+        real(dp),           intent(in)    :: X(:,:)      ! (n,d) observations
+        real(dp),           intent(in)    :: Nz(:,:,:)   ! (d,d,n) noise covariances
+        real(dp), optional, intent(in)    :: means0(:,:) ! (d,k) initial means
         real(dp) :: cobs(self%d,self%d), xmean(self%d), S(self%d,self%d), Nbar(self%d,self%d), ridge
         integer  :: n, i, q, r, jbest
         n = size(X,1)
@@ -108,12 +108,12 @@ contains
         end do
     end subroutine init
 
-    !>  \brief  extreme-deconvolution EM from the current model
+    ! extreme-deconvolution EM from the current model
     subroutine fit( self, X, R, Nz )
         class(xd_gmm), intent(inout) :: self
-        real(dp),      intent(in)    :: X(:,:)    !< (n,d) observations
-        real(dp),      intent(in)    :: R(:,:,:)  !< (d,d,n) projections
-        real(dp),      intent(in)    :: Nz(:,:,:) !< (d,d,n) noise covariances
+        real(dp),      intent(in)    :: X(:,:)    ! (n,d) observations
+        real(dp),      intent(in)    :: R(:,:,:)  ! (d,d,n) projections
+        real(dp),      intent(in)    :: Nz(:,:,:) ! (d,d,n) noise covariances
         real(dp), allocatable :: sw(:,:), sb(:,:,:), sBB(:,:,:,:)
         real(dp) :: Lk(self%d,self%d,self%k), RSk(self%d,self%d,self%k), yk(self%d,self%k), b(self%d)
         real(dp) :: Bk(self%d,self%d), logp(self%k), lse, rk(self%k), xi(self%d)
@@ -182,7 +182,7 @@ contains
         call self%order_by_weight
     end subroutine fit
 
-    !>  \brief  orders the components by decreasing mixing proportion, ties by lower index (stable)
+    ! orders the components by decreasing mixing proportion, ties by lower index (stable)
     subroutine order_by_weight( self )
         class(xd_gmm), intent(inout) :: self
         integer,  allocatable :: order(:)
@@ -209,7 +209,7 @@ contains
         deallocate(order, tmu, tSig, tpik)
     end subroutine order_by_weight
 
-    !>  \brief  log-likelihood (sum over points) of an observation set under the model
+    ! log-likelihood (sum over points) of an observation set under the model
     function loglik( self, X, R, Nz ) result( ll )
         class(xd_gmm), intent(in) :: self
         real(dp),      intent(in) :: X(:,:), R(:,:,:), Nz(:,:,:)
@@ -230,13 +230,13 @@ contains
         !$omp end parallel do
     end function loglik
 
-    !>  \brief  posterior mean and covariance of every underlying point, and its component responsibilities
+    ! posterior mean and covariance of every underlying point, and its component responsibilities
     subroutine posterior( self, X, R, Nz, xhat, xcov, resp )
         class(xd_gmm),      intent(in)  :: self
         real(dp),           intent(in)  :: X(:,:), R(:,:,:), Nz(:,:,:)
-        real(dp),           intent(out) :: xhat(:,:)   !< (n,d)
-        real(dp),           intent(out) :: xcov(:,:,:) !< (d,d,n)
-        real(dp), optional, intent(out) :: resp(:,:)   !< (n,k)
+        real(dp),           intent(out) :: xhat(:,:)   ! (n,d)
+        real(dp),           intent(out) :: xcov(:,:,:) ! (d,d,n)
+        real(dp), optional, intent(out) :: resp(:,:)   ! (n,k)
         real(dp) :: L(self%d,self%d), RS(self%d,self%d), y(self%d), b(self%d,self%k), Bk(self%d,self%d,self%k)
         real(dp) :: logp(self%k), lse, rk(self%k), xi(self%d)
         integer  :: i, c
@@ -266,23 +266,23 @@ contains
 
     subroutine get_means( self, mu )
         class(xd_gmm), intent(in)  :: self
-        real(dp),      intent(out) :: mu(:,:) !< (d,k)
+        real(dp),      intent(out) :: mu(:,:) ! (d,k)
         mu = self%mu
     end subroutine get_means
 
     subroutine get_covs( self, Sig )
         class(xd_gmm), intent(in)  :: self
-        real(dp),      intent(out) :: Sig(:,:,:) !< (d,d,k)
+        real(dp),      intent(out) :: Sig(:,:,:) ! (d,d,k)
         Sig = self%Sig
     end subroutine get_covs
 
     subroutine get_pi( self, pik )
         class(xd_gmm), intent(in)  :: self
-        real(dp),      intent(out) :: pik(:) !< (k)
+        real(dp),      intent(out) :: pik(:) ! (k)
         pik = self%pik
     end subroutine get_pi
 
-    !>  \brief  log-likelihood (sum over points) of the last fit
+    ! log-likelihood (sum over points) of the last fit
     pure real(dp) function get_loglik( self )
         class(xd_gmm), intent(in) :: self
         get_loglik = self%ll
@@ -300,16 +300,16 @@ contains
 
     ! K SELECTION
 
-    !>  \brief  the number of components by held-out log-likelihood: two disjoint strided halves of about
-    !!          nsub points together (every point when nsub >= n); for K = 1, 2, ... each half is fitted and
-    !!          scored on the other, and the ladder stops after two consecutive decreases or at kmax. kbest
-    !!          maximizes the score (mean held-out log-likelihood per point); scores beyond the stop are -huge
+    ! the number of components by held-out log-likelihood: two disjoint strided halves of about
+    ! nsub points together (every point when nsub >= n); for K = 1, 2, ... each half is fitted and
+    ! scored on the other, and the ladder stops after two consecutive decreases or at kmax. kbest
+    ! maximizes the score (mean held-out log-likelihood per point); scores beyond the stop are -huge
     subroutine xd_select_k( X, R, Nz, kmax, nsub, maxits, tol, pi_min, kbest, scores )
         real(dp), intent(in)  :: X(:,:), R(:,:,:), Nz(:,:,:)
         integer,  intent(in)  :: kmax, nsub, maxits
         real(dp), intent(in)  :: tol, pi_min
         integer,  intent(out) :: kbest
-        real(dp), intent(out) :: scores(:) !< (kmax)
+        real(dp), intent(out) :: scores(:) ! (kmax)
         logical, allocatable :: inA(:), inB(:)
         integer :: n, i, kcv, ndrop, stride
         n = size(X,1)
@@ -340,7 +340,7 @@ contains
 
     contains
 
-        !> fit nk components on the points flagged in sel, return the log-likelihood of those in tst
+        ! fit nk components on the points flagged in sel, return the log-likelihood of those in tst
         real(dp) function fit_half( nk, sel, tst ) result( ll_held )
             integer, intent(in) :: nk
             logical, intent(in) :: sel(n), tst(n)
@@ -371,9 +371,9 @@ contains
 
     ! NUMERICS
 
-    !>  \brief  log N(x; R mu, T), T = R Sigma R' + N, with what component_moments needs: the lower Cholesky
-    !!          factor L of T, RS = R Sigma and y = L^-1 (x - R mu). When T is not SPD: ok=.false.,
-    !!          logp=-huge/2 and L = diag(T)^(1/2), so the moments fall back to diag(T)^-1
+    ! log N(x; R mu, T), T = R Sigma R' + N, with what component_moments needs: the lower Cholesky
+    ! factor L of T, RS = R Sigma and y = L^-1 (x - R mu). When T is not SPD: ok=.false.,
+    ! logp=-huge/2 and L = diag(T)^(1/2), so the moments fall back to diag(T)^-1
     subroutine component_factor( xi, Ri, Ni, muk, Sigk, d, logp, L, RS, y, ok )
         integer,  intent(in)  :: d
         real(dp), intent(in)  :: xi(d), Ri(d,d), Ni(d,d), muk(d), Sigk(d,d)
@@ -403,9 +403,9 @@ contains
         logp = -0.5_dp*(sum(y*y) + logdet + real(d,dp)*log(2._dp*DPI))
     end subroutine component_factor
 
-    !>  \brief  conditional moments of v given x under one component from component_factor: with
-    !!          W = L^-1 R Sigma, bvec = mu + W' y = mu + Sigma R' T^-1 (x - R mu) and
-    !!          Bcov = Sigma - W' W = Sigma - Sigma R' T^-1 R Sigma
+    ! conditional moments of v given x under one component from component_factor: with
+    ! W = L^-1 R Sigma, bvec = mu + W' y = mu + Sigma R' T^-1 (x - R mu) and
+    ! Bcov = Sigma - W' W = Sigma - Sigma R' T^-1 R Sigma
     subroutine component_moments( L, RS, y, muk, Sigk, d, bvec, Bcov )
         integer,  intent(in)  :: d
         real(dp), intent(in)  :: L(d,d), RS(d,d), y(d), muk(d), Sigk(d,d)
@@ -429,7 +429,7 @@ contains
         end do
     end function outer
 
-    !>  \brief  clips a symmetric matrix to eigenvalues >= ridge (Jacobi)
+    ! clips a symmetric matrix to eigenvalues >= ridge (Jacobi)
     subroutine psd_clip( S, d, ridge )
         integer,  intent(in)    :: d
         real(dp), intent(inout) :: S(d,d)

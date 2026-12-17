@@ -26,9 +26,9 @@ character(len=*), parameter :: MANIFEST_PROJINFO_KEY = 'solve3D_manifest'
 character(len=*), parameter :: RUN_ID_PROJINFO_KEY   = 'solve3D_run_id'
 integer,          parameter :: KLEN                  = 24
 
-!> Keys of the base run's command line, as given at entry (before any default
-!! is injected), that the manifest records: the solution, reconstruction and
-!! search policy plus the entry routes (provenance)
+! Keys of the base run's command line, as given at entry (before any default
+! is injected), that the manifest records: the solution, reconstruction and
+! search policy plus the entry routes (provenance)
 character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(38) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', 'nstates', 'nstages', 'maxits_rec', &
     &'maxits_ml', 'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', 'amsklp', 'nu_msk_sig', &
@@ -37,30 +37,30 @@ character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(38) = [character(len=KLEN)
     &'lpstart_ini3D', 'lpstop_ini3D', 'center', 'cenlp', 'cavg_ini', 'cavg_ini_ext', 'pgrp_start', 'vol1', &
     &'nstarts', 'cont_view', 'nspace']
 
-!> The subset solve3D_addon replays as given: everything that describes the
-!! model the cohort is aligned to, plus the overridable keys below as the
-!! add-on's defaults. Entry routes and their controls, the state
-!! layout (derived from the completed solution), the stage range
-!! (from the ladder), centring (forced off) and the compute/convergence keys
-!! the add-on accepts from its own command line are not replayed; neither are
-!! the reconstruction budgets (the add-on runs the defaults). Scoring-noise
-!! annealing is startup provenance only: add-ons use the frozen model's residual sigmas.
+! The subset solve3D_addon replays as given: everything that describes the
+! model the cohort is aligned to, plus the overridable keys below as the
+! add-on's defaults. Entry routes and their controls, the state
+! layout (derived from the completed solution), the stage range
+! (from the ladder), centring (forced off) and the compute/convergence keys
+! the add-on accepts from its own command line are not replayed; neither are
+! the reconstruction budgets (the add-on runs the defaults). Scoring-noise
+! annealing is startup provenance only: add-ons use the frozen model's residual sigmas.
 character(len=KLEN), parameter :: MANIFEST_REPLAY_KEYS(25) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', &
     &'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', 'amsklp', 'nu_msk_sig', 'objfun', 'hp', &
     &'lp', 'lpstart', 'lpstop', 'force_lp_range', 'gold_std_stage', &
     &'prob_athres', 'bfac', 'gauref', 'balance', 'nclust', 'lpstart_ini3D', 'lpstop_ini3D', 'cont_view', 'nspace']
 
-!> Replayed keys the add-on may override from its own command line: they
-!! govern how the cohort is sampled (balance, nclust) and masked (mskdiam),
-!! which depends on the particles being added, not on the frozen solution.
-!! The frozen accumulators are mask-free raw sums; the mask enters at
-!! restoration, in the solve support and in matching, all on the union.
+! Replayed keys the add-on may override from its own command line: they
+! govern how the cohort is sampled (balance, nclust) and masked (mskdiam),
+! which depends on the particles being added, not on the frozen solution.
+! The frozen accumulators are mask-free raw sums; the mask enters at
+! restoration, in the solve support and in matching, all on the union.
 character(len=KLEN), parameter :: MANIFEST_OVERRIDABLE_KEYS(3) = [character(len=KLEN) :: &
     &'balance', 'nclust', 'mskdiam']
 
-!> one stage of the ladder: the planned record and the limits actually
-!! emitted (0 = not on the stage line, -1 = a stage the run never ran)
+! one stage of the ladder: the planned record and the limits actually
+! emitted (0 = not on the stage line, -1 = a stage the run never ran)
 type :: solve3D_stage_record
     real    :: lp_planned  = 0., lp_emitted = 0., lpstop_emitted = 0.
     real    :: smpd_crop   = 0., scale = 1., trslim = 0., frc_crit = 0.
@@ -68,14 +68,14 @@ type :: solve3D_stage_record
     logical :: l_autoscale = .false., l_lpset = .false.
 end type solve3D_stage_record
 
-!> the manifest of one completed solve3D or solve3D_addon run
+! the manifest of one completed solve3D or solve3D_addon run
 type :: solve3D_manifest
     private
-    type(string)                            :: fname              !< the file it was read from
+    type(string)                            :: fname              ! the file it was read from
     character(len=64)                       :: run_id   = ''
     character(len=32)                       :: program  = ''
     logical                                 :: complete = .false.
-    logical                                 :: eligible = .false. !< may serve as a frozen input of solve3D_addon
+    logical                                 :: eligible = .false. ! may serve as a frozen input of solve3D_addon
     ! project and particle-layout identity
     integer                                 :: nrows    = 0
     integer(int64)                          :: layout_digest = 0_int64, stack_digest = 0_int64, optics_digest = 0_int64
@@ -141,15 +141,15 @@ end type solve3D_manifest
 
 contains
 
-    !> key is one of the run inputs a manifest records (MANIFEST_INPUT_KEYS):
-    !! part of a completed run's settings, which solve3D_addon inherits
+    ! key is one of the run inputs a manifest records (MANIFEST_INPUT_KEYS):
+    ! part of a completed run's settings, which solve3D_addon inherits
     logical function manifest_records_input( key ) result( l_recorded )
         character(len=*), intent(in) :: key
         l_recorded = any(MANIFEST_INPUT_KEYS == key)
     end function manifest_records_input
 
-    !> key is a replayed input solve3D_addon may override from its own
-    !! command line (MANIFEST_OVERRIDABLE_KEYS); the replayed value is its default
+    ! key is a replayed input solve3D_addon may override from its own
+    ! command line (MANIFEST_OVERRIDABLE_KEYS); the replayed value is its default
     logical function manifest_overridable_input( key ) result( l_overridable )
         character(len=*), intent(in) :: key
         l_overridable = any(MANIFEST_OVERRIDABLE_KEYS == key)
@@ -157,11 +157,11 @@ contains
 
     ! CONSTRUCTION
 
-    !> A completed run of program_name over the particle layout of spproj:
-    !! the identity of its rows, its stack table and its optics/CTF
-    !! parameters. The records follow:
-    !! set_solution (before record_artifacts), set_sampling, set_stage_line,
-    !! set_ladder, record_inputs.
+    ! A completed run of program_name over the particle layout of spproj:
+    ! the identity of its rows, its stack table and its optics/CTF
+    ! parameters. The records follow:
+    ! set_solution (before record_artifacts), set_sampling, set_stage_line,
+    ! set_ladder, record_inputs.
     subroutine new( self, run_id, program_name, eligible, spproj )
         class(solve3D_manifest), intent(inout) :: self
         character(len=*),        intent(in)    :: run_id, program_name
@@ -178,7 +178,7 @@ contains
         self%optics_digest = optics_ctf_digest(spproj)
     end subroutine new
 
-    !> the completed solution: state layout, point group, native grid and mask
+    ! the completed solution: state layout, point group, native grid and mask
     subroutine set_solution( self, nstates, pgrp, box, smpd, mskdiam )
         class(solve3D_manifest), intent(inout) :: self
         integer,                 intent(in)    :: nstates, box
@@ -191,7 +191,7 @@ contains
         self%mskdiam            = mskdiam
     end subroutine set_solution
 
-    !> the effective sampling of the base population
+    ! the effective sampling of the base population
     subroutine set_sampling( self, nsample, nptcls_eff, update_frac, full_sampling )
         class(solve3D_manifest), intent(inout) :: self
         integer,                 intent(in)    :: nsample, nptcls_eff
@@ -203,7 +203,7 @@ contains
         self%full_sampling = full_sampling
     end subroutine set_sampling
 
-    !> the stage command line's shape at planning time: which limits were on it
+    ! the stage command line's shape at planning time: which limits were on it
     subroutine set_stage_line( self, lp_on_line, lp, lpstop_on_line, lpstop )
         class(solve3D_manifest), intent(inout) :: self
         logical,                 intent(in)    :: lp_on_line, lpstop_on_line
@@ -214,7 +214,7 @@ contains
         self%lpstop_line    = lpstop
     end subroutine set_stage_line
 
-    !> the ladder as planned and emitted, and the stage range the run executed
+    ! the ladder as planned and emitted, and the stage range the run executed
     subroutine set_ladder( self, first_stage, last_stage, stages )
         class(solve3D_manifest),    intent(inout) :: self
         integer,                    intent(in)    :: first_stage, last_stage
@@ -224,10 +224,10 @@ contains
         self%stages      = stages
     end subroutine set_ladder
 
-    !> The MANIFEST_INPUT_KEYS given on the run's entry command line, as
-    !! given. A value the text format cannot hold (empty or with blanks) makes
-    !! the manifest defective: write then refuses to publish it, and the
-    !! completed run is left as it is.
+    ! The MANIFEST_INPUT_KEYS given on the run's entry command line, as
+    ! given. A value the text format cannot hold (empty or with blanks) makes
+    ! the manifest defective: write then refuses to publish it, and the
+    ! completed run is left as it is.
     subroutine record_inputs( self, cline )
         class(solve3D_manifest), intent(inout) :: self
         class(cmdline),          intent(in)    :: cline
@@ -251,11 +251,11 @@ contains
         call val%kill
     end subroutine record_inputs
 
-    !> The run's registered products: content digests for final maps, halves
-    !! and FSCs; the committed sigma2 generation identifies its transaction. An
-    !! add-on also records its carried bundle by the digest of the bundle's own
-    !! small manifest (its sets' manifests hold their sizes): the sums
-    !! themselves are never read for a digest.
+    ! The run's registered products: content digests for final maps, halves
+    ! and FSCs; the committed sigma2 generation identifies its transaction. An
+    ! add-on also records its carried bundle by the digest of the bundle's own
+    ! small manifest (its sets' manifests hold their sizes): the sums
+    ! themselves are never read for a digest.
     subroutine record_artifacts( self, spproj, carried_bundle )
         class(solve3D_manifest), intent(inout) :: self
         class(sp_project),       intent(inout) :: spproj
@@ -344,8 +344,8 @@ contains
 
     ! WRITER
 
-    !> Publish the manifest atomically (.tmp then rename). Never fatal: returns
-    !! status /= 0 with a message, and a failed write leaves no manifest.
+    ! Publish the manifest atomically (.tmp then rename). Never fatal: returns
+    ! status /= 0 with a message, and a failed write leaves no manifest.
     subroutine write( self, fname, status, msg )
         class(solve3D_manifest), intent(in)  :: self
         class(string),           intent(in)  :: fname
@@ -394,7 +394,7 @@ contains
         call tmpname%kill
     end subroutine write
 
-    !> the records of the manifest
+    ! the records of the manifest
     subroutine build_lines( self, lines )
         class(solve3D_manifest),   intent(in)  :: self
         type(string), allocatable, intent(out) :: lines(:)
@@ -470,9 +470,9 @@ contains
 
     ! READER
 
-    !> Parse and verify a manifest: schema, checksum over every
-    !! preceding line, completion marker, no unknown field. Validation against
-    !! a project is validate_frozen.
+    ! Parse and verify a manifest: schema, checksum over every
+    ! preceding line, completion marker, no unknown field. Validation against
+    ! a project is validate_frozen.
     subroutine read( self, fname, status, msg )
         class(solve3D_manifest), intent(inout) :: self
         class(string),           intent(in)    :: fname
@@ -665,7 +665,7 @@ contains
 
     ! PROJECT REGISTRATION
 
-    !> register the manifest in the project by name, with its run identifier
+    ! register the manifest in the project by name, with its run identifier
     subroutine register( self, spproj, name )
         class(solve3D_manifest), intent(in)    :: self
         class(sp_project),       intent(inout) :: spproj
@@ -675,11 +675,11 @@ contains
         call spproj%projinfo%set(1, RUN_ID_PROJINFO_KEY,   trim(self%run_id))
     end subroutine register
 
-    !> Read the manifest a project registers. A bare name resolves against the
-    !! directory of the project file itself (projinfo cwd is reset to the
-    !! process directory by every builder read, so it is not a reliable
-    !! project directory), and the manifest must carry the run identifier
-    !! registered beside it.
+    ! Read the manifest a project registers. A bare name resolves against the
+    ! directory of the project file itself (projinfo cwd is reset to the
+    ! process directory by every builder read, so it is not a reliable
+    ! project directory), and the manifest must carry the run identifier
+    ! registered beside it.
     subroutine read_registered( self, spproj, projfile, status, msg )
         class(solve3D_manifest), intent(inout) :: self
         class(sp_project),       intent(in)    :: spproj
@@ -723,12 +723,12 @@ contains
 
     ! USE AS A FROZEN INPUT
 
-    !> A manifest may serve as a frozen input only for the project that
-    !! registered it, unchanged: an eligible, completed solve3D or
-    !! solve3D_addon run (an add-on output carries the union's sigma2
-    !! state, so add-ons chain) with the same particle layout, stack table and
-    !! optics/CTF identity, and every registered state map with the recorded
-    !! digest. The registered run identifier is checked by read_registered.
+    ! A manifest may serve as a frozen input only for the project that
+    ! registered it, unchanged: an eligible, completed solve3D or
+    ! solve3D_addon run (an add-on output carries the union's sigma2
+    ! state, so add-ons chain) with the same particle layout, stack table and
+    ! optics/CTF identity, and every registered state map with the recorded
+    ! digest. The registered run identifier is checked by read_registered.
     subroutine validate_frozen( self, spproj, status, msg )
         class(solve3D_manifest), intent(in)    :: self
         class(sp_project),       intent(inout) :: spproj
@@ -782,10 +782,10 @@ contains
         call vol%kill
     end subroutine validate_frozen
 
-    !> The base run's settings onto a command line: the replayed inputs as
-    !! given, the stage command line's shape at
-    !! planning time (not the input text), and the completed solution (state
-    !! layout, point group, mask, ladder end and effective nsample)
+    ! The base run's settings onto a command line: the replayed inputs as
+    ! given, the stage command line's shape at
+    ! planning time (not the input text), and the completed solution (state
+    ! layout, point group, mask, ladder end and effective nsample)
     subroutine replay( self, cline )
         class(solve3D_manifest), intent(in)    :: self
         class(cmdline),          intent(inout) :: cline
@@ -809,7 +809,7 @@ contains
         call cline%set('nsample',       self%nsample)
     end subroutine replay
 
-    !> the recorded path of an artifact; found=.false. when none is recorded
+    ! the recorded path of an artifact; found=.false. when none is recorded
     subroutine get_artifact( self, kind, state, fname, found )
         class(solve3D_manifest), intent(in)    :: self
         character(len=*),        intent(in)    :: kind
@@ -823,8 +823,8 @@ contains
         if( found ) fname = self%artifact_path(ind)
     end subroutine get_artifact
 
-    !> The file carries the recorded identity for artifact (kind, state).
-    !! Sigma2 checks structure and file size, then compares the generation.
+    ! The file carries the recorded identity for artifact (kind, state).
+    ! Sigma2 checks structure and file size, then compares the generation.
     logical function matches_artifact( self, kind, state, fname ) result( l_match )
         class(solve3D_manifest), intent(in) :: self
         character(len=*),        intent(in) :: kind
@@ -843,7 +843,7 @@ contains
         l_match = digest /= 0_int64 .and. digest == self%artifact_digest(ind)
     end function matches_artifact
 
-    !> the recorded value of an input key; found=.false. when the base run did not give it
+    ! the recorded value of an input key; found=.false. when the base run did not give it
     subroutine get_input( self, key, val, found )
         class(solve3D_manifest), intent(in)    :: self
         character(len=*),        intent(in)    :: key
@@ -879,7 +879,7 @@ contains
 
     ! GETTERS
 
-    !> the file the manifest was read from
+    ! the file the manifest was read from
     function get_fname( self ) result( fname )
         class(solve3D_manifest), intent(in) :: self
         type(string) :: fname
@@ -897,25 +897,25 @@ contains
         nstates = self%nstates
     end function get_nstates
 
-    !> native box of the solution
+    ! native box of the solution
     integer function get_box( self ) result( box )
         class(solve3D_manifest), intent(in) :: self
         box = self%box
     end function get_box
 
-    !> native sampling of the solution
+    ! native sampling of the solution
     real function get_smpd( self ) result( smpd )
         class(solve3D_manifest), intent(in) :: self
         smpd = self%smpd
     end function get_smpd
 
-    !> the last stage the run executed
+    ! the last stage the run executed
     integer function get_last_stage( self ) result( last_stage )
         class(solve3D_manifest), intent(in) :: self
         last_stage = self%last_stage
     end function get_last_stage
 
-    !> length of the ladder
+    ! length of the ladder
     integer function get_nstages( self ) result( nstages )
         class(solve3D_manifest), intent(in) :: self
         nstages = 0
@@ -968,7 +968,7 @@ contains
 
     ! PRIVATE HELPERS
 
-    !> identity of the stack table: every stack's name, particle range and physical size
+    ! identity of the stack table: every stack's name, particle range and physical size
     integer(int64) function stack_table_digest( spproj ) result( digest )
         class(sp_project), intent(in) :: spproj
         type(string) :: stk
@@ -985,7 +985,7 @@ contains
         call stk%kill
     end function stack_table_digest
 
-    !> identity of the optics and CTF parameters of every particle row
+    ! identity of the optics and CTF parameters of every particle row
     integer(int64) function optics_ctf_digest( spproj ) result( digest )
         class(sp_project), intent(inout) :: spproj
         type(ctfparams) :: ctfvars
@@ -1015,7 +1015,7 @@ contains
         str = merge('yes', 'no ', l)
     end function logical_str
 
-    !> reals with full single-precision round trip
+    ! reals with full single-precision round trip
     function fmt_real( r ) result( str )
         real, intent(in) :: r
         character(len=24) :: str

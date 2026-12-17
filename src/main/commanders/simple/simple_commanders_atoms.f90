@@ -95,7 +95,7 @@ contains
 
     subroutine exec_atoms_stats( self, cline )
         class(commander_atoms_stats), intent(inout) :: self
-        class(cmdline),               intent(inout) :: cline !< command line input
+        class(cmdline),               intent(inout) :: cline ! command line input
         type(parameters)   :: params
         type(nanoparticle) :: nano
         real               :: a(3) ! lattice parameters
@@ -134,7 +134,7 @@ contains
 
     subroutine exec_atoms_register( self, cline )
         class(commander_atoms_register), intent(inout) :: self
-        class(cmdline),                  intent(inout) :: cline !< command line input
+        class(cmdline),                  intent(inout) :: cline ! command line input
         real, allocatable :: matrix1(:,:), matrix2(:,:), matrix_rot(:,:)
         type(parameters)   :: params
         character(len=100) :: io_message
@@ -635,7 +635,7 @@ contains
 
     subroutine exec_atoms_rmsd( self, cline )
         class(commander_atoms_rmsd), intent(inout) :: self
-        class(cmdline),              intent(inout) :: cline !< command line input
+        class(cmdline),              intent(inout) :: cline ! command line input
         type(string),       allocatable :: pdbfnames(:)
         real,               allocatable :: pdbmat1(:,:), pdbmat2(:,:), dists(:), distmat(:,:), dists_neigh(:)
         integer,            allocatable :: inds(:), pairs(:,:), inds_neigh(:)
@@ -690,7 +690,7 @@ contains
 
     subroutine exec_core_atoms_analysis( self, cline )
         class(commander_core_atoms_analysis), intent(inout) :: self
-        class(cmdline),                       intent(inout) :: cline !< command line input
+        class(cmdline),                       intent(inout) :: cline ! command line input
         type(string),       allocatable :: pdbfnames(:), pdbfnames_core(:), pdbfnames_bfac(:), pdbfnames_fringe(:)
         type(common_atoms), allocatable :: atms_common(:)
         real,               allocatable :: betas(:), pdbmat(:,:), beta_core(:)

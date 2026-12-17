@@ -24,7 +24,7 @@ type, extends(optimizer) :: opt_lm
     procedure :: kill     => kill_opt_lm
 end type opt_lm
 
-!> the spec's cost over its box; spec and fun_self are valid during minimize only
+! the spec's cost over its box; spec and fun_self are valid during minimize only
 type, extends(lm_box_problem) :: spec_problem
     class(opt_spec), pointer :: spec     => null()
     class(*),        pointer :: fun_self => null()
@@ -35,7 +35,7 @@ end type spec_problem
 
 contains
 
-    !> 'lm' needs the cost, gradient and curvature callback (set_fdfcurvfun_8)
+    ! 'lm' needs the cost, gradient and curvature callback (set_fdfcurvfun_8)
     subroutine new_opt_lm( self, spec )
         class(opt_lm),   intent(inout) :: self
         class(opt_spec), intent(inout) :: spec
@@ -53,7 +53,7 @@ contains
         call minimize_targets(spec, fun_self, lowest_cost)
     end subroutine lm_minimize
 
-    !> the solve, with spec and fun_self as targets of the problem's pointers
+    ! the solve, with spec and fun_self as targets of the problem's pointers
     subroutine minimize_targets( spec, fun_self, lowest_cost )
         class(opt_spec), target, intent(inout) :: spec
         class(*),        target, intent(inout) :: fun_self
@@ -107,8 +107,8 @@ contains
         call self%spec%eval_fdfcurv_8(self%fun_self, self%trial, f, g, curv)
     end subroutine spec_problem_eval
 
-    !> adopt the trial point; a callback may change the objective, which is then evaluated again unless the callback
-    !! cleared the spec's callback_changed
+    ! adopt the trial point; a callback may change the objective, which is then evaluated again unless the callback
+    ! cleared the spec's callback_changed
     function spec_problem_accept( self, ratio ) result( changed )
         class(spec_problem), intent(inout) :: self
         real(dp),            intent(in)    :: ratio

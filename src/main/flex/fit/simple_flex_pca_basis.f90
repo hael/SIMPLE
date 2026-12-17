@@ -50,7 +50,7 @@ character(len=*), parameter :: MEAN_SCALE_FNAME = 'flex_pca_mean_scale.bin'
 
 contains
 
-    !> Single entry point for the covariance mean: the supplied consensus volume, scaled to the data.
+    ! Single entry point for the covariance mean: the supplied consensus volume, scaled to the data.
     subroutine estimate_covariance_mean( params, build, plane_store, mean_vol, pinds, nptcls , rounds)
         class(flex_pca_rounds),    intent(inout) :: rounds
         class(parameters),         intent(inout) :: params
@@ -68,12 +68,12 @@ contains
         endif
     end subroutine estimate_covariance_mean
 
-    !> Worker-side mean scaling: apply the radial scale the MASTER fitted, rather than re-fitting it
-    !! from this part's particles (which would use a different stride and hence a different subset).
+    ! Worker-side mean scaling: apply the radial scale the MASTER fitted, rather than re-fitting it
+    ! from this part's particles (which would use a different stride and hence a different subset).
     subroutine apply_cached_mean_scale( params, mean_vol, cache_fname )
         class(parameters),         intent(inout) :: params
         type(flex_lattice_volume), intent(inout) :: mean_vol
-        !> per-fit namespace (paired engine); default flex_pca_mean_scale.bin
+        ! per-fit namespace (paired engine); default flex_pca_mean_scale.bin
         character(len=*), optional, intent(in) :: cache_fname
         real, allocatable :: filt(:)
         type(string) :: fname
@@ -89,9 +89,9 @@ contains
         deallocate(filt)
     end subroutine apply_cached_mean_scale
 
-    !> Self-estimate the amplitude scale of the consensus mean map relative to the whitened data, which
-    !! carry SIMPLE's non-unitary transform convention. A smoothed, clamped per-shell scale is applied to
-    !! the mean so that y - T*mu is a residual rather than a difference of two amplitude conventions.
+    ! Self-estimate the amplitude scale of the consensus mean map relative to the whitened data, which
+    ! carry SIMPLE's non-unitary transform convention. A smoothed, clamped per-shell scale is applied to
+    ! the mean so that y - T*mu is a residual rather than a difference of two amplitude conventions.
     subroutine estimate_mean_scale( params, build, plane_store, mean_vol, pinds, nptcls, rounds, cache_fname )
         class(flex_pca_rounds),    intent(inout) :: rounds
         class(parameters),         intent(inout) :: params
@@ -99,7 +99,7 @@ contains
         class(flex_plane_store),   intent(inout) :: plane_store
         type(flex_lattice_volume), intent(inout) :: mean_vol
         integer,                   intent(in)    :: pinds(:), nptcls
-        !> per-fit cache namespace (paired distributed master writes one per fit)
+        ! per-fit cache namespace (paired distributed master writes one per fit)
         character(len=*), optional, intent(in) :: cache_fname
         integer,           parameter   :: NSAMPLE = 4000
         type(fplane_type), allocatable :: fpls(:)
@@ -224,9 +224,9 @@ contains
         !$ call omp_set_max_active_levels(levels_saved)
     end subroutine estimate_mean_scale
 
-    !>  Accumulate per-shell mean/data cross power Re<T mu, y> and mean auto power |T mu|^2 over the
-    !!  native k<=0 half. The per-shell ratio s(sh)=sum my_sh/sum mm_sh is the ML mean amplitude scale
-    !!  at each shell; the k=0 double-count cancels in the ratio so no weighting is needed.
+    !  Accumulate per-shell mean/data cross power Re<T mu, y> and mean auto power |T mu|^2 over the
+    !  native k<=0 half. The per-shell ratio s(sh)=sum my_sh/sum mm_sh is the ML mean amplitude scale
+    !  at each shell; the k=0 double-count cancels in the ratio so no weighting is needed.
     subroutine plane_shell_cross_accum( mean_fpl, fpl, nyq, my_sh, mm_sh )
         type(fplane_type), intent(in)    :: mean_fpl, fpl
         integer,           intent(in)    :: nyq
@@ -247,7 +247,7 @@ contains
         end do
     end subroutine plane_shell_cross_accum
 
-    !> the consensus volume (vols(1)) at the covariance box, prepared for the gather
+    ! the consensus volume (vols(1)) at the covariance box, prepared for the gather
     subroutine init_mean_volume( params, mean_vol )
         class(parameters),         intent(inout) :: params
         type(flex_lattice_volume), intent(inout) :: mean_vol
@@ -255,9 +255,9 @@ contains
         call mean_vol%prepare
     end subroutine init_mean_volume
 
-    !> Split half (1 or 2) of lattice point (ih,ik) of the unpadded plane, by an integer hash with no
-    !! spatial structure, so half1 - half2 carries no coherent term. A structured split such as ih+ik
-    !! parity acts as a half-box shift of y, a pose-dependent term entering the halves with opposite signs.
+    ! Split half (1 or 2) of lattice point (ih,ik) of the unpadded plane, by an integer hash with no
+    ! spatial structure, so half1 - half2 carries no coherent term. A structured split such as ih+ik
+    ! parity acts as a half-box shift of y, a pose-dependent term entering the halves with opposite signs.
     pure integer function cov_half_parity( ih, ik ) result( par )
         integer, intent(in) :: ih, ik
         integer(kind=8) :: key
@@ -270,8 +270,8 @@ contains
         par = int(iand(ishft(key, -9), 1_8)) + 1
     end function cov_half_parity
 
-    !> Complex inner product over the native k<=0 half-plane (stored half-plane, k in [kmin,0]) inside the
-    !! shared nyq disc; the optional half (1 or 2) restricts it to one cov_half_parity split half.
+    ! Complex inner product over the native k<=0 half-plane (stored half-plane, k in [kmin,0]) inside the
+    ! shared nyq disc; the optional half (1 or 2) restricts it to one cov_half_parity split half.
     function cov_herm_inner( lhs, rhs, half ) result( val )
         type(fplane_type), intent(in) :: lhs, rhs
         integer, optional, intent(in) :: half
@@ -312,7 +312,7 @@ contains
         val = acc
     end function cov_herm_inner
 
-    !> Closed-form per-particle ML contrast a = <T mu, y> / <T mu, T mu>, clamped to a sane range.
+    ! Closed-form per-particle ML contrast a = <T mu, y> / <T mu, T mu>, clamped to a sane range.
     real function particle_contrast( mean_fpl, fpl )
         type(fplane_type), intent(in) :: mean_fpl, fpl
         real(dp) :: emm, emy
@@ -325,8 +325,8 @@ contains
         particle_contrast = real(max(0.1d0, min(5.0d0, emy / max(emm, DTINY))))
     end function particle_contrast
 
-    !> Whitened self-power and sample count of a plane in cov_herm_inner's index convention;
-    !! em_calibrate_noise_prior uses the count to subtract the noise floor sig2*cnt.
+    ! Whitened self-power and sample count of a plane in cov_herm_inner's index convention;
+    ! em_calibrate_noise_prior uses the count to subtract the noise floor sig2*cnt.
     subroutine cov_herm_selfpower( fpl, pw, cnt )
         type(fplane_type), intent(in)  :: fpl
         real(dp),          intent(out) :: pw, cnt
@@ -355,8 +355,8 @@ contains
         end do
     end subroutine cov_herm_selfpower
 
-    !> Signal-free whitened-noise variance per coefficient, from the high-frequency shells of a residual
-    !! plane (where conformational signal is negligible).
+    ! Signal-free whitened-noise variance per coefficient, from the high-frequency shells of a residual
+    ! plane (where conformational signal is negligible).
     subroutine plane_hf_power( fpl, nyq, frac, pw, cnt )
         type(fplane_type), intent(in)  :: fpl
         integer,           intent(in)  :: nyq
@@ -379,14 +379,14 @@ contains
         end do
     end subroutine plane_hf_power
 
-    !> The mean's radial amplitude scale. A worker MUST NOT re-fit this: estimate_mean_scale derives
-    !! stride = max(1, nptcls/NSAMPLE) from the particle count it is given, so a worker holding a
-    !! fraction of the particles would sample a different subset and fit a different scale. Shipping
-    !! the nyq-length filter instead of the scaled volume keeps the handoff exact and tiny -- the
-    !! worker rebuilds the mean deterministically from vol1 and applies the same array.
+    ! The mean's radial amplitude scale. A worker MUST NOT re-fit this: estimate_mean_scale derives
+    ! stride = max(1, nptcls/NSAMPLE) from the particle count it is given, so a worker holding a
+    ! fraction of the particles would sample a different subset and fit a different scale. Shipping
+    ! the nyq-length filter instead of the scaled volume keeps the handoff exact and tiny -- the
+    ! worker rebuilds the mean deterministically from vol1 and applies the same array.
     subroutine write_mean_scale( filt, cache_fname )
         real, intent(in) :: filt(:)
-        !> per-fit namespace (paired engine); default MEAN_SCALE_FNAME
+        ! per-fit namespace (paired engine); default MEAN_SCALE_FNAME
         character(len=*), optional, intent(in) :: cache_fname
         type(string) :: fname, tmp_fname
         fname     = mean_scale_cache_fname(cache_fname)
@@ -403,11 +403,11 @@ contains
         if( present(cache_fname) ) fname = trim(cache_fname)
     end function mean_scale_cache_fname
 
-    !> Data-free EM start: lowest-|k| band lattice points (col_sep apart) realised as masked cos/sin
-    !! pairs and orthonormalised; deterministic. One capped data pass calibrates sig2 and Gamma^0;
-    !! the master also writes the initial eigenvolumes and the it000 copies the paired merge deflates against.
+    ! Data-free EM start: lowest-|k| band lattice points (col_sep apart) realised as masked cos/sin
+    ! pairs and orthonormalised; deterministic. One capped data pass calibrates sig2 and Gamma^0;
+    ! the master also writes the initial eigenvolumes and the it000 copies the paired merge deflates against.
     subroutine init_basis_datafree( params, build, env, model, sel, col_sep, neigs_req, rounds, fprefix )
-        type(flex_fit_model),            intent(inout) :: model !< mean in; basis, prior variances, rank, noise level out
+        type(flex_fit_model),            intent(inout) :: model ! mean in; basis, prior variances, rank, noise level out
         type(flex_selection),            intent(in)    :: sel
         class(flex_pca_rounds),          intent(inout) :: rounds
         class(parameters),               intent(inout) :: params
@@ -477,9 +477,9 @@ contains
         if( allocated(svals) ) deallocate(svals)
     end subroutine init_basis_datafree
 
-    !> One data pass for the two scalars the EM cannot invent: sig2 from the shells above 0.7*Nyquist and
-    !! Gamma^(0) from the mean-deflated residual minus that noise floor. Gamma^(0) over-estimates on purpose:
-    !! a loose prior is corrected by the first M-step, a tight one shrinks z and so tightens itself.
+    ! One data pass for the two scalars the EM cannot invent: sig2 from the shells above 0.7*Nyquist and
+    ! Gamma^(0) from the mean-deflated residual minus that noise floor. Gamma^(0) over-estimates on purpose:
+    ! a loose prior is corrected by the first M-step, a tight one shrinks z and so tightens itself.
     subroutine em_calibrate_noise_prior( params, build, mean_vol, basis_vols, ncomp, pinds, nptcls, &
         &sig2_out, gam0 )
         class(parameters),         intent(inout) :: params
@@ -578,8 +578,8 @@ contains
         deallocate(res_thr, trg_thr, hfp_thr, hfc_thr, aa_thr, nval_thr)
     end subroutine em_calibrate_noise_prior
 
-    !> Master -> probe-worker handoff of MODEL state only (dimension, noise level, prior variances).
-    !! Round control (iteration, budget, fits, stage) travels in job_descr under registered keys.
+    ! Master -> probe-worker handoff of MODEL state only (dimension, noise level, prior variances).
+    ! Round control (iteration, budget, fits, stage) travels in job_descr under registered keys.
     subroutine save_probe_state( ncomp, eigvals, sig2_eff, fname )
         integer,                    intent(in) :: ncomp
         real(dp),                   intent(in) :: eigvals(:), sig2_eff
@@ -623,7 +623,7 @@ contains
         call fn%kill
     end subroutine load_probe_state
 
-    !> The projection-ready basis a probe worker needs, from the master's flex_pca_pc*.mrc
+    ! The projection-ready basis a probe worker needs, from the master's flex_pca_pc*.mrc
     subroutine load_probe_basis( params, ncomp, basis_vols, fprefix )
         class(parameters),                      intent(inout) :: params
         integer,                                intent(in)    :: ncomp
@@ -650,8 +650,8 @@ contains
         call vol%kill
     end subroutine load_probe_basis
 
-    !> Deterministic low-frequency column selection: repeatedly take the lowest-|xi| candidate in the
-    !! canonical Hermitian half that is at least col_sep away from every already-chosen column.
+    ! Deterministic low-frequency column selection: repeatedly take the lowest-|xi| candidate in the
+    ! canonical Hermitian half that is at least col_sep away from every already-chosen column.
     subroutine select_frequencies_lowfreq( params, ncols_req, col_sep, col_hkl, ncol )
         class(parameters),    intent(in)  :: params
         integer,              intent(in)  :: ncols_req, col_sep
@@ -732,8 +732,8 @@ contains
         endif
     end function covariance_kfromto
 
-    !> Each impulse (h,k,l) of col_hkl as its two real representatives, cos and sin of the lattice wave on the
-    !! native box, band-limited and windowed; a representative with no energy left is dropped
+    ! Each impulse (h,k,l) of col_hkl as its two real representatives, cos and sin of the lattice wave on the
+    ! native box, band-limited and windowed; a representative with no energy left is dropped
     subroutine basis_to_real_representatives( params, env, col_hkl, ncol, realvols, nreal )
         class(parameters),              intent(inout) :: params
         type(flex_support_environment), intent(inout) :: env
@@ -758,8 +758,8 @@ contains
         call work%kill
     end subroutine basis_to_real_representatives
 
-    !>  The real wave of the Fourier impulse hkl (its Hermitian pair, 1/2 each: cos, or sin with l_sin) in work:
-    !!  band-limited to lp first, then inverse-transformed and windowed; energy is its sum of squares
+    !  The real wave of the Fourier impulse hkl (its Hermitian pair, 1/2 each: cos, or sin with l_sin) in work:
+    !  band-limited to lp first, then inverse-transformed and windowed; energy is its sum of squares
     subroutine realize_impulse( params, env, work, hkl, l_sin, energy )
         class(parameters),              intent(in)    :: params
         type(flex_support_environment), intent(inout) :: env
@@ -789,17 +789,17 @@ contains
         energy = sum(rmat(1:ldim(1),1:ldim(2),1:ldim(3))**2)
     end subroutine realize_impulse
 
-    !> Orthonormalize the real column representatives into the column subspace Utilde by Gram
-    !! eigendecomposition, keeping every direction above a relative energy floor.
+    ! Orthonormalize the real column representatives into the column subspace Utilde by Gram
+    ! eigendecomposition, keeping every direction above a relative energy floor.
     subroutine orthonormalize_representatives( realvols, nreal, utilde_real, d_tilde, svals, nptcls_basis )
         type(image),              intent(inout) :: realvols(:)
         integer,                  intent(in)    :: nreal
         type(image), allocatable, intent(out)   :: utilde_real(:)
         integer,                  intent(out)   :: d_tilde
-        !> squared singular values of the representative set.
+        ! squared singular values of the representative set.
         real(dp), allocatable, optional, intent(out) :: svals(:)
-        !> particles that actually reached the basis stages. Only used to REPORT the
-        !! samples-per-parameter rank bound; it selects nothing.
+        ! particles that actually reached the basis stages. Only used to REPORT the
+        ! samples-per-parameter rank bound; it selects nothing.
         integer, optional, intent(in) :: nptcls_basis
         real(dp), allocatable :: gram(:,:), evec(:,:), eval(:)
         real,     pointer     :: rmat_i(:,:,:), rmat_j(:,:,:)
@@ -879,9 +879,9 @@ contains
         deallocate(gram, evec, eval)
     end subroutine orthonormalize_representatives
 
-    !>  M(i,j) = <U_ref_i, U_tgt_j> over unit-normed volumes (per-vector only, so both sets should be
-    !!  orthonormal); z_ref = M z_tgt maps a target-basis latent into the reference frame. svals are
-    !!  the singular values of M, i.e. the principal-angle cosines between the two subspaces.
+    !  M(i,j) = <U_ref_i, U_tgt_j> over unit-normed volumes (per-vector only, so both sets should be
+    !  orthonormal); z_ref = M z_tgt maps a target-basis latent into the reference frame. svals are
+    !  the singular values of M, i.e. the principal-angle cosines between the two subspaces.
     subroutine align_basis_to_reference( ref_imgs, nref_c, tgt_imgs, ntgt_c, M, svals )
         integer,               intent(in)    :: nref_c, ntgt_c
         type(image),           intent(inout) :: ref_imgs(nref_c), tgt_imgs(ntgt_c)
@@ -918,7 +918,7 @@ contains
         deallocate(nrm_r, nrm_t, Mwork, V, ev)
     end subroutine align_basis_to_reference
 
-    !> A set of real-space basis volumes as model volumes prepared for the gather
+    ! A set of real-space basis volumes as model volumes prepared for the gather
     subroutine basis_vols_from_images( imgs, ncomp, basis_vols )
         integer,                                intent(in)    :: ncomp
         type(image),                            intent(inout) :: imgs(ncomp)
@@ -933,9 +933,9 @@ contains
         end do
     end subroutine basis_vols_from_images
 
-    !> Project a stack of volumes onto the orthogonal complement of an ORTHONORMAL basis stack.
-    !! Used to isolate what an EM update ADDS to the current basis, so two half-updates can be
-    !! compared without the basis they share dominating the comparison.
+    ! Project a stack of volumes onto the orthogonal complement of an ORTHONORMAL basis stack.
+    ! Used to isolate what an EM update ADDS to the current basis, so two half-updates can be
+    ! compared without the basis they share dominating the comparison.
     subroutine deflate_against_basis( imgs, n, basis, nb )
         integer,     intent(in)    :: n, nb
         type(image), intent(inout) :: imgs(n), basis(nb)
@@ -954,13 +954,13 @@ contains
         end do
     end subroutine deflate_against_basis
 
-    !> Principal angles between the subspaces spanned by two NON-orthonormal volume stacks.
-    !!
-    !! align_basis_to_reference only per-vector normalises, which is exact only when both inputs
-    !! are already orthonormal -- it says so itself. The even/odd bases coming out of the coupled
-    !! solve are not, so this computes the honest quantity: for spans E and O the principal-angle
-    !! cosines are the singular values of (E'E)^-1/2 (E'O) (O'O)^-1/2. Everything is done in the
-    !! n x n Gram algebra, so the volume work is three symmetric Gram products and nothing else.
+    ! Principal angles between the subspaces spanned by two NON-orthonormal volume stacks.
+    !
+    ! align_basis_to_reference only per-vector normalises, which is exact only when both inputs
+    ! are already orthonormal -- it says so itself. The even/odd bases coming out of the coupled
+    ! solve are not, so this computes the honest quantity: for spans E and O the principal-angle
+    ! cosines are the singular values of (E'E)^-1/2 (E'O) (O'O)^-1/2. Everything is done in the
+    ! n x n Gram algebra, so the volume work is three symmetric Gram products and nothing else.
     subroutine cross_half_subspace_angles( eimgs, oimgs, n, svals )
         integer,               intent(in)    :: n
         type(image),           intent(inout) :: eimgs(n), oimgs(n)

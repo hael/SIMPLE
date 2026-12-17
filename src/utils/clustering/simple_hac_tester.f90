@@ -29,7 +29,7 @@ contains
         call test_hac_min_weight()
     end subroutine run_all_hac_tests
 
-    !> clusters the points x on a line into nclust groups
+    ! clusters the points x on a line into nclust groups
     subroutine run_line( x, linkage, nclust, i_medoids, labels )
         real,                 intent(in)    :: x(:)
         character(len=*),     intent(in)    :: linkage
@@ -41,7 +41,7 @@ contains
         call hc%kill
     end subroutine run_line
 
-    !> |x_i - x_j| for points on a line
+    ! |x_i - x_j| for points on a line
     function line_dmat( x ) result( dmat )
         real, intent(in) :: x(:)
         real(dp), allocatable :: dmat(:,:)
@@ -54,9 +54,9 @@ contains
         enddo
     end function line_dmat
 
-    !> groups {0,1,2}, {50,51}, {100,101,102,103}: six within-group merges (distances <= 3) precede
-    !! any merge across groups (>= 48); labels by decreasing population, the medoid is the member with
-    !! the smallest summed distance, the first one on a tie (101 before 102 in the largest group)
+    ! groups {0,1,2}, {50,51}, {100,101,102,103}: six within-group merges (distances <= 3) precede
+    ! any merge across groups (>= 48); labels by decreasing population, the medoid is the member with
+    ! the smallest summed distance, the first one on a tie (101 before 102 in the largest group)
     subroutine test_hac_separated_groups()
         real,    parameter   :: X(9) = [0., 1., 2., 50., 51., 100., 101., 102., 103.]
         integer, allocatable :: i_medoids(:), labels(:)
@@ -67,9 +67,9 @@ contains
         call assert_true(all(i_medoids == [7,2,4]), 'hac medoids are the minimal-sum members, first on a tie')
     end subroutine test_hac_separated_groups
 
-    !> twelve items at 0..11 and four at 1000..4000: the eleven merges that take sixteen items to five
-    !! clusters all fall inside the dense group (mean distances <= 11 against >= 989), so it is one
-    !! cluster; its medoid is the first median item (x = 5)
+    ! twelve items at 0..11 and four at 1000..4000: the eleven merges that take sixteen items to five
+    ! clusters all fall inside the dense group (mean distances <= 11 against >= 989), so it is one
+    ! cluster; its medoid is the first median item (x = 5)
     subroutine test_hac_dense_group_stays_whole()
         integer, allocatable :: i_medoids(:), labels(:)
         real    :: x(16)
@@ -83,9 +83,9 @@ contains
         call assert_int(6, i_medoids(1), 'hac medoid of the dense group is its first median item')
     end subroutine test_hac_dense_group_stays_whole
 
-    !> x = 0, 0, 10, 4.6, 18. The merges (1,2) at 0 and ({1,2},4) at 4.6 give T = {1,2,4}. Population
-    !! weighting gives d(T,3) = (2*10 + 5.4)/3 = 8.47 > d(3,5) = 8, so 3 joins 5; the unweighted mean
-    !! (10 + 5.4)/2 = 7.7 would have joined 3 to T instead
+    ! x = 0, 0, 10, 4.6, 18. The merges (1,2) at 0 and ({1,2},4) at 4.6 give T = {1,2,4}. Population
+    ! weighting gives d(T,3) = (2*10 + 5.4)/3 = 8.47 > d(3,5) = 8, so 3 joins 5; the unweighted mean
+    ! (10 + 5.4)/2 = 7.7 would have joined 3 to T instead
     subroutine test_hac_population_weighted_update()
         real,    parameter   :: X(5) = [0., 0., 10., 4.6, 18.]
         integer, allocatable :: i_medoids(:), labels(:)
@@ -94,9 +94,9 @@ contains
         call assert_true(all(labels == [1,1,2,1,2]), 'hac weights the average-linkage update by cluster population')
     end subroutine test_hac_population_weighted_update
 
-    !> x = 0, 1, 3, 5.8. Both linkages first join (1,2) at 1. Then average gives d({1,2},3) = 2.5 < d(3,4)
-    !! = 2.8, so 3 joins {1,2}; complete gives d({1,2},3) = max(3,2) = 3 > 2.8, so 3 joins 4. The complete
-    !! history is (1,2) at 1 and (3,4) at 2.8; the tie of populations 2 and 2 labels by representative
+    ! x = 0, 1, 3, 5.8. Both linkages first join (1,2) at 1. Then average gives d({1,2},3) = 2.5 < d(3,4)
+    ! = 2.8, so 3 joins {1,2}; complete gives d({1,2},3) = max(3,2) = 3 > 2.8, so 3 joins 4. The complete
+    ! history is (1,2) at 1 and (3,4) at 2.8; the tie of populations 2 and 2 labels by representative
     subroutine test_hac_complete_linkage()
         real,     parameter   :: X(4) = [0., 1., 3., 5.8]
         integer,  allocatable :: i_medoids(:), labels(:), pairs(:,:)
@@ -119,8 +119,8 @@ contains
         call hc%kill
     end subroutine test_hac_complete_linkage
 
-    !> x = 0, 1, 3, 7, 8 with threshold 2.7. Both linkages join (1,2) and (4,5) at 1; average then joins 3 to
-    !! {1,2} at 2.5 and stops at 6.17 (two clusters), complete would join it at 3 > 2.7 and stops (three)
+    ! x = 0, 1, 3, 7, 8 with threshold 2.7. Both linkages join (1,2) and (4,5) at 1; average then joins 3 to
+    ! {1,2} at 2.5 and stops at 6.17 (two clusters), complete would join it at 3 > 2.7 and stops (three)
     subroutine test_hac_threshold_stop()
         real,    parameter   :: X(5) = [0., 1., 3., 7., 8.]
         integer, allocatable :: i_medoids(:), labels(:)
@@ -138,8 +138,8 @@ contains
         call hc%kill
     end subroutine test_hac_threshold_stop
 
-    !> x = 0, 0.5, 1, 10 at threshold 2. Unmasked: (1,2) at 0.5 and 3 at 0.75 join; masking out entry 2
-    !! leaves it a singleton and (1,3) join at 1
+    ! x = 0, 0.5, 1, 10 at threshold 2. Unmasked: (1,2) at 0.5 and 3 at 0.75 join; masking out entry 2
+    ! leaves it a singleton and (1,3) join at 1
     subroutine test_hac_mask()
         real,    parameter   :: X(4) = [0., 0.5, 1., 10.]
         integer, allocatable :: i_medoids(:), labels(:)
@@ -155,9 +155,9 @@ contains
         call hc%kill
     end subroutine test_hac_mask
 
-    !> nclust = n: every item its own cluster, labelled by index; nclust = 1: one cluster whose medoid
-    !! is the global medoid (x = 1 of 0, 1, 5). One object serves both: new on a live object replaces
-    !! it, and cluster may be called twice on the same construction
+    ! nclust = n: every item its own cluster, labelled by index; nclust = 1: one cluster whose medoid
+    ! is the global medoid (x = 1 of 0, 1, 5). One object serves both: new on a live object replaces
+    ! it, and cluster may be called twice on the same construction
     subroutine test_hac_edges()
         real,    parameter   :: X(3) = [0., 1., 5.]
         integer, allocatable :: i_medoids(:), labels(:)
@@ -175,10 +175,10 @@ contains
         call hc%kill
     end subroutine test_hac_edges
 
-    !> x = 0..3, 10..13 (weight 10 each) and 100 (weight 1). Three clusters by count: {1-4}, {5-8}, {9}.
-    !! A minimum weight of 5 leaves {9} light: its mean distance to {5-8} is 88.5 against 98.5 to {1-4}, so
-    !! it joins {5-8}; then every cluster weighs at least 5 and merging stops at two, below nclust. A
-    !! minimum of 1 changes nothing
+    ! x = 0..3, 10..13 (weight 10 each) and 100 (weight 1). Three clusters by count: {1-4}, {5-8}, {9}.
+    ! A minimum weight of 5 leaves {9} light: its mean distance to {5-8} is 88.5 against 98.5 to {1-4}, so
+    ! it joins {5-8}; then every cluster weighs at least 5 and merging stops at two, below nclust. A
+    ! minimum of 1 changes nothing
     subroutine test_hac_min_weight()
         real,     parameter   :: X(9) = [0., 1., 2., 3., 10., 11., 12., 13., 100.]
         real(dp), parameter   :: W(9) = [10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 10._dp, 1._dp]

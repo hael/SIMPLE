@@ -21,8 +21,8 @@ integer            :: nrots
 
 contains
 
-    !> the caller's parameters (cc objective): no params%new here, so the caller's threads and seed stay;
-    !! the calculator keeps a pointer to them until kill_graphene_subtr
+    ! the caller's parameters (cc objective): no params%new here, so the caller's threads and seed stay;
+    ! the calculator keeps a pointer to them until kill_graphene_subtr
     subroutine init_graphene_subtr( params )
         class(parameters), target, intent(in) :: params
         real,    parameter   :: gdist = 1.42

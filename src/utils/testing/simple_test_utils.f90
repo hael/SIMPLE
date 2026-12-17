@@ -326,7 +326,7 @@ contains
 
     ! ---- fixture directories ---------------------------------------------------
 
-    !> makes and enters a fresh directory for one test under the working directory
+    ! makes and enters a fresh directory for one test under the working directory
     subroutine enter_fixture( tag, cwd_saved, fixture_root )
         character(len=*), intent(in)    :: tag
         type(string),     intent(inout) :: cwd_saved, fixture_root
@@ -337,7 +337,7 @@ contains
         call simple_chdir(fixture_root)
     end subroutine enter_fixture
 
-    !> returns to the working directory; the fixture goes when no check failed since nfail_before
+    ! returns to the working directory; the fixture goes when no check failed since nfail_before
     subroutine leave_fixture( cwd_saved, fixture_root, nfail_before )
         type(string), intent(in) :: cwd_saved, fixture_root
         integer,      intent(in) :: nfail_before

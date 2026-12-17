@@ -27,77 +27,77 @@ public :: eul_prob_fill, eul_prob_slot, eul_prob_candidates
 private
 #include "simple_local_flags.inc"
 
-!> what the map path's stages pass on for one particle across a device call: its candidate pool and its joint in-plane screen's records; a
-!! route keeps one a thread (the CPU's) or one a particle of a tile (the device's)
+! what the map path's stages pass on for one particle across a device call: its candidate pool and its joint in-plane screen's records; a
+! route keeps one a thread (the CPU's) or one a particle of a tile (the device's)
 type :: eul_prob_candidates
     private
-    integer,  allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    !< the candidate pool's calculator and table references, the rows' modes' rotations
-    real(sp), allocatable :: rw_xy(:,:), rw_loss(:), rw_sdev(:) !< and their shifts, losses and widths, in the candidate pool's order
+    integer,  allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    ! the candidate pool's calculator and table references, the rows' modes' rotations
+    real(sp), allocatable :: rw_xy(:,:), rw_loss(:), rw_sdev(:) ! and their shifts, losses and widths, in the candidate pool's order
     real(dp)              :: temp_s = 0.d0, prior_w_map = 0.d0
-    real(sp)              :: centre(2) = 0.                     !< the shift its window lies about, in the particle's axes
+    real(sp)              :: centre(2) = 0.                     ! the shift its window lies about, in the particle's axes
     integer               :: imap = 0, ncandidates = 0, nblk = 0, nrw = 0
-    logical               :: l_live = .false.                   !< the particle's row has a valid distance
+    logical               :: l_live = .false.                   ! the particle's row has a valid distance
   contains
     procedure :: new  => new_candidates
     procedure :: kill => kill_candidates
 end type eul_prob_candidates
 
-!> the work of the thread that runs a particle's map path stages
+! the work of the thread that runs a particle's map path stages
 type :: eul_prob_slot
     private
-    integer, allocatable :: candidate_pool(:)         !< the row's references, best first
-    real,    allocatable :: scr_xy(:,:), scr_loss(:)  !< the joint in-plane screen's coarse optima and losses
-    real,    allocatable :: scr_sdev(:)               !< the joint in-plane screen's posterior widths
-    real,    allocatable :: scr_dist(:), scr_pdist(:) !< the origin row's distances, and in the candidate pool's order
+    integer, allocatable :: candidate_pool(:)         ! the row's references, best first
+    real,    allocatable :: scr_xy(:,:), scr_loss(:)  ! the joint in-plane screen's coarse optima and losses
+    real,    allocatable :: scr_sdev(:)               ! the joint in-plane screen's posterior widths
+    real,    allocatable :: scr_dist(:), scr_pdist(:) ! the origin row's distances, and in the candidate pool's order
     integer, allocatable :: scr_irot(:)
-    real,    allocatable :: width_best(:,:)           !< each state's budget of best losses so far
-    integer, allocatable :: locn(:)                   !< the references to refine
+    real,    allocatable :: width_best(:,:)           ! each state's budget of best losses so far
+    integer, allocatable :: locn(:)                   ! the references to refine
   contains
     procedure :: new  => new_slot
     procedure :: kill => kill_slot
 end type eul_prob_slot
 
-!> the fill of a range of the table's particles: its data and its stages; the route is the extension's run
+! the fill of a range of the table's particles: its data and its stages; the route is the extension's run
 type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     private
     integer                                :: i_first = 0, i_last = 0
-    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_obj(:)  => null() !< the shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_disk(:) => null() !< the disk's (shift_sigma > 0): its limits bound the refinement box
-    type(prob_dense_entry),    allocatable :: rows_batch(:,:)    !< the batch's rows (nrefs,i_first:i_last)
-    type(prob_refined_entry),  allocatable :: refined_batch(:,:) !< refined entries per particle (projs_ns,i_first:i_last)
+    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_obj(:)  => null() ! the shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_disk(:) => null() ! the disk's (shift_sigma > 0): its limits bound the refinement box
+    type(prob_dense_entry),    allocatable :: rows_batch(:,:)    ! the batch's rows (nrefs,i_first:i_last)
+    type(prob_refined_entry),  allocatable :: refined_batch(:,:) ! refined entries per particle (projs_ns,i_first:i_last)
     integer,                   allocatable :: nrefined_batch(:)
-    type(prob_posterior_stat), allocatable :: post_batch(:)      !< pose-posterior statistics per particle (prob_post_diag=yes)
-    real,                      allocatable :: post_w(:,:)        !< per thread: the posterior over the row, sorted
-    integer,                   allocatable :: post_inds(:,:)     !< per thread: its reference order
-    real,                      allocatable :: post_d(:,:)        !< per thread: the deterministic row, own slot
-    real,                      allocatable :: post_wd(:,:)       !< per thread: its posterior, sorted
-    integer,                   allocatable :: post_indsd(:,:)    !< per thread: its reference order
-    real,                      allocatable :: post_h(:,:)        !< per thread: the deterministic row, own real half
-    real,                      allocatable :: post_wh(:,:)       !< per thread: its posterior, sorted
-    integer,                   allocatable :: post_indsh(:,:)    !< per thread: its reference order
-    real,                      allocatable :: post_x(:,:)        !< per thread: the deterministic row, other real half
-    real,                      allocatable :: post_wx(:,:)       !< per thread: its posterior, sorted
-    integer,                   allocatable :: post_indsx(:,:)    !< per thread: its reference order
+    type(prob_posterior_stat), allocatable :: post_batch(:)      ! pose-posterior statistics per particle (prob_post_diag=yes)
+    real,                      allocatable :: post_w(:,:)        ! per thread: the posterior over the row, sorted
+    integer,                   allocatable :: post_inds(:,:)     ! per thread: its reference order
+    real,                      allocatable :: post_d(:,:)        ! per thread: the deterministic row, own slot
+    real,                      allocatable :: post_wd(:,:)       ! per thread: its posterior, sorted
+    integer,                   allocatable :: post_indsd(:,:)    ! per thread: its reference order
+    real,                      allocatable :: post_h(:,:)        ! per thread: the deterministic row, own real half
+    real,                      allocatable :: post_wh(:,:)       ! per thread: its posterior, sorted
+    integer,                   allocatable :: post_indsh(:,:)    ! per thread: its reference order
+    real,                      allocatable :: post_x(:,:)        ! per thread: the deterministic row, other real half
+    real,                      allocatable :: post_wx(:,:)       ! per thread: its posterior, sorted
+    integer,                   allocatable :: post_indsx(:,:)    ! per thread: its reference order
     logical                                :: l_post = .false.
     integer                                :: projs_ns = 0, nper = 0, ncap = 0, nteam = 0
     logical                                :: l_sh_first = .false., l_grid = .false.
-    real                                   :: sigma2_prior = 0.  !< the shift prior's variance per axis (shift_prior=yes)
-    complex(sp),               allocatable :: seed_bank(:,:,:,:) !< per thread: the block's seed-shifted particle memos (single state)
-    real(sp),                  allocatable :: dists_blk(:,:)     !< per lane: the block kernel's drawn distances (references x particles in work)
-    integer,                   allocatable :: irots_blk(:,:)     !< per lane: its drawn in-plane indices
-    real(sp),                  allocatable :: dmins_blk(:,:)     !< per lane, the map's path: each pair's least distance at the stored shift
-    integer,                   allocatable :: locn(:,:)          !< per thread, the seeded path: the references to refine
-    integer,                   allocatable :: irefs_tab(:)       !< the calculator's reference of every table reference
-    integer,                   allocatable :: porder(:)          !< the batch's particles by half
-    integer                                :: nhalf(2)    = 0    !< their count per half, even first
+    real                                   :: sigma2_prior = 0.  ! the shift prior's variance per axis (shift_prior=yes)
+    complex(sp),               allocatable :: seed_bank(:,:,:,:) ! per thread: the block's seed-shifted particle memos (single state)
+    real(sp),                  allocatable :: dists_blk(:,:)     ! per lane: the block kernel's drawn distances (references x particles in work)
+    integer,                   allocatable :: irots_blk(:,:)     ! per lane: its drawn in-plane indices
+    real(sp),                  allocatable :: dmins_blk(:,:)     ! per lane, the map's path: each pair's least distance at the stored shift
+    integer,                   allocatable :: locn(:,:)          ! per thread, the seeded path: the references to refine
+    integer,                   allocatable :: irefs_tab(:)       ! the calculator's reference of every table reference
+    integer,                   allocatable :: porder(:)          ! the batch's particles by half
+    integer                                :: nhalf(2)    = 0    ! their count per half, even first
     integer(int64)                         :: seed_builds = 0_int64
-    integer(int64),            allocatable :: rank_ithr(:,:)     !< per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
+    integer(int64),            allocatable :: rank_ithr(:,:)     ! per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
     real(dp),                  allocatable :: ts_seed(:), ts_score(:), ts_refine(:)
     integer(int64),            allocatable :: ndisk_thr(:), n_joint_inpl_screens_thr(:)
     real(dp)                               :: prior_w = 0.d0, radius_disk = 0.d0
     real                                   :: step_map(NSHIFTMAPS) = 0.
     integer                                :: k_joint_inpl_screen  = 0
-    integer                                :: k_centre             = 0 !< the centring disk's last shell, 0 without one
+    integer                                :: k_centre             = 0 ! the centring disk's last shell, 0 without one
     logical                                :: l_map                = .false.
   contains
     procedure          :: new
@@ -133,7 +133,7 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     ! the end
     procedure          :: deliver
     procedure          :: kill
-    !> the fill's own release, which a route's kill calls after its own
+    ! the fill's own release, which a route's kill calls after its own
     procedure, non_overridable :: kill_fill => kill
 end type eul_prob_fill
 
@@ -174,8 +174,8 @@ contains
 
     ! THE SESSION
 
-    !> the set-up of the fill of particles i_first:i_last of the table: the budget, the batch by half, the kernel's
-    !! and the stages' per-thread work, the search objects, the maps and rows of the map path
+    ! the set-up of the fill of particles i_first:i_last of the table: the budget, the batch by half, the kernel's
+    ! and the stages' per-thread work, the search objects, the maps and rows of the map path
     subroutine new( self, tab, i_first, i_last )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -293,7 +293,7 @@ contains
 
     contains
 
-        !> the batch's particles by half (porder), the even ones first
+        ! the batch's particles by half (porder), the even ones first
         subroutine order_by_half
             integer :: ih_loc, n_loc, j0_loc, i_loc
             logical :: l_even
@@ -314,9 +314,9 @@ contains
 
     end subroutine new
 
-    !> The route's work of the dense rows, after new: lanes of nwork particles, a lane a thread of the team
-    !! (l_team), one lane, or nlanes_route of them. The map path's row minima, and with l_blocks the block kernel's
-    !! drawn distances and rotations: a route that scores elsewhere allocates neither
+    ! The route's work of the dense rows, after new: lanes of nwork particles, a lane a thread of the team
+    ! (l_team), one lane, or nlanes_route of them. The map path's row minima, and with l_blocks the block kernel's
+    ! drawn distances and rotations: a route that scores elsewhere allocates neither
     subroutine new_work( self, tab, nwork, l_team, l_blocks, nlanes_route )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(in)    :: tab
@@ -330,7 +330,7 @@ contains
         if( self%l_map ) allocate(self%dmins_blk(tab%nrefs*nwork,nlanes))
     end subroutine new_work
 
-    !> the positions j0:j1 in the batch's order of the particles of half ih (1: even, 2: odd); j1 < j0 when it has none
+    ! the positions j0:j1 in the batch's order of the particles of half ih (1: even, 2: odd); j1 < j0 when it has none
     subroutine half_range( self, ih, j0, j1 )
         class(eul_prob_fill), intent(in)  :: self
         integer,              intent(in)  :: ih
@@ -340,20 +340,20 @@ contains
         j1 = j0 + self%nhalf(ih) - 1
     end subroutine half_range
 
-    !> the table's particle at position j of the batch's order by half
+    ! the table's particle at position j of the batch's order by half
     pure integer function particle_at( self, j ) result( i )
         class(eul_prob_fill), intent(in) :: self
         integer,              intent(in) :: j
         i = self%porder(j)
     end function particle_at
 
-    !> whether the fill takes the map path: the joint in-plane screen of the shift map's lattice, then the cell refinements
+    ! whether the fill takes the map path: the joint in-plane screen of the shift map's lattice, then the cell refinements
     pure logical function on_map_path( self )
         class(eul_prob_fill), intent(in) :: self
         on_map_path = self%l_map
     end function on_map_path
 
-    !> a slot of this fill's sizes
+    ! a slot of this fill's sizes
     subroutine new_slot_of_fill( self, tab, slot )
         class(eul_prob_fill), intent(in)    :: self
         class(eul_prob_tab),  intent(in)    :: tab
@@ -361,7 +361,7 @@ contains
         call slot%new(tab%nrefs, self%ncap, self%nper, tab%nstates)
     end subroutine new_slot_of_fill
 
-    !> a particle's record of this fill's sizes
+    ! a particle's record of this fill's sizes
     subroutine new_candidates_of_fill( self, tab, candidates )
         class(eul_prob_fill),      intent(in)    :: self
         class(eul_prob_tab),       intent(in)    :: tab
@@ -371,8 +371,8 @@ contains
 
     ! THE STAGES
 
-    !> stage seed of the particle in slot b of its block, before the block's scores: the map path's choice of the
-    !! disk or the window, or the seeded path's shift seed and its bank
+    ! stage seed of the particle in slot b of its block, before the block's scores: the map path's choice of the
+    ! disk or the window, or the seeded path's shift seed and its bank
     subroutine seed( self, tab, b, i_loc, iptcl_loc, ithr_loc, shift_seed, l_bank_seed, l_disk, l_prior )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -386,8 +386,8 @@ contains
         endif
     end subroutine seed
 
-    !> the seeded path's seed (shift_sigma = 0): the shift seed from the previous pose and, when it moves the
-    !! particle, its seed bank in the block's slot ib_loc (the particle-frame seed in the single-state table)
+    ! the seeded path's seed (shift_sigma = 0): the shift seed from the previous pose and, when it moves the
+    ! particle, its seed bank in the block's slot ib_loc (the particle-frame seed in the single-state table)
     subroutine seed_particle( self, tab, ib_loc, i_loc, iptcl_loc, ithr_loc, shift_seed, l_bank_seed )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -418,9 +418,9 @@ contains
         call o_prev_loc%kill
     end subroutine seed_particle
 
-    !> the map's path before the block's scores: the disk for a particle not yet centred in this workflow (under
-    !! the map's prior) or whose prior width exceeds a third of the window (the data's alone), the window for the
-    !! others; the temperature; no seed (the map initialises every refinement)
+    ! the map's path before the block's scores: the disk for a particle not yet centred in this workflow (under
+    ! the map's prior) or whose prior width exceeds a third of the window (the data's alone), the window for the
+    ! others; the temperature; no seed (the map initialises every refinement)
     subroutine seed_particle_map( self, tab, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -438,8 +438,8 @@ contains
         self%ts_seed(ithr_loc) = self%ts_seed(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine seed_particle_map
 
-    !> stage score of one block, porder(j0:j1): the block's rows scored at once (score_block_posterior, the keyed
-    !! in-plane draw of every reference over every grid rotation, through the particle's seed bank where it has one)
+    ! stage score of one block, porder(j0:j1): the block's rows scored at once (score_block_posterior, the keyed
+    ! in-plane draw of every reference over every grid rotation, through the particle's seed bank where it has one)
     subroutine score( self, tab, j0, j1, ithr_loc, iptcls_b, temps_b, l_bank_b )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -473,8 +473,8 @@ contains
         self%ts_score(ithr_loc) = self%ts_score(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine score
 
-    !> Stage score of one tile, porder(j0:j1) of one half, on the calculator's device; the rows stay there until
-    !! collect_tile. One thread: the primary thread of a parallel region, or outside every region
+    ! Stage score of one tile, porder(j0:j1) of one half, on the calculator's device; the rows stay there until
+    ! collect_tile. One thread: the primary thread of a parallel region, or outside every region
     subroutine submit_tile( self, tab, tile, j0, j1 )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -498,7 +498,7 @@ contains
         self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
     end subroutine submit_tile
 
-    !> the tile's rows fetched from the device into the batch's, and its row minima into lane ilane
+    ! the tile's rows fetched from the device into the batch's, and its row minima into lane ilane
     subroutine collect_tile( self, tab, tile, j0, j1, ilane )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -524,10 +524,10 @@ contains
         self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
     end subroutine collect_tile
 
-    !> Stage candidate pool of the map's path, after the scores: the references holding JOINT_INPL_SCREEN_QUANTILE of the posterior at the
-    !! origin, at least twice the refined count, split over the active states; the disk (l_disk, under the map's
-    !! prior when l_prior: the centring disk where there is one) or the window. A particle without a valid distance
-    !! is not live: no later stage touches it
+    ! Stage candidate pool of the map's path, after the scores: the references holding JOINT_INPL_SCREEN_QUANTILE of the posterior at the
+    ! origin, at least twice the refined count, split over the active states; the disk (l_disk, under the map's
+    ! prior when l_prior: the centring disk where there is one) or the window. A particle without a valid distance
+    ! is not live: no later stage touches it
     subroutine candidate_pool( self, tab, slot, candidates, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -588,8 +588,8 @@ contains
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine candidate_pool
 
-    !> stage joint in-plane screen: every candidate pair's mode and physical width from the rows of the particle's copies;
-    !! a particle on the centring disk is screened there, then over the window about its optimum
+    ! stage joint in-plane screen: every candidate pair's mode and physical width from the rows of the particle's copies;
+    ! a particle on the centring disk is screened there, then over the window about its optimum
     subroutine joint_inpl_screen( self, tab, candidates, iptcl_loc, ithr_loc )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -620,8 +620,8 @@ contains
 
     end subroutine joint_inpl_screen
 
-    !> A particle screened on the centring disk moves to the window: its centre is the best pair's shift, in the
-    !! particle's axes, drawn in so far that the window stays in the disk, and its temperature is the window band's
+    ! A particle screened on the centring disk moves to the window: its centre is the best pair's shift, in the
+    ! particle's axes, drawn in so far that the window stays in the disk, and its temperature is the window band's
     subroutine window_about_centre( self, tab, candidates, iptcl_loc )
         class(eul_prob_fill),      intent(in)    :: self
         class(eul_prob_tab),       intent(in)    :: tab
@@ -639,7 +639,7 @@ contains
             &tab%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, self%k_joint_inpl_screen), tab%b_ptr%pftc%get_pftsz()), dp)
     end subroutine window_about_centre
 
-    !> the window's shifts, screened from the particle's centre, counted from its stored shift
+    ! the window's shifts, screened from the particle's centre, counted from its stored shift
     subroutine add_centre( tab, candidates )
         class(eul_prob_tab),       intent(in)    :: tab
         type(eul_prob_candidates), intent(inout) :: candidates
@@ -650,9 +650,9 @@ contains
         enddo
     end subroutine add_centre
 
-    !> Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records
-    !! candidates(1:j1-j0+1): the particles on the centring disk first, where there are any, each then moved to the
-    !! window about its optimum; then every live particle's box. One thread, as for submit_tile
+    ! Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records
+    ! candidates(1:j1-j0+1): the particles on the centring disk first, where there are any, each then moved to the
+    ! window about its optimum; then every live particle's box. One thread, as for submit_tile
     subroutine joint_inpl_screen_tile( self, tab, tile, candidates, j0, j1 )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -675,9 +675,9 @@ contains
         enddo
     end subroutine joint_inpl_screen_tile
 
-    !> One screen of the tile submitted: every live particle's candidate pairs, a particle after the other in the
-    !! candidate pool's order, or only those of the particles on the centring disk (l_centring). The results stay
-    !! on the device until collect_joint_inpl_screen
+    ! One screen of the tile submitted: every live particle's candidate pairs, a particle after the other in the
+    ! candidate pool's order, or only those of the particles on the centring disk (l_centring). The results stay
+    ! on the device until collect_joint_inpl_screen
     subroutine submit_joint_inpl_screen( self, tab, tile, candidates, j0, j1, l_centring )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -717,7 +717,7 @@ contains
         self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
     end subroutine submit_joint_inpl_screen
 
-    !> the submitted screen's pairs fetched from the device into the records of its particles, in the order submitted
+    ! the submitted screen's pairs fetched from the device into the records of its particles, in the order submitted
     subroutine collect_joint_inpl_screen( self, tab, tile, candidates, j0, j1, l_centring )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -750,8 +750,8 @@ contains
         self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
     end subroutine collect_joint_inpl_screen
 
-    !> the particles a screen of the tile takes: the live ones with candidate pairs, of them only those on the
-    !! centring disk when l_centring
+    ! the particles a screen of the tile takes: the live ones with candidate pairs, of them only those on the
+    ! centring disk when l_centring
     pure function screened_now( candidates, l_centring ) result( l_take )
         type(eul_prob_candidates), intent(in) :: candidates(:)
         logical,                   intent(in) :: l_centring
@@ -760,8 +760,8 @@ contains
         if( l_centring ) l_take = l_take .and. candidates%imap == SHIFTMAP_CENTRE
     end function screened_now
 
-    !> stage keep: the joint in-plane screen's records by table reference, a width kept only for a loss within its state's budget
-    !! of best losses so far, in the candidate pool's order
+    ! stage keep: the joint in-plane screen's records by table reference, a width kept only for a loss within its state's budget
+    ! of best losses so far, in the candidate pool's order
     subroutine keep( self, tab, slot, candidates, ithr_loc )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -790,10 +790,10 @@ contains
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine keep
 
-    !> Stage refine: the projs_ns best of the joint in-plane screen refined at full resolution about their coarse optima
-    !! (minimize_in_cell), with several active states each block's nper best. Each refinement compares with the
-    !! pair's best at the stored shift that the stage score kept, not with a scan of its own: the particle is the
-    !! kwork-th of lane ilane of the route's row minima
+    ! Stage refine: the projs_ns best of the joint in-plane screen refined at full resolution about their coarse optima
+    ! (minimize_in_cell), with several active states each block's nper best. Each refinement compares with the
+    ! pair's best at the stored shift that the stage score kept, not with a scan of its own: the particle is the
+    ! kwork-th of lane ilane of the route's row minima
     subroutine refine( self, tab, slot, candidates, i_loc, iptcl_loc, ithr_loc, l_disk, kwork, ilane )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -851,7 +851,7 @@ contains
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine refine
 
-    !> stage refine_seeded, the seeded path after the block's scores: the refinement of the row's best, the temperature
+    ! stage refine_seeded, the seeded path after the block's scores: the refinement of the row's best, the temperature
     subroutine refine_seeded( self, tab, i_loc, iptcl_loc, ithr_loc, shift_seed )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -867,7 +867,7 @@ contains
         tab%temps(i_loc) = posterior_temperature(tab%b_ptr%pftc%wsqsum_ptcl_now(iptcl_loc), tab%b_ptr%pftc%get_pftsz())
     end subroutine refine_seeded
 
-    !> the path without shifts after the block's scores: the particle's temperature
+    ! the path without shifts after the block's scores: the particle's temperature
     subroutine temper( self, tab, i_loc, iptcl_loc )
         class(eul_prob_fill), intent(in)    :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -876,18 +876,18 @@ contains
             &tab%b_ptr%pftc%get_pftsz())
     end subroutine temper
 
-    !> Stage diagnose (prob_post_diag=yes; nothing otherwise).
-    !! The pose posterior over the particle's finished production row (posterior-drawn in-plane,
-    !! the best projs_ns shift-refined) at the temperature of its weighted power, with the angular
-    !! spread of the references holding 99% of the mass about the mode (the mode's state, across the
-    !! symmetry operations). Then the controls: the identical-pose null test, the kernel re-scored at the production mode's
-    !! exact (reference, shift, grid rotation) against the stored loss, with the kernel the stored value
-    !! came from (the shift search's shifted-reference kernel at the frame-converted stored shift, or the
-    !! seed bank); the deterministic row on the matcher's references (best grid rotation at the
-    !! particle-frame seed, through the bank when the particle has one, no sampling, no refinement), the
-    !! search test; and, when the real halves are loaded beside the references, the same deterministic
-    !! row on the particle's own real half and on the other one, the reference test, with the
-    !! self-reinforcement test at the pose the particle went into its half with.
+    ! Stage diagnose (prob_post_diag=yes; nothing otherwise).
+    ! The pose posterior over the particle's finished production row (posterior-drawn in-plane,
+    ! the best projs_ns shift-refined) at the temperature of its weighted power, with the angular
+    ! spread of the references holding 99% of the mass about the mode (the mode's state, across the
+    ! symmetry operations). Then the controls: the identical-pose null test, the kernel re-scored at the production mode's
+    ! exact (reference, shift, grid rotation) against the stored loss, with the kernel the stored value
+    ! came from (the shift search's shifted-reference kernel at the frame-converted stored shift, or the
+    ! seed bank); the deterministic row on the matcher's references (best grid rotation at the
+    ! particle-frame seed, through the bank when the particle has one, no sampling, no refinement), the
+    ! search test; and, when the real halves are loaded beside the references, the same deterministic
+    ! row on the particle's own real half and on the other one, the reference test, with the
+    ! self-reinforcement test at the pose the particle went into its half with.
     subroutine diagnose( self, tab, ib_loc, i_loc, iptcl_loc, ithr_loc, shift_xy, l_bank )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -1049,9 +1049,9 @@ contains
         call o_prev_loc%kill
     end subroutine diagnose
 
-    !> the Euclidean loss of reference iref (the calculator's index) at its best grid rotation, at the
-    !! particle-frame seed through the bank when the particle has one, unshifted otherwise; own slot or,
-    !! with cross, the other half's
+    ! the Euclidean loss of reference iref (the calculator's index) at its best grid rotation, at the
+    ! particle-frame seed through the bank when the particle has one, unshifted otherwise; own slot or,
+    ! with cross, the other half's
     subroutine deterministic_best( self, tab, iref, iptcl_loc, ib_loc, ithr_loc, l_bank_loc, cross, dist_loc, irot_loc )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -1069,7 +1069,7 @@ contains
         endif
     end subroutine deterministic_best
 
-    !> the rank of reference iref in a row of losses (1: the lowest)
+    ! the rank of reference iref in a row of losses (1: the lowest)
     integer function rank_in_row( row, iref ) result( rank )
         real,    intent(in) :: row(:)
         integer, intent(in) :: iref
@@ -1080,9 +1080,9 @@ contains
         end do
     end function rank_in_row
 
-    !> the posterior-weighted mean angular distance (degrees) of the k99 references holding 99% of
-    !! the mass from the mode's direction, in the mode's state, across the symmetry operations;
-    !! w ascending with its reference order inds, as posterior_row_stats leaves them
+    ! the posterior-weighted mean angular distance (degrees) of the k99 references holding 99% of
+    ! the mass from the mode's direction, in the mode's state, across the symmetry operations;
+    ! w ascending with its reference order inds, as posterior_row_stats leaves them
     real function spread_about( self, tab, istate_mode, euls_mode, k99_loc, w, inds ) result( spread )
         class(eul_prob_fill), intent(in)    :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -1124,7 +1124,7 @@ contains
         integer,              intent(in)    :: iptcl_loc, ithr_loc, prev_state, prev_proj
         type(ori),            intent(inout) :: o_prev_loc
         real,                 intent(out)   :: shift_seed(3)
-        integer,              intent(out)   :: irot_seed !< in-plane rotation the estimate ends at (0: zero shift)
+        integer,              intent(out)   :: irot_seed ! in-plane rotation the estimate ends at (0: zero shift)
         integer :: irot, iref
         real    :: euls_prev(3)
         shift_seed = 0.
@@ -1143,8 +1143,8 @@ contains
         irot_seed = irot
     end subroutine estimate_shift_seed
 
-    !> the projs_ns best references of the row refined; with several active states each state's block its nper
-    !! best (locn holds the blocks' lists one after the other, each ascending)
+    ! the projs_ns best references of the row refined; with several active states each state's block its nper
+    ! best (locn holds the blocks' lists one after the other, each ascending)
     subroutine refine_best_refs( self, tab, i_loc, iptcl_loc, ithr_loc, shift_seed )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -1203,8 +1203,8 @@ contains
 
     ! THE END
 
-    !> the batch's rows to the table (they move), the diagnostic's lines to its file, and the range's counters into
-    !! the table's cost record (the search objects' are read before kill resets them)
+    ! the batch's rows to the table (they move), the diagnostic's lines to its file, and the range's counters into
+    ! the table's cost record (the search objects' are read before kill resets them)
     subroutine deliver( self, tab )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -1238,7 +1238,7 @@ contains
 
     contains
 
-        !> one search object's counters into the cost record (read before kill resets them)
+        ! one search object's counters into the cost record (read before kill resets them)
         subroutine add_counters( gso )
             type(pftc_shsrch_grad), intent(inout) :: gso
             integer(int64) :: scans_ithr(2), fit_ithr(0:5), bank_ithr
@@ -1262,7 +1262,7 @@ contains
 
     end subroutine deliver
 
-    !> what the range sized, released (the counters went with deliver); a fill that never ran holds nothing
+    ! what the range sized, released (the counters went with deliver); a fill that never ran holds nothing
     subroutine kill( self )
         class(eul_prob_fill), intent(inout) :: self
         integer :: ithr

@@ -271,7 +271,7 @@ type :: stream_stage_initial_analysis
 end type stream_stage_initial_analysis
 
 interface
-    !> white-box tests (submodule simple_stream_stage_initial_analysis_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_stream_stage_initial_analysis_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_stream_stage_initial_analysis_tests()
     end subroutine run_all_stream_stage_initial_analysis_tests
 end interface
@@ -280,7 +280,7 @@ contains
 
     !---------------- lifecycle ----------------
 
-    !> Builds the parameters from the normalised @p cline and prepares job submission and the GUI.
+    ! Builds the parameters from the normalised cline and prepares job submission and the GUI.
     subroutine new( self, cline )
         class(stream_stage_initial_analysis), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
@@ -295,7 +295,7 @@ contains
         self%l_exists = .true.
     end subroutine new
 
-    !> The stage's project file (made and given a computing environment) and its parameters.
+    ! The stage's project file (made and given a computing environment) and its parameters.
     subroutine init_params( self, cline )
         class(stream_stage_initial_analysis), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
@@ -324,7 +324,7 @@ contains
         self%msk_settings%edge   = self%params%edge
     end subroutine init_params
 
-    !> The queue environment the extraction, 2D and 3D jobs are submitted through.
+    ! The queue environment the extraction, 2D and 3D jobs are submitted through.
     subroutine init_queue( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
         character(len=STDLEN) :: partition_env
@@ -339,7 +339,7 @@ contains
         call self%qenv_local%new(self%params, 1, stream=.true., qsys_name=string('local'))
     end subroutine init_queue
 
-    !> The GUI metadata objects and the pipe ends to the master (-1: none).
+    ! The GUI metadata objects and the pipe ends to the master (-1: none).
     subroutine init_gui( self, fd_read, fd_write )
         class(stream_stage_initial_analysis), intent(inout) :: self
         integer,                              intent(in)    :: fd_read, fd_write
@@ -351,10 +351,10 @@ contains
         call self%pipe%new(fd_read, fd_write, max_metadata_size(), 'initial_analysis')
     end subroutine init_gui
 
-    !> A restart before the references are published: the previous run's working folders go
-    !! (micrograph copies, picks, extractions, the sieve's chunks and hand-offs, the 2D and 3D runs,
-    !! the selections and the balancing), so the plan starts over and nothing of the previous run
-    !! is taken up twice.
+    ! A restart before the references are published: the previous run's working folders go
+    ! (micrograph copies, picks, extractions, the sieve's chunks and hand-offs, the 2D and 3D runs,
+    ! the selections and the balancing), so the plan starts over and nothing of the previous run
+    ! is taken up twice.
     subroutine clear_previous_run( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
         character(len=*), parameter :: DIRS(9) = [character(len=17) :: DIR_STREAM, DIR_PICKER, DIR_EXTRACT,&
@@ -368,8 +368,8 @@ contains
         if( file_exists(self%cwd//'/'//PICKREFS_SELECTION) ) call del_file(self%cwd//'/'//PICKREFS_SELECTION)
     end subroutine clear_previous_run
 
-    !> On a restart: picking references an earlier run published are final. They go to the GUI
-    !! again and the stage is finished, so the plan does not run again and cannot replace them.
+    ! On a restart: picking references an earlier run published are final. They go to the GUI
+    ! again and the stage is finished, so the plan does not run again and cannot replace them.
     subroutine restore_pickrefs( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
         if( .not. file_exists(self%cwd//'/'//INITIAL_ANALYSIS_PICKREFS) ) return
@@ -378,7 +378,7 @@ contains
         self%l_done = .true.
     end subroutine restore_pickrefs
 
-    !> One pass: import, pick and extract the "all" set, advance the cycle, take GUI updates.
+    ! One pass: import, pick and extract the "all" set, advance the cycle, take GUI updates.
     subroutine iterate( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
         if( .not. self%l_attached )then
@@ -406,15 +406,15 @@ contains
         call sleep(self%wait_s)
     end subroutine iterate
 
-    !> .true. once the picking references are published, by the 3D route, from a GUI selection
-    !! or by an earlier run.
+    ! .true. once the picking references are published, by the 3D route, from a GUI selection
+    ! or by an earlier run.
     logical function finished( self )
         class(stream_stage_initial_analysis), intent(in) :: self
         finished = self%l_done
     end function finished
 
-    !> The last status; the jobs still running are cancelled, so a
-    !! restart never shares a folder with one.
+    ! The last status; the jobs still running are cancelled, so a
+    ! restart never shares a folder with one.
     subroutine finalize( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
         integer :: i
@@ -919,7 +919,7 @@ contains
         call append_mics_from_projects(self%spproj%os_mic, fnames, .true., nappended)
     end subroutine rebuild_init_mics
 
-    ! Class-average selection on the project of cycle @p icycle, and the selected classes to the GUI.
+    ! Class-average selection on the project of cycle icycle, and the selected classes to the GUI.
     ! Cycle 1 selects with the box's default mask diameter, and its selected classes give the mask
     ! diameter of cycle 2 and 3D; cycle 2 selects with that.
     subroutine select_and_send( self, icycle, outdir )
@@ -1049,7 +1049,7 @@ contains
 
     contains
 
-        ! The box's default mask diameter (A) for a volume of @p box voxels at @p smpd: mskdiam_box,
+        ! The box's default mask diameter (A) for a volume of `box` voxels at smpd: mskdiam_box,
         ! capped at the volume's own default when it is sampled more coarsely than the particles
         real function vol_mskdiam( box, smpd )
             integer, intent(in) :: box
@@ -1057,8 +1057,8 @@ contains
             vol_mskdiam = min(self%mskdiam_box, (real(box) - COSMSKHALFWIDTH) * smpd)
         end function vol_mskdiam
 
-        ! the FSC 0.143 resolution (A) of state @p istate from its FSC file in the result folder (the
-        ! working directory here), for a volume of @p box voxels at @p smpd; 0 when there is none
+        ! the FSC 0.143 resolution (A) of state istate from its FSC file in the result folder (the
+        ! working directory here), for a volume of `box` voxels at smpd; 0 when there is none
         real function state_fsc_res( istate, box, smpd )
             integer, intent(in) :: istate, box
             real,    intent(in) :: smpd
@@ -1136,8 +1136,8 @@ contains
         enddo
     end subroutine apply_gui_updates
 
-    ! Publishes the GUI-selected classes of cycle @p icycle (1-based class indices) as the picking
-    ! references. @p l_published is .false. when nothing is published: the cycle has no class
+    ! Publishes the GUI-selected classes of cycle icycle (1-based class indices) as the picking
+    ! references. l_published is .false. when nothing is published: the cycle has no class
     ! averages yet, or no index is one of its classes.
     subroutine save_pickrefs_selection( self, selection, icycle, l_published )
         class(stream_stage_initial_analysis), intent(inout) :: self
@@ -1180,9 +1180,9 @@ contains
         if( .not. l_published ) call del_file(stk)
     end subroutine save_pickrefs_selection
 
-    ! Publishes the complete stack @p stk (made by @p source) as the picking references: it is
+    ! Publishes the complete stack stk (made by `source`) as the picking references: it is
     ! renamed into place, so reference picking never reads a partial stack, and sent to the GUI.
-    ! References are published once per run: @p l_published is .false., and @p stk left where it
+    ! References are published once per run: l_published is .false., and stk left where it
     ! is, when they are published already.
     subroutine publish_pickrefs( self, stk, source, l_published )
         class(stream_stage_initial_analysis), intent(inout) :: self
@@ -1356,8 +1356,8 @@ contains
         call cline%kill
     end subroutine start_solve2D
 
-    ! The 3D route's solve3D_cavgs, with its settings from @p params (the master's or the
-    ! commander's defaults) and mask diameter @p mskdiam (A), the box's default.
+    ! The 3D route's solve3D_cavgs, with its settings from `params` (the master's or the
+    ! commander's defaults) and mask diameter mskdiam (A), the box's default.
     subroutine start_solve3D( qenv, job, params, projfile, outdir, mskdiam )
         class(qsys_env),      intent(inout) :: qenv
         type(qsys_async_job), intent(inout) :: job
@@ -1392,9 +1392,9 @@ contains
         call cline%kill
     end subroutine start_solve3D
 
-    ! The reprojection of @p vol (sampling @p smpd) for the picking references, a job in @p outdir
+    ! The reprojection of `vol` (sampling smpd) for the picking references, a job in outdir
     ! on the local queue: nspace_pickrefs directions, pgrp=c1, the 3D job's threads, the mask
-    ! diameter @p mskdiam (A).
+    ! diameter mskdiam (A).
     subroutine start_reproject( qenv, job, params, vol, smpd, mskdiam, outdir )
         class(qsys_env),      intent(inout) :: qenv
         type(qsys_async_job), intent(inout) :: job
@@ -1418,14 +1418,14 @@ contains
 
     !---------------- class averages ----------------
 
-    ! Scores the class averages of @p spproj (chunk model, with their pixel size for the mask
+    ! Scores the class averages of spproj (chunk model, with their pixel size for the mask
     ! radius of the relational feature), maps the selection to the particles, filters by class
     ! compatibility, and writes the project; returns the number of selected classes, their
     ! indices, stack and sprite-sheet layout for the GUI. A selection is never left empty while a
     ! class is populated: when the filter rejects every class the model kept, the model's selection
     ! stands (restore_cavgs_selection); when the model keeps none, every populated class is used,
-    ! unfiltered. With @p mskdiam_est and @p msk_settings, also the mask diameter estimated from
-    ! the selected classes (estimate_mskdiam, capped at @p mskdiam); @p mskdiam when there are
+    ! unfiltered. With mskdiam_est and msk_settings, also the mask diameter estimated from
+    ! the selected classes (estimate_mskdiam, capped at mskdiam); mskdiam when there are
     ! none.
     subroutine select_project_cavgs( spproj, projfile, outdir, mskdiam, n_selected, cavg_inds, cavgs_stk, xtiles, ytiles,&
         &mskdiam_est, msk_settings )
@@ -1506,9 +1506,9 @@ contains
         call simple_chdir(cwd)
     end subroutine select_project_cavgs
 
-    ! Selects the classes @p states of @p spproj again, after a selection that deselected their
-    ! particles: puts back @p ptcl_states2D and @p ptcl_states3D, the particle segments' states
-    ! from before any class selection was mapped, then maps @p states (map_cavgs_selection). A
+    ! Selects the classes `states` of spproj again, after a selection that deselected their
+    ! particles: puts back ptcl_states2D and ptcl_states3D, the particle segments' states
+    ! from before any class selection was mapped, then maps `states` (map_cavgs_selection). A
     ! particle deselected before then, such as one the sieve rejected, stays deselected.
     subroutine restore_cavgs_selection( spproj, states, ptcl_states2D, ptcl_states3D )
         type(sp_project), intent(inout) :: spproj
@@ -1520,11 +1520,11 @@ contains
         call spproj%map_cavgs_selection(states)
     end subroutine restore_cavgs_selection
 
-    ! The mask diameter (A) for the particle of the selected (@p states > 0) class averages
-    ! @p cavg_imgs, generous: measured as make_pickrefs measures its references (automask2D with
-    ! @p msk_settings' low-pass, growth, window and edge, gen_pickrefs' inputs, on copies; the
+    ! The mask diameter (A) for the particle of the selected (`states` > 0) class averages
+    ! cavg_imgs, generous: measured as make_pickrefs measures its references (automask2D with
+    ! msk_settings' low-pass, growth, window and edge, gen_pickrefs' inputs, on copies; the
     ! masks are written to the working directory), the largest diameter widened by its rule
-    ! (automask2D_mskdiam), and capped at @p mskdiam_box, the box's default. @p mskdiam_box when
+    ! (automask2D_mskdiam), and capped at mskdiam_box, the box's default. mskdiam_box when
     ! no class is selected.
     real function estimate_mskdiam( cavg_imgs, states, mskdiam_box, msk_settings ) result( mskdiam )
         class(image),              intent(in) :: cavg_imgs(:)
@@ -1564,10 +1564,10 @@ contains
         call dealloc_imgarr(masks)
     end function estimate_mskdiam
 
-    ! The candidates @p l_cand (populated, with a volume) that pass the vetoes:
+    ! The candidates l_cand (populated, with a volume) that pass the vetoes:
     ! one object, its largest component holding at least STATE_DOMINANT_FRAC
-    ! of the foreground inside the mask (@p dominant); at least STATE_POP_FLOOR of the candidates'
-    ! population @p pops; and an FSC 0.143 resolution @p res (A) within STATE_RES_FACTOR of the
+    ! of the foreground inside the mask (`dominant`); at least STATE_POP_FLOOR of the candidates'
+    ! population `pops`; and an FSC 0.143 resolution `res` (A) within STATE_RES_FACTOR of the
     ! best candidate's, unless it is not known (0), which does not veto.
     pure function state_vetoes( l_cand, dominant, res, pops ) result( l_pass )
         logical, intent(in) :: l_cand(:)
@@ -1585,8 +1585,8 @@ contains
     end function state_vetoes
 
     ! The state to make the references from: among the candidates
-    ! that pass the vetoes (state_vetoes), the most distinct projection directions @p nproj, then
-    ! the largest population @p pops, then the lowest state. When none passes, the same order over
+    ! that pass the vetoes (state_vetoes), the most distinct projection directions nproj, then
+    ! the largest population `pops`, then the lowest state. When none passes, the same order over
     ! every candidate (the component key of the 3 October order, which preferred compact junk, is
     ! gone). 0 without a candidate.
     pure integer function choose_state( l_cand, dominant, res, nproj, pops ) result( best )
@@ -1611,9 +1611,9 @@ contains
     end function choose_state
 
     ! Replicates the selected class averages (and their even/odd stacks) in proportion to
-    ! their populations, up to TARGET_NCLS rows, in @p spproj, and writes the result to
-    ! @p projfile_out; the project file @p spproj was read from is left as it is. With nothing to
-    ! balance, @p projfile_out is @p spproj unchanged. See the module header on this method.
+    ! their populations, up to TARGET_NCLS rows, in spproj, and writes the result to
+    ! projfile_out; the project file spproj was read from is left as it is. With nothing to
+    ! balance, projfile_out is spproj unchanged. See the module header on this method.
     subroutine balance_classes( spproj, projfile_out, outdir )
         type(sp_project), intent(inout) :: spproj
         class(string),    intent(in)    :: projfile_out, outdir

@@ -8,7 +8,7 @@ implicit none
 
 ! the operator in double precision on Gaussians whose tails at the box edge and spectra at Nyquist are below 1e-10
 real(dp), parameter :: TOL_RESAMPLE = 1.d-9
-integer,  parameter :: TBOX         = 48 !< the output box: the 35-37 px images are padded, the 49 px cropped
+integer,  parameter :: TBOX         = 48 ! the output box: the 35-37 px images are padded, the 49 px cropped
 
 contains
 
@@ -24,14 +24,14 @@ contains
         call test_team()
     end subroutine run_all_cavg_cnn_input_tests
 
-    !> the band-limited test function at u, v (A): a Gaussian of sigma (A) times a slope along u, not symmetric
+    ! the band-limited test function at u, v (A): a Gaussian of sigma (A) times a slope along u, not symmetric
     real(dp) function test_fun( u, v, sigma )
         real(dp), intent(in) :: u, v, sigma
         test_fun = exp(-(u**2 + v**2) / (2.d0 * sigma**2)) * (1.d0 + 0.5d0 * sin(u / 7.d0))
     end function test_fun
 
-    !> the resampled image is the function sampled at the new pixel size n smpd / m about the centre pixel, times
-    !! (n / m)^2 (numpy's convention: fft2 unnormalised, ifft2 over m^2)
+    ! the resampled image is the function sampled at the new pixel size n smpd / m about the centre pixel, times
+    ! (n / m)^2 (numpy's convention: fft2 unnormalised, ifft2 over m^2)
     subroutine test_resampling_exact( n, smpd, sigma )
         integer,  intent(in) :: n
         real,     intent(in) :: smpd
@@ -65,7 +65,7 @@ contains
         call inp%kill
     end subroutine test_resampling_exact
 
-    !> a centred symmetric image keeps its maximum on the box's centre pixel (index box/2 from 0) at an odd size
+    ! a centred symmetric image keeps its maximum on the box's centre pixel (index box/2 from 0) at an odd size
     subroutine test_centre_pixel()
         integer, parameter :: N = 54, BOX = TBOX
         type(cavg_cnn_input) :: inp
@@ -84,8 +84,8 @@ contains
         call inp%kill
     end subroutine test_centre_pixel
 
-    !> without resampling the average leaves at mean 0 and standard deviation 1 inside the inscribed circle, and the
-    !! halves go through the same affine map
+    ! without resampling the average leaves at mean 0 and standard deviation 1 inside the inscribed circle, and the
+    ! halves go through the same affine map
     subroutine test_scaling()
         integer, parameter :: N = 24
         type(cavg_cnn_input) :: inp
@@ -127,7 +127,7 @@ contains
         call inp%kill
     end subroutine test_scaling
 
-    !> a constant average is empty and its input zero
+    ! a constant average is empty and its input zero
     subroutine test_empty()
         integer, parameter :: N = 16
         type(cavg_cnn_input) :: inp
@@ -144,7 +144,7 @@ contains
         call inp%kill
     end subroutine test_empty
 
-    !> preparing images concurrently from one object gives the serial result bit for bit
+    ! preparing images concurrently from one object gives the serial result bit for bit
     subroutine test_team()
         integer, parameter :: N = 54, BOX = TBOX, NIMG = 6, NTEAM = 3
         type(cavg_cnn_input) :: inp

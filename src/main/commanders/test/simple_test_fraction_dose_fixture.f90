@@ -25,7 +25,7 @@ real,    parameter :: SAVED_FRACTION_DOSE = 1.25
 
 contains
 
-    !> Persist realistic model metadata with an EER grouping and target distinct from the saved fraction dose.
+    ! Persist realistic model metadata with an EER grouping and target distinct from the saved fraction dose.
     subroutine write_saved_model(params, fname, nframes, dose, kv)
         class(parameters), target, intent(inout) :: params
         type(string),              intent(in)    :: fname
@@ -56,7 +56,7 @@ contains
         deallocate(frames)
     end subroutine write_saved_model
 
-    !> Verify success and metadata-only rejection through the production reconstruction loop.
+    ! Verify success and metadata-only rejection through the production reconstruction loop.
     subroutine check_fraction_dose_export(root, name, stack, oritab, valid_dose, changed_state)
         use simple_test_flex_phantom_fixture, only: build_flex_pca_phantom_project, &
             &FLEX_PHANTOM_BOX, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
@@ -183,7 +183,7 @@ contains
         CWD_GLOB = root%to_char()
     end subroutine check_fraction_dose_export
 
-    !> NU products retain native geometry and a merged map consistent with their half pair.
+    ! NU products retain native geometry and a merged map consistent with their half pair.
     subroutine check_fraction_nu(directory, nstates, box, smpd)
         type(string), intent(in) :: directory
         integer,      intent(in) :: nstates, box
@@ -231,7 +231,7 @@ contains
         enddo
     end subroutine check_fraction_nu
 
-    !> The complete directional export must describe the saved unfiltered pair for each state.
+    ! The complete directional export must describe the saved unfiltered pair for each state.
     subroutine check_fraction_cfar(directory, nstates, box, smpd, mskdiam)
         use simple_fsc,  only: fsc_area_score_result
         use simple_math, only: round2even
@@ -294,7 +294,7 @@ contains
         call odd%kill
     end subroutine check_fraction_cfar
 
-    !> Identical input intervals must correlate at unity, independently of their half-map FSC.
+    ! Identical input intervals must correlate at unity, independently of their half-map FSC.
     subroutine check_cross_fraction_export(directory, ranges, reference_index, nstates, box, identical)
         type(string), intent(in) :: directory
         integer,      intent(in) :: ranges(:,:), reference_index, nstates, box
@@ -335,7 +335,7 @@ contains
         enddo
     end subroutine check_cross_fraction_export
 
-    !> Array sums independently check half identity, retained overlap and the merged sum's absolute scale.
+    ! Array sums independently check half identity, retained overlap and the merged sum's absolute scale.
     subroutine check_fraction_totals(root, ranges, nstates, box, smpd)
         type(string), intent(in) :: root
         integer,      intent(in) :: ranges(:,:), nstates, box
@@ -393,7 +393,7 @@ contains
         call volume%kill
     end subroutine check_fraction_totals
 
-    !> Brute-force opposite-label voxel centres verify signs, Euclidean geometry and Angstrom units.
+    ! Brute-force opposite-label voxel centres verify signs, Euclidean geometry and Angstrom units.
     subroutine check_surface_distances(directory, state, envelope, smpd)
         use simple_test_utils, only: assert_real
         type(string), intent(in) :: directory

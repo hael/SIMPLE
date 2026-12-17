@@ -7,7 +7,7 @@ implicit none
 ! E25's 1JYX extent on a 256 native grid, at a typical particle SNR (realistic data is 0.02 or better)
 character(len=*), parameter :: CONT_BENCH_DIR     = 'cont_refine3D_bench'
 integer,          parameter :: CONT_BENCH_BOX     = 256
-real,             parameter :: CONT_BENCH_EXTENT  = 187.2 !< Angstroms, E25's box 144 at 1.3 A
+real,             parameter :: CONT_BENCH_EXTENT  = 187.2 ! Angstroms, E25's box 144 at 1.3 A
 integer,          parameter :: CONT_BENCH_NPTCLS  = 10000
 real,             parameter :: CONT_BENCH_SNR     = 0.05
 ! the final's workload (A4): E25's 1JYX fixture, 2 500 particles per half
@@ -77,7 +77,7 @@ contains
         endif
     end subroutine exec_test_cont_refine3D_1jxy
 
-    !> The end-to-end gate of continuous Cartesian pose refinement (N20). Fixture: the
+    ! The end-to-end gate of continuous Cartesian pose refinement (N20). Fixture: the
     !  recipe of E25 (the embedded 1JYX model, box 144, 1.3 A, 1 000 particles, the CTF spread of
     !  E25, SNR 1, no simulated shift), simulated by simulate_particles under the fixed test seed,
     !  in a project whose ptcl3D poses are the truth perturbed by exactly 15 degrees about a random
@@ -131,7 +131,7 @@ contains
         class(string),    intent(in)    :: metrics_file
         logical,          intent(inout) :: all_ok
         character(len=*), intent(in)    :: suite
-        character(len=*), intent(in)    :: stage_automsk, stage_envfsc !< blank: the stages' defaults
+        character(len=*), intent(in)    :: stage_automsk, stage_envfsc ! blank: the stages' defaults
         character(len=*), parameter :: GATE_DIR   = 'cont_refine3D_gate'
         character(len=*), parameter :: ATOM_VOL   = '1JYX_atoms.mrc'
         character(len=*), parameter :: TRUTH_VOL  = '1JYX.mrc'
@@ -143,12 +143,12 @@ contains
         integer,          parameter :: NPTCLS   = 1000
         real,             parameter :: SMPD     = 1.3
         real,             parameter :: MSKDIAM  = 120.
-        real,             parameter :: MSKRAD   = 46.          !< pixels, the soft mask of the truth reference (E25)
+        real,             parameter :: MSKRAD   = 46.          ! pixels, the soft mask of the truth reference (E25)
         real,             parameter :: SNR      = 1.
         real,             parameter :: LP       = 8.
-        real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25
-        real,             parameter :: ROT_ERR           = 15. !< injected rotation (deg)
-        real,             parameter :: SH_ERR            = 2.  !< injected shift (pixels)
+        real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. ! the bounds of E25
+        real,             parameter :: ROT_ERR           = 15. ! injected rotation (deg)
+        real,             parameter :: SH_ERR            = 2.  ! injected shift (pixels)
         integer,          parameter :: PERTURBATION_SEED = 20260915
         integer,          parameter :: NPAIRS            = 20000
         integer,          parameter :: GATE_SEED         = 20260930
@@ -518,7 +518,7 @@ contains
 
     contains
 
-        !> the masked stages (e, g, h and the in-place continuation) under the automsk and envfsc given, if any
+        ! the masked stages (e, g, h and the in-place continuation) under the automsk and envfsc given, if any
         subroutine set_stage_mask( cl_here )
             class(cmdline), intent(inout) :: cl_here
             if( len_trim(stage_automsk) > 0 ) call cl_here%set('automsk', trim(stage_automsk))
@@ -538,9 +538,9 @@ contains
             call simple_chdir(root, status)
         end subroutine finish_gate
 
-        !> envfsc=yes on the fixture: density corrected in the base solve's window on the same reads; nu in the recorded
-        !! or staged envelope, a damaged one stopping the run; continuation only on its own convention; the nu final in
-        !! the last envelope, in shared memory and over two parts; one reconstruction curve over modes and threads
+        ! envfsc=yes on the fixture: density corrected in the base solve's window on the same reads; nu in the recorded
+        ! or staged envelope, a damaged one stopping the run; continuation only on its own convention; the nu final in
+        ! the last envelope, in shared memory and over two parts; one reconstruction curve over modes and threads
         subroutine run_envfsc_cases()
             use simple_file_digest,         only: file_digest
             use simple_halfmap_diagnostics, only: spherical_fsc_valid
@@ -630,7 +630,7 @@ contains
             call check_modes()
         end subroutine run_envfsc_cases
 
-        !> refine3D_auto refine=cont from the nu seed in a directory of its own (over nparts > 1), one iteration and its final
+        ! refine3D_auto refine=cont from the nu seed in a directory of its own (over nparts > 1), one iteration and its final
         subroutine run_nu_local( dir, nparts )
             character(len=*), intent(in) :: dir
             integer,          intent(in) :: nparts
@@ -652,8 +652,8 @@ contains
             call cl%kill
         end subroutine run_nu_local
 
-        !> the particle final of an nu refinement here: a valid record whose FSC mask is the last iteration's nu
-        !! envelope, kept beside the final and resampled to the native grid
+        ! the particle final of an nu refinement here: a valid record whose FSC mask is the last iteration's nu
+        ! envelope, kept beside the final and resampled to the native grid
         subroutine check_nu_final( prefix )
             use simple_final_halfmaps,     only: final_fsc_valid, final_voxel_digest
             use simple_defs_fsc,           only: FINAL_NU_ENVELOPE_FBODY
@@ -684,7 +684,7 @@ contains
             call gate%check('envfsc_'//prefix//'final_mask_is_the_resampled_envelope', field == trim(digest))
         end subroutine check_nu_final
 
-        !> continue=yes over two parts from a producer's project, in a directory of its own
+        ! continue=yes over two parts from a producer's project, in a directory of its own
         subroutine continuation_case( tag, producer, automsk, envfsc, l_declined )
             character(len=*), intent(in) :: tag, producer, automsk, envfsc
             logical,          intent(in) :: l_declined
@@ -704,7 +704,7 @@ contains
             call simple_chdir(gate_root, status)
         end subroutine continuation_case
 
-        !> the exit status of one refine3D iteration of this directory's project, run as its own process
+        ! the exit status of one refine3D iteration of this directory's project, run as its own process
         integer function envfsc_process( tag, automsk, envfsc, keys ) result( exitstat )
             use simple_string_utils, only: posix_quote
             character(len=*), intent(in) :: tag, automsk, envfsc, keys
@@ -723,7 +723,7 @@ contains
             write(logfhandle,'(A,I0)') '>>> CONT_REFINE3D_1JXY ENVFSC '//tag//' exit status: ', exitstat
         end function envfsc_process
 
-        !> whether a line of the text file holds text
+        ! whether a line of the text file holds text
         logical function log_has( fname, text ) result( found )
             character(len=*), intent(in) :: fname, text
             character(len=1024) :: line
@@ -741,7 +741,7 @@ contains
             call fclose(unit)
         end function log_has
 
-        !> refine3D refine=cont with ML and NU filtering under automsk, from vol1, numbered from startit
+        ! refine3D refine=cont with ML and NU filtering under automsk, from vol1, numbered from startit
         subroutine run_envfsc_refine( automsk, envfsc, vol1, startit, key, val )
             character(len=*),           intent(in) :: automsk, envfsc
             class(string),              intent(in) :: vol1
@@ -780,8 +780,8 @@ contains
             if( present(key) ) call cl%set_from_text(key, val)
         end subroutine envfsc_refine_cline
 
-        !> the iteration's resolution text names its measurement; unless a final replaced them since, its curve's
-        !! record names the mask and the reported FSC=0.143 resolution is never coarser than the direct one
+        ! the iteration's resolution text names its measurement; unless a final replaced them since, its curve's
+        ! record names the mask and the reported FSC=0.143 resolution is never coarser than the direct one
         subroutine check_iteration( prefix, iter, mask, mode, l_final_after )
             use simple_halfmap_diagnostics, only: spherical_fsc_valid
             use simple_refine3D_fnames,     only: refine3D_resolution_txt_fbody, refine3D_fsc_fname
@@ -819,7 +819,7 @@ contains
                 &reported <= direct + 1.e-4)
         end subroutine check_iteration
 
-        !> a value of the state's output diagnostics, -1 without it
+        ! a value of the state's output diagnostics, -1 without it
         real function diagnostics_value( key ) result( val )
             character(len=*), intent(in) :: key
             character(len=128) :: line
@@ -836,7 +836,7 @@ contains
             call fclose(unit)
         end function diagnostics_value
 
-        !> a timing or count of the iteration's assembly record in dir/BENCH, -1 without it
+        ! a timing or count of the iteration's assembly record in dir/BENCH, -1 without it
         real function bench_number( dir, key ) result( val )
             character(len=*), intent(in) :: dir, key
             character(len=256) :: line
@@ -855,8 +855,8 @@ contains
             call fclose(unit)
         end function bench_number
 
-        !> reconstruct3D at the seeded poses, the iteration's request (sphere_fsc) on the density window of the truth:
-        !! the corrected curve in shared memory and over two parts, at one and eight threads
+        ! reconstruct3D at the seeded poses, the iteration's request (sphere_fsc) on the density window of the truth:
+        ! the corrected curve in shared memory and over two parts, at one and eight threads
         subroutine check_modes()
             use simple_commanders_rec,  only: commander_rec3D
             use simple_refine3D_fnames, only: refine3D_fsc_fname
@@ -1090,8 +1090,8 @@ contains
             call simple_chdir(gate_root, status)
         end subroutine run_nu_handoff
 
-        !> the truth pose of particle i perturbed by exactly ROT_ERR about a random axis and
-        !! SH_ERR in a random direction (as E25 perturbs its seeds)
+        ! the truth pose of particle i perturbed by exactly ROT_ERR about a random axis and
+        ! SH_ERR in a random direction (as E25 perturbs its seeds)
         subroutine perturb( iptcl )
             integer, intent(in) :: iptcl
             real(dp) :: rotmat(3,3), axis(3), z, azimuth, radial
@@ -1107,7 +1107,7 @@ contains
             call seeded%os_ptcl3D%set_shift(iptcl, truth%get_2Dshift(iptcl) + SH_ERR*real([cos(azimuth), sin(azimuth)]))
         end subroutine perturb
 
-        !> the rotation angle (radians) between the poses of particle i in two fields
+        ! the rotation angle (radians) between the poses of particle i in two fields
         real function geodesic_angle( os1, os2, iptcl )
             class(oris), intent(in) :: os1, os2
             integer,     intent(in) :: iptcl
@@ -1117,8 +1117,8 @@ contains
             geodesic_angle = acos(max(-1., min(1., (sum(m1*m2) - 1.)/2.)))
         end function geodesic_angle
 
-        !> median rotation (deg) and shift (pixels) errors against the truth (or against ref), and the
-        !! fraction of particles inside the basin width at LP
+        ! median rotation (deg) and shift (pixels) errors against the truth (or against ref), and the
+        ! fraction of particles inside the basin width at LP
         subroutine pose_errors( os, med_rot_out, med_sh_out, basin_out, ref )
             class(oris),           intent(in)  :: os
             real,                  intent(out) :: med_rot_out, med_sh_out, basin_out
@@ -1139,8 +1139,8 @@ contains
             med_sh_out  = median_nocopy(sh)
         end subroutine pose_errors
 
-        !> The median rotation error (deg) against the truth up to the declared D2 of 1JYX, over the
-        !! particles sel (all by default)
+        ! The median rotation error (deg) against the truth up to the declared D2 of 1JYX, over the
+        ! particles sel (all by default)
         real function sym_err( os, sel )
             class(oris),       intent(in) :: os
             logical, optional, intent(in) :: sel(NPTCLS)
@@ -1157,7 +1157,7 @@ contains
             sym_err = median(pack(errs, lsel))
         end function sym_err
 
-        !> a run directory under the gate holding a copy of the seeded project; entered
+        ! a run directory under the gate holding a copy of the seeded project; entered
         subroutine enter_stage( dir )
             character(len=*), intent(in) :: dir
             call simple_mkdir(dir)
@@ -1166,8 +1166,8 @@ contains
             call seeded%write(simple_abspath(string(PROJNAME//'.simple'), check_exists=.false.))
         end subroutine enter_stage
 
-        !> one refine3D refine=cont pass against the truth reference with the E25 bounds;
-        !! nparts > 0 distributes it
+        ! one refine3D refine=cont pass against the truth reference with the E25 bounds;
+        ! nparts > 0 distributes it
         subroutine run_refine3D_cont( dir, objfun, nparts, out, producer_automsk )
             use simple_defs_fname,      only: PPROC_SUFFIX
             use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_iter_vol_fname
@@ -1220,8 +1220,8 @@ contains
             call simple_chdir(gate_root, status)
         end subroutine run_refine3D_cont
 
-        !> two trailing refine3D refine=neigh iterations over 30% samples, with or without the continuous pass
-        !! (stage f); the last assembly must represent the N of the final project (C1 of the aftermath)
+        ! two trailing refine3D refine=neigh iterations over 30% samples, with or without the continuous pass
+        ! (stage f); the last assembly must represent the N of the final project (C1 of the aftermath)
         subroutine run_refine3D_discrete( dir, pose_cont, out )
             character(len=*),  intent(in)    :: dir, pose_cont
             class(sp_project), intent(inout) :: out
@@ -1257,8 +1257,8 @@ contains
             call simple_chdir(gate_root, status)
         end subroutine run_refine3D_discrete
 
-        !> the floors of E25 at 8 A on the poses of a refine3D refine=cont pass, and its negative
-        !! control: the same poses against the shuffled truth fail the rotation and basin floors
+        ! the floors of E25 at 8 A on the poses of a refine3D refine=cont pass, and its negative
+        ! control: the same poses against the shuffled truth fail the rotation and basin floors
         subroutine gate_e25( tag, out )
             character(len=*),  intent(in)    :: tag
             class(sp_project), intent(inout) :: out
@@ -1274,8 +1274,8 @@ contains
             call gate%check(tag//'_control_shuffled_fails_the_basin_floor', .not. (basin >= MIN_BASIN))
         end subroutine gate_e25
 
-        !> stage d: no polar reprojection model, no readout record of a probabilistic part, and the seed's
-        !! projection direction in every particle (a discrete pass would assign its own)
+        ! stage d: no polar reprojection model, no readout record of a probabilistic part, and the seed's
+        ! projection direction in every particle (a discrete pass would assign its own)
         subroutine check_no_polar( tag, out )
             character(len=*),  intent(in) :: tag
             class(sp_project), intent(in) :: out
@@ -1299,9 +1299,9 @@ contains
 
     end subroutine run_cont_refine3D_gate
 
-    !> simple_test_exec test=cont_refine3D_bench [suite=local|capture|final|final_planted|calibration|nu_planted|list]
-    !! [nptcls=<n>] [snr=<x>] [nparts=<n>] [nthr=<n>]: a measurement, no assertion; outputs stay in a new
-    !! ./cont_refine3D_bench. The final suites take the stage's mask, ML, filter, crop and postprocess keys, projfile=.
+    ! simple_test_exec test=cont_refine3D_bench [suite=local|capture|final|final_planted|calibration|nu_planted|list]
+    ! [nptcls=<n>] [snr=<x>] [nparts=<n>] [nthr=<n>]: a measurement, no assertion; outputs stay in a new
+    ! ./cont_refine3D_bench. The final suites take the stage's mask, ML, filter, crop and postprocess keys, projfile=.
     module subroutine exec_test_cont_refine3D_bench( self, cline )
         use simple_ui, only: make_ui
         class(commander_test_cont_refine3D_bench), intent(inout) :: self
@@ -1397,12 +1397,12 @@ contains
         call simple_end('**** SIMPLE_TEST_CONT_REFINE3D_BENCH NORMAL STOP ****')
     end subroutine exec_test_cont_refine3D_bench
 
-    !> The benchmark's cases: per regime, the truth perturbed by the regime's error, then one refine3D
-    !! refine=cont pass per objective on the native grid and the production joint route, against the
-    !! reconstruction at the truth poses: the reference a converged refinement leaves, on the particles'
-    !! scale, which euclid's Gauss-Newton matrix assumes. local covers the error a discrete search leaves, in a
-    !! finishing band; capture is E25's error and band under a wider rotation bound. Pose errors against
-    !! the truth go to metrics.tsv as reports.
+    ! The benchmark's cases: per regime, the truth perturbed by the regime's error, then one refine3D
+    ! refine=cont pass per objective on the native grid and the production joint route, against the
+    ! reconstruction at the truth poses: the reference a converged refinement leaves, on the particles'
+    ! scale, which euclid's Gauss-Newton matrix assumes. local covers the error a discrete search leaves, in a
+    ! finishing band; capture is E25's error and band under a wider rotation bound. Pose errors against
+    ! the truth go to metrics.tsv as reports.
     subroutine run_cont_refine3D_bench( suite, objfun, nthr, nparts, nptcls, snr )
         use simple_atoms,                 only: atoms
         use simple_molecule_data,         only: molecule_data
@@ -1420,8 +1420,8 @@ contains
         character(len=*), parameter :: TRUTH_ORIS = 'simulated_oris.txt'
         character(len=*), parameter :: PROJNAME   = 'cont_bench'
         character(len=*), parameter :: REF_DIR    = 'reference'
-        real,             parameter :: MSKDIAM    = 120. !< Angstroms, as E25
-        real,             parameter :: TRS_A      = 6.5  !< Angstroms, E25's 5 pixels
+        real,             parameter :: MSKDIAM    = 120. ! Angstroms, as E25
+        real,             parameter :: TRS_A      = 6.5  ! Angstroms, E25's 5 pixels
         real,             parameter :: LOCAL_ROT  = 2.,  LOCAL_SH_A  = 1.,  LOCAL_LP  = 3.
         ! the capture bound clears the seed error, so no particle's optimum lies against it
         real,              parameter   :: CAPTURE_ROT       = 15., CAPTURE_SH_A = 2.6, CAPTURE_LP = 8., CAPTURE_ATHRES = 20.
@@ -1539,8 +1539,8 @@ contains
 
     contains
 
-        !> the seeds of one regime, the truth perturbed by exactly rot_err (deg) and sh_err_a (A), and its
-        !! cases; athres_cont 0 keeps the production default
+        ! the seeds of one regime, the truth perturbed by exactly rot_err (deg) and sh_err_a (A), and its
+        ! cases; athres_cont 0 keeps the production default
         subroutine run_regime( regime, rot_err, sh_err_a, lp, athres_cont )
             character(len=*), intent(in) :: regime
             real,             intent(in) :: rot_err, sh_err_a, lp, athres_cont
@@ -1555,7 +1555,7 @@ contains
             if( objfun /= 'euclid' ) call run_case(regime//'_cc',     'cc',     lp, athres_cont)
         end subroutine run_regime
 
-        !> one refine3D refine=cont pass in bench_root/tag; nparts > 0 distributes it
+        ! one refine3D refine=cont pass in bench_root/tag; nparts > 0 distributes it
         subroutine run_case( tag, case_objfun, lp, athres_cont )
             character(len=*), intent(in) :: tag, case_objfun
             real,             intent(in) :: lp, athres_cont
@@ -1595,8 +1595,8 @@ contains
             if( status /= 0 ) THROW_HARD('could not return to the benchmark directory')
         end subroutine run_case
 
-        !> the truth pose of particle iptcl perturbed by exactly rot_err (deg) about a random axis and
-        !! sh_err (pixels) in a random direction, as E25 perturbs its seeds
+        ! the truth pose of particle iptcl perturbed by exactly rot_err (deg) about a random axis and
+        ! sh_err (pixels) in a random direction, as E25 perturbs its seeds
         subroutine perturb( iptcl, rot_err, sh_err )
             integer, intent(in) :: iptcl
             real,    intent(in) :: rot_err, sh_err
@@ -1613,8 +1613,8 @@ contains
             call seeded%os_ptcl3D%set_shift(iptcl, truth%get_2Dshift(iptcl) + sh_err*real([cos(azimuth), sin(azimuth)]))
         end subroutine perturb
 
-        !> median rotation (deg) and shift (A) errors against the truth, and the fraction of particles
-        !! inside the basin width at lp
+        ! median rotation (deg) and shift (A) errors against the truth, and the fraction of particles
+        ! inside the basin width at lp
         subroutine pose_errors( os, lp, med_rot_out, med_sh_out, basin_out )
             class(oris), intent(in)  :: os
             real,        intent(in)  :: lp
@@ -1637,9 +1637,9 @@ contains
 
     end subroutine run_cont_refine3D_bench
 
-    !> The A4 fixture (the simulated 1JYX stack at its generating poses; *_planted: phases random beyond shell 31) or
-    !! projfile's particles, a lag-one reference, then calc_final_rec (final*), the iteration FSC corrected in each
-    !! mask against the truth (calibration) or an NU refinement under envfsc=yes (nu_planted); numbers to metrics.tsv.
+    ! The A4 fixture (the simulated 1JYX stack at its generating poses; *_planted: phases random beyond shell 31) or
+    ! projfile's particles, a lag-one reference, then calc_final_rec (final*), the iteration FSC corrected in each
+    ! mask against the truth (calibration) or an NU refinement under envfsc=yes (nu_planted); numbers to metrics.tsv.
     subroutine run_final_bench( mode, stage, projfile_in, nthr, nparts, nptcls, snr )
         use simple_atoms,                 only: atoms
         use simple_molecule_data,         only: molecule_data
@@ -1891,9 +1891,9 @@ contains
 
     contains
 
-        !> At the generating poses, the iteration's FSC corrected in the density window of the lag-one reference and in
-        !! the nu envelope an NU iteration published from half-map evidence, each scored against the shell where the
-        !! average of the spherical pair it was measured on crosses FSC=0.5 to the truth in the particle sphere
+        ! At the generating poses, the iteration's FSC corrected in the density window of the lag-one reference and in
+        ! the nu envelope an NU iteration published from half-map evidence, each scored against the shell where the
+        ! average of the spherical pair it was measured on crosses FSC=0.5 to the truth in the particle sphere
         subroutine run_calibration
             type(string) :: lagged
             lagged = filepath(final_root, refine3D_state_vol_fname(1))
@@ -1915,7 +1915,7 @@ contains
             call simple_chdir(final_root, status)
         end subroutine run_calibration
 
-        !> one iteration's reconstruction at the generating poses (cc, no ML), its log to logname when given
+        ! one iteration's reconstruction at the generating poses (cc, no ML), its log to logname when given
         subroutine calib_rec( automsk, filt_mode, envfsc, vol1, which_iter, logname )
             character(len=*), intent(in) :: automsk, filt_mode, envfsc, logname
             class(string),    intent(in) :: vol1
@@ -1952,8 +1952,8 @@ contains
             call cl%kill
         end subroutine calib_rec
 
-        !> the corrected crossing of this directory's iteration, its direct one, the mask it was measured in and the
-        !! truth crossing of its spherical pair's average; kc - kT in shells
+        ! the corrected crossing of this directory's iteration, its direct one, the mask it was measured in and the
+        ! truth crossing of its spherical pair's average; kc - kT in shells
         subroutine report_calibration( mask )
             character(len=*), intent(in) :: mask
             real, allocatable :: curve(:)
@@ -1974,14 +1974,14 @@ contains
             call gate%report('calib_'//mask//'_kc_minus_kT', real(kc - kt))
         end subroutine report_calibration
 
-        !> A three-iteration NU refinement of the planted stack from its generating poses under automsk=nu, envfsc=yes:
-        !! per iteration whether it measured in the envelope the one before published from half-map evidence and its
-        !! crossing; the last corrected curve beyond the planted shell and its two guard shells
+        ! A three-iteration NU refinement of the planted stack from its generating poses under automsk=nu, envfsc=yes:
+        ! per iteration whether it measured in the envelope the one before published from half-map evidence and its
+        ! crossing; the last corrected curve beyond the planted shell and its two guard shells
         subroutine run_nu_planted
             use simple_commanders_refine3D, only: commander_refine3D
             use simple_refine3D_fnames,     only: refine3D_resolution_txt_fbody
             integer,          parameter :: NITERS = 3, NGUARD = 2
-            real,             parameter :: LP_ALIGN = 8. !< the matching low-pass, coarser than the planted cutoff
+            real,             parameter :: LP_ALIGN = 8. ! the matching low-pass, coarser than the planted cutoff
             character(len=*), parameter :: NU_LOG   = 'nu_planted.log'
             type(commander_refine3D) :: xrefine
             real, allocatable :: curve(:)
@@ -2071,7 +2071,7 @@ contains
             call simple_chdir(final_root, status)
         end subroutine run_nu_planted
 
-        !> a key of this directory's output diagnostics, -1 when absent
+        ! a key of this directory's output diagnostics, -1 when absent
         real function output_diagnostic( key ) result( val )
             character(len=*), intent(in) :: key
             character(len=64) :: text
@@ -2100,7 +2100,7 @@ contains
             call fclose(unit)
         end function output_diagnostic_text
 
-        !> whether a line of a log file holds both texts
+        ! whether a line of a log file holds both texts
         logical function log_has_line( fname, text1, text2 ) result( found )
             character(len=*), intent(in) :: fname, text1, text2
             character(len=512) :: line
@@ -2119,7 +2119,7 @@ contains
             call fclose(unit)
         end function log_has_line
 
-        !> the FSC MODE of a resolution text, blank without one
+        ! the FSC MODE of a resolution text, blank without one
         function fsc_mode_of( fname ) result( mode_text )
             class(string), intent(in) :: fname
             character(len=256) :: mode_text, line
@@ -2135,7 +2135,7 @@ contains
             call fclose(unit)
         end function fsc_mode_of
 
-        !> the FSC=0.143 resolution a resolution text reports, 0 without one
+        ! the FSC=0.143 resolution a resolution text reports, 0 without one
         real function resolution_of( fname ) result( res0143 )
             class(string), intent(in) :: fname
             character(len=256) :: line
@@ -2152,7 +2152,7 @@ contains
             call fclose(unit)
         end function resolution_of
 
-        !> every particle of stk_in with its phases random beyond PLANTED_SHELL (keyed per particle), to stk_out
+        ! every particle of stk_in with its phases random beyond PLANTED_SHELL (keyed per particle), to stk_out
         subroutine plant_cutoff( stk_in, stk_out )
             class(string), intent(in) :: stk_in, stk_out
             type(image)   :: img
@@ -2178,7 +2178,7 @@ contains
                 &' (', lp_plant, ' A cutoff argument)'
         end subroutine plant_cutoff
 
-        !> the FSC=0.5 and FSC=0.143 crossings of a curve by get_resolution, with their shells
+        ! the FSC=0.5 and FSC=0.143 crossings of a curve by get_resolution, with their shells
         subroutine report_crossings( tag, curve )
             character(len=*), intent(in) :: tag
             real,             intent(in) :: curve(:)
@@ -2196,8 +2196,8 @@ contains
             if( r > 0. ) shell_of = nint(real(box_native) * smpd_native / r)
         end function shell_of
 
-        !> A4's truth: M*A against M*generating volume, A and M bound by the final's record; without a record (the
-        !! base) the delivered average times the density envelope built here from it
+        ! A4's truth: M*A against M*generating volume, A and M bound by the final's record; without a record (the
+        ! base) the delivered average times the density envelope built here from it
         subroutine report_truth
             real, allocatable :: corrs(:), voxels(:,:,:)
             type(image)     :: avg, gen, odd
@@ -2246,7 +2246,7 @@ contains
             call envelope%kill
         end subroutine report_truth
 
-        !> the final's log into the run's log; the last logged B-factor of a display
+        ! the final's log into the run's log; the last logged B-factor of a display
         subroutine echo_final_log( found, b )
             logical, intent(out) :: found
             real,    intent(out) :: b
@@ -2270,7 +2270,7 @@ contains
             call fclose(unit)
         end subroutine echo_final_log
 
-        !> the worker records of the final's reconstruction commands and the last assembly time (-1 without one)
+        ! the worker records of the final's reconstruction commands and the last assembly time (-1 without one)
         subroutine read_bench_records( nrec, nreq, nbyt, nins, rt_asm )
             integer(int64), intent(out) :: nrec, nreq, nbyt, nins
             real,           intent(out) :: rt_asm

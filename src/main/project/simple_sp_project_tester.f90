@@ -21,7 +21,7 @@ implicit none
 private
 public :: run_all_sp_project_tests
 
-!> a partition worker of the project in projfile writing what = 1 the project, 2 a part file, 3 a segment
+! a partition worker of the project in projfile writing what = 1 the project, 2 a part file, 3 a segment
 type, extends(forked_process) :: worker_writer
     integer      :: what = 1
     type(string) :: projfile
@@ -29,14 +29,14 @@ type, extends(forked_process) :: worker_writer
     procedure :: execute => worker_writes
 end type worker_writer
 
-!> adds a stack of box-pixel images through add_stk, which must stop on an odd box (working grids are even)
+! adds a stack of box-pixel images through add_stk, which must stop on an odd box (working grids are even)
 type, extends(forked_process) :: stack_adder
     integer :: box = 8
   contains
     procedure :: execute => add_stack
 end type stack_adder
 
-!> reads the mic segment of projfile with a row range, which must stop (ranges are for ptcl2D, ptcl3D, cls3D)
+! reads the mic segment of projfile with a row range, which must stop (ranges are for ptcl2D, ptcl3D, cls3D)
 type, extends(forked_process) :: range_reader
     type(string) :: projfile
   contains
@@ -142,7 +142,7 @@ contains
         deallocate(proj)
     end subroutine test_remove_duplicate_particles
 
-    !> one owner per project: a partition worker writes its part files, never its master's project
+    ! one owner per project: a partition worker writes its part files, never its master's project
     subroutine test_worker_writes_no_project()
         character(len=*), parameter :: WPROJ = 'worker_owner.simple', WPART = 'worker_algndoc_1.simple'
         type(sp_project)    :: proj
@@ -467,8 +467,8 @@ contains
         call proj_read%kill
     end subroutine test_write_read_roundtrip
 
-    !> read_segment(..., fromto) of a .simple file fills only the range's rows, at their index in the segment, of a
-    !! field sized to the segment: the particle (binary) records and the class (string) records alike
+    ! read_segment(..., fromto) of a .simple file fills only the range's rows, at their index in the segment, of a
+    ! field sized to the segment: the particle (binary) records and the class (string) records alike
     subroutine test_read_segment_range()
         type(sp_project)   :: proj, proj_read
         type(range_reader) :: child
@@ -519,9 +519,9 @@ contains
         call proj%kill
     end subroutine read_mic_range
 
-    !> the run seed and the generator version of the keyed draws survive the project file: a 63-bit seed with
-    !! all four 16-bit words set and a negative seed (a user's SIMPLE_SEED may be negative) read back exactly, and a
-    !! project without the restart fields reports none
+    ! the run seed and the generator version of the keyed draws survive the project file: a 63-bit seed with
+    ! all four 16-bit words set and a negative seed (a user's SIMPLE_SEED may be negative) read back exactly, and a
+    ! project without the restart fields reports none
     subroutine test_rnd_seed_roundtrip()
         use, intrinsic :: iso_fortran_env, only: int64
         type(sp_project) :: proj, proj_read
@@ -779,9 +779,9 @@ contains
         deallocate(proj)
     end subroutine test_prune_particles
 
-    !> the row map of a state's work project (ptcl_rows_match): the pruned selection of rows that drops a whole
-    !! earlier stack and keeps sparse images of later ones matches its source rows in both particle fields; each
-    !! planted disagreement is refused, and the selection is accepted again once the plant is removed
+    ! the row map of a state's work project (ptcl_rows_match): the pruned selection of rows that drops a whole
+    ! earlier stack and keeps sparse images of later ones matches its source rows in both particle fields; each
+    ! planted disagreement is refused, and the selection is accepted again once the plant is removed
     subroutine test_ptcl_rows_match()
         integer,           parameter   :: N               = 10
         integer,           parameter   :: STK_FROMP(3)    = [1, 4, 7]
@@ -897,9 +897,9 @@ contains
 
     end subroutine test_ptcl_rows_match
 
-    !> a state's work project folded back into its parent (merge_state_rows): the rows labelled with the state take
-    !! the child's records with the parent's label, stack number and identity; other rows stay as they are; a
-    !! reordered or foreign work project, or a changed half, is refused and leaves the parent unchanged
+    ! a state's work project folded back into its parent (merge_state_rows): the rows labelled with the state take
+    ! the child's records with the parent's label, stack number and identity; other rows stay as they are; a
+    ! reordered or foreign work project, or a changed half, is refused and leaves the parent unchanged
     subroutine test_merge_state_rows()
         integer, parameter :: N            = 10
         integer, parameter :: STATE        = 2
@@ -1004,8 +1004,8 @@ contains
             enddo
         end subroutine make_merge_project
 
-        !> the child of the state: the parent pruned to rows, every row relabelled 1 (as its work project holds
-        !! them), then refined (new poses, shifts, scores and update counts)
+        ! the child of the state: the parent pruned to rows, every row relabelled 1 (as its work project holds
+        ! them), then refined (new poses, shifts, scores and update counts)
         subroutine make_work( proj, rows )
             class(sp_project), intent(inout) :: proj
             integer,           intent(in)    :: rows(:)
@@ -1037,7 +1037,7 @@ contains
             call tmp%kill
         end subroutine swap_rows
 
-        !> every listed row of merged holds the parent's record
+        ! every listed row of merged holds the parent's record
         logical function rows_unchanged( which ) result( l_same )
             integer, intent(in) :: which(:)
             type(string) :: a, b

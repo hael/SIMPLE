@@ -28,7 +28,7 @@ contains
             &allocated(aux_even_bank) .and. allocated(aux_odd_bank)
     end function nu_label_is_aux_replacement
 
-    !> the wall seconds of the current sequence (zero without L_BENCH_GLOB)
+    ! the wall seconds of the current sequence (zero without L_BENCH_GLOB)
     module subroutine get_nu_filter_timings( filtering, objective, optimise, compose, opt_levels, opt_potts )
         real(timer_int_kind), intent(out) :: filtering, objective, optimise, compose, opt_levels, opt_potts
         filtering  = nu_rt_filtering
@@ -101,8 +101,8 @@ contains
         !$omp end parallel do
     end subroutine pack_nu_raw_candidate
 
-    !> Raw unary of one candidate back on the full grid, zero outside the
-    !! support (the neutral fill smooth_nu_objective expects).
+    ! Raw unary of one candidate back on the full grid, zero outside the
+    ! support (the neutral fill smooth_nu_objective expects).
     module subroutine unpack_nu_raw_candidate( icand, dmat_full )
         integer, intent(in)    :: icand
         real,    intent(inout) :: dmat_full(:,:,:)
@@ -152,8 +152,8 @@ contains
         nu_smooth_norm_radius = -1
     end subroutine release_nu_smooth_norm
 
-    !> the smoothing norm at lp_angstrom's radius from its mask-packed copy: smooth_nu_objective reads it only on the
-    !! support, so the voxels outside are left as they are
+    ! the smoothing norm at lp_angstrom's radius from its mask-packed copy: smooth_nu_objective reads it only on the
+    ! support, so the voxels outside are left as they are
     module subroutine load_nu_smooth_norm( lp_angstrom, packed )
         real, intent(in) :: lp_angstrom
         real, intent(in) :: packed(:)
@@ -385,7 +385,7 @@ contains
         !$omp end parallel do
     end subroutine pack_nu_dmat_candidate
 
-    !> the Fourier transforms of the edge-tapered input halves, and the work pair the candidates are filtered into
+    ! the Fourier transforms of the edge-tapered input halves, and the work pair the candidates are filtered into
     module subroutine prepare_nu_candidate_fts( vol_even, vol_odd, ft_even, ft_odd, filt_even, filt_odd )
         class(image), intent(in)    :: vol_even, vol_odd
         type(image),  intent(inout) :: ft_even, ft_odd, filt_even, filt_odd
@@ -408,7 +408,7 @@ contains
         call filt_odd%set_wthreads(.true.)
     end subroutine prepare_nu_candidate_fts
 
-    !> candidate i's pair: the Butterworth low-pass of both transforms, back in real space
+    ! candidate i's pair: the Butterworth low-pass of both transforms, back in real space
     module subroutine filter_nu_candidate( i, ft_even, ft_odd, filt_even, filt_odd )
         integer,     intent(in)    :: i
         type(image), intent(in)    :: ft_even, ft_odd

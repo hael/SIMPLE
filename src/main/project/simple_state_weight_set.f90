@@ -28,16 +28,16 @@ private
 public :: state_weight_set, discard_state_weight_set, STATE_WEIGHTS_KIND_PARTITION, STATE_WEIGHT_FLOOR
 public :: run_all_state_weight_set_tests
 
-!> the fraction of a particle's energy (the sum of its squared weights over the states) its member states
-!! carry: the largest weights are taken in decreasing order until they reach it, and a state tied with the
-!! last one taken is a member too
+! the fraction of a particle's energy (the sum of its squared weights over the states) its member states
+! carry: the largest weights are taken in decreasing order until they reach it, and a state tied with the
+! last one taken is a member too
 real(real64), parameter :: STATE_WEIGHT_ENERGY = 0.95_real64
-!> no weight at or below this makes a member (PCG divides a member's noise spectrum by its weight); it is also
-!! the membership rule of a caller's weight table, which has no rows to rank
+! no weight at or below this makes a member (PCG divides a member's noise spectrum by its weight); it is also
+! the membership rule of a caller's weight table, which has no rows to rank
 real,         parameter :: STATE_WEIGHT_FLOOR  = 1.0e-2
-!> a weighted PARTITION row sums to one across the states within this
+! a weighted PARTITION row sums to one across the states within this
 real(real64), parameter :: ROW_SUM_TOL         = 1.0e-3_real64
-!> relative agreement of the populations recomputed from the files with the manifest
+! relative agreement of the populations recomputed from the files with the manifest
 real(real64), parameter :: POPULATION_TOL      = 1.0e-9_real64
 
 type :: state_weight_set
@@ -45,12 +45,12 @@ type :: state_weight_set
     type(state_weights_manifest) :: manifest
     type(string)                 :: manifest_path
     type(string)                 :: dir
-    integer                      :: loaded = 0      !< the state whose column is held
+    integer                      :: loaded = 0      ! the state whose column is held
     real(real32),  allocatable   :: column(:)
     integer(int8), allocatable   :: flags(:)
-    real(real32),  allocatable   :: cutoff(:)       !< per row: the smallest weight of its member states
-    real(real64),  allocatable   :: mass(:), ess(:) !< per state: of the members' weights, over every row
-    integer,       allocatable   :: nmembers(:)     !< per state: member rows
+    real(real32),  allocatable   :: cutoff(:)       ! per row: the smallest weight of its member states
+    real(real64),  allocatable   :: mass(:), ess(:) ! per state: of the members' weights, over every row
+    integer,       allocatable   :: nmembers(:)     ! per state: member rows
     logical                      :: exists = .false.
   contains
     procedure          :: new
@@ -83,16 +83,16 @@ type :: state_weight_set
 end type state_weight_set
 
 interface
-    !> white-box tests (submodule simple_state_weight_set_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_state_weight_set_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_state_weight_set_tests()
     end subroutine run_all_state_weight_set_tests
 end interface
 
 contains
 
-    !> Open the set the project registers and validate it completely against the project and its
-    !! particle field: manifest, file sizes and checksums, file headers, layout digest, populations.
-    !! Without status, any failure stops the program.
+    ! Open the set the project registers and validate it completely against the project and its
+    ! particle field: manifest, file sizes and checksums, file headers, layout digest, populations.
+    ! Without status, any failure stops the program.
     subroutine new( self, project, particles, status, message )
         class(state_weight_set),    intent(inout) :: self
         class(sp_project),          intent(in)    :: project
@@ -118,12 +118,12 @@ contains
         call path%kill
     end subroutine new
 
-    !> Publish a new generation in the working directory and register it in the project:
-    !! state files, then the manifest (temporary name and rename), then the project pointer
-    !! (written to projfile), then the deletion of the older generation's files in this directory.
-    !! weights_sel(nsel,nstates) and labels_sel(nsel) belong to the project rows pinds(nsel); every other
-    !! row has zero weight. The set is validated before anything is published; self then holds it.
-    !! The kind is inferred from the rows unless given; a derived set records its parent's identity.
+    ! Publish a new generation in the working directory and register it in the project:
+    ! state files, then the manifest (temporary name and rename), then the project pointer
+    ! (written to projfile), then the deletion of the older generation's files in this directory.
+    ! weights_sel(nsel,nstates) and labels_sel(nsel) belong to the project rows pinds(nsel); every other
+    ! row has zero weight. The set is validated before anything is published; self then holds it.
+    ! The kind is inferred from the rows unless given; a derived set records its parent's identity.
     subroutine publish( self, project, particles, projfile, pinds, weights_sel, labels_sel, producer, kind, &
         &parent_generation, parent_layout_digest, parent_state )
         class(state_weight_set),  intent(inout) :: self
@@ -263,11 +263,11 @@ contains
         call manifest_path%kill
     end subroutine publish
 
-    !> The single-state set of a work project derived from one state of parent (as refine3D_auto
-    !! state=X builds it): work row i is parent row parent_rows(i); its weight and hard-label flag are
-    !! the parent's for that state. The set keeps the parent's producer and kind and records the
-    !! parent's identity and state. It is published in the working directory and registered in
-    !! projfile, which must not be where the parent's own manifest lives.
+    ! The single-state set of a work project derived from one state of parent (as refine3D_auto
+    ! state=X builds it): work row i is parent row parent_rows(i); its weight and hard-label flag are
+    ! the parent's for that state. The set keeps the parent's producer and kind and records the
+    ! parent's identity and state. It is published in the working directory and registered in
+    ! projfile, which must not be where the parent's own manifest lives.
     subroutine publish_work_state( self, parent, state, parent_rows, project, particles, projfile )
         class(state_weight_set), intent(inout) :: self
         class(state_weight_set), intent(inout) :: parent
@@ -316,7 +316,7 @@ contains
         get_nptcls = self%manifest%nptcls
     end function get_nptcls
 
-    !> STATE_WEIGHTS_KIND_PARTITION or STATE_WEIGHTS_KIND_KERNEL
+    ! STATE_WEIGHTS_KIND_PARTITION or STATE_WEIGHTS_KIND_KERNEL
     integer function get_kind( self )
         class(state_weight_set), intent(in) :: self
         get_kind = self%manifest%kind
@@ -328,7 +328,7 @@ contains
         producer = trim(self%manifest%producer)
     end function get_producer
 
-    !> with the layout digest, the identity of the set
+    ! with the layout digest, the identity of the set
     integer(int64) function get_generation( self )
         class(state_weight_set), intent(in) :: self
         get_generation = self%manifest%generation
@@ -345,7 +345,7 @@ contains
         path = self%manifest_path
     end function get_manifest_path
 
-    !> generation of the set this one was derived from; 0 for a set with no parent
+    ! generation of the set this one was derived from; 0 for a set with no parent
     integer(int64) function get_parent_generation( self )
         class(state_weight_set), intent(in) :: self
         get_parent_generation = self%manifest%parent_generation
@@ -356,13 +356,13 @@ contains
         get_parent_layout_digest = self%manifest%parent_layout_digest
     end function get_parent_layout_digest
 
-    !> the parent's state this set's single column is; 0 for a set with no parent
+    ! the parent's state this set's single column is; 0 for a set with no parent
     integer function get_parent_state( self )
         class(state_weight_set), intent(in) :: self
         get_parent_state = self%manifest%parent_state
     end function get_parent_state
 
-    !> applied mass: the sum of the state's member weights over every row
+    ! applied mass: the sum of the state's member weights over every row
     real(real64) function get_mass( self, state )
         class(state_weight_set), intent(in) :: self
         integer,                 intent(in) :: state
@@ -370,7 +370,7 @@ contains
         get_mass = self%mass(state)
     end function get_mass
 
-    !> effective sample size of the state's member weights, mass**2 / sum of squared weights
+    ! effective sample size of the state's member weights, mass**2 / sum of squared weights
     real(real64) function get_ess( self, state )
         class(state_weight_set), intent(in) :: self
         integer,                 intent(in) :: state
@@ -378,7 +378,7 @@ contains
         get_ess = self%ess(state)
     end function get_ess
 
-    !> the number of rows that are members of the state
+    ! the number of rows that are members of the state
     integer function get_nmembers( self, state )
         class(state_weight_set), intent(in) :: self
         integer,                 intent(in) :: state
@@ -386,7 +386,7 @@ contains
         get_nmembers = self%nmembers(state)
     end function get_nmembers
 
-    !> hard population: rows whose label is this state
+    ! hard population: rows whose label is this state
     integer function get_pop( self, state )
         class(state_weight_set), intent(in) :: self
         integer,                 intent(in) :: state
@@ -394,7 +394,7 @@ contains
         get_pop = self%manifest%pop(state)
     end function get_pop
 
-    !> raw weights of one state over every project row
+    ! raw weights of one state over every project row
     subroutine get_weights( self, state, weights )
         class(state_weight_set),   intent(inout) :: self
         integer,                   intent(in)    :: state
@@ -403,7 +403,7 @@ contains
         weights = self%column
     end subroutine get_weights
 
-    !> weights of one state over every project row: the members' weights, zero elsewhere
+    ! weights of one state over every project row: the members' weights, zero elsewhere
     subroutine get_applied_weights( self, state, weights )
         class(state_weight_set),   intent(inout) :: self
         integer,                   intent(in)    :: state
@@ -412,7 +412,7 @@ contains
         weights = merge(self%column, 0._real32, is_member(self%column, self%cutoff))
     end subroutine get_applied_weights
 
-    !> hard labels over every project row: the state whose flag is set, 0 for none
+    ! hard labels over every project row: the state whose flag is set, 0 for none
     subroutine get_labels( self, labels )
         class(state_weight_set), intent(inout) :: self
         integer, allocatable,    intent(out)   :: labels(:)
@@ -424,7 +424,7 @@ contains
         enddo
     end subroutine get_labels
 
-    !> selected rows: the members of some state
+    ! selected rows: the members of some state
     subroutine get_selection( self, selected )
         class(state_weight_set), intent(inout) :: self
         logical, allocatable,    intent(out)   :: selected(:)
@@ -436,7 +436,7 @@ contains
         enddo
     end subroutine get_selection
 
-    !> applied mass of one state over the given project rows
+    ! applied mass of one state over the given project rows
     real(real64) function applied_mass( self, state, rows )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
@@ -447,7 +447,7 @@ contains
         call row_populations(self%column, self%cutoff, rows, applied_mass, ess, pop)
     end function applied_mass
 
-    !> effective sample size of one state's applied weights over the given project rows
+    ! effective sample size of one state's applied weights over the given project rows
     real(real64) function applied_ess( self, state, rows )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
@@ -458,7 +458,7 @@ contains
         call row_populations(self%column, self%cutoff, rows, mass, applied_ess, pop)
     end function applied_ess
 
-    !> The rows of a subset that are members of state, in subset order, and their weights
+    ! The rows of a subset that are members of state, in subset order, and their weights
     subroutine get_members( self, state, rows, members, weights )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
@@ -481,7 +481,7 @@ contains
         deallocate(l_member)
     end subroutine get_members
 
-    !> Whether some member of the state weighs less than one (else the applied column is 0/1)
+    ! Whether some member of the state weighs less than one (else the applied column is 0/1)
     logical function is_fractional( self, state )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
@@ -510,9 +510,9 @@ contains
         self%exists = .false.
     end subroutine kill
 
-    !> Withdraw the set the project registers, for a consumer that turns the weights into hard labels and
-    !! keeps no use for them: the out-segment entry goes first (and the segment is written), then the state
-    !! files and the manifest. A project without a set is left alone.
+    ! Withdraw the set the project registers, for a consumer that turns the weights into hard labels and
+    ! keeps no use for them: the out-segment entry goes first (and the segment is written), then the state
+    ! files and the manifest. A project without a set is left alone.
     subroutine discard_state_weight_set( project, projfile )
         class(sp_project), intent(inout) :: project
         class(string),     intent(in)    :: projfile
@@ -544,7 +544,7 @@ contains
 
     ! ---- private ----
 
-    !> hold the column of one state (read on demand; the set was validated by new)
+    ! hold the column of one state (read on demand; the set was validated by new)
     subroutine load_state( self, state )
         class(state_weight_set), intent(inout) :: self
         integer,                 intent(in)    :: state
@@ -567,7 +567,7 @@ contains
         if( state < 1 .or. state > self%manifest%nstates ) THROW_HARD('state out of range of the state weight set')
     end subroutine check_state
 
-    !> read the manifest at path and validate every file of it against the project
+    ! read the manifest at path and validate every file of it against the project
     subroutine open_set( self, path, project, particles, status, message )
         class(state_weight_set), intent(inout) :: self
         class(string),           intent(in)    :: path
@@ -667,14 +667,14 @@ contains
         call fpath%kill
     end subroutine open_set
 
-    !> Whether a weight makes its row a member of the weight's state, given the row's cutoff
+    ! Whether a weight makes its row a member of the weight's state, given the row's cutoff
     elemental logical function is_member( weight, cutoff )
         real(real32), intent(in) :: weight, cutoff
         is_member = weight > STATE_WEIGHT_FLOOR .and. weight >= cutoff
     end function is_member
 
-    !> The membership cutoff of every row of a weight table (rows, states): the smallest of the row's largest
-    !! weights that together carry STATE_WEIGHT_ENERGY of its energy. A row without weight gets zero.
+    ! The membership cutoff of every row of a weight table (rows, states): the smallest of the row's largest
+    ! weights that together carry STATE_WEIGHT_ENERGY of its energy. A row without weight gets zero.
     pure subroutine row_cutoffs( table, cutoff )
         real(real32), intent(in)  :: table(:,:)
         real(real32), intent(out) :: cutoff(:)
@@ -705,7 +705,7 @@ contains
         enddo
     end subroutine row_cutoffs
 
-    !> raw mass, effective sample size and hard population of one full column, as the manifest records them
+    ! raw mass, effective sample size and hard population of one full column, as the manifest records them
     subroutine column_populations( column, flags, mass, ess, pop )
         real(real32),  intent(in)  :: column(:)
         integer(int8), intent(in)  :: flags(:)
@@ -719,7 +719,7 @@ contains
         pop   = count(flags == 1_int8)
     end subroutine column_populations
 
-    !> applied mass, effective sample size and member count of one column over a row subset
+    ! applied mass, effective sample size and member count of one column over a row subset
     subroutine row_populations( column, cutoff, rows, mass, ess, n )
         real(real32), intent(in)  :: column(:), cutoff(:)
         integer,      intent(in)  :: rows(:)

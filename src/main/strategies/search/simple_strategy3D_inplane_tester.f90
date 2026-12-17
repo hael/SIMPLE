@@ -38,13 +38,13 @@ implicit none
 private
 public :: run_all_strategy3D_inplane_tests
 
-!> a pass on a team larger than nthr_glob, which must stop
+! a pass on a team larger than nthr_glob, which must stop
 type, extends(forked_process) :: oversized_team_pass
   contains
     procedure :: execute => run_oversized_team_pass
 end type oversized_team_pass
 
-!> selects a state half among particles of which one is in no half (eo=-1), which must stop
+! selects a state half among particles of which one is in no half (eo=-1), which must stop
 type, extends(forked_process) :: halfless_selection
   contains
     procedure :: execute => select_halfless
@@ -59,11 +59,11 @@ integer,          parameter           :: VIEW_NSPACE      = 1000
 integer,          parameter           :: VIEW_CELL        = 500
 real,             parameter           :: VIEW_LP          = 6.
 real,             parameter           :: VIEW_OFF_DEG     = 3.
-real,             parameter           :: VIEW_DIR_STEP    = 30.   !< the tilt direction: the first multiple whose truth keeps the cell nearest
+real,             parameter           :: VIEW_DIR_STEP    = 30.   ! the tilt direction: the first multiple whose truth keeps the cell nearest
 real,             parameter           :: VIEW_PSI_DEG     = 17.3
 real,             parameter           :: VIEW_SHIFT(2)    = [1.4, -0.6]
 real(dp),         parameter           :: VIEW_FLOOR_DEG   = 0.25d0
-real(dp),         parameter           :: VIEW_OFF_TOL_DEG = 0.1d0 !< "keeps its 3 deg": within 0.1 deg of the offset
+real(dp),         parameter           :: VIEW_OFF_TOL_DEG = 0.1d0 ! "keeps its 3 deg": within 0.1 deg of the offset
 real(dp),         parameter           :: VIEW_SIGMA_RTOL  = 1.d-4
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp),         allocatable, target :: view_sigma2(:,:)
@@ -95,8 +95,8 @@ contains
         call test_view_recovery()
     end subroutine run_all_strategy3D_inplane_tests
 
-    !> the reconstruction's state halves (rec_state_half, also the PCG backend's) take the used particles' half
-    !! through get_half: a used particle with eo=-1 stops; a rejected one (state 0) is not looked at
+    ! the reconstruction's state halves (rec_state_half, also the PCG backend's) take the used particles' half
+    ! through get_half: a used particle with eo=-1 stops; a rejected one (state 0) is not looked at
     subroutine test_rec_state_half_stops_on_eo()
         class(builder), allocatable, target :: build
         integer,        allocatable         :: selected(:)
@@ -113,7 +113,7 @@ contains
         call build%spproj%kill
     end subroutine test_rec_state_half_stops_on_eo
 
-    !> four particles, eo [0,1,-1,0]; particle 3 has state @p state3, the others state 1
+    ! four particles, eo [0,1,-1,0]; particle 3 has state state3, the others state 1
     subroutine make_half_field( build, state3 )
         class(builder), target, intent(inout) :: build
         integer,                intent(in)    :: state3
@@ -138,8 +138,8 @@ contains
         call rec_state_half(build, 1, 0, [1,2,3,4], selected)
     end subroutine select_halfless
 
-    !> a pass's per-thread particle images are sized by the team its regions run, not by nthr_glob
-    !! (OpenMP builds only)
+    ! a pass's per-thread particle images are sized by the team its regions run, not by nthr_glob
+    ! (OpenMP builds only)
     subroutine test_pass_state_team_sized()
         class(parameters), allocatable :: params
         class(builder),    allocatable :: build
@@ -175,7 +175,7 @@ contains
         !$ call omp_set_num_threads(nteam_saved)
     end subroutine test_pass_state_team_sized
 
-    !> a team of at most nthr_glob passes; a larger one stops (in a child; OpenMP builds only)
+    ! a team of at most nthr_glob passes; a larger one stops (in a child; OpenMP builds only)
     subroutine test_pass_team_check()
         type(oversized_team_pass) :: child
         integer                   :: nthr_saved, nteam_saved
@@ -208,7 +208,7 @@ contains
         call check_pass_team('run_oversized_team_pass')
     end subroutine run_oversized_team_pass
 
-    !> nrefs candidates, one thread; the continuous arrays only on request
+    ! nrefs candidates, one thread; the continuous arrays only on request
     subroutine alloc_state( nrefs, continuous )
         integer, intent(in) :: nrefs
         logical, intent(in) :: continuous
@@ -237,8 +237,8 @@ contains
         call assert_false(valid, 'the upper grid seed is not a valid continuous result')
     end subroutine test_grid_seed
 
-    !> default-off storage holds only score, shift and integer angle; storing must not
-    !! require or create continuous-only state
+    ! default-off storage holds only score, shift and integer angle; storing must not
+    ! require or create continuous-only state
     subroutine test_storage_without_continuous_arrays()
         type(strategy3D_srch) :: srch
         write(*,'(A)') 'test_storage_without_continuous_arrays'
@@ -295,8 +295,8 @@ contains
         call clean_strategy3D
     end subroutine test_joint_storage
 
-    !> refine-only policy: the joint solve only refines the committed pose; a finite
-    !! no-improvement result stores the selected seed and is not continuous-valid
+    ! refine-only policy: the joint solve only refines the committed pose; a finite
+    ! no-improvement result stores the selected seed and is not continuous-valid
     subroutine test_discrete_seed_storage_and_invalid_predicate()
         real, parameter :: SEED_SHIFT(2) = [1.25, -0.75]
         type(strategy3D_srch) :: srch
@@ -332,9 +332,9 @@ contains
             &'the first grid angle maps to e3 = 0 in continuous mode')
     end subroutine test_resolve_inplane_e3
 
-    !> inpl_cont: internal, default no, not a command-line key
-    !! since release 4, so no refine program exposes it; pose_cont is stripped from a
-    !! child command line as a matcher-only option
+    ! inpl_cont: internal, default no, not a command-line key
+    ! since release 4, so no refine program exposes it; pose_cont is stripped from a
+    ! child command line as a matcher-only option
     subroutine test_inpl_cont_policy()
         type(cmdline)    :: cline, child_cline
         type(parameters) :: defaults
@@ -356,8 +356,8 @@ contains
         call cline%kill
     end subroutine test_inpl_cont_policy
 
-    !> the phase derivation: refine=cont runs with inpl_cont off and is a Cartesian pass, the follow-up
-    !! with pose_cont=yes; a discrete mode keeps the internal default
+    ! the phase derivation: refine=cont runs with inpl_cont off and is a Cartesian pass, the follow-up
+    ! with pose_cont=yes; a discrete mode keeps the internal default
     subroutine test_inpl_cont_derivation()
         class(parameters), allocatable :: params
         type(cmdline) :: cline
@@ -389,9 +389,9 @@ contains
         call cline%kill
     end subroutine test_inpl_cont_derivation
 
-    !> the polar shift map's key: on by default under euclid in a polar mode with shifts, the classic modes
-    !! included; the legacy increment prior off under it; zero switches the key off and
-    !! gives the legacy prior back, as the stage controllers pass it
+    ! the polar shift map's key: on by default under euclid in a polar mode with shifts, the classic modes
+    ! included; the legacy increment prior off under it; zero switches the key off and
+    ! gives the legacy prior back, as the stage controllers pass it
     subroutine test_key_derivation()
         class(parameters), allocatable :: params
         type(cmdline)     :: cline
@@ -428,7 +428,7 @@ contains
         call cline%kill
     end subroutine test_key_derivation
 
-    !> a search control of the named UI program; with expected_default, one with that default
+    ! a search control of the named UI program; with expected_default, one with that default
     logical function has_search_input( program_name, key, expected_default ) result( found )
         character(len=*),           intent(in) :: program_name, key
         character(len=*), optional, intent(in) :: expected_default
@@ -459,12 +459,12 @@ contains
         enddo
     end function has_search_input
 
-    !> N10: the matcher takes the shift increment of a search from the project orientation
-    !! before and after srch, where it formerly read the search object's previous shift
-    !! (s%prev_shvec). That shift is the one stored in the project before the search: both
-    !! preparations of the search object (prep4srch, prep4prob) set it from the stored record.
-    !! Fixture: a one-particle strategy3D toolbox on a small phantom. Expected value: the
-    !! stored shift.
+    ! N10: the matcher takes the shift increment of a search from the project orientation
+    ! before and after srch, where it formerly read the search object's previous shift
+    ! (s%prev_shvec). That shift is the one stored in the project before the search: both
+    ! preparations of the search object (prep4srch, prep4prob) set it from the stored record.
+    ! Fixture: a one-particle strategy3D toolbox on a small phantom. Expected value: the
+    ! stored shift.
     subroutine test_previous_shift_is_stored_shift()
         character(len=*), parameter :: PHANTOM         = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter :: STORED_SHIFT(2) = [1.25, -0.75]
@@ -488,9 +488,9 @@ contains
         call del_file(PHANTOM)
     end subroutine test_previous_shift_is_stored_shift
 
-    !> A previous pose at a pole, where set_euler leaves e3 at 0 with the in-plane angle in e1: prep4prob reads its
-    !! in-plane index about the previous direction, at both poles of the two-direction grid, and assign_ori measures
-    !! the in-plane distance between the discrete cells, the previous angle off the grid by 0.3 steps
+    ! A previous pose at a pole, where set_euler leaves e3 at 0 with the in-plane angle in e1: prep4prob reads its
+    ! in-plane index about the previous direction, at both poles of the two-direction grid, and assign_ori measures
+    ! the in-plane distance between the discrete cells, the previous angle off the grid by 0.3 steps
     subroutine test_previous_inplane_at_poles()
         character(len=*),  parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         class(builder),    allocatable, target :: b
@@ -530,9 +530,9 @@ contains
         call del_file(PHANTOM)
     end subroutine test_previous_inplane_at_poles
 
-    !> The committed pose's view refinement (cont_view): a noiseless KB projection of the phantom at R = Rz(psi) T(w) R_cell,
-    !! 3 deg off the nearest of 1,000 cells, 17.3 deg in-plane and (1.4, -0.6) px, refined from the cell, its nearest grid
-    !! rotation and a zero shift through the candidate solver and the matrix pose commit
+    ! The committed pose's view refinement (cont_view): a noiseless KB projection of the phantom at R = Rz(psi) T(w) R_cell,
+    ! 3 deg off the nearest of 1,000 cells, 17.3 deg in-plane and (1.4, -0.6) px, refined from the cell, its nearest grid
+    ! rotation and a zero shift through the candidate solver and the matrix pose commit
     subroutine test_view_recovery()
         character(len=6), parameter :: MODES(2) = [character(len=6) :: 'no', 'lm']
         integer        :: imode
@@ -778,7 +778,7 @@ contains
 
     end subroutine test_view_recovery
 
-    !> the 4-blob phantom of simple_pftc_inplane_tester (box 64 at 1.3 A, unmasked)
+    ! the 4-blob phantom of simple_pftc_inplane_tester (box 64 at 1.3 A, unmasked)
     subroutine write_view_phantom()
         integer, parameter   :: NB         = 4
         real,    parameter   :: CTRS(3,NB) = reshape([-9.,-5.,3., 7.,8.,-5., 0.,-10.,-8., 5.,-3.,10.], [3,NB])
@@ -805,8 +805,8 @@ contains
         call vol%kill
     end subroutine write_view_phantom
 
-    !> a one-particle strategy3D toolbox on a small phantom (two directions), the particle at a stored shift, the
-    !! search object prepared for the probabilistic route; trs a shift search's window (none by default)
+    ! a one-particle strategy3D toolbox on a small phantom (two directions), the particle at a stored shift, the
+    ! search object prepared for the probabilistic route; trs a shift search's window (none by default)
     subroutine one_particle_fixture( phantom, stored_shift, b, p, cline, srch, spec, trs, objfun, box_crop, mskdiam )
         character(len=*),           intent(in)    :: phantom
         real,                       intent(in)    :: stored_shift(2)
@@ -865,7 +865,7 @@ contains
         call srch%prep4prob
     end subroutine one_particle_fixture
 
-    !> a half ring shifted by s with the calculator's phase (shift_args), as a particle at shift s
+    ! a half ring shifted by s with the calculator's phase (shift_args), as a particle at shift s
     pure subroutine shift_half_ring( pftsz, kfromto, box, s, pft )
         integer,     intent(in)    :: pftsz, kfromto(2), box
         real,        intent(in)    :: s(2)
@@ -875,10 +875,10 @@ contains
         pft = pft * cmplx(cos(ax * s(1) + ay * s(2)), sin(ax * s(1) + ay * s(2)), kind=sp)
     end subroutine shift_half_ring
 
-    !> One convention for the table's increments: every increment is in the particle's axes. The window
-    !! path writes minimize(sh_rot=.true.), the optimizer's shift rotated from the reference's axes at the rotation it
-    !! was found at; the map path writes the drawn cell rotated the same way; the consumer adds the increment to the
-    !! stored shift unconverted
+    ! One convention for the table's increments: every increment is in the particle's axes. The window
+    ! path writes minimize(sh_rot=.true.), the optimizer's shift rotated from the reference's axes at the rotation it
+    ! was found at; the map path writes the drawn cell rotated the same way; the consumer adds the increment to the
+    ! stored shift unconverted
     subroutine test_table_increment_axes()
         character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter   :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [1.5, -2.0], TRS = 5.
@@ -946,9 +946,9 @@ contains
         call del_file(PHANTOM)
     end subroutine test_table_increment_axes
 
-    !> The map-initialised refinement (the window map's mode, then the L-BFGS from its cell in a box of
-    !! one map step about it, minimize_in_cell) reaches the lattice-initialised search's optimum on the
-    !! white-reference fixture, at the same rotation; the calls of the fills (shiftmap_srch), under euclid
+    ! The map-initialised refinement (the window map's mode, then the L-BFGS from its cell in a box of
+    ! one map step about it, minimize_in_cell) reaches the lattice-initialised search's optimum on the
+    ! white-reference fixture, at the same rotation; the calls of the fills (shiftmap_srch), under euclid
     subroutine test_map_initialised_refinement()
         character(len=*), parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter           :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [1.5, -2.0], TRS = 5.
@@ -1024,9 +1024,9 @@ contains
         call del_file(PHANTOM)
     end subroutine test_map_initialised_refinement
 
-    !> The continuous route's joint domain contains the incoming pose. A pose found on a disk beyond
-    !! the window (the white-reference fixture shifted by S_TRUE, refined within +-8 px) goes through the committed
-    !! pose's continuous route under trs = 2: it comes back unclipped and scored no worse than itself
+    ! The continuous route's joint domain contains the incoming pose. A pose found on a disk beyond
+    ! the window (the white-reference fixture shifted by S_TRUE, refined within +-8 px) goes through the committed
+    ! pose's continuous route under trs = 2: it comes back unclipped and scored no worse than itself
     subroutine test_continuous_seed_beyond_window()
         character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter   :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [4.0, -3.5], RDISK = 8.
@@ -1089,7 +1089,7 @@ contains
         call del_file(PHANTOM)
     end subroutine test_continuous_seed_beyond_window
 
-    !> Both 3D consumers demote a square-interior optimum outside the disk to the incoming cell, at several rotated frames.
+    ! Both 3D consumers demote a square-interior optimum outside the disk to the incoming cell, at several rotated frames.
     subroutine test_continuous_disk_boundary()
         character(len=*),       parameter           :: PHANTOM = 'tmp_strategy3D_disk_boundary.mrc'
         real,                   parameter           :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
@@ -1184,9 +1184,9 @@ contains
         call del_file(PHANTOM)
     end subroutine test_continuous_disk_boundary
 
-    !> The in-plane row of a solved pose at the increment both continuous solves return (bank, stored frame): its
-    !! minimum within one bin of the solved angle, its value at that bin the shifted-reference kernel at
-    !! shift_ptcl2ref(sh, rot), and the increment beating the negated and rotated frames there
+    ! The in-plane row of a solved pose at the increment both continuous solves return (bank, stored frame): its
+    ! minimum within one bin of the solved angle, its value at that bin the shifted-reference kernel at
+    ! shift_ptcl2ref(sh, rot), and the increment beating the negated and rotated frames there
     subroutine test_solved_row_frame()
         character(len=*), parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter           :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [2.5, -2.0], TRS = 5.
@@ -1284,11 +1284,11 @@ contains
         call del_file(PHANTOM)
     end subroutine test_solved_row_frame
 
-    !> A reconstruction observation is the same whether its record is kept or the particle is read
-    !! again. The search preparation of a particle on the disk normalises it under the box's mask and notes the choice
-    !! (note_obs_mask); its record (the prepared transform's unshifted crop) equals the reread through
-    !! prep_rec_observation_ptcl, which the ordinary mask would not give (an off-centred Gaussian on a structured
-    !! background); a particle in its window notes the ordinary mask
+    ! A reconstruction observation is the same whether its record is kept or the particle is read
+    ! again. The search preparation of a particle on the disk normalises it under the box's mask and notes the choice
+    ! (note_obs_mask); its record (the prepared transform's unshifted crop) equals the reread through
+    ! prep_rec_observation_ptcl, which the ordinary mask would not give (an off-centred Gaussian on a structured
+    ! background); a particle in its window notes the ordinary mask
     subroutine test_rec_observation_mask()
         character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         type(builder),    target      :: b
@@ -1364,7 +1364,7 @@ contains
 
     contains
 
-        !> the record writer's transform (the search preparation, then the unshifted crop) against the reread
+        ! the record writer's transform (the search preparation, then the unshifted crop) against the reread
         subroutine record_and_reread
             call work%copy(raw)
             call prepimg4align(p, b, 1, work, out, out_pd)

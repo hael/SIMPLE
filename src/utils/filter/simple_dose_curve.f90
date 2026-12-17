@@ -15,19 +15,19 @@ public :: run_all_dose_curve_tests
 private
 
 character(len=*), parameter :: VERSION_LINE = '# SIMPLE dose curve 1'
-integer,          parameter :: NHEADER      = 7        !< program kv dose_per_fraction band line contrast nknots
+integer,          parameter :: NHEADER      = 7        ! program kv dose_per_fraction band line contrast nknots
 real(dp),         parameter :: KV_ATOL      = 1.e-3_dp
-real(dp),         parameter :: DOSE_RTOL    = 1.e-5_dp !< the saved dose per fraction is single precision
+real(dp),         parameter :: DOSE_RTOL    = 1.e-5_dp ! the saved dose per fraction is single precision
 
 type :: dose_curve
     private
     integer               :: nknots = 0
     real(dp)              :: kv       = 0._dp, dose_per_fraction = 0._dp, hp = 0._dp, lp = 0._dp
     real(dp)              :: b0       = 0._dp, beta = 0._dp, lnc0 = 0._dp, gamma = 0._dp
-    integer,  allocatable :: ffrom(:), fto(:) !< (nknots) movie fractions of each window
-    real(dp), allocatable :: dose(:)          !< (nknots) scaled dose at the window centre
-    real(dp), allocatable :: c(:), b(:)       !< (nknots) contrast and B-factor relative to window 1
-    logical,  allocatable :: used(:)          !< (nknots) the window's attenuation was fitted
+    integer,  allocatable :: ffrom(:), fto(:) ! (nknots) movie fractions of each window
+    real(dp), allocatable :: dose(:)          ! (nknots) scaled dose at the window centre
+    real(dp), allocatable :: c(:), b(:)       ! (nknots) contrast and B-factor relative to window 1
+    logical,  allocatable :: used(:)          ! (nknots) the window's attenuation was fitted
     logical               :: l_exists = .false.
   contains
     procedure          :: new
@@ -42,14 +42,14 @@ type :: dose_curve
 end type dose_curve
 
 interface
-    !> white-box tests (submodule simple_dose_curve_tester, built only with BUILD_TESTS=ON)
+    ! white-box tests (submodule simple_dose_curve_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_dose_curve_tests()
     end subroutine run_all_dose_curve_tests
 end interface
 
 contains
 
-    !> the dose coordinate of calc_dose_weights: physical dose divided by 0.8 at 200 kV and by 0.64 at 100 kV
+    ! the dose coordinate of calc_dose_weights: physical dose divided by 0.8 at 200 kV and by 0.64 at 100 kV
     pure real(dp) function scaled_dose( dose, kv ) result( x )
         real(dp), intent(in) :: dose, kv
         x = dose
@@ -57,8 +57,8 @@ contains
         if( abs(kv - 100._dp) < 1._dp ) x = dose / 0.64_dp
     end function scaled_dose
 
-    !> nknots windows recorded at kv with a physical dose per fraction; band in A; in the scaled dose D the
-    !! line is B = b0 + beta D and the contrast ln c = lnc0 - gamma D
+    ! nknots windows recorded at kv with a physical dose per fraction; band in A; in the scaled dose D the
+    ! line is B = b0 + beta D and the contrast ln c = lnc0 - gamma D
     subroutine new( self, nknots, kv, dose_per_fraction, hp, lp, b0, beta, lnc0, gamma )
         class(dose_curve), intent(inout) :: self
         integer,           intent(in)    :: nknots
@@ -80,7 +80,7 @@ contains
         self%l_exists = .true.
     end subroutine new
 
-    !> one window: its fractions, scaled centre dose, contrast and B-factor, and whether its fit is used
+    ! one window: its fractions, scaled centre dose, contrast and B-factor, and whether its fit is used
     subroutine set_knot( self, i, ffrom, fto, dose, c, b, used )
         class(dose_curve), intent(inout) :: self
         integer,           intent(in)    :: i, ffrom, fto
@@ -122,7 +122,7 @@ contains
         call fclose(funit)
     end subroutine write
 
-    !> parse and validate a curve file; on failure the curve is left empty and message says why
+    ! parse and validate a curve file; on failure the curve is left empty and message says why
     logical function read( self, fname, message ) result( ok )
         class(dose_curve), intent(inout) :: self
         class(string),     intent(in)    :: fname
@@ -248,7 +248,7 @@ contains
             end select
         end function header_slot
 
-        !> the key and its values
+        ! the key and its values
         integer function header_ntokens( s ) result( n )
             integer, intent(in) :: s
             select case(s)
@@ -261,7 +261,7 @@ contains
 
     end function read
 
-    !> the curve holds for a movie at its voltage and dose rate, the single rate of the producer
+    ! the curve holds for a movie at its voltage and dose rate, the single rate of the producer
     logical function check_movie( self, kv, dose_per_frame, message ) result( ok )
         class(dose_curve), intent(in)  :: self
         real(dp),          intent(in)  :: kv, dose_per_frame
@@ -285,7 +285,7 @@ contains
         endif
     end function check_movie
 
-    !> contrast and B-factor of each movie fraction, at the fraction's centre dose
+    ! contrast and B-factor of each movie fraction, at the fraction's centre dose
     subroutine fraction_weights( self, nframes, dose_per_frame, kv, cfrac, bfrac )
         class(dose_curve),     intent(in)    :: self
         integer,               intent(in)    :: nframes
@@ -304,9 +304,9 @@ contains
         enddo
     end subroutine fraction_weights
 
-    !> contrast and B-factor at scaled dose x: linear in ln c and B between fitted windows, the first segment
-    !! continued before the first window, and after the last the line's slopes, clamped so that an
-    !! unmeasured fraction never gains on the last measured one
+    ! contrast and B-factor at scaled dose x: linear in ln c and B between fitted windows, the first segment
+    ! continued before the first window, and after the last the line's slopes, clamped so that an
+    ! unmeasured fraction never gains on the last measured one
     pure subroutine evaluate( self, x, c, b )
         class(dose_curve), intent(in)  :: self
         real(dp),          intent(in)  :: x
@@ -330,7 +330,7 @@ contains
         b = (1._dp - t) * self%b(k(j)) + t * self%b(k(j+1))
     end subroutine evaluate
 
-    !> the invariants the extraction relies on
+    ! the invariants the extraction relies on
     logical function validate( self, message ) result( ok )
         class(dose_curve), intent(in)  :: self
         type(string),      intent(out) :: message
@@ -373,7 +373,7 @@ contains
         ok = .true.
     end function validate
 
-    !> number of blank-separated tokens of a line
+    ! number of blank-separated tokens of a line
     pure integer function ntokens( text ) result( n )
         character(len=*), intent(in) :: text
         logical :: inside

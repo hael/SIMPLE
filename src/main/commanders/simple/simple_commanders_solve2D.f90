@@ -19,7 +19,7 @@ type, extends(commander_base) :: commander_solve2D
     procedure :: execute => exec_solve2D
 end type commander_solve2D
 
-!> solve2D on stack-bound subsets of a project, one independent run each (exec_solve2D_chunks)
+! solve2D on stack-bound subsets of a project, one independent run each (exec_solve2D_chunks)
 type, extends(commander_base) :: commander_solve2D_chunks
   contains
     procedure :: execute => exec_solve2D_chunks
@@ -70,7 +70,7 @@ contains
         ! other
         class(oris), pointer     :: spproj_field
         integer,     allocatable :: seed_parent(:), seed_pops(:)
-        real,        allocatable :: res05_hist(:) !< the class FRC=0.5 particle quantile at the ends of the executed stages
+        real,        allocatable :: res05_hist(:) ! the class FRC=0.5 particle quantile at the ends of the executed stages
         type(parameters)        :: params
         type(sp_project)        :: spproj
         type(gui_communicator)  :: gui_comm
@@ -330,9 +330,9 @@ contains
             endif
         end subroutine set_dims
 
-        !> the stage omission's evidence (solve2D_stage_behind_frc05): the FRC=0.5 resolution the classes of
-        !! FRC05_SKIP_PTCL_FRAC of the particles reached at the stage's end, from the class FRCs the stage wrote,
-        !! with the fraction of the particles in classes past the next planned limit
+        ! the stage omission's evidence (solve2D_stage_behind_frc05): the FRC=0.5 resolution the classes of
+        ! FRC05_SKIP_PTCL_FRAC of the particles reached at the stage's end, from the class FRCs the stage wrote,
+        ! with the fraction of the particles in classes past the next planned limit
         subroutine record_stage_frc05
             real :: res05_q, frac_past, lp_next
             lp_next = 0.
@@ -735,7 +735,7 @@ contains
             if( allocated(phase_label) ) deallocate(phase_label)
         end subroutine execute_refine2D
 
-        !> the resumed stages consume the canonical sigma2 state: the one rebuild entry
+        ! the resumed stages consume the canonical sigma2 state: the one rebuild entry
         subroutine ensure_resume_sigma_state
             use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
             logical :: l_rebuilt
@@ -1192,9 +1192,9 @@ contains
 
     end subroutine exec_solve2D_chunks
 
-    ! The chunks of solve2D_chunks (@p chunks, params%nchunks of them) and their solve2D command
-    ! line @p cline_refine2D_chunk, from the program's @p params and command line @p cline; the
-    ! chunks take the computing environment of @p spproj.
+    ! The chunks of solve2D_chunks (`chunks`, params%nchunks of them) and their solve2D command
+    ! line cline_refine2D_chunk, from the program's `params` and command line cline; the
+    ! chunks take the computing environment of spproj.
     subroutine init_chunk_clustering( params, cline, spproj, cline_refine2D_chunk, chunks )
         use simple_defs_environment, only: SIMPLE_STREAM_CHUNK_NTHR
         use simple_solve2D_chunk,    only: solve2D_chunk
@@ -1314,8 +1314,8 @@ contains
 
     end subroutine init_chunk_clustering
 
-    ! The chunks' working dimensions: @p params box and pixel size downscaled to MAX_SMPD and no
-    ! smaller than a CHUNK_MINBOXSZ box, and the mask radius within the box; @p l_scaling is on
+    ! The chunks' working dimensions: `params` box and pixel size downscaled to MAX_SMPD and no
+    ! smaller than a CHUNK_MINBOXSZ box, and the mask radius within the box; l_scaling is on
     ! entry whether to downscale, on return whether the box was downscaled
     subroutine setup_chunk_downscaling( params, l_scaling )
         class(parameters), intent(inout) :: params
