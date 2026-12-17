@@ -53,6 +53,7 @@ contains
         call test_shuffle()
         call test_partial_shuffle()
         call test_multinomal()
+        call test_gasdev_rejection_boundary()
         call test_poisson()
         call test_keyed_vectors()
         call test_keyed_mapping()
@@ -64,6 +65,28 @@ contains
         call test_rnd_state_restore()
         call test_unset_run_seed()
     end subroutine run_all_rnd_tests
+
+    subroutine test_gasdev_rejection_boundary()
+        integer, parameter   :: PROPOSAL_STATE(8) = [495375649, 1726789594, 2068656818, -699627157, &
+            &2109616918, -2049944905, -1821248619, -178675324]
+        real,    parameter   :: EXPECTED = 1.355850595E-04
+        integer, allocatable :: seed(:), expected_state(:), actual_state(:)
+        integer :: ncalls, draw_count
+        real    :: draw
+
+        write(*,'(A)') 'test_gasdev_rejection_boundary'
+        call get_rnd_state(seed, ncalls)
+        call put_rnd_state(PROPOSAL_STATE, ncalls)
+        draw = ran3()
+        draw = ran3()
+        call get_rnd_state(expected_state, draw_count)
+        call put_rnd_state(PROPOSAL_STATE, ncalls)
+        draw = gasdev()
+        call get_rnd_state(actual_state, draw_count)
+        call put_rnd_state(seed, ncalls)
+        call assert_true(all(actual_state == expected_state), 'gasdev accepts the near-unit proposal on the first draw')
+        call assert_true(abs(draw - EXPECTED) <= 4. * spacing(EXPECTED), 'gasdev returns the near-unit proposal deviate')
+    end subroutine test_gasdev_rejection_boundary
 
     !> a routine that reseeds (a parameters object of its own) and restores the saved state leaves its caller's
     !! stream as if it had not run: the next draw and the reseed count are the caller's

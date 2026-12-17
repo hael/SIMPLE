@@ -499,12 +499,15 @@ contains
     !!          with zero mean and unit variance (from NR)
     !!  Edited for thread safety
     real function gasdev_std()
-        real :: v1, v2, r, fac
+        real     :: v1, v2, r, fac
+        real(dp) :: v1_dp
         r = 99.
         do while( r >= 1. .or. r < TINY )
             v1 = 2.*ran3( )-1.
             v2 = 2.*ran3( )-1.
-            r  = v1**2.+v2**2.
+            ! Round the second square first, then round the sum once to fix the rejection boundary.
+            v1_dp = real(v1, dp)
+            r = real(v1_dp * v1_dp + real(v2 * v2, dp))
         end do
         fac = sqrt(-2.*log(r)/r)
         ! Now make Box-Muller transformation to get the two normal deviates.
