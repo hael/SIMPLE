@@ -48,8 +48,7 @@ Silent ones first: nothing reports these.
   inputs default to Advanced, programs to Developer.
 - Loud: `make_ui` runs in every front door and stops every program on a bad descriptor (summary
   30-100 characters, display name, placeholder form, a default outside its choices, a duplicate
-  name, incomplete category). Testers pin some input sets (`simple_ui_visibility_tester.f90`;
-  `inpl_cont` in `strategies/search/simple_strategy3D_inplane_tester.f90`). A test program's
+  name, incomplete category). `simple_ui_visibility_tester.f90` pins input visibility. A test program's
   `suite=` help lists its sub-suites in table order (`scripts/simple_check.py test_registry`).
 
 ## Adding a program

@@ -4,8 +4,7 @@ use simple_core_module_api, only: dp
 use simple_pftc_srch_api
 use simple_strategy2D_alloc,   only: prep_strategy2D_thread, s2D, is_fresh_2D_start
 use simple_eul_prob_tab2D,     only: eul_prob_tab2D
-use simple_eul_prob_tab_utils, only: posterior_temperature, record_shift_state, shift_box_radius, shift_needs_disk, prob_rnd_scope, &
-    &prob_insert_inpl
+use simple_eul_prob_tab_utils, only: record_shift_state, prob_rnd_scope, prob_insert_inpl
 use simple_rnd,                only: rnd_keyed_int, rnd_draw_key, RND_FAM_ASSIGN
 use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
 use simple_shiftmap_srch,      only: shiftmap_srch
@@ -15,12 +14,6 @@ implicit none
 public :: strategy2D_srch, strategy2D_spec
 private
 #include "simple_local_flags.inc"
-
-! continuous joint-route outcomes, mirroring strategy3D_srch
-integer, parameter :: CONT_ROUTE_NOT_ATTEMPTED  = 0
-integer, parameter :: CONT_ROUTE_IMPROVED       = 1
-integer, parameter :: CONT_ROUTE_NO_IMPROVEMENT = 2
-integer, parameter :: CONT_ROUTE_INVALID        = 3 ! numerical failures and domain rejections
 
 type strategy2D_spec
     type(eul_prob_tab2D),   pointer :: eulprob_obj_part2D => null()
@@ -32,56 +25,47 @@ type strategy2D_spec
 end type strategy2D_spec
 
 type strategy2D_srch
-    class(parameters),   pointer     :: p_ptr => null()              ! pointer to parameters
-    class(builder),      pointer     :: b_ptr => null()              ! build handle for access to pftc
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj              ! origin shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj2             ! fixed-angle origin shift search object
-    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj        ! initial shift search on the previous reference
-    type(pftc_shsrch_grad)           :: joint_inpl_optimizer         ! continuous joint (sx,sy,rotind_frac) refinement
-    type(shiftmap_srch), allocatable :: smap                         ! the polar shift map under the key (l_map_run)
-    integer                          :: nrefs                    = 0 ! number of references
-    integer                          :: nrots                    = 0 ! number of in-plane rotations in polar representation
-    integer                          :: nrefs_eval               = 0 ! nr of references evaluated
-    integer                          :: nsolns                   = 0 ! # distinct refs with a stored solution this search
-    integer                          :: prev_class               = 0 ! previous class index
-    integer                          :: prev_class_mi            = 0 ! previous class used for overlap reporting
-    integer                          :: best_class               = 0 ! best class index found by search
-    integer                          :: best_rot                 = 0 ! best in-plane rotation found by search
-    integer                          :: prev_rot                 = 0 ! previous in-plane rotation found by search
-    integer                          :: iptcl                    = 0 ! global particle index
-    integer                          :: iptcl_batch              = 0 ! index in pre-allocated batch array
-    integer                          :: iptcl_map                = 0 ! index in all contiguous batches combined
-    integer                          :: ithr                     = 0 ! current thread
-    real                             :: prev_shvec(2)            = 0.      ! previous origin shift vector
-    real                             :: best_shvec(2)            = 0.      ! best shift vector found by search
-    real                             :: xy_first(2)              = 0.      ! initial shifts identified by searching the previous best reference
-    real                             :: xy_first_rot(2)          = 0.      ! initial shifts identified by searching the previous best reference, rotated
-    real                             :: prev_corr                = -1.     ! previous best correlation
-    real                             :: best_corr                = -1.     ! best corr found by search
-    real                             :: trs                      = 0.      ! shift boundary
-    logical                          :: l_sh_first               = .false. ! Whether to search the shifts on previous best reference
-    logical                          :: l_fresh_start            = .false. ! Whether previous alignment parameters are intentionally ignored
-    logical                          :: l_map_run                = .false. ! the classic search centres with the polar shift map (shift_sigma)
-    logical                          :: l_map                    = .false. ! ... and searches this particle's shifts this iteration
-    logical                          :: l_peaks_mapped           = .false. ! the peaks' joint in-plane screen refined the classes this search
-    logical                          :: continuous_active        = .false. ! selected candidates receive continuous refinement
-    logical                          :: has_continuous_e3        = .false. ! whether continuous_e3 is valid
-    real                             :: continuous_e3            = 0.      ! continuous e3 angle for the selected candidate
-    integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED ! joint-route outcome for the selected candidate
+    class(parameters),   pointer     :: p_ptr => null()       ! pointer to parameters
+    class(builder),      pointer     :: b_ptr => null()       ! build handle for access to pftc
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj       ! origin shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj2      ! fixed-angle origin shift search object
+    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj ! initial shift search on the previous reference
+    type(shiftmap_srch), allocatable :: smap                  ! the polar shift map under the key (l_map_run)
+    integer                          :: nrefs           = 0   ! number of references
+    integer                          :: nrots           = 0   ! number of in-plane rotations in polar representation
+    integer                          :: nrefs_eval      = 0   ! nr of references evaluated
+    integer                          :: nsolns          = 0   ! # distinct refs with a stored solution this search
+    integer                          :: prev_class      = 0   ! previous class index
+    integer                          :: prev_class_mi   = 0   ! previous class used for overlap reporting
+    integer                          :: best_class      = 0   ! best class index found by search
+    integer                          :: best_rot        = 0   ! best in-plane rotation found by search
+    integer                          :: prev_rot        = 0   ! previous in-plane rotation found by search
+    integer                          :: iptcl           = 0   ! global particle index
+    integer                          :: iptcl_batch     = 0   ! index in pre-allocated batch array
+    integer                          :: iptcl_map       = 0   ! index in all contiguous batches combined
+    integer                          :: ithr            = 0   ! current thread
+    real                             :: prev_shvec(2)   = 0.  ! previous origin shift vector
+    real                             :: best_shvec(2)   = 0.  ! best shift vector found by search
+    real                             :: xy_first(2)     = 0.  ! initial shifts identified by searching the previous best reference
+    real                             :: xy_first_rot(2) = 0.  ! initial shifts identified by searching the previous best reference, rotated
+    real                             :: prev_corr       = -1. ! previous best correlation
+    real                             :: best_corr       = -1. ! best corr found by search
+    real                             :: trs             = 0.  ! shift boundary
+    logical                          :: l_sh_first      = .false. ! Whether to search the shifts on previous best reference
+    logical                          :: l_fresh_start   = .false. ! Whether previous alignment parameters are intentionally ignored
+    logical                          :: l_map_run       = .false. ! the classic search centres with the polar shift map (shift_sigma)
+    logical                          :: l_map           = .false. ! ... and searches this particle's shifts this iteration
+    logical                          :: l_peaks_mapped  = .false. ! the peaks' joint in-plane screen refined the classes this search
   contains
     procedure          :: new
     procedure          :: prep4srch
     procedure          :: inpl_srch_first
     procedure          :: inpl_srch
-    procedure          :: refine_selected_continuously
     procedure          :: inpl_srch_peaks
     procedure, private :: map_srch
     procedure          :: store_solution
     procedure          :: note_origin_best
     procedure          :: assign_ori
-    procedure          :: uses_continuous_refinement
-    procedure          :: continuous_pose_committed
-    procedure          :: get_continuous_route_status
     procedure          :: kill
 end type strategy2D_srch
 
@@ -92,8 +76,7 @@ contains
         class(parameters), target, intent(in)    :: params
         class(strategy2D_spec),    intent(in)    :: spec
         class(builder),    target, intent(in)    :: build
-        real    :: lims(2,2), lims_init(2,2), joint_lims(3,2)
-        logical :: continuous_eligible
+        real :: lims(2,2), lims_init(2,2)
         call self%kill
         ! set pointer to parameters
         self%p_ptr => params
@@ -107,15 +90,6 @@ contains
         self%nrots       = self%b_ptr%pftc%get_nrots()
         if( self%nrots < 1 ) THROW_HARD('strategy2D_srch constructed before PFTC rotations were initialized')
         self%nrefs_eval  = 0
-        continuous_eligible = self%b_ptr%pftc%is_joint_grad_objfun() .and. trim(self%p_ptr%tseries) /= 'yes'
-        if( trim(self%p_ptr%inpl_cont) == 'yes' .and. trim(self%p_ptr%tseries) /= 'yes' .and. &
-            &(.not. continuous_eligible) )then
-            THROW_HARD('inpl_cont=yes requires a supported Euclidean or cc joint objective')
-        endif
-        self%continuous_active = continuous_eligible .and. self%p_ptr%l_doshift .and. &
-            &trim(self%p_ptr%inpl_cont) == 'yes'
-        self%has_continuous_e3 = .false.
-        self%continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED
         ! the polar shift map under the key: the classic modes' own path (the probability tables' consumer reads
         ! its poses from the table)
         self%l_map_run = self%p_ptr%l_centring .and. (.not. self%p_ptr%l_prob_align_mode) .and. &
@@ -137,9 +111,6 @@ contains
             call self%grad_shsrch_first_obj%new_fixed(self%b_ptr, lims, lims_init=lims_init,&
                 maxits=self%p_ptr%maxits_sh, coarse_init=.true.)
         else
-            ! selection parity: candidate scoring and shift-seed estimation
-            ! always use the legacy objects; the joint optimizer only
-            ! refines the committed assignment
             call self%grad_shsrch_obj%new_alternating(self%b_ptr, lims, lims_init=lims_init,&
                 &maxits=self%p_ptr%maxits_sh)
             if( .not. self%l_map_run ) call self%grad_shsrch_first_obj%new_alternating(self%b_ptr, lims,&
@@ -147,11 +118,6 @@ contains
         endif
         call self%grad_shsrch_obj2%new_fixed(self%b_ptr, lims, lims_init=lims_init,&
             &maxits=self%p_ptr%maxits_sh)
-        if( self%continuous_active )then
-            joint_lims(1:2,:) = lims
-            joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
-            call self%joint_inpl_optimizer%new_joint(self%b_ptr, joint_lims, self%p_ptr%maxits_sh)
-        endif
     end subroutine new
 
     subroutine prep4srch( self, os )
@@ -161,13 +127,7 @@ contains
         logical :: has_been_searched
         self%nrefs_eval = 0
         self%nsolns     = 0
-        self%has_continuous_e3 = .false.
-        self%continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED
         self%ithr       = omp_get_thread_num() + 1
-        ! the shift prior on the refinement of the committed class (the prob modes), at the particle's temperature
-        if( self%p_ptr%l_shift_prior .and. self%continuous_active .and. s2D%shift_prior_sigma2 > 0. ) &
-            &call self%joint_inpl_optimizer%set_shift_prior(s2D%shift_prior_sigma2, &
-            &posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(self%iptcl), self%b_ptr%pftc%get_pftsz()))
         ! find previous discrete alignment parameters
         self%l_fresh_start = is_fresh_2D_start(self%p_ptr, self%p_ptr%which_iter, os%isthere(self%iptcl,'class'))
         if( self%l_fresh_start )then
@@ -286,9 +246,6 @@ contains
             if( .not. self%l_peaks_mapped ) call self%map_srch(1, .false.)
             call commit_mapped_class
         else if( s2D%do_inplsrch(self%iptcl_batch) )then
-            ! selection parity: legacy post-selection refinement runs
-            ! unchanged under both inpl_cont values, so the committed
-            ! discrete pose is identical to the inpl_cont=no route
             self%best_shvec = [0.,0.]
             call self%grad_shsrch_obj%set_indices(self%best_class, self%iptcl)
             if( .not.self%grad_shsrch_obj%does_opt_angle() )then
@@ -306,9 +263,6 @@ contains
                 self%best_shvec = cxy(2:3)
             endif
         endif
-        ! refine-only: exactly one local joint solve of the committed pose,
-        ! after legacy refinement, independent of the shift-search schedule
-        if( self%continuous_active ) call self%refine_selected_continuously
 
     contains
 
@@ -389,120 +343,6 @@ contains
         deallocate(refs, irots0, corrs0, best0)
     end subroutine map_srch
 
-    ! Jointly refine the shift and in-plane angle of one selected candidate.
-    ! Probabilistic selection is complete before this routine is entered and is
-    ! authoritative: the solve refines LOCALLY around the incoming integer angle
-    ! and shift, with no global all-angle reselection -- rotationally
-    ! self-similar class averages have near-degenerate in-plane branches that a
-    ! global reselection at a slightly different shift hops on floating-point
-    ! noise (see the identical 3D treatment in refine_assignment_continuously).
-    ! An invalid solve retains the incoming assignment untouched; a valid
-    ! non-improving solve retains the pose with its re-scored objective value.
-    subroutine refine_selected_continuously( self, l_refine_shifts )
-        class(strategy2D_srch), intent(inout) :: self
-        logical, optional,      intent(in)    :: l_refine_shifts
-        real    :: rotmat(2,2), xy_native(2)
-        logical :: l_sh
-        if( .not. self%continuous_active ) return
-        ! shifts are refined only when the legacy schedule searched them this
-        ! iteration; routes whose legacy behavior never refines shifts (e.g.
-        ! refine=inpl_smpl) pass l_refine_shifts=.false. for strict parity
-        l_sh = self%p_ptr%l_doshift .and. s2D%do_inplsrch(self%iptcl_batch)
-        if( present(l_refine_shifts) ) l_sh = l_sh .and. l_refine_shifts
-        if( self%best_class < 1 .or. self%best_class > self%nrefs )then
-            self%continuous_route_outcome = CONT_ROUTE_INVALID
-            return
-        endif
-        if( self%best_rot < 1 .or. self%best_rot > self%nrots )then
-            self%continuous_route_outcome = CONT_ROUTE_INVALID
-            return
-        endif
-        call rotmat2d(self%b_ptr%pftc%get_rot(self%best_rot), rotmat)
-        xy_native = matmul(self%best_shvec, transpose(rotmat))
-        block
-            real     :: cxy(3), joint_lims(3,2), rbox, rdisk
-            real(dp) :: rotind_frac
-            integer  :: irot
-            logical  :: evaluation_valid, improved
-            ! the joint domain contains the particle's box (its disk under the key) and the incoming shift, so the solve
-            ! starts at, and is judged against, the pose it refines
-            rbox  = self%trs
-            rdisk = 0.
-            if( self%p_ptr%l_centring )then
-                rbox = shift_box_radius(self%b_ptr%spproj_field%get(self%iptcl, 'shsig'),&
-                    &self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box, self%trs)
-                if( shift_needs_disk(self%b_ptr%spproj_field%get(self%iptcl, 'shsig'), self%trs) ) rdisk = rbox
-            endif
-            rbox = max(rbox, maxval(abs(xy_native)))
-            joint_lims(1,:) = [-rbox, rbox]
-            joint_lims(2,:) = [-rbox, rbox]
-            if( .not. l_sh )then
-                ! pin the shifts and refine the angle only
-                joint_lims(1,:) = xy_native(1)
-                joint_lims(2,:) = xy_native(2)
-            endif
-            joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
-            call self%joint_inpl_optimizer%set_indices(self%best_class, self%iptcl)
-            call self%joint_inpl_optimizer%set_limits(joint_lims)
-            cxy = self%joint_inpl_optimizer%minimize_joint(irot, xy_native, &
-                &sh_rot=.true., rotind_frac=rotind_frac, &
-                &evaluation_valid=evaluation_valid, improved=improved, irot_in=self%best_rot, disk_radius=rdisk)
-            if( .not. evaluation_valid )then
-                ! retain the incoming assignment untouched
-                self%continuous_route_outcome = CONT_ROUTE_INVALID
-                return
-            endif
-            if( irot < 1 .or. irot > self%nrots )then
-                self%continuous_route_outcome = CONT_ROUTE_INVALID
-                return
-            endif
-            self%best_rot   = irot
-            self%best_corr  = cxy(1)
-            self%best_shvec = cxy(2:3)
-            if( improved )then
-                call store_continuous_e3(self, rotind_frac)
-                self%continuous_route_outcome = CONT_ROUTE_IMPROVED
-            else
-                ! the seed is the incoming cell re-scored at its own shift, so this
-                ! commit retains the incoming pose with a consistent objective value;
-                ! has_continuous_e3 stays false so assign_ori writes the grid angle
-                self%continuous_route_outcome = CONT_ROUTE_NO_IMPROVEMENT
-            endif
-        end block
-    end subroutine refine_selected_continuously
-
-    subroutine store_continuous_e3( self, rotind_frac )
-        class(strategy2D_srch), intent(inout) :: self
-        real(dp),               intent(in)    :: rotind_frac
-        real(dp) :: e3
-        e3 = (rotind_frac - 1.d0) * real(self%b_ptr%pftc%get_dang(),dp)
-        self%continuous_e3 = real(modulo(360.d0 - e3,360.d0))
-        self%has_continuous_e3 = .true.
-    end subroutine store_continuous_e3
-
-    pure logical function uses_continuous_refinement( self )
-        class(strategy2D_srch), intent(in) :: self
-        uses_continuous_refinement = self%continuous_active
-    end function uses_continuous_refinement
-
-    ! whether the joint route ran to a committed pose (improved or grid-seed
-    ! commit) for the currently selected candidate
-    pure logical function continuous_pose_committed( self )
-        class(strategy2D_srch), intent(in) :: self
-        continuous_pose_committed = &
-            &self%continuous_route_outcome == CONT_ROUTE_IMPROVED .or. &
-            &self%continuous_route_outcome == CONT_ROUTE_NO_IMPROVEMENT
-    end function continuous_pose_committed
-
-    pure subroutine get_continuous_route_status( self, attempted, improved, no_improvement, invalid )
-        class(strategy2D_srch), intent(in)  :: self
-        logical,                intent(out) :: attempted, improved, no_improvement, invalid
-        attempted      = self%continuous_route_outcome /= CONT_ROUTE_NOT_ATTEMPTED
-        improved       = self%continuous_route_outcome == CONT_ROUTE_IMPROVED
-        no_improvement = self%continuous_route_outcome == CONT_ROUTE_NO_IMPROVEMENT
-        invalid        = self%continuous_route_outcome == CONT_ROUTE_INVALID
-    end subroutine get_continuous_route_status
-
     subroutine inpl_srch_peaks( self, npeaks_inpl )
         class(strategy2D_srch), intent(inout) :: self
         integer,                intent(in)    :: npeaks_inpl
@@ -554,14 +394,6 @@ contains
         endif
         if( s2D%class_space_corrs(ref, self%ithr) <= -huge(1.0)/2.0 )then
             self%nsolns = self%nsolns + 1
-        elseif( self%continuous_pose_committed() .and. ref == self%best_class .and. &
-            &inpl_ind == self%best_rot )then
-            ! the joint continuous solve owns the final pose for this class
-            ! (improved or grid-seed commit): its discrete index must be
-            ! stored even when its score does not exceed the stored
-            ! peak-search score (obtained at a shift that is discarded),
-            ! otherwise assign_ori couples the committed joint shift with a
-            ! stale integer angle and drops the fractional e3
         elseif( corr <= s2D%class_space_corrs(ref, self%ithr) )then
             return
         endif
@@ -612,19 +444,8 @@ contains
             best_rot_local   = self%prev_rot
             best_corr_local  = self%prev_corr
         endif
-        ! Keep the legacy integer rotation and continuous metadata coupled.
-        ! Only the explicit Euclidean opt-in gateway may replace the grid angle
-        ! with a continuous value; all other paths reconstruct e3 from inpl.
-        if( self%has_continuous_e3 .and. best_class_local == self%best_class .and. &
-            &best_rot_local == self%best_rot )then
-            e3 = self%continuous_e3
-        else
-            e3 = 360. - self%b_ptr%pftc%get_rot(best_rot_local)
-        endif
-        ! calculate in-plane rot dist (radians) from the DISCRETE cells:
-        ! statistics parity -- search-control statistics keep legacy grid
-        ! semantics regardless of fractional pose precision, so convergence
-        ! thresholds calibrated against the legacy route stay meaningful
+        e3 = 360. - self%b_ptr%pftc%get_rot(best_rot_local)
+        ! Measure the in-plane rotation distance in radians between the two grid angles.
         if( self%l_fresh_start )then
             dist = 0.
         else
@@ -671,16 +492,12 @@ contains
         call self%grad_shsrch_obj%kill
         call self%grad_shsrch_obj2%kill
         call self%grad_shsrch_first_obj%kill
-        call self%joint_inpl_optimizer%kill
         if( allocated(self%smap) )then
             call self%smap%kill
             deallocate(self%smap)
         endif
         self%l_map_run         = .false.
         self%l_map             = .false.
-        self%continuous_active = .false.
-        self%has_continuous_e3 = .false.
-        self%continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED
     end subroutine kill
 
 end module simple_strategy2D_srch

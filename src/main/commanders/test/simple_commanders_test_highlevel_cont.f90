@@ -334,7 +334,7 @@ contains
         ! ---- a, b, c: refine3D refine=cont against the truth reference ----
         call run_refine3D_cont('a_euclid', 'euclid', 0, out_a)
         call gate_e25('a', out_a)
-        ! a pure Cartesian pass runs no separate polar in-plane refinement (inpl_cont=no)
+        ! a pure Cartesian pass leaves the polar view counters clear
         call gate%check('a_no_polar_inplane_route', all(out_a%os_ptcl3D%get_all('cont_inpl_attempted') <= 0.5))
         call run_refine3D_cont('b_cc', 'cc', 0, run_proj)
         call gate_e25('b', run_proj)

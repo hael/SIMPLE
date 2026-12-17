@@ -98,10 +98,8 @@ type :: pftc_shsrch_grad
     ! so the same x is a different stored shift at every rotation. The centre is therefore kept as the stored
     ! shift u0 (set_prior_centre: the start converted back at the rotation it was expressed at) and the penalty
     ! at rotation irot is |x - R(irot) u0|^2 = |u - u0|^2: a rotation change at a fixed x moves the stored shift
-    ! and pays for it, a rotation of x that keeps the stored shift pays nothing. (Until 2026-10-28 the centre was
-    ! the start x itself, which held only at the start's rotation: with a nonzero seed a rotation change moved
-    ! the stored shift unpenalised.) The joint route (the refinement of the committed pose) adds the same term to
-    ! its raw Euclidean loss with the centre at its continuous angle; cc has no loss scale for it
+    ! and pays for it. A rotation of x that keeps the stored shift pays nothing.
+    ! For Euclidean fits the same penalty applies at the evaluated fractional angle.
     real(dp)                      :: prior_w          = 0.d0
     real(dp)                      :: prior_u0(2)      = 0.d0                  ! the centre: the start as a stored (particle-frame) shift
     real(dp),         allocatable :: rot_cs(:,:)                              ! cos and sin of every grid rotation (2, nrots): R(irot) u0
@@ -438,9 +436,8 @@ contains
         xy0(2) = -self%rot_cs(2,irot) * self%prior_u0(1) + self%rot_cs(1,irot) * self%prior_u0(2)
     end function prior_centre_rot
 
-    ! the prior's centre in the optimizer's frame at in-plane angle ang (degrees, continuous: the joint route),
-    ! c0 = R(ang) u0, and its derivative dc0 per unit of the rotation index (the joint optimizer's third variable,
-    ! one unit = dang degrees)
+    ! Evaluate the prior centre R(ang) u0 at the in-plane angle ang in degrees.
+    ! The derivative is per unit change in the rotation index, with dang degrees per unit.
     pure subroutine prior_centre_angle( self, ang, dang, c0, dc0 )
         class(pftc_shsrch_grad), intent(in)  :: self
         real(dp),                intent(in)  :: ang, dang

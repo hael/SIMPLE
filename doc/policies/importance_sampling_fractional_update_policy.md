@@ -128,31 +128,10 @@ The nominal `update_frac` is a target used by sampling. The realized fraction in
 
 ### In-plane representation during probabilistic search
 
-`inpl_cont` does not change either sampling layer or the assignment map's
-schema. With `inpl_cont=yes`, callback-style local angle/shift profiling is
-replaced by joint `(sx,sy,rotind_frac)` optimization, but inner importance
-sampling still carries a canonical rounded in-plane index. Its stored shift is
-expressed in that rounded-index frame, and no fractional angle is persisted in
-the probability table.
-
-When a sampled class or state/projection candidate is chosen for joint
-profiling, its sampled `inpl` is not the continuous seed. The selected
-class/state/projection remains fixed, the shift is converted to the native
-particle frame, and one all-angle discrete evaluation at that exact shift
-selects the profiling seed. The continuous route does not search a 5-by-5 grid
-of alternative shifts.
-
-The hard-assignment matcher owns the durable continuous result. In 3D, the
-rounded probability-table assignment is authoritative: the matcher recovers
-its native shift and reruns the joint optimizer locally within plus or minus two
-cells of that in-plane index, without another global all-angle selection. It
-persists fractional `e3`, integer `inpl`, shift, and score for the same final
-pose. Valid non-improving work retains the incoming discrete pose with a
-consistent re-scored objective; invalid work leaves the assignment untouched.
-The 2D durable path retains its global all-angle seed selection. Neither path
-may enter the legacy callback route. These policies do not alter `sampled`,
-`updatecnt`, top-K support, assignment probabilities, or fractional-update
-weighting.
+Discrete search stores a grid in-plane index and the shift increment in the
+particle's axes. The matcher commits the drawn candidate. In 3D with
+`cont_view=lm`, the neighbourhood search fits one drawn seed per active
+state and selects the assignment from the fitted proposals.
 
 ## 4. Solve2D and Refine2D
 
@@ -659,14 +638,6 @@ assembly changes, check:
   `sample4update_reprod`?
 - Is candidate-level importance sampling kept separate from particle-level
   subset selection?
-- With `inpl_cont=yes`, does candidate profiling retain only rounded in-plane
-  metadata and defer durable fractional `e3` to the final hard assignment?
-- Does candidate profiling perform one all-angle selection at the supplied
-  shift without a coarse shift scan?
-- Does final 3D refinement retain the authoritative rounded assignment and
-  avoid a second global angle selection?
-- Can any joint no-improvement or invalid-result path accidentally enter the
-  legacy callback?
 - Are `sampled` and `updatecnt` updated consistently before downstream
   restoration or trailing consumes them?
 - Does 2D restoration use class-local realized fractions?

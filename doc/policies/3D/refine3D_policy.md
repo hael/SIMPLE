@@ -603,9 +603,8 @@ crop; the multi-state table's quadratic grid step re-scores its fitted
 shift with the same factor) and the particle's
 untempered temperature converting it
 to loss units; the search minimises and the row holds the MAP loss
-(`pftc_shsrch_grad%set_shift_prior`), and the `inpl_cont` refinement of the
-committed pose carries the same term on its joint loss, centred at the
-committed shift (`prep4prob` arms it, `prep_strategy3D` measures the width).
+(`pftc_shsrch_grad%set_shift_prior`). The continuous view solve also uses a
+shift prior centred at each drawn seed's shift.
 The distance is that of the stored shift (2026-10-28): the optimizer's shift
 at rotation `irot` is the stored shift rotated into the reference's frame,
 x = R(irot) u, so the centre is kept as the stored shift u0 (the start
@@ -943,15 +942,7 @@ particle's extras in its `srch` just before it commits the draw
 as the committed pose (`candidate_pose`: the reference's Euler pair, the
 in-plane index's angle, the stored shift as the particle's plus the
 increment), so the extras and the committed pose can never disagree on the
-axes. Where the committed pose takes the continuous in-plane route
-(`inpl_cont`, the window path) each extra takes it too, before it, from its
-own cell and shift through the same local joint solve and guards
-(`refine_extra_pose_continuously`; an invalid or non-improving solve retains
-the table's pose), so every inserted pose is at its local optimum in angle
-and shift and the direction is the only variable the insertion averages
-over; the weights stay the table's (the solve is local and bounded, so the
-losses move little and alike; Hans, 2026-11-01), and the particle's route
-status is the committed pose's. The PCG worker then accumulates the committed
+axes. The PCG worker then accumulates the committed
 pose with its weight and each extra pose as one more weighted entry of the
 operator from the same observation, laid out after the committed ones (`rec_extra_entries`,
 `accumulate_rec_extras`; `test_rec_extra_entries` pins the layout). The
@@ -1262,89 +1253,17 @@ a measurement of that earlier implementation, not a robustness guarantee for
 this arithmetic or for PfCRT. GPU-specific FFT and reduction behavior must
 still be checked when an actual backend is integrated.
 
-### Continuous in-plane policy
+### In-plane search
 
-`inpl_cont` is internal since release 4 (2026-10-03), not a command-line key.
-Its default is `no` since 2026-12-11 (maintainer's ruling: the continuous view
-solve of `cont_view` and the Cartesian pass solve the in-plane angle
-themselves); it was `yes` everywhere except under `refine=cont` before. `no`
-is the alternating search: continuous shift optimization with the discrete
-in-plane angle callback. No production path sets `yes` now; only testers do,
-and the rest of this section describes that route. The continuous view solve
-does not depend on the key. The convergence output reports the continuous
-in-plane runs when there were any. `yes` follows the **refine-only
-principle**: continuous refinement changes pose *precision*, never search
-*behavior*. Selection sees exactly what the legacy route sees -- candidate
-scoring, probability-table profiling, shift-seed estimation, and multi-peak
-shift refinement all use the legacy discrete machinery unchanged -- and the
-joint raw-Euclidean `(sx,sy,rotind_frac)` optimizer runs exactly once per
-particle per iteration, after selection, to refine the committed assignment.
-This makes the search trajectory identical to the validated legacy trajectory
-by construction; the continuous route is a strict refinement of it and cannot
-alter exploration dynamics on any sample. Objective type is a capability
-check and must never activate continuous-angle behavior by itself.
+The polar search evaluates the in-plane grid. Discrete modes commit a grid
+angle. The `cont_view=lm` route described below refines the in-plane angle
+as part of each local pose fit.
 
-Raw `objfun=euclid` and `objfun=cc` provide the analytic joint
-`(sx,sy,rotind_frac)` gradient. The cc route minimizes `-cc` with a
-quotient-rule angular derivative and maps scores as the clamped correlation
-rather than `exp(-loss)`. Parameter validation does not couple `inpl_cont` to
-`objfun` or a specific program. Objective capability
-is owned by the PFTC/search implementation. The opt-in is not restricted to `refine=shc`:
-deterministic, neighborhood, evaluation, and probabilistic matcher routes use
-the same policy wherever they commit a pose. A mode with no pose search,
-such as sigma-only setup, naturally invokes neither optimizer. Unsupported
-capability combinations fail validation rather than silently reverting to the
-callback. The joint cc route is validated on nanoparticle data as well, so
-the nano 2D/3D workflows follow the `inpl_cont=yes` default.
-
-The `continuous in-plane` sub-suite of the fast gate
-(`simple_test_exec test=unit_pftc_align2D3D`, `simple_pftc_inplane_tester`; it
-replaced `simple_test_continuous_inplane_hybrid_grad` in September 2026) guards
-the hybrid route with an integer-grid score identity, finite-difference checks
-of the derivative components, and construction of the production joint
-optimizer.
-
-Probability tables are pure legacy under both `inpl_cont` values: candidate
-scoring, shift-seed estimation, and per-candidate shift refinement use the
-legacy discrete optimizer, and the table schema remains discrete (rounded
-`inpl`, score, shift in the rounded-index frame). The joint optimizer never
-touches table construction; refining candidates would sharpen the score
-contrast the stochastic sampler sees and collapse exploration on difficult
-samples (statistics parity below addresses the same failure through the
-convergence side).
-
-After hard state/projection/in-plane assignment, the matcher runs the joint
-three-parameter optimizer locally for the selected pose -- the single joint
-solve of the iteration. The assignment index is authoritative: it converts
-the stored shift back to the native particle frame and seeds a solve bounded
-to plus or minus two in-plane cells, without another global all-angle
-selection. An accepted result persists one coupled pose: fractional Euler
-`e3`, nearest integer `inpl`, shift, and score. A finite non-improving
-evaluation retains the incoming discrete pose with its re-scored objective
-value. A numerically invalid evaluation leaves the incoming assignment
-untouched. No `inpl_cont=yes` path falls back to the legacy callback. State
-and projection identity remain fixed during the final solve. A persisted
-fractional `e3` is rounded to the canonical integer cell before the next
-search.
-
-**Statistics parity.** Every statistic that steers search control --
-`dist_inpl`, angular distances, class/projection overlap, and anything the
-convergence checker reads -- is computed from the DISCRETE cells on both
-sides of the comparison, never from fractional poses. Sub-grid pose precision
-would otherwise read as premature convergence and truncate the annealing
-schedule that difficult samples require. The fractional `e3` and refined
-shift are carried for reconstruction and persistence only.
-
-Joint acceptance is guarded twice, in the shared optimizer. An improvement
-must be material -- it must beat the seed cost by a relative tolerance far
-above solver roundoff -- otherwise the solve counts as non-improving and the
-seed pose stands; this keeps the improved fraction an honest diagnostic and
-prevents noise-level "improvements" from committing fractional poses. A
-solution pinned to any joint search bound (the shift box or the plus-or-minus
-two-cell angular window) is likewise demoted to non-improving: an
-angular-bound-pinned solution contradicts the exhaustive seed selection, and a
-shift-corner solution is the signature of descent into truncated-series
-artifacts rather than signal.
+Base `refine3D refine=shift` is a translation-only diagnostic. It requires
+stored orientations and `trs > 0`. It uses the nearest bank direction and
+holds the stored in-plane angle about that direction fixed. The optimizer
+commits the resulting translation while preserving the stored Euler angles
+and state.
 
 Convergence `dist_inpl` reporting is symmetry-aware. When multiple symmetry
 operations have the same Euler distance within numerical tolerance, including
@@ -1354,8 +1273,7 @@ symmetry-equivalent branch switch must not appear as a spurious 180-degree
 in-plane move.
 
 Reconstruction, sigma, assembly, and postprocessing children must not receive
-matcher-only search policy (`pose_cont`); `inpl_cont` never appears on a
-command line.
+matcher-only search policy (`pose_cont`).
 
 For multi-state alignment (`nstates > 1`), shift-first candidate scoring is
 disabled. The matcher and probability-table paths may still refine shifts after
@@ -1380,8 +1298,7 @@ The downscaled particle cache is a 2D-only feature: `refine3D` rejects
 Particle `refine3D refine=prob_neigh objfun=euclid` accepts `cont_view=lm` for any
 number of active states. Direct `refine3D` defaults to `no`. Particle
 `refine3D_states` and the particle neighborhood stages of `solve3D` default to
-`lm`. The solve does not
-need `inpl_cont`. Existing commands that selected
+`lm`. Existing commands that selected
 `cont_view=lbfgsb` must select `cont_view=lm` to run this five-parameter search.
 The continuous search keeps a coarse bank of `nspace` directions per requested
 state (default 1,000). Each direction is its own subspace. An explicit
@@ -1574,7 +1491,6 @@ the capture range for wrongly assigned orientations); `athres` and
 joint five-parameter Levenberg-Marquardt stage alone, about a third faster than
 a shift-only stage before it (the former `shift_then_joint` route, retired in
 `lm_optimizer.md`); repeated passes supply what one joint pass misses.
-`inpl_cont` is `no` (the in-plane angle is part of the solve).
 
 Steps and stopping (`cartft_pose_opt` on `simple_lm_solver`). The engine owns
 the step control: the system scaled by (`rotation_scale` x3, 1, 1) and masked to
@@ -2293,16 +2209,8 @@ committed store is registered, in `projinfo`.
 - Treat the parts' readout records, partition-local partials, state volumes,
   even/odd volumes, FSC files, automasks, and NU outputs as explicit workflow
   contracts.
-- Preserve the two-mode in-plane boundary: only `new_alternating` may attach the
-  callback, and no `inpl_cont=yes` path may invoke it.
-- Initialize candidate-profiling joint solves with one callback-equivalent
-  all-angle selection at the supplied shift; do not run the 5-by-5 coarse shift
-  initializer.
-- Treat the final 3D hard assignment as authoritative: refine locally around
-  its rounded in-plane cell and never perform a second global angle selection.
-- Keep probabilistic in-plane artifacts rounded and run durable fractional
-  refinement only after final hard assignment.
-- Keep `inpl_cont` internal: no UI input, no command-line key, default `no`.
+- Keep the `cont_view` fit local to the drawn seed.
+- For `refine=shift`, preserve the stored Euler angles and state.
 - Keep state weights out of alignment and sampling: they enter only
   reconstruction, its mass bookkeeping and its population gates, and no
   refinement step recomputes or changes them.

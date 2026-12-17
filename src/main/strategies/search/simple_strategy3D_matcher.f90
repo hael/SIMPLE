@@ -845,8 +845,6 @@ contains
                             call prob_srch%s%get_view_solution(view_sol(iptcl_batch))
                     end select
                 endif
-                ! cont_inpl_attempted/_improved are written by the search object that ran the
-                ! continuous in-plane route (strategy3D_srch)
                 if( p_ptr%l_cart_refine )then
                     select type( cont_srch => strategy3Dsrch(iptcl_batch)%ptr )
                         type is( strategy3D_cont )

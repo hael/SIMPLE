@@ -1,5 +1,10 @@
 # Continuous In-Plane Refinement
 
+This chapter records the former post-assignment in-plane refinement. Current
+[2D matching](refine2d_class_averaging.md) commits in-plane grid angles.
+In [3D](refine3d.md), `cont_view=lm` includes the in-plane angle in its
+local pose fit.
+
 ## Problem
 
 The 2D and 3D search steps choose the in-plane rotation from a grid of
@@ -62,12 +67,9 @@ derivative $\bigl(N^{\prime}-ND^{\prime}/(2D)\bigr)/\sqrt{DC}$.
 
 ## Algorithm
 
-The refinement is off by default (`inpl_cont=no`, an internal setting no
-command line changes): the searches commit grid angles, and the late stages
-of [solve3D](solve3d.md) fit the in-plane angle in their continuous view
-solve. With `inpl_cont=yes`, the search runs unchanged until a class (or state and
-direction) and an integer rotation index have been committed. Then one
-bounded joint solve refines the pose:
+The former internal `inpl_cont=yes` switch ran the search through the
+discrete assignment of a class (or state and direction) and in-plane grid
+angle. One bounded joint solve then refined that pose:
 
 1. seed at the committed integer rotation and its native shift;
 2. bound the rotation variable to plus or minus two grid cells around the
@@ -104,8 +106,7 @@ seeding all use the discrete route. Two consequences are deliberate:
   truncate the annealing that difficult particles need. The fractional angle
   is used only by reconstruction and persisted for the next iteration's seed.
 
-The refinement is available for the raw Euclidean and correlation objectives. It
-is not applied in time-series shift-only search.
+The implementation supported the raw Euclidean and correlation objectives.
 
 ## Rationale
 

@@ -1,7 +1,7 @@
 !@descr: 3D strategy for probabilistic projection matching
 module simple_strategy3D_prob
 use simple_core_module_api
-use simple_strategy3D_utils,   only: assign_ori, candidate_pose, resolve_inplane_e3
+use simple_strategy3D_utils,   only: assign_ori, candidate_pose
 use simple_eul_prob_tab_utils, only: prob_insert_pose, record_shift_state
 use simple_parameters,         only: parameters
 use simple_strategy3D_pftc,    only: strategy3D_pftc
@@ -46,8 +46,7 @@ contains
         class(oris),            intent(inout) :: os
         integer,                intent(in)    :: ithr
         integer :: iproj, iptcl_map, irot, istate, iref
-        real    :: corr, frac, sh(2), inpl_coord, sdev_rec
-        logical :: inpl_valid
+        real    :: corr, frac, sh(2), sdev_rec
         self%assignment_valid = .false.
         if( os%get_state(self%s%iptcl) > 0 )then
             ! set thread index
@@ -79,15 +78,9 @@ contains
             endif
             if( associated(self%spec%extra_poses) )then
                 if( self%spec%extra_poses%has(self%s%iptcl) ) &
-                    &call self%resolve_extra_poses(iptcl_map, self%s%uses_continuous_refinement())
+                    &call self%resolve_extra_poses(iptcl_map)
             endif
-            if( self%s%uses_continuous_refinement() )then
-                call self%s%refine_assignment_continuously(iref, irot, corr, sh, &
-                    &inpl_coord, inpl_valid)
-                call assign_ori(self%s, iref, irot, corr, sh, inpl_coord, inpl_valid)
-            else
-                call assign_ori(self%s, iref, irot, corr, sh)
-            endif
+            call assign_ori(self%s, iref, irot, corr, sh)
             sdev_rec = self%spec%eulprob_obj_part%assgn_map(iptcl_map)%sdev
             ! the dynamic centring's state (shift_sigma > 0): this iteration's move and the particle's prior width for
             ! its next search, from the pose the particle keeps
@@ -131,35 +124,20 @@ contains
         end select
     end subroutine commit_batch_view
 
-    ! The particle's extra poses for the weighted insertion: the part's table entries (reference, in-plane index,
-    ! native shift increment, weight) as Euler triplets and absolute stored shifts through candidate_pose, the
-    ! committed pose's route, into the particle's slots of the part's structure (disjoint slots per particle: safe
-    ! across the search's threads). With l_cont_refine each extra first takes the continuous in-plane route from its own
-    ! cell and shift, as the committed pose does after it; its weight stays the table's
-    subroutine resolve_extra_poses( self, iptcl_map, l_cont_refine )
+    ! Convert the table's extra poses to Euler angles and stored shifts for weighted insertion.
+    subroutine resolve_extra_poses( self, iptcl_map )
         class(strategy3D_prob), intent(inout) :: self
         integer,                intent(in)    :: iptcl_map
-        logical,                intent(in)    :: l_cont_refine
         type(prob_insert_pose) :: pose
-        type(view_solve)       :: vs
         integer                :: iloc, k, ipose, inpl
-        real                   :: euler(3), shvec(2), sh(2), corr, inpl_coord
-        logical                :: inpl_valid
+        real                   :: euler(3), shvec(2), sh(2)
         iloc = self%spec%extra_poses%loc(self%s%iptcl)
         do k = 1,self%spec%extra_poses%nextra(iloc)
             pose       = self%spec%eulprob_obj_part%insert_tab%get_extra(iptcl_map, k)
             ipose      = self%spec%extra_poses%first(iloc) + k - 1
             inpl       = pose%inpl
             sh         = [pose%x, pose%y]
-            inpl_coord = real(inpl)
-            inpl_valid = .false.
-            if( l_cont_refine )then
-                corr = 0. ! re-scored by the solve, only its finiteness is checked
-                call self%s%refine_extra_pose_continuously(pose%iref, inpl, corr, sh, inpl_coord, inpl_valid, vs)
-            endif
             call candidate_pose(self%s, pose%iref, inpl, sh, euler, shvec)
-            if( l_cont_refine ) euler(3) = resolve_inplane_e3(inpl, inpl_coord, inpl_valid,&
-                &self%s%uses_continuous_refinement(), self%s%b_ptr%pftc%get_dang())
             self%spec%extra_poses%euler(:,ipose) = euler
             self%spec%extra_poses%shift(:,ipose) = shvec
             self%spec%extra_poses%w(ipose)       = pose%w

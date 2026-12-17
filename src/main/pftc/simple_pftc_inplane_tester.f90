@@ -3,7 +3,7 @@
 ! toolbox gives a reference at e3 = 0 and a particle rotated and shifted by a known amount. For the raw
 ! Euclidean and cc continuous-angle evaluators: identity with the discrete routes at integer
 ! angles, analytic vs central-difference gradients, non-negative losses under near-noiseless sigma2, the cc
-! penalty, the joint seed selection, recovery of the known pose, and the strategy2D routes under inpl_cont.
+! penalty, the joint seed selection, and recovery of the known pose.
 module simple_pftc_inplane_tester
 use simple_pftc_srch_api
 use simple_string,                  only: string
@@ -14,7 +14,7 @@ use simple_matcher_smpl_and_lplims, only: set_bp_range3D
 use simple_polarft_calc,            only: polarft_calc, vol_pad2ref_pfts_opt, shift_ptcl2ref, shift_ref2ptcl
 use simple_pftc_shsrch_grad,        only: pftc_shsrch_grad, fit_quadratic_step, grid_stencil_exists, FIT_CURVATURE, FIT_STEP, &
     &shsrch_lm_terms, shsrch_callback_profile
-use simple_strategy2D_srch,         only: strategy2D_srch, strategy2D_spec
+use simple_strategy2D_srch,         only: strategy2D_spec
 use simple_eul_prob_tab_utils,      only: posterior_temperature, shift_prior_sigma2, SHIFT_PRIOR_SIGMA_MIN, SHIFT_PRIOR_LP_FRAC
 use simple_oris,                    only: oris
 use simple_rnd,                     only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
@@ -71,7 +71,6 @@ contains
         call test_euclid_routes_and_recovery()
         call test_euclid_band_edges()
         call test_cc_evaluator()
-        call test_strategy2D_route_flags()
         call test_disk_refinement_boundaries()
         call test_strategy2D_prob_invalid_row()
         call test_map_path_invalid_row()
@@ -754,80 +753,20 @@ contains
         call kill_fixture(b)
     end subroutine test_cc_evaluator
 
-    ! strategy2D_srch refines continuously, with a joint optimiser that solves, only under inpl_cont=yes and
-    ! always keeps the alternating seed-search angle update (selection parity)
-    subroutine test_strategy2D_route_flags()
-        type(builder),    target :: b
-        type(parameters), target :: p
-        type(strategy2D_srch)  :: srch
-        type(strategy2D_spec)  :: spec
-        type(pftc_shsrch_grad) :: alternating
-        real                   :: limits(2,2)
-        write(*,'(A)') 'test_strategy2D_route_flags'
-        call build_fixture(b, p, OBJ_EUCLID, LP_LOW, TRUTH_ANGLE, TRUTH_SHIFT, .false.)
-        limits(:,1) = -1.; limits(:,2) = 1.
-        call alternating%new_alternating(b, limits)
-        call alternating%kill
-        spec%iptcl       = 1
-        spec%iptcl_batch = 1
-        spec%iptcl_map   = 1
-        ! the window search: under the key the classic modes seed nothing (the polar shift map)
-        p%l_centring        = .false.
-        p%l_prob_align_mode = .false.
-        p%inpl_cont         = 'no'
-        call srch%new(p, spec, b)
-        call assert_false(srch%uses_continuous_refinement(), 'inpl_cont=no: no continuous refinement')
-        call assert_true(srch%grad_shsrch_first_obj%does_opt_angle(), 'inpl_cont=no: alternating seed search updates the angle')
-        call srch%kill
-        p%inpl_cont = 'yes'
-        call srch%new(p, spec, b)
-        call assert_true(srch%uses_continuous_refinement(), 'inpl_cont=yes: continuous refinement')
-        call assert_true(joint_solve_valid(), 'inpl_cont=yes: joint optimiser constructed (a valid joint solve)')
-        call assert_true(srch%grad_shsrch_first_obj%does_opt_angle(), &
-            &'inpl_cont=yes: alternating seed search still updates the angle (selection parity)')
-        call srch%kill
-        p%l_prob_align_mode = .true.
-        call srch%new(p, spec, b)
-        call assert_true(srch%uses_continuous_refinement(), 'probabilistic route: continuous refinement of the selected candidate')
-        call assert_true(joint_solve_valid(), 'probabilistic route: joint optimiser constructed (a valid joint solve)')
-        call srch%kill
-        p%l_prob_align_mode = .false.
-        p%inpl_cont         = 'no'
-        call kill_fixture(b)
-
-    contains
-
-        ! the search's joint optimiser solves from the first grid cell, by the calls of the committed pose's refinement
-        ! (minimize_joint stops on an optimiser that is not a joint one)
-        logical function joint_solve_valid()
-            real     :: cxy(3)
-            real(dp) :: rotind_frac
-            integer  :: irot
-            call srch%joint_inpl_optimizer%set_indices(1, 1)
-            cxy = srch%joint_inpl_optimizer%minimize_joint(irot, [0.,0.], sh_rot=.true., rotind_frac=rotind_frac, &
-                &evaluation_valid=joint_solve_valid, irot_in=1)
-        end function joint_solve_valid
-
-    end subroutine test_strategy2D_route_flags
-
     ! A planted optimum inside the square but outside the disk must retain a scored seed at both stages.
     subroutine test_disk_refinement_boundaries()
-        use simple_strategy2D_alloc, only: s2D
         class(builder),          allocatable, target :: b
         class(parameters),       allocatable, target :: p
-        class(strategy2D_srch),  allocatable         :: route
         class(pftc_shsrch_grad), allocatable         :: cell, joint
         real,                    parameter           :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
         real,                    parameter           :: SCORE_TOL = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
         real,                    allocatable         :: scores(:)
-        type(strategy2D_spec) :: spec
-        real                  :: lims(2,2), jlims(3,2), free_pose(3), disk_pose(3), inside_pose(3), rim_pose(3), seed_score, seed_sh(2)
-        real(dp)              :: rotind, seed_cost, grad(3)
-        integer               :: irot, seed_rot, mode
-        logical               :: refined, valid, improved, had_schedule, saved_schedule
-        logical               :: attempted, l_improved, no_improvement, invalid
+        real     :: lims(2,2), jlims(3,2), free_pose(3), disk_pose(3), inside_pose(3), rim_pose(3), seed_score, seed_sh(2)
+        real(dp) :: rotind, seed_cost, grad(3)
+        integer  :: irot, seed_rot
+        logical  :: refined, valid, improved
         write(*,'(A)') 'test_disk_refinement_boundaries'
-        allocate(b, p, route, cell, joint)
+        allocate(b, p, cell, joint)
         call build_fixture(b, p, OBJ_EUCLID, LP_LOW, 0., PLANTED, .false.)
         allocate(scores(b%pftc%get_nrots()))
         call b%pftc%gen_objfun_vals(1, 1, SEED, scores)
@@ -895,55 +834,6 @@ contains
         call assert_true(all(abs(rim_pose(2:3) - seed_sh) < 1.e-6), 'the rim-pinned joint result retains the seed shift')
         call assert_int(2, int(joint%get_disk_rejects()), 'the joint search counts the rim demotion')
         call joint%kill
-        ! The real 2D caller supplies the disk only for a disk search, independently of the accumulated shift.
-        p%ncls = p%nspace
-        p%trs = RADIUS
-        p%inpl_cont = 'yes'
-        p%shift_sigma = RADIUS * p%smpd / 3.
-        p%l_prob_align_mode = .true.
-        p%l_centring = .true.
-        call b%spproj_field%set_shift(1, [8., -6.])
-        spec%iptcl = 1
-        spec%iptcl_batch = 1
-        spec%iptcl_map = 1
-        had_schedule = allocated(s2D%do_inplsrch)
-        saved_schedule = .false.
-        if( had_schedule )then
-            saved_schedule = s2D%do_inplsrch(1)
-        else
-            allocate(s2D%do_inplsrch(1))
-        endif
-        s2D%do_inplsrch(1) = .true.
-        call route%new(p, spec, b)
-        ! Reuse one optimizer for an uncentred disk, a narrow window and a widened-prior disk.
-        do mode = 1, 3
-            call b%spproj_field%set(1, 'shsig', -1.)
-            if( mode == 2 ) call b%spproj_field%set(1, 'shsig', 0.)
-            if( mode == 3 ) call b%spproj_field%set(1, 'shsig', p%trs)
-            route%best_class = 1
-            route%best_rot   = seed_rot
-            route%best_corr  = seed_score
-            route%best_shvec = seed_sh
-            route%has_continuous_e3 = .false.
-            call route%refine_selected_continuously
-            if( mode == 2 )then
-                call assert_true(norm2(route%best_shvec) > RADIUS + 0.2, '2D local windows retain rectangular shift bounds')
-            else
-                ! the demoted solve commits the incoming cell re-scored by the joint objective
-                call route%get_continuous_route_status(attempted, l_improved, no_improvement, invalid)
-                call assert_true(attempted .and. no_improvement .and. .not. invalid, '2D disk demotion is a non-improving solve')
-                call assert_true(all(abs(route%best_shvec - seed_sh) < 1.e-5), '2D disk demotion retains the incoming shift')
-                call assert_int(seed_rot, route%best_rot, '2D disk demotion retains the incoming grid angle')
-                call assert_true(abs(route%best_corr - seed_score) < SCORE_TOL, '2D disk demotion carries the incoming score')
-                call assert_false(route%has_continuous_e3, '2D disk demotion cannot publish a fractional angle')
-            endif
-        enddo
-        call route%kill
-        if( had_schedule )then
-            s2D%do_inplsrch(1) = saved_schedule
-        else
-            deallocate(s2D%do_inplsrch)
-        endif
         call kill_fixture(b)
     end subroutine test_disk_refinement_boundaries
 
@@ -970,7 +860,6 @@ contains
         p%ncls              = p%nspace
         p%l_prob_align_mode = .true.
         p%l_centring        = .false.
-        p%inpl_cont         = 'no'
         nteam = 1
         !$ nteam = omp_get_max_threads()
         call clean_strategy2D

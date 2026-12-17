@@ -198,11 +198,9 @@ explains which workflow fits each source of particle poses and state models.
     proposes a class, its rotation and a few candidate classes for an unseen,
     centred particle and hands the candidates to the sparse 2D search.
 
-Two cross-cutting chapters stand outside the pipeline order.
-[Continuous in-plane refinement](continuous_inplane_refinement_solve2D.md)
-refines a committed pose to sub-grid angular precision using the fact that
-the polar correlation is a trigonometric series in the angle, while leaving
-the search that selected the pose untouched.
+The [historical continuous in-plane refinement chapter](continuous_inplane_refinement_solve2D.md)
+derives the trigonometric representation of the polar correlation.
+
 [Automatic gain-flip detection](automatic_gain_flip.md) is a small
 calibration estimator that decides the orientation of the detector gain
 reference from the first movies of a session.

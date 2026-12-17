@@ -67,7 +67,6 @@ contains
                 self%s%best_shvec = [self%spec%eulprob_obj_part2D%assgn_map(iptcl_map)%x, &
                                   self%spec%eulprob_obj_part2D%assgn_map(iptcl_map)%y]
             endif
-            call self%s%refine_selected_continuously
             ! the dynamic centring's state: this iteration's move and the particle's prior width for its next search
             if( self%s%p_ptr%l_centring ) call record_shift_state(self%s%b_ptr%spproj_field, self%s%iptcl,&
                 &norm2(self%s%best_shvec), self%spec%eulprob_obj_part2D%assgn_map(iptcl_map)%sdev, self%s%p_ptr%shift_sigma,&

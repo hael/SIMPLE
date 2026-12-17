@@ -1,10 +1,10 @@
 !@descr: 3D strategy for exhaustive in-plane matching of a single re-projection
 module simple_strategy3D_greedy_inpl
 use simple_core_module_api
-use simple_strategy3D_alloc, only: s3D
 use simple_strategy3D_utils, only: extract_peak_ori, assign_ori
 use simple_ori_utils,        only: euler_about_cell
 use simple_parameters,       only: parameters
+use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
 use simple_oris,             only: oris
 use simple_strategy3D_pftc,  only: strategy3D_pftc
 use simple_strategy3D_srch,  only: strategy3D_spec
@@ -15,6 +15,7 @@ private
 #include "simple_local_flags.inc"
 
 type, extends(strategy3D_pftc) :: strategy3D_greedy_inpl
+    type(pftc_shsrch_grad), private, allocatable :: shift_optimizer
   contains
     procedure :: new         => new_greedy_inpl
     procedure :: srch        => srch_greedy_inpl
@@ -30,8 +31,16 @@ contains
         class(parameters),             intent(in)    :: params
         class(strategy3D_spec),        intent(inout) :: spec
         class(builder),                intent(in)    :: build
+        real :: lims(3,2)
         call self%s%new(params, spec, build)
         self%spec = spec
+        if( self%s%refine == 'shift' )then
+            if( .not. allocated(self%shift_optimizer) ) allocate(self%shift_optimizer)
+            lims(1:2,1) = -params%trs
+            lims(1:2,2) =  params%trs
+            lims(3,:)   = 1. ! the per-particle search sets the stored angle here
+            call self%shift_optimizer%new_joint(self%s%b_ptr, lims, params%maxits_sh)
+        endif
     end subroutine new_greedy_inpl
 
     subroutine srch_greedy_inpl( self, os, ithr )
@@ -56,9 +65,9 @@ contains
                 lims(1:2,1) = -self%s%p_ptr%trs
                 lims(1:2,2) =  self%s%p_ptr%trs
                 lims(3,:)   = coord
-                call self%s%joint_inpl_optimizer%set_limits(lims)
-                call self%s%joint_inpl_optimizer%set_indices(self%s%prev_ref, self%s%iptcl)
-                cxy = self%s%joint_inpl_optimizer%minimize_joint(irot, [0.,0.], sh_rot=.true., &
+                call self%shift_optimizer%set_limits(lims)
+                call self%shift_optimizer%set_indices(self%s%prev_ref, self%s%iptcl)
+                cxy = self%shift_optimizer%minimize_joint(irot, [0.,0.], sh_rot=.true., &
                     &rotind_frac=refined_coord, evaluation_valid=valid, irot_in=self%s%prev_roind, rotind_seed=coord)
                 if( .not. valid ) cxy(2:3) = 0.
                 self%s%nrefs_eval = 1
@@ -87,6 +96,10 @@ contains
     subroutine kill_greedy_inpl( self )
         class(strategy3D_greedy_inpl), intent(inout) :: self
         call self%s%kill
+        if( allocated(self%shift_optimizer) )then
+            call self%shift_optimizer%kill
+            deallocate(self%shift_optimizer)
+        endif
     end subroutine kill_greedy_inpl
 
 end module simple_strategy3D_greedy_inpl

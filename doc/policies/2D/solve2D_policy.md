@@ -730,52 +730,11 @@ Stage policy:
 
 The restoration model is class-local: each class carries forward its previous sums under the population rule of the [class-average state note](../../refactoring_notes/completed/class_average_and_reconstruct3d_partials_refactoring.md) (Section 4.1). The carried set records `M(c)`, the population its sums represent; the assembly owner counts `N(c)` (active, updated rows of the class) and `n(c)` (those sampled this round) on the merged project and blends `new = current + w * shift(previous)` with `w = (N - n) / M`, recording `M <- N`. The carried mass therefore equals the represented population whatever joined or left the class; without a population change `w = 1 - f`. The rule keeps the mass right, not the membership: the carried sums are an approximation (a stochastic recurrence), not an exact sum over the current class members, and old contributions are removed in proportion, not particle by particle. Shared memory is the reference behaviour; distributed runs give the same result, independent of `nparts`.
 
-### Continuous in-plane policy
+### In-plane search
 
-`inpl_cont` is internal since release 4 (2026-10-03): it is not a
-command-line key. Since 2026-12-11 its default is `no` (maintainer's ruling), so
-every `refine2D` child (probabilistic staged calls, the final staged invocation,
-and the terminal dense all-particle refresh) runs the alternating
-shift/discrete-angle callback route and commits grid in-plane angles. No
-production path sets `yes`; only testers do, and the rest of this section
-describes that route: `yes` replaces every callback-based angle/shift optimization with the
-joint raw-Euclidean `(sx,sy,rotind_frac)` optimizer.
-
-During candidate profiling, each joint invocation keeps the selected class
-fixed but discards every incoming in-plane index or fractional coordinate. At
-the caller-supplied native `(x,y)` shift seed, it performs exactly one
-all-angle discrete evaluation and selects the best grid index, matching one
-invocation of the legacy callback. The joint solve then starts from that index
-with a local plus-or-minus-two-cell angular bound. This initialization never
-scans alternative shifts: the legacy 5-by-5 shift/all-angle coarse initializer
-is not part of `inpl_cont=yes`.
-
-The active joint route is supported by non-streaming, non-time-series search
-under the raw Euclidean and cc objectives (the cc route minimizes `-cc` with
-a quotient-rule angular derivative and reports the clamped correlation as its
-score). The hybrid/denoised blend is not a continuous-angle capability and
-fails rather than silently selecting the legacy callback. Time-series
-shift-only search uses its fixed-angle optimizer and invokes neither angle
-route.
-
-Probabilistic particle and class/reference sampling remain discrete. During
-candidate profiling, the joint optimizer may evaluate a fractional angle, but
-the probability artifact carries the rounded `inpl`, score, and shift only.
-The shift is stored in the rounded-index frame. Once the final class/in-plane
-assignment has been selected, the matcher reruns the joint optimizer LOCALLY
-for the selected pose: the assignment is authoritative, so the solve seeds at
-the table `inpl` and its recovered native-frame shift, bounded to plus or
-minus two in-plane cells, with no further global all-angle reselection --
-under near-degenerate in-plane branches (rotationally self-similar class
-averages) a second global selection at a slightly different shift hops
-branches on floating-point noise. An accepted result persists the fractional
-`e3`, nearest integer `inpl`, shift, and score as one pose. A valid
-non-improving run retains the incoming pose with its re-scored objective
-value; a numerically invalid run retains the incoming assignment untouched.
-Neither outcome falls back to the callback. Joint acceptance guards
-(material-improvement tolerance, bound-pinning demotion) are shared with
-refine3D; see the continuous in-plane section of
-[refine3D policy](../3D/refine3D_policy.md).
+The polar search profiles shifts with discrete in-plane angles and stores
+the selected grid angle. The probabilistic table supplies the selected
+class, in-plane index and shift to the matcher.
 
 ### In-plane posterior insertion (`INPL_POSTERIOR_BUDGET`)
 
@@ -914,14 +873,7 @@ For any `solve2D` or `refine2D` change, check:
 - When staged updates are sampled, does terminal dense greedy assignment refresh all active
   particles before final class-average generation?
 - Does the change preserve Cartesian-only `solve2D`?
-- Does `inpl_cont=yes` (testers only since 2026-12-11) avoid the callback route
-  throughout deterministic and probabilistic search?
-- Does candidate profiling reselect its discrete seed at the supplied shift
-  (no previous `inpl`, fractional restart coordinate, or 5-by-5 shift scan),
-  while the post-assignment durable pass refines locally around the
-  authoritative table `inpl` without another global reselection?
-- Do probability artifacts remain rounded while final assignment alone owns
-  durable fractional `e3`?
+- Do the recorded angles remain on the in-plane grid?
 - Does `cls_init=prev` keep existing `eo` values, never call
   `delete_2Dclustering`, build its seed from metadata only, and leave the
   stages from `PROBREFINE_STAGE` on identical to an unseeded run?
@@ -940,7 +892,3 @@ For any `solve2D` or `refine2D` change, check:
 - Do not re-read particle stacks in the online matcher/restoration path when the
   raw batch images are already available.
 - Do not let workers read or write the carried class sums, and do not reintroduce partition-shaped carry-over: workers accumulate the current sample from zero; only the assembly owner blends and publishes `cavg_state.bin`.
-- Do not add fractional in-plane coordinates to the probability tables' rows;
-  rerun the joint optimizer after final assignment instead.
-- Do not invoke the legacy angle callback from any `inpl_cont=yes` failure or
-  no-improvement path.

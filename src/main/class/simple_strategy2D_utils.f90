@@ -735,9 +735,8 @@ contains
         type(pftc_shsrch_grad), allocatable :: grad_shsrch_obj(:)
         type(inpl_struct),      allocatable :: algninfo(:), algninfo_mirr(:)
         type(builder) :: build
-        integer       :: ldim(3), ldim_ref(3), box, kfromto(2), ithr, i, loc(1), nrots, irot, irot_seed, n, pdim_srch(3)
-        real          :: smpd, lims(2,2), lims_init(2,2), joint_lims(3,2), joint_lims_loc(3,2), cxy(3), inpl_angle
-        real(dp)      :: rotind_frac
+        integer       :: ldim(3), ldim_ref(3), box, kfromto(2), ithr, i, loc(1), nrots, irot, n, pdim_srch(3)
+        real          :: smpd, lims(2,2), lims_init(2,2), cxy(3), inpl_angle
         logical       :: didft
         n        = size(imgs)
         ldim     = imgs(1)%get_ldim()
@@ -769,15 +768,9 @@ contains
         lims_init(:,1) = -SHC_INPL_TRSHWDTH
         lims_init(:,2) =  SHC_INPL_TRSHWDTH
         nrots = build%pftc%get_nrots()
-        joint_lims(1:2,:) = lims
-        joint_lims(3,:) = [1.-2., real(nrots)+2.]
         allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
         do ithr = 1, size(grad_shsrch_obj)
-            if( trim(params%inpl_cont) == 'yes' )then
-                call grad_shsrch_obj(ithr)%new_joint(build, joint_lims, MAXITS_SH)
-            else
-                call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, maxits=MAXITS_SH)
-            endif
+            call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, maxits=MAXITS_SH)
         end do
         ! set the reference transform
         didft = .false.
@@ -805,7 +798,7 @@ contains
         call build%pftc%memoize_ptcls
         ! register imgs to img_ref
         allocate(inpl_corrs(nrots), algninfo(n), algninfo_mirr(n))
-        !$omp parallel do default(shared) private(i,ithr,inpl_corrs,loc,irot,irot_seed,cxy,rotind_frac,inpl_angle,joint_lims_loc)&
+        !$omp parallel do default(shared) private(i,ithr,inpl_corrs,loc,irot,cxy,inpl_angle)&
         !$omp schedule(static) proc_bind(close)
         do i = 1, 2 * n
             ithr = omp_get_thread_num() + 1
@@ -814,18 +807,7 @@ contains
             irot = loc(1)
             inpl_angle = build%pftc%get_rot(irot)
             call grad_shsrch_obj(ithr)%set_indices(1, i)
-            if( trim(params%inpl_cont) == 'yes' )then
-                joint_lims_loc = joint_lims
-                joint_lims_loc(3,:) = [real(irot)-2., real(irot)+2.]
-                call grad_shsrch_obj(ithr)%set_limits(joint_lims_loc)
-                irot_seed = irot
-                cxy = grad_shsrch_obj(ithr)%minimize_joint(irot, [0.,0.], &
-                    &sh_rot=.true., rotind_frac=rotind_frac, irot_in=irot_seed)
-                if( irot > 0 ) inpl_angle = real(modulo((rotind_frac-1.d0) * &
-                    &real(build%pftc%get_dang(),dp), 360.d0))
-            else
-                cxy = grad_shsrch_obj(ithr)%minimize(irot=irot)
-            endif
+            cxy = grad_shsrch_obj(ithr)%minimize(irot=irot)
             if( irot == 0 )then ! no improved solution found, put back the old one
                 cxy(1) = inpl_corrs(loc(1))
                 cxy(2) = 0.
@@ -874,10 +856,9 @@ contains
         type(pftc_shsrch_grad), allocatable :: grad_shsrch_obj(:)
         type(inpl_struct),      allocatable :: algninfo(:,:), algninfo_mirr(:,:)
         type(builder) :: build
-        integer       :: ldim(3), box, kfromto(2), ithr, i, j, k, m, loc, nrots, irot, irot_seed, nrefs, ntargets, pdim_srch(3)
-        real          :: smpd, lims(2,2), lims_init(2,2), joint_lims(3,2), joint_lims_loc(3,2)
+        integer       :: ldim(3), box, kfromto(2), ithr, i, j, k, m, loc, nrots, irot, nrefs, ntargets, pdim_srch(3)
+        real          :: smpd, lims(2,2), lims_init(2,2)
         real          :: cxy(3), rotmat(2,2), inpl_angle
-        real(dp)      :: rotind_frac
         logical       :: l_rot_shvec, l_mirr_srch
         integer       :: npfts
         nrefs      = size(imgs_ref)
@@ -902,16 +883,10 @@ contains
         lims_init(:,1) = -SHC_INPL_TRSHWDTH
         lims_init(:,2) =  SHC_INPL_TRSHWDTH
         nrots = build%pftc%get_nrots()
-        joint_lims(1:2,:) = lims
-        joint_lims(3,:) = [1.-2., real(nrots)+2.]
         allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
         do ithr = 1, size(grad_shsrch_obj)
-            if( trim(params%inpl_cont) == 'yes' )then
-                call grad_shsrch_obj(ithr)%new_joint(build, joint_lims, MAXITS_SH)
-            else
-                call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, &
-                    &maxits=MAXITS_SH)
-            endif
+            call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, &
+                &maxits=MAXITS_SH)
         end do
         !$omp parallel default(shared)  private(i,m)  proc_bind(close)
         ! set the reference transforms
@@ -945,8 +920,8 @@ contains
         ! register imgs
         allocate(inpl_corrs(nrots), algninfo(nrefs,ntargets),&
             &algninfo_mirr(nrefs,ntargets), frc(kfromto(1):kfromto(2)))
-        !$omp parallel do private(i,j,k,m,ithr,inpl_corrs,loc,irot,irot_seed,cxy,frc,l_rot_shvec,rotind_frac,inpl_angle,&
-        !$omp joint_lims_loc,rotmat) default(shared) collapse(2) schedule(static) proc_bind(close)
+        !$omp parallel do private(i,j,k,m,ithr,inpl_corrs,loc,irot,cxy,frc,l_rot_shvec,inpl_angle,rotmat)&
+        !$omp default(shared) collapse(2) schedule(static) proc_bind(close)
         do i = 1, npfts ! ptcls, then their mirrors
             do j = 1, nrefs ! refs
                 ithr = omp_get_thread_num() + 1
@@ -955,18 +930,7 @@ contains
                 irot = loc
                 inpl_angle = build%pftc%get_rot(irot)
                 call grad_shsrch_obj(ithr)%set_indices(j, i)
-                if( trim(params%inpl_cont) == 'yes' )then
-                    joint_lims_loc = joint_lims
-                    joint_lims_loc(3,:) = [real(irot)-2., real(irot)+2.]
-                    call grad_shsrch_obj(ithr)%set_limits(joint_lims_loc)
-                    irot_seed = irot
-                    cxy = grad_shsrch_obj(ithr)%minimize_joint(irot, [0.,0.], &
-                        &sh_rot=.false., rotind_frac=rotind_frac, irot_in=irot_seed)
-                    if( irot > 0 ) inpl_angle = real(modulo((rotind_frac-1.d0) * &
-                        &real(build%pftc%get_dang(),dp), 360.d0))
-                else
-                    cxy = grad_shsrch_obj(ithr)%minimize(irot=irot, sh_rot=.false.) ! FRC needs native shift
-                endif
+                cxy = grad_shsrch_obj(ithr)%minimize(irot=irot, sh_rot=.false.) ! FRC needs native shift
                 l_rot_shvec = .true.
                 if( irot == 0 )then ! no improved solution found, put back the old one
                     cxy(1)      = inpl_corrs(loc)

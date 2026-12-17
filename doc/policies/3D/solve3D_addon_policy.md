@@ -121,7 +121,7 @@ validates against the project that registered it:
 
 The manifest reader keeps no backwards compatibility (release 4): a field
 or input key it does not know, such as those of removed features
-(`ptcl_src`, `objfun_den`, `conical_fsc`, `inpl_cont`), makes the manifest
+(`ptcl_src`, `objfun_den`, `conical_fsc`), makes the manifest
 unreadable, so a solution from an older build cannot be extended.
 
 The frozen project is never written. The add-on works on a copy of it in the

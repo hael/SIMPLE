@@ -1,7 +1,7 @@
 # What each rule of scripts/house/ still allows: `rule count path`. A count may only fall:
 # scripts/house/check.py --lower writes the counts the tree has reached.
 
-# block: 27 in 16 files
+# block: 25 in 14 files
 block 9 src/main/commanders/single/single_commanders_trajectory_solve3D.f90
 block 1 src/main/commanders/test/simple_commanders_test_highlevel_flex.f90
 block 1 src/main/flex/fit/simple_flex_pca_coupled_op.f90
@@ -15,9 +15,7 @@ block 1 src/main/pftc/simple_eul_prob_tab_utils.f90
 block 1 src/main/pftc/simple_pftc_shsrch_grad.f90
 block 1 src/main/strategies/parallelization/simple_convergence_tester.f90
 block 1 src/main/strategies/parallelization/simple_rec3D_service_tester.f90
-block 1 src/main/strategies/search/simple_strategy2D_srch.f90
 block 2 src/main/strategies/search/simple_strategy3D_cont_1jyx_tester.f90
-block 1 src/main/strategies/search/simple_strategy3D_inplane_tester.f90
 
 # char_constructor: 13 in 3 files
 char_constructor 2 src/fileio/simple_epu_xml_tester.f90

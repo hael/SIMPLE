@@ -7,13 +7,12 @@ implicit none
 
 public :: s3D, clean_strategy3D, prep_strategy3D, prep_strategy3D_thread
 public :: ref_state_from_index, ref_proj_from_index
-public :: seed_continuous_inplane_candidate
 private
 
 type strategy3D_alloc
     ! global parameters
     real,           allocatable :: smpl_inpl_athres(:)             ! angular threshold of in-plane rotation sampling
-    real                        :: shift_prior_sigma2      = 0.    ! the shift prior's variance per axis (shift_prior=yes, the prob modes' refinement)
+    real                        :: shift_prior_sigma2      = 0.    ! shift prior variance per axis for the view solve
     real(dp)                    :: cont_shift_prior_sigma2 = 0._dp ! Cartesian variance in native pixels
     logical,        allocatable :: state_exists(:)                 ! indicates state existence
     ! per thread allocation
@@ -23,9 +22,7 @@ type strategy3D_alloc
     real,           allocatable :: proj_space_shift(:,:,:)         ! shift vectors
     real,           allocatable :: proj_space_corrs(:,:)           ! reference vs. particle correlations
     real,           allocatable :: proj_space_best0(:,:)           ! the stored shift's best over the rotations (the map's origin)
-    real,           allocatable :: proj_space_inplcoords(:,:)      ! fractional in-plane grid coordinates
     integer,        allocatable :: proj_space_inplinds(:,:)        ! in-plane indices
-    logical,        allocatable :: proj_space_inplvalid(:,:)       ! accepted continuous coordinate validity
     integer,        allocatable :: srch_order(:,:)                 ! stochastic search index
     integer,        allocatable :: inpl_order(:,:)                 ! stochastic inpl search index
     integer,        allocatable :: srch_order_sub(:,:)             ! stochastic search index, subspace
@@ -74,10 +71,6 @@ contains
             allocate(s3D%proj_space_shift(2,nrefs,nteam),&
                 &s3D%proj_space_corrs(nrefs,nteam), s3D%proj_space_best0(nrefs,nteam),&
                 &s3D%proj_space_inplinds(nrefs,nteam))
-            if( trim(params%inpl_cont) == 'yes' )then
-                allocate(s3D%proj_space_inplcoords(nrefs,nteam),&
-                    &s3D%proj_space_inplvalid(nrefs,nteam))
-            endif
         endif
         ! states existence
         if( .not.build%spproj%is_virgin_field(params%oritype) )then
@@ -92,8 +85,6 @@ contains
         if( allocated(s3D%proj_space_shift) ) s3D%proj_space_shift = 0.
         if( allocated(s3D%proj_space_corrs) ) s3D%proj_space_corrs = -HUGE(areal)
         if( allocated(s3D%proj_space_best0) ) s3D%proj_space_best0 = -HUGE(areal)
-        if( allocated(s3D%proj_space_inplcoords) ) s3D%proj_space_inplcoords = 0.
-        if( allocated(s3D%proj_space_inplvalid) ) s3D%proj_space_inplvalid = .false.
         ! search orders allocation
         select case( trim(params%refine) )
             case( 'cluster','clustersym','clustersoft','prob','prob_neigh')
@@ -114,7 +105,7 @@ contains
                 s3D%inpl_order       = 1
                 if( allocated(s3D%srch_order_sub) ) s3D%srch_order_sub = 0
         end select
-        ! the shift prior's width for the committed pose's refinement, as the tables' (shift_prior_sigma2)
+        ! The view solve uses the same shift prior variance as the probability table.
         s3D%shift_prior_sigma2 = 0.
         if( params%l_shift_prior .and. l_prob_mode ) s3D%shift_prior_sigma2 = shift_prior_sigma2(build%spproj_field, params%lp / params%smpd)
         ! calculate peak thresholds for probabilistic searches
@@ -134,9 +125,7 @@ contains
         if( allocated(s3D%proj_space_corrs) )    s3D%proj_space_corrs(:,ithr)       = -HUGE(areal)
         if( allocated(s3D%proj_space_best0) )    s3D%proj_space_best0(:,ithr)       = -HUGE(areal)
         if( allocated(s3D%proj_space_shift) )    s3D%proj_space_shift(:,:,ithr)     = 0.
-        if( allocated(s3D%proj_space_inplcoords) ) s3D%proj_space_inplcoords(:,ithr) = 0.
         if( allocated(s3D%proj_space_inplinds) ) s3D%proj_space_inplinds(:,ithr)    = 0
-        if( allocated(s3D%proj_space_inplvalid) ) s3D%proj_space_inplvalid(:,ithr)   = .false.
         if(srch_order_allocated)then
             s3D%srch_order(    :,ithr) = 0
             if( allocated(s3D%srch_order_sub) ) s3D%srch_order_sub(:,ithr) = 0
@@ -153,9 +142,7 @@ contains
         if( allocated(s3D%proj_space_shift)    ) deallocate(s3D%proj_space_shift)
         if( allocated(s3D%proj_space_corrs)    ) deallocate(s3D%proj_space_corrs)
         if( allocated(s3D%proj_space_best0)    ) deallocate(s3D%proj_space_best0)
-        if( allocated(s3D%proj_space_inplcoords) ) deallocate(s3D%proj_space_inplcoords)
         if( allocated(s3D%proj_space_inplinds) ) deallocate(s3D%proj_space_inplinds)
-        if( allocated(s3D%proj_space_inplvalid) ) deallocate(s3D%proj_space_inplvalid)
         if( allocated(s3D%smpl_inpl_athres)    ) deallocate(s3D%smpl_inpl_athres)
         if( allocated(s3D%rts) )then
             do ithr=1,size(s3D%rts)
@@ -182,13 +169,5 @@ contains
         integer, intent(in) :: iref, nspace
         proj = modulo(iref - 1, nspace) + 1
     end function ref_proj_from_index
-
-    pure subroutine seed_continuous_inplane_candidate( inpl, coordinate, valid )
-        integer, intent(in)  :: inpl
-        real,    intent(out) :: coordinate
-        logical, intent(out) :: valid
-        coordinate = real(inpl)
-        valid      = .false.
-    end subroutine seed_continuous_inplane_candidate
 
 end module simple_strategy3D_alloc

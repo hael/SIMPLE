@@ -311,7 +311,6 @@ contains
         integer         :: i, pinds(NPTCLS)
         p%oritype          = 'ptcl3D'
         p%cc_objfun        = objfun
-        p%inpl_cont        = 'no'
         p%box              = BOX
         p%box_crop         = BOX
         p%trs              = 5.

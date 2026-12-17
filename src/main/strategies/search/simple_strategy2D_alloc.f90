@@ -10,23 +10,22 @@ private
 
 type strategy2D_alloc
     ! global parameters
-    real                 :: power              = EXTR_POWER ! power for the sampling function
-    integer              :: snhc_nrefs_bound   = 0          ! refine=snhc
-    integer              :: snhc_smpl_ncls     = 0          !       =snhc_smpl
-    integer              :: snhc_smpl_ninpl    = 0          !       =snhc_smpl
-    integer              :: smpl_ninpl         = 0          !       =greedy_smpl
-    integer              :: smpl_ncls          = 0          !       =greedy_smpl
-    real                 :: shift_prior_sigma2 = 0.         ! the shift prior's variance per axis (shift_prior=yes, the prob modes' refinement)
+    real                 :: power            = EXTR_POWER ! power for the sampling function
+    integer              :: snhc_nrefs_bound = 0          ! refine=snhc
+    integer              :: snhc_smpl_ncls   = 0          !       =snhc_smpl
+    integer              :: snhc_smpl_ninpl  = 0          !       =snhc_smpl
+    integer              :: smpl_ninpl       = 0          !       =greedy_smpl
+    integer              :: smpl_ncls        = 0          !       =greedy_smpl
     ! per class
     integer, allocatable :: cls_pops(:)
     ! per particle
     integer, allocatable :: srch_order(:,:)
     logical, allocatable :: do_inplsrch(:)
     ! per thread
-    real,    allocatable :: class_space_corrs(:,:)          ! class vs. particle correlations
-    real,    allocatable :: class_space_best0(:,:)          ! the stored shift's best over the rotations (the map's origin)
-    integer, allocatable :: class_space_inplinds(:,:)       ! in-plane rotation indices
-    complex, allocatable :: inpl_bank(:,:,:)                ! shifted-particle memo of the in-plane insertion's row
+    real,    allocatable :: class_space_corrs(:,:)        ! class vs. particle correlations
+    real,    allocatable :: class_space_best0(:,:)        ! the stored shift's best over the rotations (the map's origin)
+    integer, allocatable :: class_space_inplinds(:,:)     ! in-plane rotation indices
+    complex, allocatable :: inpl_bank(:,:,:)              ! shifted-particle memo of the in-plane insertion's row
 end type strategy2D_alloc
 
 type(strategy2D_alloc) :: s2D
@@ -71,7 +70,7 @@ contains
 
     !  prep class & global parameters
     subroutine prep_strategy2D_glob( params, spproj, nrots, neigh_frac )
-        use simple_eul_prob_tab_utils, only: calc_athres, shift_prior_sigma2
+        use simple_eul_prob_tab_utils, only: calc_athres
         !$ use omp_lib,                only: omp_get_max_threads
         class(parameters), intent(in)    :: params
         type(sp_project),  intent(inout) :: spproj
@@ -80,10 +79,6 @@ contains
         real    :: overlap, avg_dist_inpl
         integer :: nteam
         logical :: l_fresh_start
-        ! the shift prior's width for the committed class's refinement, as the 2D tables' (shift_prior_sigma2)
-        s2D%shift_prior_sigma2 = 0.
-        if( params%l_shift_prior .and. str_has_substr(params%refine, 'prob') ) &
-            &s2D%shift_prior_sigma2 = shift_prior_sigma2(spproj%os_ptcl2D, params%lp / params%smpd)
         ! gather class populations
         l_fresh_start = is_fresh_2D_start(params, params%which_iter, spproj%os_ptcl2D%isthere('class'))
         if( l_fresh_start )then

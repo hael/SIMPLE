@@ -137,9 +137,8 @@ contains
         real,                   allocatable :: ccmat(:,:)
         complex,                allocatable :: pft(:,:)
         type(builder) :: build
-        integer       :: ldim(3), box, kfromto(2), ithr, i, j, loc, nrots, irot, irot_seed, nimgs
-        real          :: smpd, lims(2,2), lims_init(2,2), joint_lims(3,2), cxy(3)
-        real(dp)      :: rotind_frac
+        integer       :: ldim(3), box, kfromto(2), ithr, i, j, loc, nrots, irot, nimgs
+        real          :: smpd, lims(2,2), lims_init(2,2), cxy(3)
         nimgs      = size(imgs)
         ldim       = imgs(1)%get_ldim()
         box        = ldim(1)
@@ -155,16 +154,10 @@ contains
         lims_init(:,1) = -SHC_INPL_TRSHWDTH
         lims_init(:,2) =  SHC_INPL_TRSHWDTH
         nrots = build%pftc%get_nrots()
-        joint_lims(1:2,:) = lims
-        joint_lims(3,:) = [1.-2., real(nrots)+2.]
         allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
         do ithr = 1, size(grad_shsrch_obj)
-            if( trim(params%inpl_cont) == 'yes' )then
-                call grad_shsrch_obj(ithr)%new_joint(build, joint_lims, MAXITS_SH)
-            else
-                call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, &
-                    &maxits=MAXITS_SH)
-            endif
+            call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, &
+                &maxits=MAXITS_SH)
         end do
         !$omp parallel do default(shared)  private(i,ithr,pft) proc_bind(close) schedule(static)
         do i = 1, nimgs
@@ -182,7 +175,7 @@ contains
         ! register imgs
         allocate(inpl_corrs(nrots), ccmat(nimgs,nimgs))
         ccmat = 1. ! takes care of diagonal elements
-        !$omp parallel do private(i,j,ithr,inpl_corrs,loc,irot,irot_seed,cxy,rotind_frac)&
+        !$omp parallel do private(i,j,ithr,inpl_corrs,loc,irot,cxy)&
         !$omp default(shared) schedule(dynamic) proc_bind(close)
         do i = 1, nimgs - 1
             do j = i + 1, nimgs
@@ -191,14 +184,7 @@ contains
                 loc  = maxloc(inpl_corrs,dim=1)
                 irot = loc
                 call grad_shsrch_obj(ithr)%set_indices(j, i)
-                if( trim(params%inpl_cont) == 'yes' )then
-                    ! seeded local refinement of the pre-selected cell
-                    irot_seed = irot
-                    cxy = grad_shsrch_obj(ithr)%minimize_joint(irot, [0.,0.], &
-                        &sh_rot=.true., rotind_frac=rotind_frac, irot_in=irot_seed)
-                else
-                    cxy = grad_shsrch_obj(ithr)%minimize(irot=irot, sh_rot=.true.)
-                endif
+                cxy = grad_shsrch_obj(ithr)%minimize(irot=irot, sh_rot=.true.)
                 if( irot == 0 )then ! no improved solution found, put back the old one
                     cxy(1) = inpl_corrs(loc)
                     cxy(2) = 0.

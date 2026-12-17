@@ -1103,7 +1103,6 @@ contains
             ! with pose_cont=yes it is the Cartesian followup the iteration strategy schedules after a
             ! discrete pass (C8, C19); the strategy refuses the pair on its own command line
             self%l_cont_followup = trim(self%pose_cont) == 'yes'
-            self%inpl_cont = 'no'
         endif
         ! 2D's neighbourhood table (refine=prob_neigh on ptcl2D) draws the stochastic class neighbourhood only
         if( trim(self%oritype) == 'ptcl2D' .and. trim(self%refine) == 'prob_neigh' )then

@@ -13,13 +13,13 @@ private
 contains
 
     pure real function resolve_inplane_e3( inpl, continuous_coord, continuous_valid, &
-        &continuous_active, dang ) result(e3)
+        &view_active, dang ) result(e3)
         integer, intent(in) :: inpl
         real,    intent(in) :: continuous_coord, dang
-        logical, intent(in) :: continuous_valid, continuous_active
+        logical, intent(in) :: continuous_valid, view_active
         real(dp) :: selected_coord
         selected_coord = real(inpl,dp)
-        if( continuous_active .and. continuous_valid )then
+        if( view_active .and. continuous_valid )then
             selected_coord = real(continuous_coord,dp)
             e3 = real(modulo(360.d0 - (selected_coord - 1.d0) * real(dang,dp), 360.d0))
         else
@@ -78,7 +78,7 @@ contains
             inpl_coord = continuous_coord
             inpl_valid = continuous_valid
             euler(3)   = resolve_inplane_e3(inpl, inpl_coord, inpl_valid, &
-                &s%continuous_active .or. s%view_active, s%b_ptr%pftc%get_dang())
+                &s%view_active, s%b_ptr%pftc%get_dang())
         endif
         ! Translation-only refinement must not round-trip the stored Euler angles.
         if( s%refine /= 'shift' ) call s%b_ptr%spproj_field%set_euler(s%iptcl, euler)
@@ -163,21 +163,11 @@ contains
         real    :: corr, sh(2)
         loc  = maxloc(s3D%proj_space_corrs(:,s%ithr))
         ref  = loc(1)
-        ! The discrete state/projection winner is fixed before the optional
-        ! continuous (sx,sy,theta) refinement.  Rejection leaves this candidate
-        ! unchanged.
-        if( s%uses_continuous_refinement() ) call s%refine_selected_continuously(ref)
         corr = s3D%proj_space_corrs(   ref,s%ithr)
         sh   = s3D%proj_space_shift(:, ref,s%ithr)
         inpl = s3D%proj_space_inplinds(ref,s%ithr)
         if( s%p_ptr%cc_objfun == OBJFUN_CC .and. corr < 0. ) corr = 0.
-        if( s%uses_continuous_refinement() )then
-            call assign_ori(s, ref, inpl, corr, sh, &
-                &s3D%proj_space_inplcoords(ref,s%ithr), &
-                &s3D%proj_space_inplvalid(ref,s%ithr))
-        else
-            call assign_ori(s, ref, inpl, corr, sh)
-        endif
+        call assign_ori(s, ref, inpl, corr, sh)
         ! the dynamic centring's state under the key (the classic modes)
         call s%record_shift(ref, sh)
     end subroutine extract_peak_ori

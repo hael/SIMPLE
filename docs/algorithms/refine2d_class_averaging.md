@@ -126,10 +126,7 @@ the first two iterations and `trs` is set automatically to `0.07 * mask
 radius` (clamped to 5 to 6 pixels) once the search space fraction exceeds 75
 percent, so shifts are only trusted after classes have stabilized.
 
-The committed pose is discrete in angle. An optional joint continuous
-`(sx, sy, theta)` refinement, described in
-[continuous in-plane refinement](continuous_inplane_refinement_solve2D.md),
-can then refine it without changing what was selected.
+The committed pose uses an in-plane angle from the grid.
 
 ## Algorithm: the restoration step
 

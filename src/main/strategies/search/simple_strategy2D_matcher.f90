@@ -84,7 +84,6 @@ contains
         type(refine2D_ctrl)     :: ctrl
         type(ori)               :: orientation
         type(strategy2D_spec)   :: strategy2Dspec
-        logical                 :: attempted, improved, no_improvement, invalid
         real                    :: frac_srch_space, neigh_frac
         logical                 :: l_map_classic
         integer                 :: iptcl, fnr, iptcl_map, iptcl_batch, ibatch, nptcls2update, inpl_mmax
@@ -105,10 +104,6 @@ contains
         b_ptr => build
         call check_pass_team('refine2D_exec')
         call init_ctrl()
-        if( trim(p_ptr%inpl_cont) == 'yes' )then
-            call b_ptr%spproj_field%set_all2single('cont_inpl_attempted', 0.)
-            call b_ptr%spproj_field%set_all2single('cont_inpl_improved',  0.)
-        endif
         if( ctrl%do_bench )then
             t_startup = tic()
             t_tot     = t_startup
@@ -189,7 +184,7 @@ contains
             ! Preserve initialized lifecycle flags and pointers in each thread's working objects. A particle's cost
             ! varies, so the schedule is dynamic: a particle is searched whole by one thread, so the order changes
             ! only which thread, and so which random draws, it meets
-            !$omp parallel do private(iptcl,iptcl_batch,iptcl_map,attempted,improved,no_improvement,invalid,ithr,t_ptcl)&
+            !$omp parallel do private(iptcl,iptcl_batch,iptcl_map,ithr,t_ptcl)&
             !$omp firstprivate(orientation,strategy2Dspec)&
             !$omp default(shared) schedule(dynamic) proc_bind(close)
             do iptcl_batch = 1, batchsz
@@ -211,12 +206,6 @@ contains
                     call orientation%set_shift(incr_shifts(:,iptcl_batch))
                     call b_ptr%esig%calc_sigma2(b_ptr%pftc, iptcl, orientation, 'class')
                 end if
-                if( trim(p_ptr%inpl_cont) == 'yes' )then
-                    call strategy2Dsrch(iptcl_batch)%ptr%s%get_continuous_route_status( &
-                        &attempted, improved, no_improvement, invalid)
-                    call b_ptr%spproj_field%set(iptcl, 'cont_inpl_attempted', merge(1., 0., attempted))
-                    call b_ptr%spproj_field%set(iptcl, 'cont_inpl_improved',  merge(1., 0., improved))
-                endif
                 call strategy2Dsrch(iptcl_batch)%ptr%kill
                 deallocate(strategy2Dsrch(iptcl_batch)%ptr)
                 ithr = omp_get_thread_num() + 1

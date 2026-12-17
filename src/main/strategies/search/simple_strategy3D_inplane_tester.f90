@@ -1,9 +1,4 @@
-!@descr: unit tests for the continuous in-plane state of the refine3D search (simple_strategy3D_srch, _alloc, _utils)
-! The search-state contract behind inpl_cont: the grid seed of a continuous candidate, candidate
-! storage with and without the continuous arrays, the joint and discrete-seed routes, the invalid
-! joint-evaluation predicate, resolve_inplane_e3, the inpl_cont policy (internal, default no,
-! never a command-line key) and the stored shift as the search's previous
-! shift (N10; a small phantom written to the run directory and removed).
+!@descr: tests for the refine3D search's in-plane angle, shift and view refinement
 module simple_strategy3D_inplane_tester
 use simple_core_module_api,         only: sp, dp, PI, DPI
 use simple_rnd,                     only: gasdev
@@ -14,9 +9,10 @@ use simple_linked_list,             only: list_iterator
 use simple_ui,                      only: make_ui, get_prg_ptr
 use simple_ui_program,              only: ui_program, ui_program_input
 use simple_refine3D_strategy,       only: strip_refine3D_search_only_args
-use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D, s3D, seed_continuous_inplane_candidate
+use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D, s3D
+use simple_strategy3D_greedy_inpl,  only: strategy3D_greedy_inpl
 use simple_strategy3D_srch,         only: strategy3D_srch, strategy3D_spec, view_solve
-use simple_polarft_calc,            only: SHIFTMAP_WINDOW, shift_ref2ptcl, shift_ptcl2ref
+use simple_polarft_calc,            only: SHIFTMAP_WINDOW, shift_ref2ptcl
 use simple_builder,                 only: builder
 use simple_image,                   only: image
 use simple_syslib,                  only: del_file
@@ -72,27 +68,21 @@ contains
 
     subroutine run_all_strategy3D_inplane_tests()
         write(*,'(A)') '**** running all strategy3D in-plane tests ****'
-        call test_grid_seed()
-        call test_storage_without_continuous_arrays()
-        call test_storage_with_continuous_arrays()
-        call test_joint_storage()
-        call test_discrete_seed_storage_and_invalid_predicate()
+        call test_store_discrete_solution()
         call test_resolve_inplane_e3()
-        call test_inpl_cont_policy()
-        call test_inpl_cont_derivation()
+        call test_pose_cont_child_cli()
+        call test_cart_refine_derivation()
         call test_key_derivation()
         call test_previous_shift_is_stored_shift()
         call test_previous_inplane_at_poles()
         call test_table_increment_axes()
         call test_map_initialised_refinement()
-        call test_continuous_seed_beyond_window()
-        call test_continuous_disk_boundary()
-        call test_solved_row_frame()
         call test_rec_observation_mask()
         call test_pass_team_check()
         call test_pass_state_team_sized()
         call test_rec_state_half_stops_on_eo()
         call test_view_recovery()
+        call test_refine_shift()
     end subroutine run_all_strategy3D_inplane_tests
 
     ! the reconstruction's state halves (rec_state_half, also the PCG backend's) take the used particles' half
@@ -208,116 +198,27 @@ contains
         call check_pass_team('run_oversized_team_pass')
     end subroutine run_oversized_team_pass
 
-    ! nrefs candidates, one thread; the continuous arrays only on request
-    subroutine alloc_state( nrefs, continuous )
+    subroutine alloc_state( nrefs )
         integer, intent(in) :: nrefs
-        logical, intent(in) :: continuous
         allocate(s3D%proj_space_shift(2,nrefs,1), s3D%proj_space_corrs(nrefs,1), s3D%proj_space_best0(nrefs,1),&
             &s3D%proj_space_inplinds(nrefs,1))
         s3D%proj_space_shift    = 0.
         s3D%proj_space_corrs    = -huge(1.)
         s3D%proj_space_best0    = -huge(1.)
         s3D%proj_space_inplinds = 0
-        if( continuous )then
-            allocate(s3D%proj_space_inplcoords(nrefs,1), s3D%proj_space_inplvalid(nrefs,1))
-            s3D%proj_space_inplcoords = 0.
-            s3D%proj_space_inplvalid  = .false.
-        endif
     end subroutine alloc_state
 
-    subroutine test_grid_seed()
-        real    :: coordinate
-        logical :: valid
-        write(*,'(A)') 'test_grid_seed'
-        call seed_continuous_inplane_candidate(1, coordinate, valid)
-        call assert_real(1., coordinate, 1.e-6, 'the first grid index is preserved as the continuous seed')
-        call assert_false(valid, 'a grid seed is not a valid continuous result')
-        call seed_continuous_inplane_candidate(288, coordinate, valid)
-        call assert_real(288., coordinate, 1.e-6, 'the upper grid index is preserved as the continuous seed')
-        call assert_false(valid, 'the upper grid seed is not a valid continuous result')
-    end subroutine test_grid_seed
-
-    ! default-off storage holds only score, shift and integer angle; storing must not
-    ! require or create continuous-only state
-    subroutine test_storage_without_continuous_arrays()
+    subroutine test_store_discrete_solution()
         type(strategy3D_srch) :: srch
-        write(*,'(A)') 'test_storage_without_continuous_arrays'
-        call alloc_state(2, .false.)
+        write(*,'(A)') 'test_store_discrete_solution'
+        call alloc_state(2)
         srch%ithr = 1
         call srch%store_solution(1, 9, 0.25, sh=[0.5, -0.25])
         call assert_int(9, s3D%proj_space_inplinds(1,1), 'integer in-plane index stored')
         call assert_real(0.25, s3D%proj_space_corrs(1,1), 1.e-6, 'score stored')
         call assert_true(all(abs(s3D%proj_space_shift(:,1,1) - [0.5, -0.25]) <= 1.e-6), 'shift stored')
-        call assert_false(allocated(s3D%proj_space_inplcoords) .or. allocated(s3D%proj_space_inplvalid), &
-            &'default-off storage creates no continuous-only state')
         call clean_strategy3D
-    end subroutine test_storage_without_continuous_arrays
-
-    subroutine test_storage_with_continuous_arrays()
-        type(strategy3D_srch) :: srch
-        write(*,'(A)') 'test_storage_with_continuous_arrays'
-        call alloc_state(2, .true.)
-        srch%ithr   = 1
-        srch%nsolns = 0
-        call srch%store_solution(2, 17, 0.5, sh=[1.25, -0.75])
-        call assert_int(1, srch%nsolns, 'the first stored candidate increments the solution count')
-        call assert_int(17, s3D%proj_space_inplinds(2,1), 'stored integer in-plane index')
-        call assert_real(17., s3D%proj_space_inplcoords(2,1), 1.e-6, 'the continuous coordinate is the grid seed')
-        call assert_false(s3D%proj_space_inplvalid(2,1), 'a legacy stored candidate is not continuous-valid')
-        call assert_true(all(s3D%proj_space_shift(:,2,1) == [1.25, -0.75]), 'stored shift')
-        ! a rejected (worse) candidate leaves an accepted continuous result alone
-        s3D%proj_space_inplcoords(2,1) = 17.25
-        s3D%proj_space_inplvalid(2,1)  = .true.
-        call srch%store_solution(2, 18, 0.4, sh=[2., 2.])
-        call assert_real(17.25, s3D%proj_space_inplcoords(2,1), 1.e-6, 'a rejected candidate keeps the continuous coordinate')
-        call assert_true(s3D%proj_space_inplvalid(2,1), 'a rejected candidate keeps the continuous validity')
-        ! an improving grid candidate replaces and invalidates stale continuous state
-        call srch%store_solution(2, 19, 0.6, sh=[0.5, -0.5])
-        call assert_int(19, s3D%proj_space_inplinds(2,1), 'an improving candidate replaces the index')
-        call assert_real(19., s3D%proj_space_inplcoords(2,1), 1.e-6, 'an improving candidate resets the coordinate to its grid')
-        call assert_false(s3D%proj_space_inplvalid(2,1), 'an improving candidate invalidates the stale continuous result')
-        call clean_strategy3D
-    end subroutine test_storage_with_continuous_arrays
-
-    subroutine test_joint_storage()
-        type(strategy3D_srch) :: srch
-        write(*,'(A)') 'test_joint_storage'
-        call alloc_state(2, .true.)
-        srch%ithr = 1
-        call srch%store_solution(2, 17, 0.5, sh=[1.25, -0.75])
-        call srch%store_continuous_solution(2, 18, 17.625_dp, 0.6, [1.1, -0.7])
-        call assert_int(18, s3D%proj_space_inplinds(2,1), 'the joint result keeps its nearest grid index')
-        call assert_real(17.625, s3D%proj_space_inplcoords(2,1), 1.e-6, 'the joint result keeps its continuous coordinate')
-        call assert_true(s3D%proj_space_inplvalid(2,1), 'the joint result is marked valid')
-        call assert_real(0.6, s3D%proj_space_corrs(2,1), 1.e-6, 'the joint score is committed')
-        call assert_true(all(abs(s3D%proj_space_shift(:,2,1) - [1.1, -0.7]) <= 1.e-6), 'the joint shift is committed')
-        call assert_true(s3D%proj_space_corrs(1,1) <= -huge(1.)/2., 'another reference candidate is untouched')
-        call clean_strategy3D
-    end subroutine test_joint_storage
-
-    ! refine-only policy: the joint solve only refines the committed pose; a finite
-    ! no-improvement result stores the selected seed and is not continuous-valid
-    subroutine test_discrete_seed_storage_and_invalid_predicate()
-        real, parameter :: SEED_SHIFT(2) = [1.25, -0.75]
-        type(strategy3D_srch) :: srch
-        write(*,'(A)') 'test_discrete_seed_storage_and_invalid_predicate'
-        srch%continuous_active = .true.
-        call assert_false(srch%joint_evaluation_invalid(.true.), 'a valid joint no-improvement result is not invalid')
-        call assert_true(srch%joint_evaluation_invalid(.false.), 'an invalid joint result is identified for retention')
-        call alloc_state(2, .true.)
-        s3D%proj_space_corrs(2,1)      = 0.625
-        s3D%proj_space_inplcoords(2,1) = 17.
-        s3D%proj_space_inplinds(2,1)   = 17
-        srch%ithr = 1
-        call srch%store_discrete_seed_solution(2, 23, 0.75, SEED_SHIFT)
-        call assert_true(all(abs(s3D%proj_space_shift(:,2,1) - SEED_SHIFT) <= 1.e-6), 'the selected seed shift is stored')
-        call assert_real(0.75, s3D%proj_space_corrs(2,1), 1.e-6, 'the selected seed score is stored')
-        call assert_int(23, s3D%proj_space_inplinds(2,1), 'the incoming grid angle is replaced')
-        call assert_real(23., s3D%proj_space_inplcoords(2,1), 1.e-6, 'the coordinate follows the new grid angle')
-        call assert_false(s3D%proj_space_inplvalid(2,1), 'a finite no-improvement is not continuous-valid')
-        call assert_true(all(s3D%proj_space_shift(:,1,1) == 0.), 'another reference is untouched')
-        call clean_strategy3D
-    end subroutine test_discrete_seed_storage_and_invalid_predicate
+    end subroutine test_store_discrete_solution
 
     subroutine test_resolve_inplane_e3()
         real, parameter :: DANG = 1.25
@@ -332,20 +233,11 @@ contains
             &'the first grid angle maps to e3 = 0 in continuous mode')
     end subroutine test_resolve_inplane_e3
 
-    ! inpl_cont: internal, default no, not a command-line key
-    ! since release 4, so no refine program exposes it; pose_cont is stripped from a
-    ! child command line as a matcher-only option
-    subroutine test_inpl_cont_policy()
-        type(cmdline)    :: cline, child_cline
-        type(parameters) :: defaults
-        write(*,'(A)') 'test_inpl_cont_policy'
-        call assert_char('no', trim(defaults%inpl_cont), 'inpl_cont defaults to no')
+    ! Matcher-only pose options stay with the parent command line.
+    subroutine test_pose_cont_child_cli()
+        type(cmdline) :: cline, child_cline
+        write(*,'(A)') 'test_pose_cont_child_cli'
         call make_ui
-        call assert_false(has_search_input('refine3D',        'inpl_cont'), 'refine3D does not expose inpl_cont')
-        call assert_false(has_search_input('refine3D_auto',   'inpl_cont'), 'refine3D_auto does not expose inpl_cont')
-        call assert_false(has_search_input('refine3D_states', 'inpl_cont'), 'refine3D_states does not expose inpl_cont')
-        call assert_false(has_search_input('solve3D',         'inpl_cont'), 'solve3D does not expose inpl_cont')
-        call assert_false(has_search_input('solve2D',         'inpl_cont'), 'solve2D does not expose inpl_cont')
         call cline%set('prg', 'refine3D')
         call cline%set('pose_cont', 'yes')
         child_cline = cline
@@ -354,14 +246,12 @@ contains
         call assert_true(cline%defined('pose_cont'), 'the parent command line keeps pose_cont')
         call child_cline%kill
         call cline%kill
-    end subroutine test_inpl_cont_policy
+    end subroutine test_pose_cont_child_cli
 
-    ! the phase derivation: refine=cont runs with inpl_cont off and is a Cartesian pass, the follow-up
-    ! with pose_cont=yes; a discrete mode keeps the internal default
-    subroutine test_inpl_cont_derivation()
+    subroutine test_cart_refine_derivation()
         class(parameters), allocatable :: params
         type(cmdline) :: cline
-        write(*,'(A)') 'test_inpl_cont_derivation'
+        write(*,'(A)') 'test_cart_refine_derivation'
         call cline%set('smpd',    1.5)
         call cline%set('box',     32)
         call cline%set('mskdiam', 36.)
@@ -371,7 +261,6 @@ contains
         call cline%set('refine',  'cont')
         allocate(params)
         call params%new(cline)
-        call assert_char('no', trim(params%inpl_cont), 'refine=cont turns inpl_cont off')
         call assert_true(params%l_cart_refine .and. .not. params%l_cont_followup, 'refine=cont is a Cartesian pass')
         deallocate(params)
         call cline%set('pose_cont', 'yes')
@@ -383,11 +272,10 @@ contains
         call cline%set('refine', 'shc')
         allocate(params)
         call params%new(cline)
-        call assert_char('no', trim(params%inpl_cont), 'a discrete mode keeps inpl_cont=no')
         call assert_false(params%l_cart_refine .or. params%l_cont_followup, 'a discrete mode is not a Cartesian pass')
         deallocate(params)
         call cline%kill
-    end subroutine test_inpl_cont_derivation
+    end subroutine test_cart_refine_derivation
 
     ! the polar shift map's key: on by default under euclid in a polar mode with shifts, the classic modes
     ! included; the legacy increment prior off under it; zero switches the key off and
@@ -651,8 +539,6 @@ contains
             ! the switch as parameters derive it on the route (the tester's command line names no program)
             p%cont_view   = mode
             p%l_cont_view = trim(mode) /= 'no'
-            ! the arm without the view solve refines the committed pose by the joint in-plane solve
-            if( .not. p%l_cont_view ) p%inpl_cont = 'yes'
             call prep_strategy3D(p, b)
             spec%iptcl     = 1
             spec%iptcl_map = 1
@@ -665,10 +551,12 @@ contains
             if( p%l_cont_view )then
                 call srch%refine_extra_pose_continuously(VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid, vs)
                 call srch%set_view(vs)
-            else
-                call srch%refine_assignment_continuously(VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid)
             endif
-            call assign_ori(srch, VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid)
+            if( p%l_cont_view )then
+                call assign_ori(srch, VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid)
+            else
+                call assign_ori(srch, VIEW_CELL, inpl, corr, sh)
+            endif
             call srch%commit_view()
             rcomm  = real(euler2m(b%spproj_field%get_euler(1)), dp)
             cosang = max(-1.d0, min(1.d0, sum(rcomm(3,:)*rtrue(3,:))))
@@ -676,33 +564,6 @@ contains
             cosang = max(-1.d0, min(1.d0, 0.5d0*(sum(rcomm*rtrue) - 1.d0)))
             total_error = acos(cosang) * 180.d0 / DPI
             call b%pcont%get_counts(counts(1), counts(2), counts(3))
-            if( .not. p%l_cont_view )then
-                ! the bank residual at the stored increment converted to the reference frame at the rotation
-                ! (shift_ptcl2ref, calc_sigma2_pftc's convention) is the joint cost's residual; the unconverted one's is not
-                block
-                    real     :: xyn(2)
-                    real(sp) :: c_stored(kfromto(1):kfromto(2)), c_ref(kfromto(1):kfromto(2))
-                    real(dp) :: fj, gj(3), w_stored, w_ref
-                    xyn = shift_ptcl2ref(sh, b%pftc%get_rot(inpl))
-                    call b%pftc%gen_sigma_contrib(VIEW_CELL, 1, sh,  inpl, c_stored)
-                    call b%pftc%gen_sigma_contrib(VIEW_CELL, 1, xyn, inpl, c_ref)
-                    call b%pftc%gen_raw_euclid_grad_at_angle(VIEW_CELL, 1, real(xyn,dp), real(inpl,dp), fj, gj)
-                    call b%pftc%get_sigma2_weights(wk)
-                    w_stored = 0.d0; w_ref = 0.d0
-                    do k = kfromto(1), kfromto(2)
-                        w_stored = w_stored + real(wk(k,1),dp) * real(c_stored(k),dp)
-                        w_ref    = w_ref    + real(wk(k,1),dp) * real(c_ref(k),dp)
-                    enddo
-                    w_stored = real(b%pftc%get_nrots(),dp) * w_stored / b%pftc%wsqsum_ptcl_now(1)
-                    w_ref    = real(b%pftc%get_nrots(),dp) * w_ref    / b%pftc%wsqsum_ptcl_now(1)
-                    write(*,'(A,3ES12.4)') '  joint cost at the committed cell; bank residual at the stored and at the converted shift: ', &
-                        &fj, w_stored, w_ref
-                    call assert_true(abs(w_ref - fj) <= VIEW_SIGMA_RTOL * abs(fj), &
-                        &'view off: the bank residual at the converted shift is the joint cost''s residual (1e-4)')
-                    call assert_true(abs(w_stored - fj) > 0.1d0 * abs(fj), &
-                        &'view off: the unconverted increment misplaces the shift (fixture discriminates)')
-                end block
-            endif
             if( p%l_cont_view )then
                 ! the committed proj is the grid direction nearest to the committed pose
                 call o_tmp%set_euler(m2euler(real(rcomm)))
@@ -778,6 +639,64 @@ contains
 
     end subroutine test_view_recovery
 
+    subroutine test_refine_shift()
+        character(len=*),              parameter           :: PHANTOM = 'tmp_strategy3D_shift_tester_phantom.mrc'
+        real,                          parameter           :: STORED_SHIFT(2) = [1.25, -0.75], INCREMENT(2) = [1.5, -0.8], TRS = 5.
+        real,                          parameter           :: SHIFT_TOL = 0.05 ! subpixel tolerance for the local optimizer
+        class(builder),                allocatable, target :: b
+        class(parameters),             allocatable, target :: p
+        class(strategy3D_srch),        allocatable         :: srch
+        class(strategy3D_greedy_inpl), allocatable         :: diagnostic
+        complex(sp),                   allocatable         :: ref(:,:), ptcl(:,:)
+        type(cmdline)         :: cline
+        type(strategy3D_spec) :: spec
+        real                  :: euler(3)
+        integer               :: kfromto(2), pdim(3), pftsz, inpl, k, j
+        write(*,'(A)') 'test_refine_shift'
+        allocate(b, p, srch, diagnostic)
+        call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=TRS)
+        call srch%kill
+        call set_fixed_seed(20261217)
+        p%refine = 'shift'
+        p%maxits_sh = 100
+        call prep_strategy3D(p, b)
+        kfromto = b%pftc%get_kfromto()
+        pdim = b%pftc%get_pdim_interp()
+        pftsz = b%pftc%get_pftsz()
+        inpl = b%pftc%get_roind(90.)
+        allocate(ref(pdim(1),pdim(2):pdim(3)), ptcl(pdim(1),pdim(2):pdim(3)), source=cmplx(0.,0.))
+        do k = kfromto(1), kfromto(2)
+            do j = 1, pftsz
+                ref(j,k) = cmplx(gasdev(), gasdev())
+            enddo
+        enddo
+        euler = b%eulspace%get_euler(1)
+        euler(3) = 360. - b%pftc%get_rot(inpl)
+        call b%spproj_field%set_euler(1, euler)
+        euler = b%spproj_field%get_euler(1)
+        call rotate_half_ring(pftsz, kfromto(2)-kfromto(1)+1, ref(:,kfromto(1):kfromto(2)), inpl, &
+            &ptcl(:,kfromto(1):kfromto(2)))
+        call shift_half_ring(pftsz, kfromto, p%box, INCREMENT, ptcl(:,kfromto(1):kfromto(2)))
+        call b%pftc%set_ref_pft(1, ref, iseven=.true.)
+        call b%pftc%set_eo(1, .true.)
+        call b%pftc%set_ptcl_pft(1, ptcl)
+        call b%pftc%memoize_refs
+        call b%pftc%memoize_ptcls
+        call diagnostic%new(p, spec, b)
+        call diagnostic%srch(b%spproj_field, 1)
+        call assert_true(all(abs(b%spproj_field%get_2Dshift(1) - STORED_SHIFT - INCREMENT) <= SHIFT_TOL), &
+            &'refine=shift recovers the planted shift increment in particle coordinates')
+        call assert_true(all(b%spproj_field%get_euler(1) == euler), 'refine=shift preserves the stored Euler angles exactly')
+        call assert_int(1, b%spproj_field%get_state(1), 'refine=shift preserves the particle state')
+        call diagnostic%kill
+        call clean_strategy3D
+        call b%pftc%kill
+        call b%kill_strategy3D_tbox
+        call b%kill_general_tbox
+        call cline%kill
+        call del_file(PHANTOM)
+    end subroutine test_refine_shift
+
     ! the 4-blob phantom of simple_pftc_inplane_tester (box 64 at 1.3 A, unmasked)
     subroutine write_view_phantom()
         integer, parameter   :: NB         = 4
@@ -850,8 +769,6 @@ contains
         if( present(mskdiam) )  call cline%set('mskdiam',  mskdiam)
         call cline%check
         call b%init_params_and_build_strategy3D_tbox(cline, p)
-        ! the fixture's search runs the joint in-plane refinement of the committed pose
-        p%inpl_cont = 'yes'
         call set_bp_range3D(p, b, cline)
         call b%pftc%new(p, p%nspace, [1,1], p%kfromto)
         call b%spproj_field%set_euler(1, [31., 57., 113.])
@@ -1023,266 +940,6 @@ contains
         call cline%kill
         call del_file(PHANTOM)
     end subroutine test_map_initialised_refinement
-
-    ! The continuous route's joint domain contains the incoming pose. A pose found on a disk beyond
-    ! the window (the white-reference fixture shifted by S_TRUE, refined within +-8 px) goes through the committed
-    ! pose's continuous route under trs = 2: it comes back unclipped and scored no worse than itself
-    subroutine test_continuous_seed_beyond_window()
-        character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        real,             parameter   :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [4.0, -3.5], RDISK = 8.
-        type(builder),    target      :: b
-        type(parameters), target      :: p
-        complex(sp),      allocatable :: ref(:,:), ptcl(:,:)
-        type(cmdline)          :: cline
-        type(strategy3D_srch)  :: srch
-        type(strategy3D_spec)  :: spec
-        type(pftc_shsrch_grad) :: grad_disk
-        real                   :: lims(2,2), cxy(3), sh(2), corr, inpl_coord
-        integer                :: irot, inpl, nrots, pdim(3), kfromto(2), pftsz, k, pp, nchecked
-        logical                :: inpl_valid
-        write(*,'(A)') 'test_continuous_seed_beyond_window'
-        call set_fixed_seed(20261103)
-        call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=2.)
-        call assert_true(srch%uses_continuous_refinement(), 'the fixture runs the continuous route')
-        nrots   = b%pftc%get_nrots()
-        pftsz   = b%pftc%get_pftsz()
-        kfromto = b%pftc%get_kfromto()
-        pdim    = b%pftc%get_pdim_interp()
-        allocate(ref(pdim(1),pdim(2):pdim(3)), ptcl(pdim(1),pdim(2):pdim(3)), source=cmplx(0.,0.))
-        do k = kfromto(1), kfromto(2)
-            do pp = 1, pftsz
-                ref(pp,k) = cmplx(gasdev(), gasdev())
-            enddo
-        enddo
-        call b%pftc%set_ref_pft(1, ref, iseven=.true.)
-        call b%pftc%set_eo(1, .true.)
-        call b%pftc%memoize_refs
-        lims(:,1) = -RDISK
-        lims(:,2) =  RDISK
-        call grad_disk%new_alternating(b, lims, lims_init=lims, maxits=100, coarse_init=.true.)
-        nchecked = 0
-        do inpl = 1, nrots, max(1, nrots / 5)
-            call rotate_half_ring(pftsz, kfromto(2)-kfromto(1)+1, ref(:,kfromto(1):kfromto(2)), inpl, ptcl(:,kfromto(1):kfromto(2)))
-            call shift_half_ring(pftsz, kfromto, p%box, S_TRUE, ptcl(:,kfromto(1):kfromto(2)))
-            call b%pftc%set_ptcl_pft(1, ptcl)
-            call b%pftc%memoize_ptcls
-            irot = inpl
-            call grad_disk%set_indices(1, 1)
-            cxy = grad_disk%minimize(irot=irot, sh_rot=.true.)
-            if( irot < 1 ) cycle
-            if( maxval(abs(cxy(2:3))) <= 2. * sqrt(2.) ) cycle
-            nchecked = nchecked + 1
-            sh   = cxy(2:3)
-            corr = 0.
-            call srch%refine_assignment_continuously(1, irot, corr, sh, inpl_coord, inpl_valid)
-            call assert_true(all(abs(sh - cxy(2:3)) <= 0.25), 'the continuous route keeps a seed beyond the window unclipped')
-            call assert_true(corr >= cxy(1) - 1.e-4, 'the continuous route scores the seed itself, not its clipped pose')
-        enddo
-        call assert_true(nchecked >= 3, 'the seed lay beyond the window at three starts or more')
-        call grad_disk%kill
-        call srch%kill
-        call clean_strategy3D
-        call b%pftc%kill
-        call b%kill_strategy3D_tbox
-        call b%kill_general_tbox
-        call cline%kill
-        call del_file(PHANTOM)
-    end subroutine test_continuous_seed_beyond_window
-
-    ! Both 3D consumers demote a square-interior optimum outside the disk to the incoming cell, at several rotated frames.
-    subroutine test_continuous_disk_boundary()
-        character(len=*),       parameter           :: PHANTOM = 'tmp_strategy3D_disk_boundary.mrc'
-        real,                   parameter           :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
-        real,                   parameter           :: STORED_SHIFT(2) = [8., -6.]
-        real,                   parameter           :: SCORE_TOL       = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
-        class(builder),         allocatable, target :: b
-        class(parameters),      allocatable, target :: p
-        class(cmdline),         allocatable         :: cline
-        class(strategy3D_srch), allocatable         :: srch
-        complex(sp),            allocatable         :: ref(:,:), ptcl(:,:)
-        real,                   allocatable, target :: sigma2(:,:)
-        real,                   allocatable         :: scores(:)
-        type(strategy3D_spec) :: spec
-        real                  :: seed_sh(2), sh(2), corr, inpl_coord, seed_corr, euler(3), total_shift(2)
-        integer               :: pftsz, kfromto(2), pdim(3), k, pp, inpl, irot, mode, nrejects
-        logical               :: inpl_valid, attempted, improved, no_improvement, invalid
-        write(*,'(A)') 'test_continuous_disk_boundary'
-        allocate(b, p, cline, srch)
-        call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=RADIUS, objfun='euclid')
-        call set_fixed_seed(20261127)
-        nrejects = 0
-        p%l_centring = .true.
-        p%shift_sigma = RADIUS * p%smpd / 3.
-        pftsz = b%pftc%get_pftsz()
-        kfromto = b%pftc%get_kfromto()
-        pdim = b%pftc%get_pdim_interp()
-        allocate(ref(pdim(1),pdim(2):pdim(3)), ptcl(pdim(1),pdim(2):pdim(3)), source=cmplx(0.,0.))
-        allocate(scores(b%pftc%get_nrots()), sigma2(kfromto(1):kfromto(2),2), source=1.)
-        do k = kfromto(1), kfromto(2)
-            do pp = 1, pftsz
-                ref(pp,k) = cmplx(gasdev(), gasdev())
-            enddo
-        enddo
-        call b%pftc%set_ref_pft(1, ref, iseven=.true.)
-        call b%pftc%set_eo(1, .true.)
-        call b%pftc%memoize_refs
-        call b%pftc%assign_sigma2_noise(sigma2)
-        do inpl = 1, b%pftc%get_nrots(), max(1, b%pftc%get_nrots()/3)
-            call rotate_half_ring(pftsz, kfromto(2)-kfromto(1)+1, ref(:,kfromto(1):kfromto(2)), inpl, ptcl(:,kfromto(1):kfromto(2)))
-            call shift_half_ring(pftsz, kfromto, p%box, shift_ref2ptcl(PLANTED, b%pftc%get_rot(inpl)), &
-                &ptcl(:,kfromto(1):kfromto(2)))
-            call b%pftc%set_ptcl_pft(1, ptcl)
-            call b%pftc%memoize_ptcls
-            call b%pftc%gen_objfun_vals(1, 1, SEED, scores)
-            seed_corr = scores(inpl)
-            seed_sh = shift_ref2ptcl(SEED, b%pftc%get_rot(inpl))
-            ! Reuse one optimizer for an uncentred disk, a narrow window and a widened-prior disk.
-            ! Exact fallback comparisons require the incoming pose and score to remain untouched.
-            do mode = 1, 3
-                call b%spproj_field%set(1, 'shsig', -1.)
-                if( mode == 2 ) call b%spproj_field%set(1, 'shsig', 0.)
-                if( mode == 3 ) call b%spproj_field%set(1, 'shsig', p%trs)
-                irot = inpl
-                corr = seed_corr
-                sh = seed_sh
-                call srch%refine_assignment_continuously(1, irot, corr, sh, inpl_coord, inpl_valid)
-                if( mode == 2 )then
-                    call assert_true(norm2(sh) > RADIUS + 0.2, 'negative control: 3D probability windows retain square-interior optima')
-                else
-                    ! the demoted solve commits the incoming cell re-scored by the joint objective
-                    call assert_true(all(abs(sh - seed_sh) < 1.e-5), '3D probability disk demotion retains the incoming shift')
-                    call assert_true(abs(corr - seed_corr) < SCORE_TOL, '3D probability disk demotion carries the incoming score')
-                    call assert_int(inpl, irot, '3D probability disk demotion retains the incoming rotation')
-                    call assert_false(inpl_valid, '3D probability disk demotion publishes no fractional rotation')
-                    call srch%get_continuous_route_status(attempted, improved, no_improvement, invalid)
-                    call assert_true(attempted .and. no_improvement .and. .not. invalid, '3D probability disk demotion is a non-improving solve')
-                    nrejects = nrejects + 1
-                    call assert_int(nrejects, srch%get_disk_rejects(), '3D probability disk demotion is counted')
-                endif
-                call srch%store_discrete_seed_solution(1, inpl, seed_corr, seed_sh)
-                call srch%refine_selected_continuously(1)
-                if( mode == 2 )then
-                    call assert_true(norm2(s3D%proj_space_shift(:,1,1)) > RADIUS + 0.2, 'negative control: classic 3D windows retain square-interior optima')
-                else
-                    call assert_true(all(abs(s3D%proj_space_shift(:,1,1) - seed_sh) < 1.e-5), 'classic 3D disk demotion retains the incoming shift')
-                    call assert_true(abs(s3D%proj_space_corrs(1,1) - seed_corr) < SCORE_TOL, 'classic 3D disk demotion carries the incoming score')
-                    call assert_int(inpl, s3D%proj_space_inplinds(1,1), 'classic 3D disk demotion retains the incoming rotation')
-                    call assert_false(s3D%proj_space_inplvalid(1,1), 'classic 3D disk demotion publishes no fractional rotation')
-                    nrejects = nrejects + 1
-                    call assert_int(nrejects, srch%get_disk_rejects(), 'classic 3D disk demotion is counted')
-                    call candidate_pose(srch, 1, inpl, seed_sh, euler, total_shift)
-                    call assert_true(all(abs(total_shift - (STORED_SHIFT + seed_sh)) < 1.e-6), 'the disk bounds the increment, not the accumulated 3D shift')
-                endif
-            enddo
-        enddo
-        call srch%kill
-        call clean_strategy3D
-        call b%pftc%kill
-        call b%kill_strategy3D_tbox
-        call b%kill_general_tbox
-        call cline%kill
-        call del_file(PHANTOM)
-    end subroutine test_continuous_disk_boundary
-
-    ! The in-plane row of a solved pose at the increment both continuous solves return (bank, stored frame): its
-    ! minimum within one bin of the solved angle, its value at that bin the shifted-reference kernel at
-    ! shift_ptcl2ref(sh, rot), and the increment beating the negated and rotated frames there
-    subroutine test_solved_row_frame()
-        character(len=*), parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
-        real,             parameter           :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [2.5, -2.0], TRS = 5.
-        real,             parameter           :: TOL_KERNEL = 1.e-6 ! measured 7.6e-8 (Release), single-precision sums
-        type(builder),    target              :: b
-        type(parameters), target              :: p
-        complex(sp),      allocatable         :: ref(:,:), ptcl(:,:), bank(:,:)
-        real,             allocatable, target :: sigma2(:,:)
-        real,             allocatable         :: row(:), rowref(:), rowx(:)
-        type(cmdline)          :: cline
-        type(strategy3D_srch)  :: srch
-        type(strategy3D_spec)  :: spec
-        type(pftc_shsrch_grad) :: grad
-        type(view_solve)       :: vs
-        real                   :: lims(2,2), cxy(3), sh(2), corr, inpl_coord, rot, worst_kernel, alt(2,3)
-        integer                :: irot, inpl, nrots, pdim(3), kfromto(2), pftsz, k, pp, nchecked, iroute, ialt, imin, dbin
-        logical                :: inpl_valid, l_beats
-        write(*,'(A)') 'test_solved_row_frame'
-        call set_fixed_seed(20261114)
-        call one_particle_fixture(PHANTOM, STORED_SHIFT, b, p, cline, srch, spec, trs=TRS, objfun='euclid')
-        call assert_true(srch%uses_continuous_refinement(), 'the fixture runs the continuous route')
-        nrots   = b%pftc%get_nrots()
-        pftsz   = b%pftc%get_pftsz()
-        kfromto = b%pftc%get_kfromto()
-        pdim    = b%pftc%get_pdim_interp()
-        allocate(ref(pdim(1),pdim(2):pdim(3)), ptcl(pdim(1),pdim(2):pdim(3)), source=cmplx(0.,0.))
-        allocate(bank(2*(kfromto(2)-kfromto(1)+1),pftsz+1), row(nrots), rowref(nrots), rowx(nrots))
-        do k = kfromto(1), kfromto(2)
-            do pp = 1, pftsz
-                ref(pp,k) = cmplx(gasdev(), gasdev())
-            enddo
-        enddo
-        call b%pftc%set_ref_pft(1, ref, iseven=.true.)
-        call b%pftc%set_eo(1, .true.)
-        call b%pftc%memoize_refs
-        allocate(sigma2(kfromto(1):kfromto(2),2), source=1.)
-        call b%pftc%assign_sigma2_noise(sigma2)
-        lims(:,1) = -TRS
-        lims(:,2) =  TRS
-        call grad%new_alternating(b, lims, lims_init=lims, maxits=100, coarse_init=.true.)
-        nchecked     = 0
-        worst_kernel = 0.
-        l_beats      = .true.
-        do inpl = 1 + nrots / 16, nrots, max(1, nrots / 5)
-            call rotate_half_ring(pftsz, kfromto(2)-kfromto(1)+1, ref(:,kfromto(1):kfromto(2)), inpl, ptcl(:,kfromto(1):kfromto(2)))
-            call shift_half_ring(pftsz, kfromto, p%box, S_TRUE, ptcl(:,kfromto(1):kfromto(2)))
-            call b%pftc%set_ptcl_pft(1, ptcl)
-            call b%pftc%memoize_ptcls
-            do iroute = 1, 2
-                ! the table's refined entry: the stored-frame increment, then the pose's continuous solve
-                irot = inpl
-                call grad%set_indices(1, 1)
-                cxy  = grad%minimize(irot=irot, sh_rot=.true.)
-                if( irot < 1 ) cycle
-                sh   = cxy(2:3)
-                corr = cxy(1)
-                if( iroute == 1 )then
-                    call srch%refine_assignment_continuously(1, irot, corr, sh, inpl_coord, inpl_valid)
-                else
-                    call srch%refine_extra_pose_continuously(1, irot, corr, sh, inpl_coord, inpl_valid, vs)
-                endif
-                rot = b%pftc%get_rot(irot)
-                ! the frames are told apart only away from the half turns and for a sizeable increment
-                if( abs(sin(rot * PI / 180.)) < 0.3 .or. norm2(sh) < 1. ) cycle
-                nchecked = nchecked + 1
-                ! the row on the bank route: the particle shifted by the increment in its own frame
-                call b%pftc%memoize_shifted_ptcl(1, sh, bank)
-                call b%pftc%gen_euclid_dists_bank(1, 1, bank, row)
-                imin = minloc(row, dim=1)
-                dbin = modulo(imin - irot, nrots)
-                call assert_true(min(dbin, nrots - dbin) <= 1, 'the row''s minimum lies within one bin of the solved angle')
-                call b%pftc%gen_euclid_dists(1, 1, shift_ptcl2ref(sh, rot), rowref)
-                worst_kernel = max(worst_kernel, abs(row(irot) - rowref(irot)) / max(abs(rowref(irot)), 1.))
-                alt(:,1) = -sh
-                alt(:,2) = shift_ptcl2ref(sh, rot)
-                alt(:,3) = shift_ref2ptcl(sh, rot)
-                do ialt = 1, 3
-                    call b%pftc%memoize_shifted_ptcl(1, alt(:,ialt), bank)
-                    call b%pftc%gen_euclid_dists_bank(1, 1, bank, rowx)
-                    if( .not. (row(irot) < rowx(irot)) ) l_beats = .false.
-                enddo
-            enddo
-        enddo
-        write(*,'(A,I0,A,ES10.3)') '>>> SOLVED ROW FRAME: ', nchecked, ' solves, kernel spread ', worst_kernel
-        call assert_true(nchecked >= 4, 'the frame was checked at four solves or more')
-        call assert_real(0., worst_kernel, TOL_KERNEL, 'the row at the solved bin equals the shifted-reference kernel at shift_ptcl2ref(sh, rot)')
-        call assert_true(l_beats, 'the returned increment''s row beats the negated and the rotated frames at the solved bin')
-        call grad%kill
-        call srch%kill
-        call clean_strategy3D
-        call b%pftc%kill
-        call b%kill_strategy3D_tbox
-        call b%kill_general_tbox
-        call cline%kill
-        call del_file(PHANTOM)
-    end subroutine test_solved_row_frame
 
     ! A reconstruction observation is the same whether its record is kept or the particle is read
     ! again. The search preparation of a particle on the disk normalises it under the box's mask and notes the choice
