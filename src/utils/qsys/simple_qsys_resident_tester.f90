@@ -662,8 +662,8 @@ contains
         pids = [pool%get_lane_pid(1), pool%get_lane_pid(2)]
         rc = c_kill(pids(1), SIGHUP)
         rc = c_kill(pids(2), SIGHUP)
-        call assert_false(pids_gone_or_zombie(pids(1), 300) .or. pids_gone_or_zombie(pids(2), 300),&
-            &'a hang-up does not end the lanes')
+        call pool%wait_event(300, kind, ilane, none)
+        call assert_int(RESIDENT_EVENT_NONE, kind, 'a hang-up does not end the lanes')
         rc = c_close(int(pool%slots(1)%fd_to, c_int))
         pool%slots(1)%fd_to = -1
         call pool%wait_event(WAIT_MS, kind, ilane, none)
@@ -724,7 +724,7 @@ contains
         call assert_true(ok, 'a fixture lane starts')
         pid = pool%get_lane_pid(1)
         rc  = c_kill(pid, SIGKILL)
-        call assert_true(pids_gone_or_zombie(pid, RESIDENT_SHUTDOWN_DEADLINE_MS), 'it is killed')
+        call assert_true(job_pipe_unread(pool, 1, RESIDENT_SHUTDOWN_DEADLINE_MS), 'it is killed')
         call assert_false(pool%dispatch(1, pool%next_pass_id(), 1, '', 'prg=x part=1', .false., 0_int64),&
             &'a JOB to it is not delivered')
         call assert_true(index(pool%get_failure(), 'gone') > 0, 'the lane is reported gone')
@@ -1147,40 +1147,16 @@ contains
         enddo
     end function pids_gone
 
-    ! whether a child of this process has ended (it may wait as a zombie for its reaping) within deadline_ms
-    logical function pids_gone_or_zombie( pid, deadline_ms ) result( gone )
-        integer, intent(in) :: pid, deadline_ms
-        integer(int64) :: t_end
-        integer(c_int) :: rc
-#if defined(__linux__)
-        character(len=64)  :: path
-        character(len=512) :: line
-        integer            :: funit, ios
-        write(path,'(a,i0,a)') '/proc/', pid, '/stat'
-#endif
-        t_end = monotonic_ns() + int(deadline_ms, int64) * 1000000_int64
-        do
-            gone = c_kill(pid, 0_c_int) /= 0
-#if defined(__linux__)
-            if( .not. gone )then
-                open(newunit=funit, file=trim(path), status='old', action='read', iostat=ios)
-                if( ios == 0 )then
-                    read(funit,'(a)', iostat=ios) line
-                    close(funit)
-                    if( ios == 0 ) gone = index(line, ') Z ') > 0
-                endif
-            endif
-#else
-            if( .not. gone )then
-                rc = c_usleep(200000)
-                gone = .true.
-            endif
-#endif
-            if( gone ) return
-            if( monotonic_ns() > t_end ) return
-            rc = c_usleep(MARKER_US)
-        enddo
-    end function pids_gone_or_zombie
+    ! whether nobody can read lane ilane's JOB pipe any more, within deadline_ms: every thread of the lane has ended
+    logical function job_pipe_unread( pool, ilane, deadline_ms ) result( unread )
+        type(qsys_resident), intent(in) :: pool
+        integer,             intent(in) :: ilane, deadline_ms
+        type(c_pollfd) :: fds(1)
+        integer        :: nready
+        fds(1)%fd = int(pool%slots(ilane)%fd_to, c_int)
+        call poll_fds(fds, 1, deadline_ms, nready)
+        unread = iand(fds(1)%revents, ior(POLLERR, POLLHUP)) /= 0_c_short
+    end function job_pipe_unread
 
     ! after a case: none of its lanes alive, and on Linux no process at all working in the case directory; a lane
     ! still alive after the deadline fails the case and is killed by its recorded pid
