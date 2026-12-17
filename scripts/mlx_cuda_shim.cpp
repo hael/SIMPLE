@@ -27,6 +27,8 @@ typedef signed char int8_t;
 typedef short int16_t;
 typedef int int32_t;
 typedef long long int64_t;
+// the toolkit's vector types (vector_types.h) that a kernel's text must not declare again
+struct ulong2 { unsigned long x, y; };
 struct __simple_dim3 { unsigned int x, y, z; };
 __device__ extern const __simple_dim3 threadIdx, blockIdx, blockDim, gridDim;
 __device__ float fmaf(float, float, float);

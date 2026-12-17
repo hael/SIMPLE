@@ -107,7 +107,9 @@ character(len=*), parameter :: HDR = &
     &'  for (uint d = 1; d < 32u; d <<= 1) { const float o = __shfl_up_sync(0xffffffffu, v, d); if (threadIdx.x % 32u >= d) v += o; }'//NL// &
     &'  return v;'//NL// &
     &'}'//NL// &
-    &'struct ulong2 { explicit ulong2(int) {} };'//NL// &
+    &'// CUDA defines ulong2 itself: the origin argument below takes a type of its own'//NL// &
+    &'#define ulong2 simple_ulong2'//NL// &
+    &'struct simple_ulong2 { explicit simple_ulong2(int) {} };'//NL// &
     &'struct simdgroup_float8x8 {'//NL// &
     &'  const float* p; size_t s; bool t; float e[2];'//NL// &
     &'  simdgroup_float8x8() : p(0), s(0), t(false) { e[0] = 0.0f; e[1] = 0.0f; }'//NL// &
