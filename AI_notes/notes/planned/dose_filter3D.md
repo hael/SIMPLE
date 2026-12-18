@@ -843,7 +843,7 @@ Expected production files:
 Tests extend the existing reconstruction/provenance suites and add the manifest tester to the existing
 `unit_reconstruction` area, with producer metadata in `unit_motion` and export integration in
 `lib_reconstruction`; no new executable or CMake target is needed. Register its suite in the normal test
-registry/help locations. Update this living note, `doc/algorithms/fractionate_model.md` and
+registry/help locations. Update this living note, `docs/algorithms/fractionate_model.md` and
 `AI_notes/policies/fractionate_model_policy.md` as the implementation is completed.
 
 Acceptance checks for the producer are listed in section 13.

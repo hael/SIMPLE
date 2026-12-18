@@ -19,8 +19,8 @@ May 21, 2026
 - `production/`: executables plus executable tests.
 - `scripts/`: generated runtime helpers, install helpers, and utility scripts.
 - `nice/`: NICE Django GUI, classic batch GUI, stream GUI, and local launcher support.
-- `doc/`: developer guides, policies, code map, and how-tos.
-- `docs/`: MkDocs website pages, installation and user guides, release notes, site assets,
+- `AI_notes/`: the record the agents and the maintainer keep: policies, code map, one note per piece of work.
+- `docs/`: MkDocs website pages, installation, user and developer guides, release notes, site assets,
   and the [beta-galactosidase tutorial](../../../tutorials/betagal/index.md).
 - `build/`: generated local build artifacts; useful for inspection, not source.
 
@@ -43,23 +43,23 @@ May 21, 2026
 - It names major directories, executable entry points, commanders, strategies, tests, GUI utilities, and queue-system utilities.
 - Treat its vocabulary as the shared map: `builder`, `parameters`, `commander`, `strategy`, `sp_project`, `image`, `volume`, `ori`, `oris`.
 
-# Developer Docs in `/doc`: Start Here
+# Developer Docs in `AI_notes/`: Start Here
 
 | Folder | What New Developers Get |
 | --- | --- |
-| `code_overview/` | Code base map in Markdown and Word formats. |
-| `for_developers/` | Developer guide, architecture/design guide, performance refactoring guide, GUI onboarding, probability/projection notes, templates, diagrams, logos. |
+| `README.md` | The map of the record: what is where, and what to read before changing what. |
+| `specification/` | The generated code base map and Fortran indexes, the glossary, the register of the rules SIMPLE shares with XEMA and mlx-fortran. |
 | `policies/` | Scientific and architectural policies: `refine3D`, `solve2D`, nonuniform filtering, automasking, interpolation, persistent workers, sigma, picking, fractional updates. |
-| `how2s/` | Short recipes for git, gdb, Fortran debugging, FFTW installation, and SLURM arrays. |
+| `notes/` | One note per piece of work, in `planned/`, `completed/` or `rejected/`, indexed in `notes/README.md`. |
+| `guides/` | How work is done here: plans for agents, autonomous runs, test handoffs. |
 
-# More `/doc` Resources
+# More Developer Resources
 
 | Folder | What To Use It For |
 | --- | --- |
-| `algorithms/` | Focused algorithm notes such as motion correction and NU filter/Potts prior material. |
-| `microchunk_and_rejection/` | Microchunk/rejection model integration, model class-average rejection, and policy docs. |
-| `refactoring_notes/` | Design records for CMake, global-state removal, PFTC ranges, image/string/exec notes, and probability-neighborhood refactors. |
-| `README_old.txt` | Legacy installation/reference material; useful when comparing older instructions. |
+| `docs/algorithms/` | The method, one page per algorithm, as the website shows it. |
+| `docs/guides/` | Short recipes for git, gdb, Fortran debugging and SLURM arrays, and the developer guides. |
+| `docs/media/` | Slides, diagrams and logos, kept off the website. |
 
 # Build & Compilation Environment
 
@@ -103,4 +103,4 @@ cmake --install .
 2. Read `README.md`, `AI_notes/specification/fortran-indexes/module_index.md`, and the relevant developer guide.
 3. Trace one command from `src/main/ui` to commander, strategy/domain code, and project output.
 4. Keep `AI_notes/policies/` open when touching scientific behavior.
-5. Use `doc/how2s/` for day-to-day mechanics: git, gdb, Fortran debugging, FFTW, SLURM.
+5. Use `docs/guides/` for day-to-day mechanics: git, gdb, Fortran debugging, SLURM.

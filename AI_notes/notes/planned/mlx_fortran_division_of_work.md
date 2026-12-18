@@ -5,7 +5,7 @@ that SIMPLE keeps its half of the division in a note of its own ("own note, writ
 is that note. It was drafted from the mlx-fortran session on the M5 Ultra, as one new file; nothing else in
 SIMPLE was changed.
 Read at: SIMPLE `0267ace9e`; mlx-fortran `1408fda`.
-Counterpart: `~/src/mlx-fortran/doc/implementation_notes/planned/mlxf_simple_crossings.md`, which holds
+Counterpart: `~/src/mlx-fortran/AI_notes/notes/planned/mlxf_simple_crossings.md`, which holds
 mlx-fortran's half and the ledger of everything that has crossed. Where the two notes differ on a point of
 SIMPLE's, this one is to be corrected first and the other follows.
 Ruled by Hans, 2026-11-29: decision 4 (two runs in flight) and that the M5 Ultra is the master machine, where

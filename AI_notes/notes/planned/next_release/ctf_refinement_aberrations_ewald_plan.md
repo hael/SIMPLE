@@ -121,7 +121,7 @@ peripheral atoms of a particle of diameter D then lose 10 % at
   additive phase. No beam tilt, no Zernike terms, no magnification matrix.
 - Per-particle defocus today comes from the patch fit in `ctf_estimate`: a
   10-term polynomial surface per micrograph, evaluated at the particle
-  coordinate (`doc/algorithms/ctf_estimation.md`). It follows specimen tilt
+  coordinate (`docs/algorithms/ctf_estimation.md`). It follows specimen tilt
   and bending, not the height of each particle in the ice.
 - Optics groups exist (`ogid`, `os_optics`, `assign_optics_groups`), but
   `os_optics` is not the analysis-time source of truth

@@ -5,7 +5,7 @@ Status, 2026-11-14: planned. The owners are Joe and Cyril; Hans approves the pla
 Base: the commit that merges the 2D student (HEAD `38e033cbf` plus that plan's working-tree diff); pin its hash
 here when it lands. Depends on:
 - the class student and its programs: `learn_class_student`, `predict_classes`, `validate_class_student`, the
-  candidate artifact `class_candidates` (`doc/algorithms/class_student.md`; validated: yes on bgal and trpv1,
+  candidate artifact `class_candidates` (`docs/algorithms/class_student.md`; validated: yes on bgal and trpv1,
   three seeds, Hans's ruling 15 of the 2D plan);
 - the stream pool (p06) and its policy `AI_notes/policies/stream/pool2D_policy.md` (validated: yes, in production).
 
@@ -107,7 +107,7 @@ Each needs an answer (or a measured Phase 0 read) before the phase that uses it.
 
 ## 6. Not in this plan
 
-- The student itself (its network, features, training, model file): changes go through `doc/algorithms/
+- The student itself (its network, features, training, model file): changes go through `docs/algorithms/
   class_student.md` and the 2D student's suites.
 - solve2D at scale (the 2D plan's route B is measured and stays a script, `tools/routes2d.sh` in the run folder).
 - The stream's restart and IPC contracts beyond what the learn job needs; the 3D ingestion policy.
@@ -142,7 +142,7 @@ Each needs an answer (or a measured Phase 0 read) before the phase that uses it.
 - **Phase 3, candidates.** Decisions 4 and 5. Exit: as Phase 2, and the stale-artifact case tested.
 - **Phase 4, keeping current.** Decision 6. Exit: as Phase 2, both variants measured.
 - **Phase 5, the sieve.** Only under decision 8.
-- **Phase 6, close.** `doc/algorithms/class_student.md` and `pool2D_policy.md` updated, the report, this plan to
+- **Phase 6, close.** `docs/algorithms/class_student.md` and `pool2D_policy.md` updated, the report, this plan to
   `completed/`, the gates on both BLAS builds.
 
 ## 8. Stop conditions and gates
@@ -182,7 +182,7 @@ off-state identity.
 | `src/main/strategies/search/simple_strategy2D_snhc_smpl.f90` (or the `prob_neigh` route) | candidates in the pool's search (decision 4) | 3 |
 | `src/main/project/simple_class_candidates.f90` | the artifact's tie (decision 5), if needed | 3 |
 | `src/main/sieve/` | fine-chunk assignment | 5 (conditional) |
-| `doc/algorithms/class_student.md`, `AI_notes/policies/stream/pool2D_policy.md`, `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md` | the living rules | 6 |
+| `docs/algorithms/class_student.md`, `AI_notes/policies/stream/pool2D_policy.md`, `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md` | the living rules | 6 |
 | this plan, `AI_notes/notes/README.md` | Progress, the close | 0-6 |
 
 ## Progress

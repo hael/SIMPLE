@@ -309,10 +309,10 @@ bank against the host's from the same volume, 5.8e-5 with ties at most 0.5 % (ML
 | `src/main/commanders/test/`, `src/main/ui/simple_test/` | the references, stand-ins, suite rows, the fixtures' replay | 0, 1, 2, 3, 4, 5 |
 | `scripts/checks/mlx_seam.py`, `src/CMakeLists.txt` (if needed) | the holder's exception and plant | 2 |
 | `scripts/mlx_cuda_text.py`, `scripts/mlx_cuda_shim.cpp`, `scripts/run_mlx_qualification.sh` | the new folders and kernels' cases | 2, 3, 4, 5 |
-| `doc/policies/mlx_backend_policy.md`, `mlx_reconstruction_policy.md`, `mlx_reprojection_policy.md`, `NU/nonuniform_filtering_policy.md`, `resources_policy.md` | each in the phase that changes what it describes | 2, 3, 4 |
-| `doc/code_overview/` (by its generators), `doc/for_developers/guides/blackwell_test_handoff.md`, `doc/implementation_notes/README.md` | the map, the Blackwell steps, the index row | 2, 5 |
-| `doc/implementation_notes/planned/gpu_master_flow_report.md` | new: the report | 5 |
-| `doc/implementation_notes/planned/gpu_master_flow.md` | Progress | each |
+| `AI_notes/policies/mlx_backend_policy.md`, `mlx_reconstruction_policy.md`, `mlx_reprojection_policy.md`, `NU/nonuniform_filtering_policy.md`, `resources_policy.md` | each in the phase that changes what it describes | 2, 3, 4 |
+| `AI_notes/specification/` (by its generators), `AI_notes/guides/blackwell_test_handoff.md`, `AI_notes/notes/README.md` | the map, the Blackwell steps, the index row | 2, 5 |
+| `AI_notes/notes/planned/gpu_master_flow_report.md` | new: the report | 5 |
+| `AI_notes/notes/planned/gpu_master_flow.md` | Progress | each |
 
 ## Progress
 

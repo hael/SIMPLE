@@ -270,8 +270,8 @@ for a kept change; the fast gate; no relaxed floor.
 | File | What | Phases |
 | --- | --- | --- |
 | `AI_notes/notes/planned/multistate_sigma2_anneal_validation.md` | this plan and its Progress | each |
-| `doc/implementation_notes/completed/multistate_sigma2_anneal_validation.md` | the plan, moved at the end | 5 |
-| `doc/implementation_notes/completed/multistate_sigma2_anneal_validation_report.md` | the report | 5 |
+| `AI_notes/notes/completed/multistate_sigma2_anneal_validation.md` | the plan, moved at the end | 5 |
+| `AI_notes/notes/completed/multistate_sigma2_anneal_validation_report.md` | the report | 5 |
 | `src/main/commanders/test/simple_commanders_test_highlevel_msworkflows.f90` | pass `sigma2_anneal=` on to the solve3D and refine3D_states routes | 1 |
 | `src/main/commanders/test/simple_commanders_test_highlevel_suite.f90` | `thread_args` forwards `sigma2_anneal=` to a profile's executions | 1 |
 | `src/main/ui/simple_test/simple_test_ui_highlevel.f90` | the key as an input of the test program, if the parser needs it | 1 if needed |

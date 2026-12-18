@@ -641,7 +641,7 @@ its class and proposal; every Phase 1 verdict is in the report.
 | file | why | phases |
 | --- | --- | --- |
 | `AI_notes/notes/planned/nightly_suite_triage.md` | this plan: section 1 and Progress | each |
-| `doc/refactoring_notes/planned/nightly_suite_triage_report.md` | the run's report | 7 |
+| `AI_notes/notes/planned/nightly_suite_triage_report.md` | the run's report | 7 |
 | `AI_notes/notes/planned/testing_and_benchmarking_plan.md` | the run as nightly evidence | 7 |
 | `AI_notes/policies/test_environment_policy.md` | entries, fusions, budget, timings, the 6vxx card's profile | 2 3 4 |
 | `src/main/commanders/test/` | high-level tests, fixtures, registry, runner | 2 3 4 |
@@ -670,7 +670,7 @@ Added by this run:
   one-thread reproducibility); the test-code style review; nine proposed tests.
   Ruled and committed as `4f3fed7e5`. Its Progress is in this file at
   `cfbad5a26` and its report at `4f3fed7e5`
-  (`doc/refactoring_notes/planned/nightly_suite_triage_report.md`). Its
+  (`AI_notes/notes/planned/nightly_suite_triage_report.md`). Its
   rulings are decisions 6 to 11; its lessons are in sections 7 and 9.
 
 ## Progress

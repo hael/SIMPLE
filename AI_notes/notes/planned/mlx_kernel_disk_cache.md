@@ -4,7 +4,7 @@ Status, 2026-12-14: delivered on CUDA (`f8ac36221`; Phases 0 to 3 exited on the 
 [report](mlx_kernel_disk_cache_report.md)); Metal not run. Decision 2 ruled, then ruled again the same day (the
 build folder, not the home directory). Base: `6a1fde02f` (the measurements were
 taken at `6e93c10a2`, the same code). Supersedes: none. Depends on: mlx-fortran's
-`doc/implementation_notes/planned/mlxf_kernel_disk_cache.md` (its Phases 0 to 3 exited, at `4a9bd99`; its Phase 4,
+`AI_notes/notes/planned/mlxf_kernel_disk_cache.md` (its Phases 0 to 3 exited, at `4a9bd99`; its Phase 4,
 the Mac gate, has not run).
 
 ## 1. Why

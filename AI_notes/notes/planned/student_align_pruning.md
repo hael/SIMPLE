@@ -103,7 +103,7 @@ unseen maps, and adopts the smallest that loses nothing.
 - **Phase 2, the pose student.** Three sets × nine pairs, four arms each; paired tables; the verdict.
 - **Phase 3, adoption or record.** For an adopted `nbest`: `CLASS_STUDENT_ALIGN_NBEST` and/or
   `POSE_STUDENT_ALIGN_NBEST` in `simple_defs_hhcnn.f90`, passed to `smap%srch` by the students' aligners; their
-  testers check the pruned path; section 5's gates; `doc/algorithms/class_student.md` and `pose_student.md`. The report
+  testers check the pruned path; section 5's gates; `docs/algorithms/class_student.md` and `pose_student.md`. The report
   `student_align_pruning_report.md` beside this plan, which stays in `planned/`, with `git status --porcelain`.
 
 ### File table
@@ -115,7 +115,7 @@ unseen maps, and adopts the smallest that loses nothing.
 | `src/defs/simple_defs_hhcnn.f90` | the adopted constants | 3 |
 | `src/main/strategies/parallelization/simple_class_student_align.f90`, `simple_class_student_align_tester.f90` | the class student's `nbest` | 3 |
 | `src/main/strategies/parallelization/simple_pose_student_align.f90`, `simple_pose_student_align_tester.f90` | the pose student's `nbest` | 3 |
-| `doc/algorithms/class_student.md`, `doc/algorithms/pose_student.md` | the alignment's description | 3 |
+| `docs/algorithms/class_student.md`, `docs/algorithms/pose_student.md` | the alignment's description | 3 |
 
 ## Progress
 

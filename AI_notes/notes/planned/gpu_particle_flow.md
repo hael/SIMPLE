@@ -347,7 +347,7 @@ the maintainer: the Blackwell host's qualification, and PorF, PfCRT and msp1.
 | `AI_notes/policies/mlx_backend_policy.md`, `AI_notes/policies/mlx_reconstruction_policy.md`, `AI_notes/policies/3D/refine3D_policy.md`, `AI_notes/policies/3D/reconstruct3D_policy.md`, `AI_notes/policies/resources_policy.md` | each in the phase that changes what it describes | 1, 2, 3, 4, 5 |
 | `AI_notes/specification/code_base_map.md`, `AI_notes/guides/blackwell_test_handoff.md`, `AI_notes/notes/README.md` | the map, the Blackwell host's steps, the index row | 1, 3, 5 |
 | `AI_notes/policies/test_environment_policy.md` | the names of the suites that test the route (added in Phase 1 under ruling R4: its table named the removed tile suites) | 1 |
-| `doc/implementation_notes/planned/gpu_particle_flow_report.md` | new: the report | 5 |
+| `AI_notes/notes/planned/gpu_particle_flow_report.md` | new: the report | 5 |
 | `AI_notes/notes/planned/gpu_particle_flow.md` | Progress | each |
 
 ## Progress

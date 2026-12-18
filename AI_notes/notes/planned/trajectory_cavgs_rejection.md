@@ -292,8 +292,8 @@ reason, before it is edited. Testers (`*_tester.f90`) of a listed Fortran file a
 | File | What changes | Phases |
 | --- | --- | --- |
 | `AI_notes/notes/planned/trajectory_cavgs_rejection.md` | this note: Progress, file-table rows | each |
-| `doc/implementation_notes/planned/trajectory_cavgs_rejection_report.md` | the report | 2 |
-| `doc/policies/sieving_and_rejection/trajectory_cavgs_rejection.md` | the new policy note (the nano sections of `model_cavgs_rejection.md`, rewritten for the program) | 1 2 |
+| `AI_notes/notes/planned/trajectory_cavgs_rejection_report.md` | the report | 2 |
+| `AI_notes/policies/sieving_and_rejection/trajectory_cavgs_rejection.md` | the new policy note (the nano sections of `model_cavgs_rejection.md`, rewritten for the program) | 1 2 |
 | `AI_notes/policies/sieving_and_rejection/model_cavgs_rejection.md` | the nano context and the two gates leave it | 1 |
 | `AI_notes/policies/test_environment_policy.md` | the `single_workflow` claim and the moved sub-suites | 1 |
 | `.github/skills/simple-cluster-cavgs-quality/SKILL.md` | the nano pointers leave; one line names the new program | 1 |

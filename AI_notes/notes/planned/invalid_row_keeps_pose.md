@@ -183,7 +183,7 @@ Gates no ruling may waive: valid-row identity, the all-invalid stop test, the fu
 | `AI_notes/policies/3D/refine3D_policy.md` | Replace the reference-1 sentence | P2 |
 | `AI_notes/policies/2D/solve2D_policy.md` | Replace the first-class / best-candidate sentence | P2 |
 | `.github/skills/simple-main-strategies-probabilistic/SKILL.md` | Fallback bullet | P2 |
-| `doc/implementation_notes/planned/invalid_row_keeps_pose*.md` | Progress, report | P0–closeout |
+| `AI_notes/notes/planned/invalid_row_keeps_pose*.md` | Progress, report | P0–closeout |
 
 ## Progress
 

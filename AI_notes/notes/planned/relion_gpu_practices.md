@@ -45,7 +45,7 @@ three; a map costs 1.1 microseconds of the card alone. The card is busy a quarte
 (41 iterations) spends 1,936 of a part's 2,784 thread-seconds in the same pool, screen and searches, so practice (a)
 is worth as much there.
 
-mlx-fortran's records (its `doc/algorithms`, pages 6, 7 and 13) settle three forms, which this plan does not rebuild:
+mlx-fortran's records (its `docs/algorithms`, pages 6, 7 and 13) settle three forms, which this plan does not rebuild:
 the search as a patch of 81 shifted references costs 93 to 103 microseconds a search on the card against 19 of a
 ten-thread team's wall in SIMPLE; a reference-side lattice reached 0.18 of its ceiling; and the quadratic step on the
 screen's own map missed the toy's shift bar by 0.004 pixels on one seed in three. A fourth record bounds practice (c)

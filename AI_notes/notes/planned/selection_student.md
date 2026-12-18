@@ -2,8 +2,8 @@
 
 Status, 2026-11-15: planned, awaiting Hans's approval. Base: `a4881e6c4` (the working tree also holds uncommitted
 refine3D/solve3D parameter edits that this plan does not touch). Supersedes: none. Depends on: the polar students'
-core, `simple_polar_student` and `simple_hhcnn` (validated: yes, per data set; `doc/algorithms/class_student.md`,
-`doc/algorithms/pose_student.md`); the class-average rejection `model_cavgs_rejection` with its `pool` preset
+core, `simple_polar_student` and `simple_hhcnn` (validated: yes, per data set; `docs/algorithms/class_student.md`,
+`docs/algorithms/pose_student.md`); the class-average rejection `model_cavgs_rejection` with its `pool` preset
 (validated: yes as a class-level model on its training tables; as a reproducible per-particle label, no: Phase 0
 measures it); solve2D (validated: yes).
 
@@ -30,7 +30,7 @@ class, and every particle inherits its class's state (`map_cavgs_selection`). Th
 - **The verdict needs a 2D run first.** The sieve runs a whole solve2D per chunk before the pool sees a particle.
 
 The 2D student showed that the HHCNN learns a class assignment from a teacher in 205 to 240 s on 10,000 particles
-and predicts at 0.1 to 0.3 ms per particle (`doc/algorithms/class_student.md`). The per-data-set students do not
+and predicts at 0.1 to 0.3 ms per particle (`docs/algorithms/class_student.md`). The per-data-set students do not
 transfer by construction, because their classes are one data set's averages. Whether one network can learn the
 retention criterion across data sets is open. This plan measures it against the class machinery's own
 reproducibility before any integration is considered.
@@ -328,7 +328,7 @@ the control are frozen in Progress; the identity references are kept. Or a stop 
   - a toy problem with two groups of classes, on which the marginal training reaches a group accuracy above a floor
     set from the finished code's profile;
   - thread identity with `marginal` on, at 1 and 11 threads.
-- The core's paragraph in `doc/algorithms/pose_student.md`.
+- The core's paragraph in `docs/algorithms/pose_student.md`.
 
 Exit: `unit_numerics` passes (HHCNN, polar student, class student, pose student); Phase 0's identity cases reproduce
 byte for byte, apart from the declared exclusions; the fast gate passes.
@@ -366,7 +366,7 @@ byte for byte, apart from the declared exclusions; the fast gate passes.
     - the AUC of psel against the planted labels is above a floor set from the finished code's profile (test policy,
       section 6.2);
     - the AUC gate fails when the labels are permuted (the plant is removed afterwards).
-- `doc/algorithms/selection_student.md`.
+- `docs/algorithms/selection_student.md`.
 
 Exit:
 - Release and Debug builds pass, and so does the fast gate.
@@ -405,10 +405,10 @@ Testers of a listed Fortran file are covered by its row.
 | File | What changes | Phases |
 | --- | --- | --- |
 | `AI_notes/notes/planned/selection_student.md` | this note: Progress, file-table rows | each |
-| `doc/implementation_notes/planned/selection_student_report.md` | the report | 4 |
+| `AI_notes/notes/planned/selection_student_report.md` | the report | 4 |
 | `AI_notes/notes/README.md` | this plan's row | each |
-| `doc/algorithms/selection_student.md` | the algorithm page (new) | 2 3 4 |
-| `doc/algorithms/pose_student.md` | the core's marginal loss, one paragraph | 1 |
+| `docs/algorithms/selection_student.md` | the algorithm page (new) | 2 3 4 |
+| `docs/algorithms/pose_student.md` | the core's marginal loss, one paragraph | 1 |
 | `AI_notes/policies/test_environment_policy.md` | the workflow test and the sub-suite | 2 |
 | `src/defs/simple_defs_hhcnn.f90` | the `SELECTION_` constants and file names | 2 3 |
 | `src/main/learn/simple_hhcnn.f90` | decision 3 | 1 |

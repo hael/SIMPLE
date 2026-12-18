@@ -420,7 +420,7 @@ Recommended when written; all ruled since 2026-12-08 (decision 42), some replace
     built and whether its tree had uncommitted edits (the package's `mlxf_SOURCE_COMMIT` and
     `mlxf_SOURCE_DIRTY` at the configure; `mlxf_build_description()`, which the library writes at each of its
     builds, in the logs and records). The refresh's two commands and what they were proved to do are in
-    mlx-fortran's `doc/how2s/how2use_from_simple.md`, "A source that moves". Cache root `.deps/mlx`, keyed by
+    mlx-fortran's `docs/guides/use_from_simple.md`, "A source that moves". Cache root `.deps/mlx`, keyed by
     system, processor and the Fortran compiler's id and version; the library's build tree and prefix under
     `<root>/<key>/`; its dependency directory `MLXF_DEPS_ROOT=<root>/deps`. Whether a release of SIMPLE pins a
     tag is asked at that release.
@@ -513,7 +513,7 @@ Recommended when written; all ruled since 2026-12-08 (decision 42), some replace
     definition (the copies' grid, the band, the 40-nat cuts of points and rows, the running peak, the origin's
     weight, the width budget in the pool's order), SIMPLE's CPU form is the definition, and each difference is
     listed in Phase 0 and written under "For mlx-fortran". mlx-fortran's
-    `doc/implementation_notes/completed/mlxf_toys_vs_simple_check.md` (section 2) has the list as read on
+    `AI_notes/notes/completed/mlxf_toys_vs_simple_check.md` (section 2) has the list as read on
     2026-12-07: the same grid, band, origin weight, width budget and frame turn; the mode's order among exact ties
     differs (SIMPLE: the lowest direction of the radius first, then the rotation), which the transcription takes
     from SIMPLE; the device's single 40-nat cut against the pair's peak and its moments about the mode stay as
@@ -543,7 +543,7 @@ Recommended when written; all ruled since 2026-12-08 (decision 42), some replace
     log and BENCH record; a GPU that is there but whose device state cannot be built (memory, a kernel the
     driver refuses) gives the CPU route for that part, with the library's message in its log. Both use
     mlx-fortran's checked construction (rank 2u there): the part's look is the four checked calls of `gpu_usable`
-    (its `doc/how2s/how2use_from_simple.md`, "Whether a part can use the GPU"), and the calculator's device `new`
+    (its `docs/guides/use_from_simple.md`, "Whether a part can use the GPU"), and the calculator's device `new`
     uploads its reference tiles with `mlx_from_checked` and compiles and evaluates the tail with checked calls,
     returning a status in place of a stop. The uploads and submissions of a started block still stop. A failure in the
     middle of a step is a stop under either value: no step mixes routes. With `auto` the parts of one iteration
@@ -683,7 +683,7 @@ recommended on his five points and on the fill: "I rule as recommended".
     precision unless `MLX_ENABLE_TF32=0` is in the environment before its first call (*measured* by the first
     run: errors of 4e-4 where the rows need 4e-7); MLX reads the variable once (`enable_tf32` of `mlx/utils.h`)
     and has no setter, and mlx-c exposes none (question 9 of mlx-fortran's
-    `doc/collaboration/apple_questions.md`). The first run's tree sets it twice: a line in every job script whose
+    `AI_notes/notes/planned/apple_questions.md`). The first run's tree sets it twice: a line in every job script whose
     key is not `no` (`write_gpu_exports`, decision 21) and a `setenv` in the glue of `gpu_device`. Both are
     removed, and in their place, in this order:
     - *A, the engine's own product.* The rows' engine computes its sums over the band in a kernel of its own
