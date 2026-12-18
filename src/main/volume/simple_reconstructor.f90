@@ -225,9 +225,7 @@ type, extends(rec_lattice) :: reconstructor
     procedure          :: solve
     procedure          :: solve_accum
     procedure          :: shrink_by_ml_prior
-    procedure          :: unshrink_by_ml_prior
     procedure, private :: ml_shrink_factor
-    procedure          :: apply_ml_prior
     procedure          :: apply_preconditioner
     procedure          :: solve_with_cold_restart
     procedure          :: solve_regularized
@@ -3124,7 +3122,7 @@ contains
     end subroutine shrink_by_ml_prior
 
     ! The diagonal model's Wiener factor on wimg's cmat layout, (rho+floor)/(rho+floor+P_raw) =
-    ! 1 - P_raw*precond, which shrink_by_ml_prior applies and unshrink_by_ml_prior inverts
+    ! 1 - P_raw*precond, which shrink_by_ml_prior applies
     function ml_shrink_factor( self ) result( diag )
         use simple_ftiter, only: ftiter
         class(reconstructor), intent(inout) :: self
@@ -3158,65 +3156,6 @@ contains
         end do
         !$omp end parallel do
     end function ml_shrink_factor
-
-    ! The Wiener filter of a regularized solve undone, isotropically: v's padded coefficients divided by the
-    ! shrink factor averaged over the measured voxels of their shell, 1 + 1/SSNR of the shell for the diagonal
-    ! model (a voxelwise inverse would amplify the least-sampled voxels by up to P/rho, and the crop to the
-    ! native box would spread them over every shell), and zeroed in shells without a measured voxel and beyond
-    ! the data sphere. v is a native-box volume without the window (a caller's own solution on its support)
-    subroutine unshrink_by_ml_prior( self, v )
-        class(reconstructor), intent(inout) :: self
-        real,                 intent(inout) :: v(self%box,self%box,self%box)
-        real,     allocatable :: diag(:,:,:)
-        real(dp), allocatable :: fsum(:)
-        integer,  allocatable :: fcnt(:)
-        integer :: cdim(3), i, j, k, logi(3), sh, nsh
-        diag = self%ml_shrink_factor()
-        call self%ensure_wimg
-        cdim = shape(diag)
-        nsh  = nint(sqrt(3.) * real(self%boxpd)) + 1
-        allocate(fsum(0:nsh), source=0.0_dp)
-        allocate(fcnt(0:nsh), source=0)
-        ! serial: the shell sums in a fixed order
-        do k = 1, cdim(3)
-            do j = 1, cdim(2)
-                do i = 1, cdim(1)
-                    if( diag(i,j,k) <= 0.0 ) cycle
-                    logi = self%wimg%comp_addr_logi(i,j,k)
-                    sh   = nint(sqrt(real(sum(logi**2))))
-                    fsum(sh) = fsum(sh) + real(diag(i,j,k),dp)
-                    fcnt(sh) = fcnt(sh) + 1
-                end do
-            end do
-        end do
-        !$omp parallel do collapse(3) default(shared) private(i,j,k,logi,sh) schedule(static)
-        do k = 1, cdim(3)
-            do j = 1, cdim(2)
-                do i = 1, cdim(1)
-                    logi = self%wimg%comp_addr_logi(i,j,k)
-                    sh   = nint(sqrt(real(sum(logi**2))))
-                    if( fcnt(sh) > 0 .and. diag(i,j,k) > 0.0 )then
-                        diag(i,j,k) = real(real(fcnt(sh),dp) / fsum(sh))
-                    else
-                        diag(i,j,k) = 0.0
-                    endif
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        v = self%apply_fourier_diagonal(v, diag)
-        deallocate(diag, fsum, fcnt)
-    end subroutine unshrink_by_ml_prior
-
-    ! P p, the ML prior's padded Fourier diagonal on a native-box volume (the prior's term of
-    ! apply_normal), for a caller that minimises its own objective under this prior
-    function apply_ml_prior( self, p ) result( q )
-        class(reconstructor), intent(inout) :: self
-        real,                 intent(in)    :: p(self%box,self%box,self%box)
-        real, allocatable :: q(:,:,:)
-        if( .not. self%l_ml_prior ) THROW_HARD('PCG ML prior has not been built; apply_ml_prior')
-        q = self%apply_fourier_diagonal(p, self%ml_prior)
-    end function apply_ml_prior
 
     ! z = M r, the solve's density preconditioner (with the prior once attached), for a caller that
     ! minimises its own objective with it

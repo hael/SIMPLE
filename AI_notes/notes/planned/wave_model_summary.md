@@ -1,5 +1,8 @@
 # Wave-model image formation in SIMPLE: where we are and what comes next
 
+**2026-12-18.** The [integration plan](wave_model_integration.md) supersedes section 4 and
+item 3 of the order of work. The summary below records the October design and measurements.
+
 Status: summary for review, 2026-10-24; sections 1 to 3 are done (sections 2
 and 3 by the run `star_wave`, report
 `AI_notes/notes/completed/star_origins_and_wave_simulate_run_report.md`).

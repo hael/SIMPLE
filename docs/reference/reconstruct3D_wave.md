@@ -15,8 +15,8 @@ model leaves out:
 The models follow those of Ghostbuster, the reconstruction inside the specter package, against which they were
 checked.
 
-Poses, shifts, states, half sets and CTF come from the project and are not refined. The program runs in shared
-memory on one machine.
+The program takes poses, shifts, states, half sets and CTF from the project as fixed inputs. Use uncorrected
+particles whose stacks carry CTF metadata (`ctf=yes`). The program runs in shared memory on one machine.
 
 ## Models
 
@@ -24,7 +24,8 @@ memory on one machine.
 
 - `rytov` (default): the exponential of the wave's phase and amplitude change, on the paraboloid. Accounts for
   both effects; the cheapest model with curvature. Use it for cryo-EM data.
-- `first_born`: the linear model on the paraboloid. Curvature only.
+- `first_born`: the exit wave is linear in the potential and samples the Ewald paraboloid when curvature is
+  enabled. The detector records the squared modulus of the wave after the lens.
 - `projection`: the exponential on the central section (`ewald=no` required). The strong phase only.
 - `multislice`: slice-by-slice transmission and propagation through the rotated potential, multiple scattering
   included (`ewald=neg` or `pos` required: the sign is the beam direction). Some sixty times more expensive than
@@ -54,9 +55,9 @@ Required: `projfile` (particles with poses, states, CTF parameters `dfx`, `dfy`,
 - `mskfile` supplies a fixed real-space support for the flat PCG start, ML replay, and wave solve.
   The default is the `mskdiam` sphere. This command accepts only `automsk=no`.
 - `box_crop`: reconstruct at a Fourier-cropped box, as in `reconstruct3D`.
-- `maxits_rec`, `maxits_ml`: the flat start solve, as for `reconstruct3D`. `tau` (default 1),
-  the strength of the PCG reconstruction's prior, is accepted on the command line though the program's interface does
-  not list it.
+- `maxits_rec`, `maxits_ml`: the flat start solve, as for `reconstruct3D`.
+- `tau` (default 1) scales the signal-to-noise ratio used by both priors. A higher value weakens regularization.
+  `hp` sets the high-pass cutoff for the flat PCG prior.
 - `winsz` (default 1.5): the Kaiser-Bessel window of the operator's lattice; 3 gives seven taps and ten times
   smaller interpolation errors at about 1.4 times the run time. The default is far below a particle's noise.
 
@@ -68,12 +69,13 @@ For every state:
 
 1. The particles are read once into memory when they fit (the log reports `particle buffer: filled`); otherwise
    every pass reads them from the stacks. The even and odd halves are the project's.
-2. Each half is reconstructed with SIMPLE's flat PCG (preconditioned conjugate gradients) reconstruction; the FSC of
-   the two maps sets the per-shell maximum-likelihood prior; each half's map is regularised
-   with it. These flat maps are the starting point and are written as `recvol_stateNN_even_flat.mrc` and
-   `_odd_flat.mrc`: the flat model under the same prior and support, the fair comparison for the wave maps.
-3. Each half is solved under the wave model from its flat start, by nonlinear conjugate gradients on the
-   potential in volts.
+2. Flat PCG (preconditioned conjugate gradients) reconstructs each half. The FSC of the two maps sets the
+   per-shell PCG prior. The regularised flat starts are written as `recvol_stateNN_even_flat.mrc` and
+   `_odd_flat.mrc`.
+3. The wave solve uses the FSC of the prior-free PCG pair for its half-map SSNR. It averages five adjacent
+   shells and copies shell 1's estimate to DC. Curvature probes at each regularised start set the
+   absolute scale of the Fourier prior and preconditioner. Nonlinear conjugate gradients solve for
+   the potential in volts on the fixed real-space support.
 4. The maps are written at the scale of `reconstruct3D` maps, so the two compare directly.
 
 ## Outputs
@@ -84,10 +86,13 @@ In the new numbered execution directory (`mkdir=yes` by default):
 | --- | --- |
 | `recvol_stateNN.mrc` | the mean of the regularised halves |
 | `recvol_stateNN_even.mrc`, `_odd.mrc` | the regularised half maps |
-| `recvol_stateNN_even_unfil.mrc`, `_odd_unfil.mrc` | the half maps with the regularisation's Wiener filter undone, for FSC and postprocessing |
+| `recvol_stateNN_even_unfil.mrc`, `_odd_unfil.mrc` | the half maps with the Wiener filter undone inside the Nyquist sphere and the corners zeroed before support is reapplied |
 | `recvol_stateNN_even_flat.mrc`, `_odd_flat.mrc` | the regularised flat starts |
 | `fsc_stateNN.bin`, `RESOLUTION_STATENN` | the FSC of the unfiltered pair |
-| `reconstruct3D_wave_stateNN_<half>_diagnostics.txt` | model, the gain from the dose and the fitted gain, the solver's loss per iteration, particle passes |
+| `reconstruct3D_wave_stateNN_<half>_diagnostics.txt` | model, gains, run seed, shell FSC and effective SSNR, band and low-shell curvatures, evaluation counts, calibration time and solver history |
+
+Set `SIMPLE_SEED` to replay the particle subsets and Fourier probes. The run log warns when a half accepts
+zero wave steps and the published half is the flat start.
 
 The merged map and the FSC are registered in the project's output segment. The particles' records are not changed.
 
@@ -99,16 +104,27 @@ scaled wrongly by that factor. For first Born the fitted value is not a gain and
 
 ## What to expect
 
-On simulated data with a known answer:
+The following simulations used a prior derived from the flat operator. The current wave solver
+calibrates its prior using wave-model curvature, so the results can differ.
 
 - An ordinary protein at 300 kV, 1 A pixels: every model agrees with the flat map; Rytov is slightly ahead
   (truth FSC 0.762 against 0.733 between 3 and 2 A).
 - A 300 A ribosome at 100 kV, where the curvature limits the map beyond 4.7 A: Rytov with the data's sign raises
   the truth FSC between 3 and 2.4 A from 0.66 (flat) to 0.81; the wrong sign drops it to 0.21.
 - A Pt nanoparticle at 300 kV: Rytov and multislice place the atoms more accurately than the flat map (0.029 against
-  0.035 A error) and partly repair the band near the particle's own curvature limit (about 1 A). The default prior
-  is too strong in that band; `tau=10` (a ten times weaker prior) recovers most of it.
+  0.035 A error) and partly repair the band near the particle's own curvature limit (about 1 A).
 
-The wave solve costs a few times a PCG reconstruction of the same particles for Rytov and first Born (the ribosome:
-about 9 min against 1.5 min at 24 threads), and far more for multislice (90 min for 2 000 particles at box 160 on
-12 threads).
+With the flat-operator prior, the 4,000-particle ribosome took about 9 minutes for Rytov and
+1.5 minutes for flat PCG on 24 threads. The 2,000-particle Pt multislice reconstruction at box
+size 160 took 90 minutes on 12 threads. These timings exclude wave-curvature calibration.
+
+With a box of at least 90 and 1,000 particles per half, calibration evaluates particle curvature
+25,344 times per half (99 probes of 256 particles), the equivalent of 25.3 passes by particle count.
+Four iterations without backtracking use five full objective evaluations plus four subset curvatures
+and four subset line searches. Their per-particle costs differ. The calibration costs most for small
+multislice datasets because each particle's tangent calculation propagates through the volume.
+
+A flat model can lose signal beyond the Ewald limit. A low flat FSC strengthens the wave prior
+over the five-shell averaging window. If the flat FSC stays low throughout a recoverable band, the
+whole band receives a strong penalty. Inspect the shell SSNR alongside the curvature and truth FSC
+where a reference is available.

@@ -71,9 +71,9 @@ Silent ones first: nothing reports these.
   `simple-frac-update-trailing`, addon policy §5-8).
 - Couplings: flex's coupled operator and the wave operators extend `rec_lattice`, flex's model volumes
   gather through `rec_samples`; deapodisation is the transform of the KB stencil (`interp/`).
-  `reconstruct3D_wave`'s loss takes its prior and preconditioner from the flat operator, so the two weight
-  the observations alike (no noise spectrum in either) or the prior silently leaves the data's scale
-  (`wave_model_policy.md` section 5).
+  `reconstruct3D_wave` gets its SSNR from the prior-free flat pair's FSC. The wave Jacobian at each
+  regularised start supplies the prior and preconditioner curvatures in the wave loss's units. Invert
+  the Wiener factor only inside the Nyquist sphere before reapplying support (`wave_model_policy.md` section 5).
 
 ## Where to start
 

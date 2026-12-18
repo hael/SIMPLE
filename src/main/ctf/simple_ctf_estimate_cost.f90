@@ -3,6 +3,7 @@ module simple_ctf_estimate_cost
 use simple_core_module_api
 use simple_image,           only: image
 use simple_ctf,             only: ctf
+use simple_math_ctf,        only: electron_wavelength
 use simple_opt_spec,        only: opt_spec
 use simple_opt_de,          only: opt_de
 use simple_optimizer,       only: optimizer
@@ -156,7 +157,7 @@ contains
         self%smpd             = real(self%parms%smpd,dp)
         self%conversionfactor = 1.d4/self%smpd ! microns to pixels
         self%kV               = real(self%parms%kV,dp)
-        self%wl               = 12.26d0 / dsqrt(1.d3*self%kV + 0.9784d0*self%kV*self%kv) / self%smpd
+        self%wl               = electron_wavelength(self%kV) / self%smpd
         self%wlsq             = self%wl*self%wl
         self%cs               = real(self%parms%Cs,dp)*1.d7 / self%smpd
         amp_contr             = real(self%parms%fraca,dp)

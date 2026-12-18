@@ -41,7 +41,8 @@ Fixed by the maintainer (rulings of 2026-10-23, in the plan):
   `refine3D`, the reconstruction service and their strategies do not use the
   wave operators; a wave reconstruction mode is reserved for that later integration.
   `nparts` is refused.
-- Alignment stays on SIMPLE's flat references. Poses and CTF are inputs.
+- Alignment stays on SIMPLE's flat references. Active particles must have poses and signed CTF
+  metadata (`ctf=yes`). The flat start and the wave objective use this same contrast model.
 - No tomography.
 - `simulate_scattering` runs on the same operators, with Kirkland's sign
   conventions and the defocus at the specimen midplane.
@@ -115,8 +116,9 @@ the project's per-particle `fraca`. The rules:
   `T(0) = 1`: a phase plate's shift acts on the scattered waves only. SIMPLE's
   `eval_phase` is `-chi` in Kirkland's sign, so this is Kirkland's (and
   specter's) `exp(-i chi)`. Amplitude contrast lives in `c`, not in `T`.
-- **Wavelength.** The CTF's, `12.26 / sqrt(V + 0.9784e-6 V^2)`, 3.4e-4 short of
-  the exact relativistic value; shared with the CTF by design.
+- **Wavelength.** CTF fitting, CTF application and wave propagation share
+  the relativistic de Broglie wavelength `hc / sqrt(E (E + 2 m_e c^2))`
+  in `simple_math_ctf`. The interaction constant uses the same wavelength.
 - **Multislice.** The particle's cube `C(h,k,l)` is gathered at
   `padf [h,k,l] R_i S_g` on the Nyquist sphere (`|l| < N/2`), times `N^3`, the
   shift phase and the symmetry mean; one transform along `l` gives the
@@ -188,10 +190,12 @@ Measured against specter and RELION in the run's first phase (plan section
 | Volume axes | MRC, `x` fastest, centre voxel `N/2 + 1` | `(Z, Y, X)`, centre `N // 2` (0-based): the same voxel |
 | Curvature | `ewald=neg`: a point `z0` voxels along `+z` images as the flat model at defocus `df + z0`; the beam enters through the first MRC section | `ews_curvature_sign="negative"` |
 
-specter's positive sign refers its defocus one section off the box centre
-(`N/2 + 1` sections from that sign's exit face, `N/2` for the other); SIMPLE
-keeps the symmetric reference for both signs, so specter's positive-sign images
-equal SIMPLE's at one voxel less defocus.
+Specter's positive sign refers its defocus one section off the box centre
+(`N/2 + 1` sections from that sign's exit face, `N/2` for the other). To match
+the linear transfer, subtract one voxel size from Specter's positive-sign
+defocus on input to SIMPLE. The positive-sign Rytov models also exponentiate
+at planes one voxel apart, which can change the nonlinear contrast after the
+defocus conversion.
 
 ## 5. Units and the scale link
 
@@ -205,18 +209,11 @@ equal SIMPLE's at one voxel less defocus.
   `electron_scale_link(total_dose, kv, smpd, box)` (`simple_math_ctf`), by
   `reconstruct3D_wave` and `simulate_particles`. The solver works in volts; the program writes its maps
   at SIMPLE's scale, so they compare directly with `reconstruct3D` maps.
-- **Prior in volts.** The PCG backend's normal operator, density and ML
-  (maximum-likelihood) prior, the per-shell regularisation it builds from the
-  half maps' FSC (Fourier shell correlation),
-  carry a factor `boxpd^3` (`boxpd = 2N`, the padded box); the prior in volts is `kappa_s^2 P / boxpd^3` with
-  `kappa_s = 2 g sigma a N` (the `wave projector` test holds the link to
-  `1e-4`).
-- **No noise spectrum in the loss.** The link, the prior and the preconditioner
-  come from the flat PCG operator, whose sums carry no shell weights
-  (`reconstruct3D_policy.md`, section 8), so the wave loss carries none either:
-  the particles' noise is white at unit variance. A spectrum in one and not in
-  the other moves the prior off the data's scale shell by shell, without an
-  error; `objfun` does not reach the solve and the program reads no sigma2.
+- **Prior in volts.** The wave prior's units come from the squared norm of
+  the wave projector's tangent, evaluated at the flat start in volts. The
+  same data-term units apply to the probe, the objective and the step curvature.
+- **White-noise loss.** The flat start and wave solve use the same observations
+  normalised to unit background variance, with equal weights across shells.
 - **The fitted gain** (`gain_fitted` in the diagnostics) is the one-scalar fit
   of the nonlinear part of the prediction to the data. It is a diagnostic, never
   used. It is meaningful for Rytov, projection and multislice; first Born's fit
@@ -238,18 +235,36 @@ Per state, in shared memory:
    (`tau`, `hp`), the regularised flat map in closed form (`maxits_ml` coupled
    iterations on top). It is written as `recvol_stateNN_<half>_flat.mrc`.
 3. **Wave solve** of each half from its start, by `nlcg_solve` with `maxits`
-   (default 4) iterations: preconditioner the PCG backend's, step length from
-   the exact slope and the Gauss-Newton curvature `||J d||^2` on a subset (every
-   k-th particle of the half, 5% with at least 256 and at most 1000 particles),
-   refined by a parabola through the subset's loss. Support: `mskfile` when
-   given, else the `mskdiam` sphere.
+   (default 4) iterations. The line search uses the exact slope and
+   Gauss-Newton curvature `||J d||^2` from a fixed random subset of the half
+   (5%, at least 256 and at most 1000 particles, bounded by the half size).
+   The subset's losses refine the step. The support comes from `mskfile`
+   when given, otherwise the `mskdiam` sphere.
+   - The prior-free PCG pair supplies the measured shell FSC (`diag%fsc`). A centered
+     five-shell mean with constant edge extension and clipping to [0.001, 0.999] gives `f`.
+     DC inherits shell 1's estimate.
+     The effective half-map SSNR is `tau f / (1-f)`.
+   - `simple_wave_regularizer` measures band-averaged data curvature `W` at
+     each flat start using two unit-norm, supported Fourier probes per radial
+     band, up to 45 bands and 256 particles. It interpolates the band means to
+     the native Fourier grid. The prior diagonal is `W / SSNR`.
+   - The preconditioner is the inverse of the sum of the data curvature and
+     the prior inside the Nyquist sphere. Separate probes give its data
+     curvature in shells 0 through 8, using 2% of the half with a minimum of
+     256 particles and a maximum set by the step subset. The low-shell substitution
+     applies to the preconditioner. Probe directions and the nested particle prefixes
+     are keyed by run seed, state and half in the wave calibration pass.
+     The sample and Fourier probes have separate draw families.
 4. **Outputs**: the regularised halves `recvol_stateNN_even.mrc`, `_odd.mrc`,
    their mean `recvol_stateNN.mrc`; the unfiltered halves `_even_unfil.mrc`,
-   `_odd_unfil.mrc` (the Wiener filter undone isotropically, by the PCG
-   operator's own shrink factor averaged over each shell); the FSC of the
+   `_odd_unfil.mrc` (the wave prior's isotropic Wiener factor undone by
+   multiplying by `1 + 1/SSNR` inside the Nyquist sphere, zeroing all Fourier corners, then reapplying the support); the FSC of the
    unfiltered pair (`fsc_stateNN.bin`, `RESOLUTION_STATENN`); per half
    `reconstruct3D_wave_stateNN_<half>_diagnostics.txt` (model, gains, solver
-   history, passes). Before replacing the reference maps the solver marks the
+   history, run seed, passes, probe count and timing, prior-free FSC, effective SSNR,
+   radial band edges and curvatures, and low-shell curvatures). Shell 0 in this table copies
+   shell 1's FSC and SSNR. A half with zero accepted steps prints its stop reason as a warning.
+   Before replacing the reference maps the solver marks the
    state as pending. It publishes the merged map, both regularised and unfiltered
    halves, their FSC and the support sidecar as one reference set. A previous
    PCG spherical replay and FSC certificate are removed when the state is replaced.
@@ -257,11 +272,15 @@ Per state, in shared memory:
    registered in the `out` segment, written once at the end. The particle field
    is not written.
 
-Refused: `nparts`; `automsk` other than `no`; a missing or
-non-positive `total_dose`;
-`wave_model=projection` with a curvature and `multislice` without one; a state
-with particles in one half only; particles of a state at different voltages;
-a project in which no state has particles.
+The command rejects
+
+- any use of `nparts`
+- any value of `automsk` other than `no`
+- missing or non-positive `total_dose`
+- `wave_model=projection` with curvature or `multislice` without it
+- a state with particles in only one half or a project with no populated state
+- active particles with `ctf=no` or `ctf=flip`
+- non-positive accelerating voltage or different voltages within a state
 
 Defaults: `wave_model=rytov`, `ewald=neg` (`no` for projection), `maxits=4`,
 `winsz=1.5` (the PCG backend's three-tap KB window; `winsz=3` gives seven taps,
@@ -277,8 +296,9 @@ gradient (a full pass over the data); `curvature`, the Gauss-Newton curvature
 along `d`, `||J d||^2` plus the prior's `d^T P d`, which may be estimated on a
 subset scaled to the whole; `line_losses`, the losses at `x + t(j) d` on the
 step subset (the same data in every call of one iteration, so its values
-compare with each other but not with `eval`); `precond`, `z = M r` with `M`
-symmetric positive definite; `dot`, the inner product in double precision;
+compare with each other but not with `eval`); `precond`, `z = M r` with a
+symmetric `M` and positive preconditioned norm for the residuals of the solve;
+`dot`, the inner product in double precision;
 `project`, `v = P v`, the projection onto the constraints (a support,
 `P^2 = P`).
 
@@ -293,7 +313,9 @@ with `refine_step` it is refined by the parabola through the subset losses at
 still raises it is not taken: the iterate stays, the search restarts from
 steepest descent, and a steepest descent that cannot descend ends the solve
 (`no_descent`). The gradient tolerance applies to the projected gradient
-`P g`. On a quadratic objective without refinement this is linear
+`P g`, and the preconditioned residual is `P M P r`. A nonpositive
+preconditioned inner product with a nonzero projected gradient stops as
+`indefinite`. On a quadratic objective without refinement this is linear
 preconditioned CG in exact arithmetic.
 
 ## 7. Numerical invariants
@@ -332,7 +354,7 @@ Sub-suites (one tester module each; no CTest entry of their own, so
 | `wave field` (`unit_reconstruction`) | the forward transform is the direct DFT (`1e-5`), round trips (`1e-6`), the transposes of the transforms, the embedding and the crop (`1e-5`); the real field's transforms equal their complex counterparts on the oversampled and the native grid (`1e-5`) |
 | `wave imaging` (`unit_reconstruction`) | the transpose of the 2D linearisation (`1e-5`); the gradient against a fourth-order finite difference on half-radian fields (`1e-3`); the weak-phase limit `-2 sigma a CTF` (`1e-5`); first Born is Rytov's linearisation (`1e-6`); the image of a given exit wave is the chain's, bitwise, and its adjoint; the detector's counts are nonnegative integers |
 | `wave multislice` (`unit_reconstruction`) | the sweep's adjoint (`1e-5`) and gradient (`1e-3`) at both beam directions; a weak sheet in the midplane images as the weak-phase model, 16 A downstream at `df + 16 A` and not at `df - 16 A`, with the beam reversed at `df - 16 A` (`5e-3`); zero and constant potentials give the vacuum and the analytic absorption |
-| `wave projector` (`unit_reconstruction`) | the operator's transpose (`1e-5`) and gradient (`1e-3`) for every model, both signs, with point-group replication; the weak-phase identity against the PCG backend (`1e-5`); Rytov without curvature is projection bitwise; the vacuum; a point scatterer at height `z0` images at `df + z0` for `ewald=neg` (`2e-2`) and at least ten times worse at `df - z0`; line losses (`1e-5`); the scale link (`1e-4`); specter's golden images at box 16 and 24 (1.10e-2 of the contrast with three taps, 6.1e-4 with seven); multislice tends to first Born of its own sign (`2.2e-2`) and a smooth off-centre blob tells the signs apart (the opposite sign at least four times the error of the same); every output bitwise identical at 1, 11, 16 and 24 threads, twice each, for Rytov and multislice |
+| `wave projector` (`unit_reconstruction`) | the operator's transpose (`1e-5`) and gradient (`1e-3`) for every model, both signs, with point-group replication; the weak-phase identity against the PCG backend (`1e-5`); Rytov without curvature is projection bitwise; the vacuum; a point scatterer at height `z0` images at `df + z0` for `ewald=neg` (`2e-2`) and at least ten times worse at `df - z0`; line losses (`1e-5`); the scale link (`1e-4`); SSNR edge handling and dip recovery, Fourier-corner exclusion at the Nyquist boundary, keyed nested subsets and curvature scaling for repeated observations; specter's golden images at box 16 and 24 (1.10e-2 of the contrast with three taps, 6.1e-4 with seven); multislice tends to first Born of its own sign (`2.2e-2`) and a smooth off-centre blob tells the signs apart (the opposite sign at least four times the error of the same); every output bitwise identical at 1, 11, 16 and 24 threads, twice each, for Rytov and multislice |
 | `wave simulation` (`unit_reconstruction`) | `simulate_particles`' wave chain (map over the scale link, prediction, `plane_to_image`, `simimg_wave`): on a weak map the part odd in the map's sign is twice the Fourier-projection particle of the deapodised map (`1.1e-2`, the lattice tolerance), the even part doubles with the map (second order, `2 phi`); a particle with its own lens B-factor predicts bitwise as an operator with it; the detector's counts in an empty region have mean `D a^2` and variance `D a^2 + sdev^2` (four standard errors) |
 | `nonlinear conjugate gradient` (`unit_numerics`) | on a quadratic the engine reproduces linear PCG's iterates (`1e-4`), with and without the parabola refinement of the step, and run to convergence solves the system and, with a support projection, the restricted one (`1e-4`); on a nonconvex least squares it reaches the known minimum with a loss that never rises, halves overlong steps and refuses a step it cannot bring downhill |
 | `wave reconstruction` (`lib_reconstruction`) | a phantom of 150 Gaussian atoms 100 A across, box 128 at 1 A, 300 particles imaged by multislice at 100 kV with detector noise; between the curvature limit (2.7 A) and Nyquist the truth FSC of Rytov with the data's sign beats the flat start and the opposite sign |
@@ -344,18 +366,22 @@ the PCG identity case, and the thread checks at 1, 11, 16 and 24 threads.
 
 ## 9. Known limits
 
-- **The prior near the Ewald limit.** The ML prior is built from the flat
-  start pair's FSC, which collapses exactly in the band where the flat model
-  fails, so the prior is strongest there. On the run's Pt nanoparticle the wave
-  maps repair only part of that band (truth FSC 0.07 to 0.20 between 1.12 and
-  1.04 A against 0.40 to 0.63 for specter's converged Rytov); a ten times
-  weaker prior (`tau=10`) recovers most of it. A prior from a weakly
-  regularised first wave solve is the candidate; the program keeps the plan's
-  prior until the maintainer decides.
+- **SSNR near the Ewald limit.** A flat-model FSC dip can reflect model error in a band
+  where the wave model still has signal. A cumulative minimum would extend that penalty to
+  every higher shell. The local five-shell mean lets SSNR recover when the flat FSC recovers.
+  A sustained flat-model loss still penalizes the entire affected band. Near zero,
+  noise can also make the local estimate rebound. When testing an estimator, vary
+  the FSC source and smoothing independently and include a point-group case with
+  near-zero FSC. The half-pair FSC is
+  measured on supported maps and can also contain correlations induced by the support.
+  The original ribosome and Pt benchmarks used the flat-operator prior.
 - **Strong scatterers filling the box.** The native-disk design drops the
   content specter's native square holds beyond Nyquist; for a box-filling Pt
   particle under Rytov (2.6 rad) this moved images by 1% against specter.
-- **Cost.** One gradient pass at 24 threads costs about 0.65 ms per particle
+- **Cost.** For a box of at least 90 with 1,000 particles per half, calibration costs
+  `(2×45 + 9)×256 = 25,344` particle tangent evaluations per half. The band sample caps at 256,
+  the low-shell sample at 1,000. Small multislice sets can spend most of the run in calibration.
+  One gradient pass at 24 threads costs about 0.65 ms per particle
   at box 128 and 3.6 to 4.3 ms at box 256 for the single-scatter models,
   about 120 ms and 1 s for multislice (the star_wave run, on a 24-core Core
   Ultra 9); multislice suits nanoparticle boxes and small sets. Of a pass, the

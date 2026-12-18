@@ -74,8 +74,9 @@ Silent ones first: nothing reports these.
   `AI_notes/policies/3D/reconstruct3D_policy.md`.
 - `nlcg_solve` (contract: `AI_notes/policies/3D/wave_model_policy.md` 6.1): `indefinite` and `no_descent`
   return without error; `line_losses` compare only with each other within one iteration, not with
-  `eval`; `project` must satisfy P^2 = P. Both engines stop (`THROW_HARD`) on a size mismatch and
-  when the first dot(r,z) <= 0 (preconditioner not positive definite).
+  `eval`; `project` must satisfy P^2 = P. Both engines stop (`THROW_HARD`) on a size mismatch.
+  Linear PCG also throws on a nonpositive initial dot(r,z). NLCG returns `indefinite` for a nonzero
+  projected gradient with a nonpositive preconditioned norm. The wave caller warns on zero accepted steps.
 
 ## Where to start
 

@@ -47,7 +47,7 @@ contains
         enddo
         if( allocated(inds) ) deallocate(inds)
         allocate(inds(2,n), vals(n))
-        wl  = 12.26d0 / dsqrt(1.d3*real(CKV,dp) + 0.9784d0*real(CKV,dp)**2) / real(CSMPD,dp)
+        wl  = 0.019687488996516036_dp / real(CSMPD,dp) ! Angstrom at 300 kV
         cs  = real(CCS,dp)*1.d7 / real(CSMPD,dp)
         amp = datan(real(CFRACA,dp) / dsqrt(1.d0 - real(CFRACA,dp)**2))
         l = 0

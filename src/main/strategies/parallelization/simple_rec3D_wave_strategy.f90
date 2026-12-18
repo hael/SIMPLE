@@ -1,13 +1,15 @@
 !@descr: reconstruct3D_wave: half maps under a single-scatter wave model, solved by nonlinear conjugate gradients from the flat PCG maps
 module simple_rec3D_wave_strategy
-use simple_defs,                only: dp, MAXIMGBATCHSZ, OSMPL_PAD_FAC, logfhandle
-use simple_type_defs,           only: ctfparams
+use iso_fortran_env,            only: int64
+use simple_defs,                only: dp, MAXIMGBATCHSZ, logfhandle
+use simple_type_defs,           only: ctfparams, CTFFLAG_YES
 use simple_error,               only: simple_exception
 use simple_string,              only: string
 use simple_string_utils,        only: int2str_pad
 use simple_fileio,              only: arr2file, fopen, fclose
 use simple_syslib,              only: del_file
 use simple_timer,               only: timer_int_kind
+use simple_rnd,                 only: rnd_key, rnd_scope_key, ensure_run_seed, RND_PROG_WAVE, RND_PASS_CALIBRATE
 use simple_parameters,          only: parameters
 use simple_builder,             only: builder
 use simple_image,               only: image
@@ -18,6 +20,7 @@ use simple_eo_partition,        only: ensure_field_halves
 use simple_nlcg_solver,         only: nlcg_objective, nlcg_solver_options, nlcg_solver_outcome, nlcg_solve
 use simple_wave_imaging,        only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_projector,      only: wave_projector
+use simple_wave_regularizer,    only: wave_regularizer, wave_start_inv_ssnr, wave_particle_subsets
 use simple_reconstructor,       only: reconstructor, pcg_solver_outcome, REC_LAMBDA, REC_OP_KERNEL, &
     &handle_cold_restart_outcome, validate_solved_map, report_rec_solve
 use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_session, rec_state_half, rec_obs_oris, &
@@ -38,26 +41,19 @@ public :: exec_rec3D_wave, rec3D_wave_objective
 private
 #include "simple_local_flags.inc"
 
-! the step subset of the line search (curvature and parabola), as specter's 5%, at least STEP_SUBSET_MIN
-! particles and at most STEP_SUBSET_MAX (its planes stay in memory for the solve)
-real,    parameter :: STEP_SUBSET_FRAC = 0.05
-integer, parameter :: STEP_SUBSET_MIN  = 256
-integer, parameter :: STEP_SUBSET_MAX  = 1000
-
 ! the raw density of a half's flat operator, kept from end_accum for its regularization
 type :: raw_density
     real, allocatable :: d(:,:,:)
 end type raw_density
 
-! One half's objective in volts, L(V) = 1/2 sum w |y - p(V)|^2 + 1/2 kappa^2 V^T P V / boxpd^3 (P the flat PCG
-! operator's ML prior, kappa the scale link); preconditioner and support the PCG operator's, curvature and line
-! losses on the step subset
+! One half's objective in volts: wave data misfit plus the quadratic prior calibrated
+! in the wave objective's units. The step subset supplies curvature and line losses.
 type, extends(nlcg_objective) :: rec3D_wave_objective
     private
     class(parameters),       pointer     :: params => null()
     class(builder),          pointer     :: build  => null()
-    class(reconstructor),    pointer     :: recop  => null()
     type(wave_projector),    allocatable :: wp
+    type(wave_regularizer)               :: spectral
     type(ptcl_read_session), allocatable :: rsess
     type(image),             allocatable :: obs(:)        ! per-thread observation work images
     integer,                 allocatable :: pinds(:)      ! the half's particles, the step subset first
@@ -65,9 +61,9 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     complex,                 allocatable :: ysub(:,:,:)   ! the step subset's observation planes
     real,                    allocatable :: supp(:,:,:)   ! the solve support, 0 or 1
     integer                              :: n       = 0, nsub = 0, box = 0, lims2(2,2) = 0, sqlp = 0
-    real(dp)                             :: kappa2  = 0.0_dp, subscale = 1.0_dp
-    real                                 :: gain    = 1.0 ! g of the scale link
-    integer                              :: npasses = 0, nsubpasses = 0
+    real(dp)                             :: subscale = 1.0_dp, rt_calibration = 0.0_dp
+    real                                 :: gain = 1.0    ! g of the scale link
+    integer                              :: npasses = 0, nsubpasses = 0, nprobe = 0, nlow = 0
     real(timer_int_kind)                 :: rt_prep = 0.
   contains
     procedure :: new         => objective_new
@@ -84,20 +80,21 @@ end type rec3D_wave_objective
 
 contains
 
-    ! The program body (shared memory): per state, the flat PCG start of each half, the ML prior from the
-    ! FSC of the two start maps, the wave solve of each half, the maps at SIMPLE's scale, the FSC of the
-    ! unfiltered pair; the maps and FSC files registered in the out segment, which is written once
+    ! The prior-free PCG pair supplies the SSNR. Each regularized half starts its wave solve.
     subroutine exec_rec3D_wave( params, build )
         type(parameters), target, intent(inout) :: params
         type(builder),    target, intent(inout) :: build
-        type(reconstructor),        allocatable, target :: recops(:)
+        type(reconstructor),        allocatable         :: recops(:)
         type(rec3D_wave_objective), allocatable         :: obj
         type(ptcl_read_session),    allocatable         :: rsess
         integer,                    allocatable         :: all_pinds(:), halves(:,:), even_pinds(:), odd_pinds(:), state_pinds(:)
         real,                       allocatable         :: x(:,:,:), xreg(:,:,:), supp(:,:,:)
+        real,                       allocatable         :: inv_ssnr(:)
         real,                       allocatable, target :: v(:,:,:)
         real,                       pointer             :: vp(:)
         character(len=4),           parameter           :: HALF_NAMES(2) = ['even', 'odd ']
+        integer(int64)                   :: run_seed
+        type(rnd_key)                    :: scope
         type(raw_density)                :: d_raws(2)
         type(halfmap_diagnostics_result) :: diag
         type(nlcg_solver_options)        :: opts
@@ -107,8 +104,8 @@ contains
         type(image_msk)                  :: state_support
         character(len=16)                :: support_kind
         logical                          :: l_state_support
-        integer                          :: model, kappa, state, ihalf, nhalf(2), i, buffer_status, nstates_done
-        real                             :: gain, kv, kv2, scale_volts
+        integer                          :: model, kappa, state, ihalf, nhalf(2), i, buffer_status, nstates_done, lims2(2,2)
+        real                             :: gain, scale_volts, state_kv(params%nstates)
         real(dp)                         :: gain_fit, gain_num, gain_den
         select case(trim(params%wave_model))
             case('projection')
@@ -134,6 +131,8 @@ contains
         if( model == WAVE_MSLICE .and. kappa == 0 ) THROW_HARD('wave_model=multislice propagates through the box: ewald=neg or pos')
         if( params%total_dose <= 0. ) THROW_HARD('total_dose must be positive; reconstruct3D_wave')
         if( trim(params%automsk) /= 'no' ) THROW_HARD('reconstruct3D_wave solves on the mskdiam sphere or mskfile: automsk=no')
+        run_seed = ensure_run_seed()
+        call read_state_voltages(state_kv)
         ! the gain from relative intensity to the particles, normalised to unit noise at the native box
         gain = sqrt(params%total_dose) * params%smpd
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
@@ -169,47 +168,48 @@ contains
                 &pass_buffer_status_name(buffer_status)
             ! the flat PCG start of each half, and the scale of its map in volts
             allocate(recops(2))
-            call state_scale(halves(1:nhalf(1),1), kv)
-            call state_scale(halves(1:nhalf(2),2), kv2)
-            if( abs(kv - kv2) > 1.e-3 ) THROW_HARD('the halves of a state differ in voltage; reconstruct3D_wave')
-            scale_volts = electron_scale_link(params%total_dose, kv, params%smpd, params%box)
+            scale_volts = electron_scale_link(params%total_dose, state_kv(state), params%smpd, params%box)
             call build_rec_state_support(params, state, state_support, l_state_support, support_kind)
             do ihalf = 1, 2
                 call base_solve(ihalf, halves(1:nhalf(ihalf),ihalf), vols(ihalf))
             end do
             call calculate_rec_state_diagnostics(state, 'WAVE START', vols(1), vols(2), diag, support_kind)
-            ! each half: the ML prior from the pair's FSC, the regularized flat map, then the wave solve
+            call recops(1)%get_solve_support(supp)
+            lims2 = recops(1)%get_lims2()
             do ihalf = 1, 2
                 call recops(ihalf)%set_ml_prior(diag%fsc, params%tau, params%hp)
                 call regularize_start(ihalf, vols(ihalf), xreg)
-                ! the flat start beside the wave maps: the flat model under the same prior and support
                 call vols(ihalf)%set_rmat(xreg, .false.)
                 fname = refine3D_state_vol_suffix_fname(state, '_'//trim(HALF_NAMES(ihalf))//'_flat')
                 call vols(ihalf)%write(fname, del_if_exists=.true.)
+                call recops(ihalf)%kill
+            end do
+            deallocate(recops)
+            inv_ssnr = wave_start_inv_ssnr(diag%fsc, params%tau)
+            do ihalf = 1, 2
                 allocate(obj)
-                call obj%new(params, build, recops(ihalf), halves(1:nhalf(ihalf),ihalf), model, kappa, gain, &
-                    &scale_volts)
-                v = xreg / scale_volts
+                v = vols(ihalf)%get_rmat() * supp / scale_volts
+                scope = rnd_scope_key(run_seed, RND_PROG_WAVE, RND_PASS_CALIBRATE, 2*(state-1)+ihalf)
+                call obj%new(params, build, halves(1:nhalf(ihalf),ihalf), model, kappa, gain, lims2, v, supp, inv_ssnr, scope)
                 opts%tag = 'WAVE STATE '//int2str_pad(state,2)//' '//trim(HALF_NAMES(ihalf))
                 vp(1:size(v)) => v
                 call nlcg_solve(obj, vp, opts, outcome)
+                if( outcome%iteration_count == 0 )then
+                    THROW_WARN(trim(opts%tag)//' accepted no wave step; publishing the flat start ('//trim(outcome%stop_reason)//')')
+                endif
                 nullify(vp)
                 gain_fit = obj%fitted_gain(v, gain_num, gain_den)
                 call write_wave_diagnostics(state, HALF_NAMES(ihalf), nhalf(ihalf), outcome, gain, gain_fit, gain_num, &
                     &gain_den, obj)
-                call obj%kill
-                deallocate(obj)
                 ! the regularized map and the unfiltered one (the Wiener factor undone), at SIMPLE's scale
                 call vols(ihalf)%set_rmat(v * scale_volts, .false.)
                 x = v
-                call recops(ihalf)%unshrink_by_ml_prior(x)
-                call recops(ihalf)%get_solve_support(supp)
-                x = x * supp
+                call obj%spectral%unshrink(x)
                 call unfil(ihalf)%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
-                call unfil(ihalf)%set_rmat(x * scale_volts, .false.)
-                call recops(ihalf)%kill
+                call unfil(ihalf)%set_rmat(x * supp * scale_volts, .false.)
+                call obj%kill
+                deallocate(obj)
             end do
-            deallocate(recops)
             ! the maps, and the FSC of the unfiltered pair
             volume = refine3D_state_vol_fname(state)
             fsc    = refine3D_fsc_fname(state)
@@ -251,19 +251,24 @@ contains
 
     contains
 
-        ! the voltage of the particles pinds_here, which must share it (the PCG map's scale in volts is one number)
-        subroutine state_scale( pinds_here, kv_here )
-            integer, intent(in)  :: pinds_here(:)
-            real,    intent(out) :: kv_here
+        ! The flat start and its wave solve must share the same signed CTF and scale.
+        subroutine read_state_voltages( voltages )
+            real, intent(out) :: voltages(params%nstates)
             type(ctfparams) :: ctfparms
-            integer         :: ii
-            kv_here = 0.
-            do ii = 1, size(pinds_here)
-                ctfparms = build%spproj%get_ctfparams(params%oritype, pinds_here(ii))
-                if( ii == 1 ) kv_here = ctfparms%kv
-                if( abs(ctfparms%kv - kv_here) > 1.e-3 ) THROW_HARD('the particles of a state differ in voltage; reconstruct3D_wave')
+            integer         :: particle, particle_state
+            voltages = 0.
+            do particle = 1, build%spproj_field%get_noris()
+                particle_state = build%spproj_field%get_state(particle)
+                if( particle_state < 1 .or. particle_state > params%nstates ) cycle
+                ctfparms = build%spproj%get_ctfparams(params%oritype, particle)
+                if( ctfparms%ctfflag /= CTFFLAG_YES )&
+                    &THROW_HARD('reconstruct3D_wave requires uncorrected particles with CTF metadata (ctf=yes)')
+                if( .not. (ctfparms%kv > 0.) ) THROW_HARD('reconstruct3D_wave requires positive accelerating voltage')
+                if( voltages(particle_state) == 0. ) voltages(particle_state) = ctfparms%kv
+                if( abs(ctfparms%kv - voltages(particle_state)) > 1.e-3 )&
+                    &THROW_HARD('the particles of a state differ in voltage; reconstruct3D_wave')
             end do
-        end subroutine state_scale
+        end subroutine read_state_voltages
 
         ! the flat PCG solve of one half from its particle pass (the PCG worker's accumulation and the master's
         ! base solve in one process); recops(ihalf_here) keeps its finalized operator for the regularization
@@ -332,8 +337,12 @@ contains
             call fopen(funit, file=dname, status='replace', action='write')
             write(funit,'(A,A)')      'wave_model=',        trim(params%wave_model)
             write(funit,'(A,A)')      'ewald=',             trim(params%ewald)
+            write(funit,'(A,I0)')     'run_seed=', run_seed
             write(funit,'(A,I0)')     'nptcls=',            nptcls
             write(funit,'(A,I0)')     'step_subset=',       objective%nsub
+            write(funit,'(A,I0)')     'band_probe_subset=', objective%nprobe
+            write(funit,'(A,I0)')     'low_probe_subset=',  objective%nlow
+            write(funit,'(A,ES14.6)') 'curvature_seconds=', objective%rt_calibration
             write(funit,'(A,ES14.6)') 'gain_dose=',         g
             write(funit,'(A,ES14.6)') 'gain_fitted=',       g_fit
             write(funit,'(A,ES14.6)') 'gain_fit_num=',      g_num
@@ -351,6 +360,7 @@ contains
                     &' step=', res%step_history(it), ' gn_step=', res%gn_step_history(it), &
                     &' grad_rel=', res%grad_history(it)
             end do
+            call objective%spectral%write_spectrum(funit, diag%fsc, objective%nprobe, objective%nlow)
             call fclose(funit)
             write(logfhandle,'(A,I0,A,A,A,F9.4,A,F9.4)') '>>> RECONSTRUCT3D_WAVE: STATE ', state_here, ' HALF ', trim(half), &
                 &' GAIN FROM DOSE ', g, '  GAIN FITTED ', real(g_fit)
@@ -360,48 +370,26 @@ contains
 
     ! THE OBJECTIVE
 
-    ! the objective of the particles pinds_here (one half of a state) on the operator recop_here, which
-    ! holds the half's ML prior and preconditioner; model, kappa_here, gain_here as wave_projector%new;
-    ! scale_volts the PCG map's scale per volt
-    subroutine objective_new( self, params, build, recop_here, pinds_here, model, kappa_here, gain_here, scale_volts )
-        class(rec3D_wave_objective),  intent(inout) :: self
-        class(parameters),    target, intent(inout) :: params
-        class(builder),       target, intent(inout) :: build
-        class(reconstructor), target, intent(inout) :: recop_here
-        integer,                      intent(in)    :: pinds_here(:), model, kappa_here
-        real,                         intent(in)    :: gain_here, scale_volts
-        logical, allocatable :: l_sub(:)
-        type(oris) :: selection
-        integer    :: i, j, stride, batchlims(2), nthr
+    subroutine objective_new( self, params, build, pinds_here, model, kappa_here, gain_here, lims2, start, support, inv_ssnr, scope )
+        class(rec3D_wave_objective), intent(inout) :: self
+        class(parameters), target,   intent(inout) :: params
+        class(builder),    target,   intent(inout) :: build
+        integer,                     intent(in)    :: pinds_here(:), model, kappa_here, lims2(2,2)
+        real,                        intent(in)    :: gain_here, start(:,:,:), support(:,:,:), inv_ssnr(0:)
+        type(rnd_key),               intent(in)    :: scope
+        type(oris)              :: selection
+        integer(timer_int_kind) :: t0, t1, rate
+        integer                 :: i, batchlims(2), nthr
         call self%kill
         self%params => params
         self%build  => build
-        self%recop  => recop_here
         self%n      =  size(pinds_here)
         self%box    =  params%box_crop
-        ! PCG's normal operator and prior carry boxpd^3 beside kappa^2: its adjoint folds without the 1/boxpd^3 of
-        ! the transform's transpose (the wave projector's tester checks the link)
-        self%kappa2 =  real(scale_volts,dp)**2 / real(OSMPL_PAD_FAC * params%box_crop,dp)**3
+        self%supp   =  support
         self%gain   =  gain_here
-        ! the step subset: every stride-th particle, first in the objective's order
-        self%nsub = min(self%n, max(STEP_SUBSET_MIN, nint(STEP_SUBSET_FRAC * real(self%n))))
-        self%nsub = min(self%nsub, STEP_SUBSET_MAX)
+        self%pinds = pinds_here
+        call wave_particle_subsets(scope, self%pinds, self%nsub, self%nprobe, self%nlow)
         self%subscale = real(self%n,dp) / real(self%nsub,dp)
-        stride = max(1, self%n / self%nsub)
-        allocate(self%pinds(self%n), source=0)
-        allocate(l_sub(self%n), source=.false.)
-        j = 0
-        do i = 1, self%n, stride
-            if( j == self%nsub ) exit
-            j = j + 1
-            l_sub(i) = .true.
-            self%pinds(j) = pinds_here(i)
-        end do
-        do i = 1, self%n
-            if( l_sub(i) ) cycle
-            j = j + 1
-            self%pinds(j) = pinds_here(i)
-        end do
         ! the half's particles at the cropped box, the same selection the start solve used
         allocate(self%wp)
         ! winsz: the KB window half-width of the operator's lattice (KBWINSZ by default, PCG's three taps)
@@ -412,7 +400,13 @@ contains
         ! no shell weights: the particles' noise is white at unit variance, as the start solve takes it
         call self%wp%prep_particles(selection)
         call selection%kill
-        self%lims2 = recop_here%get_lims2()
+        call system_clock(t0, rate)
+        call self%spectral%new(self%wp, start, self%supp, inv_ssnr, params%smpd_crop, params%nthr, self%n, &
+            &self%nprobe, self%nlow, scope)
+        call system_clock(t1)
+        self%rt_calibration = real(t1-t0,dp) / real(rate,dp)
+        write(logfhandle,'(A,F10.3,A)') '>>> WAVE CURVATURE CALIBRATION: ', self%rt_calibration, ' s'
+        self%lims2 = lims2
         self%sqlp  = self%lims2(1,2)**2
         allocate(self%ybatch(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), MAXIMGBATCHSZ))
         allocate(self%ysub(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), self%nsub))
@@ -427,7 +421,6 @@ contains
             call read_rec_obs_batch(params, build, self%rsess, self%pinds, batchlims, self%obs, self%lims2, self%sqlp, &
                 &self%ysub(:,:,batchlims(1):batchlims(2)), self%rt_prep)
         end do
-        call recop_here%get_solve_support(self%supp)
     end subroutine objective_new
 
     integer function objective_size( self ) result( n )
@@ -457,9 +450,9 @@ contains
             loss = loss + self%wp%loss_grad(self%ybatch(:,:,1:nb), nb, i)
         end do
         call self%wp%get_grad(g3)
-        q    = self%recop%apply_ml_prior(x3)
-        loss = loss + 0.5_dp * self%kappa2 * sum(real(x3,dp) * real(q,dp))
-        g3   = g3 + real(self%kappa2) * q
+        q    = self%spectral%apply_prior(x3)
+        loss = loss + 0.5_dp * sum(real(x3,dp) * real(q,dp))
+        g3   = g3 + q
         self%npasses = self%npasses + 1
     end subroutine objective_eval
 
@@ -474,8 +467,8 @@ contains
         call self%wp%set_volume(x3)
         call self%wp%set_direction(d3)
         curv = self%subscale * self%wp%curvature(self%nsub, 1)
-        q    = self%recop%apply_ml_prior(d3)
-        curv = curv + self%kappa2 * sum(real(d3,dp) * real(q,dp))
+        q    = self%spectral%apply_prior(d3)
+        curv = curv + sum(real(d3,dp) * real(q,dp))
         self%nsubpasses = self%nsubpasses + 1
     end function objective_curvature
 
@@ -493,12 +486,12 @@ contains
         call self%wp%set_volume(x3)
         call self%wp%set_direction(d3)
         call self%wp%line_losses(self%ysub, self%nsub, 1, t, losses)
-        qx  = self%recop%apply_ml_prior(x3)
-        qd  = self%recop%apply_ml_prior(d3)
+        qx  = self%spectral%apply_prior(x3)
+        qd  = self%spectral%apply_prior(d3)
         pxx = sum(real(x3,dp) * real(qx,dp))
         pxd = sum(real(x3,dp) * real(qd,dp))
         pdd = sum(real(d3,dp) * real(qd,dp))
-        losses = self%subscale * losses + 0.5_dp * self%kappa2 * (pxx + 2.0_dp * t * pxd + t**2 * pdd)
+        losses = self%subscale * losses + 0.5_dp * (pxx + 2.0_dp * t * pxd + t**2 * pdd)
         self%nsubpasses = self%nsubpasses + 1
     end subroutine objective_line_losses
 
@@ -509,7 +502,7 @@ contains
         real, pointer :: r3(:,:,:), z3(:,:,:)
         r3(1:self%box,1:self%box,1:self%box) => r
         z3(1:self%box,1:self%box,1:self%box) => z
-        z3 = self%recop%apply_preconditioner(r3)
+        z3 = self%spectral%apply_preconditioner(r3)
     end subroutine objective_precond
 
     real(dp) function objective_dot( self, a, b ) result( value )
@@ -570,10 +563,12 @@ contains
         if( allocated(self%ybatch) ) deallocate(self%ybatch)
         if( allocated(self%ysub)   ) deallocate(self%ysub)
         if( allocated(self%supp)   ) deallocate(self%supp)
-        nullify(self%params, self%build, self%recop)
+        call self%spectral%kill
+        nullify(self%params, self%build)
         self%n = 0; self%nsub = 0; self%box = 0
-        self%kappa2 = 0.0_dp; self%subscale = 1.0_dp; self%gain = 1.0
-        self%npasses = 0; self%nsubpasses = 0
+        self%subscale = 1.0_dp; self%gain = 1.0
+        self%npasses = 0; self%nsubpasses = 0; self%nprobe = 0; self%nlow = 0
+        self%rt_calibration = 0.0_dp
         self%rt_prep = 0.
     end subroutine objective_kill
 

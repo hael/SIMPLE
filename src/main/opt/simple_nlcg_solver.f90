@@ -107,9 +107,9 @@ contains
         real, contiguous,          intent(inout) :: x(:)
         type(nlcg_solver_options), intent(in)    :: options
         type(nlcg_solver_outcome), intent(out)   :: outcome
-        real,     allocatable :: g(:), gnew(:), r(:), rnew(:), z(:), znew(:), d(:), x_old(:)
+        real,     allocatable :: r(:), rnew(:), z(:), znew(:), d(:), x_old(:)
         real(dp), allocatable :: lhist(:), thist(:), t0hist(:), ghist(:)
-        real(dp) :: loss, loss_new, slope, curv, t0, t, rz, rznew, rold_znew, beta, g0norm
+        real(dp) :: loss, loss_new, slope, curv, t0, t, rz, rznew, rold_znew, beta, g0norm, gnorm
         real(dp) :: phis(3), den
         integer  :: n, iter, nb
         logical  :: l_sd
@@ -119,30 +119,37 @@ contains
         if( .not. ieee_is_finite(options%gtol) ) THROW_HARD('NLCG gradient tolerance must be finite')
         if( options%tmin_frac <= 0.0 .or. options%tmax_frac < options%tmin_frac ) &
             &THROW_HARD('NLCG step bounds must satisfy 0 < tmin_frac <= tmax_frac')
-        allocate(g(n), gnew(n), r(n), rnew(n), z(n), znew(n), d(n), x_old(n))
+        allocate(r(n), rnew(n), z(n), znew(n), d(n), x_old(n))
         allocate(lhist(options%maxits), thist(options%maxits), t0hist(options%maxits), &
             &ghist(options%maxits), source=0.0_dp)
         outcome%stop_reason = 'maxits'
         call obj%project(x)
-        call obj%eval(x, loss, g)
+        call obj%eval(x, loss, r)
         if( .not. ieee_is_finite(loss) ) THROW_HARD('NLCG start has a non-finite loss')
         outcome%initial_loss = loss
-        g0norm = projected_norm(g)
+        r = -r
+        call obj%project(r)
+        g0norm = sqrt(obj%dot(r, r))
+        if( .not. ieee_is_finite(g0norm) ) THROW_HARD('NLCG start has a non-finite projected gradient')
+        gnorm  = g0norm
         if( g0norm <= 0.0_dp )then
             outcome%stop_reason = 'zero_gradient'
             outcome%final_loss  = loss
             call finish(0)
             return
         endif
-        r = -g
         call obj%precond(r, z)
         call obj%project(z)
         rz = obj%dot(r, z)
-        if( rz <= 0.0_dp ) THROW_HARD('non-positive dot(r,z); NLCG preconditioner is not positive definite')
+        if( .not. ieee_is_finite(rz) .or. rz <= 0.0_dp )then
+            outcome%stop_reason = 'indefinite'
+            call finish(0)
+            return
+        endif
         d    = z
         l_sd = .true.
         do iter = 1, options%maxits
-            slope = obj%dot(g, d)
+            slope = -obj%dot(r, d)
             if( slope >= 0.0_dp )then
                 ! not a descent direction: restart from the preconditioned steepest descent
                 d     = z
@@ -191,15 +198,40 @@ contains
                 outcome%restarts = outcome%restarts + 1
                 lhist(iter) = loss
                 thist(iter) = 0.0_dp
-                ghist(iter) = projected_norm(g) / g0norm
+                ghist(iter) = gnorm / g0norm
                 cycle
             endif
             loss = loss_new
-            g    = gnew
-            rnew = -gnew
+            rnew = -rnew
+            ! A preconditioner can mix supported and unsupported components.
+            call obj%project(rnew)
+            gnorm = sqrt(obj%dot(rnew, rnew))
+            lhist(iter) = loss
+            thist(iter) = t
+            ghist(iter) = gnorm / g0norm
+            if( .not. ieee_is_finite(gnorm) )then
+                outcome%stop_reason = 'nonfinite_gradient'
+                call finish(iter)
+                return
+            endif
+            if( options%gtol > 0.0 .and. ghist(iter) <= real(options%gtol,dp) )then
+                outcome%stop_reason = 'gtol'
+                call finish(iter)
+                return
+            endif
+            if( gnorm == 0.0_dp )then
+                outcome%stop_reason = 'converged'
+                call finish(iter)
+                return
+            endif
             call obj%precond(rnew, znew)
             call obj%project(znew)
             rznew     = obj%dot(rnew, znew)
+            if( .not. ieee_is_finite(rznew) .or. rznew <= 0.0_dp )then
+                outcome%stop_reason = 'indefinite'
+                call finish(iter)
+                return
+            endif
             rold_znew = obj%dot(r, znew)
             ! preconditioned Polak-Ribiere, clipped: <r_new - r_old, z_new> / <r_old, z_old>
             beta = max(0.0_dp, (rznew - rold_znew) / rz)
@@ -208,22 +240,9 @@ contains
             r    = rnew
             z    = znew
             rz   = rznew
-            lhist(iter) = loss
-            thist(iter) = t
-            ghist(iter) = projected_norm(g) / g0norm
             if( options%verbose > 0 )then
                 write(logfhandle,'(A,A,A,I4,A,ES14.6,A,ES10.3,A,ES10.3,A,ES10.3)') '>>> ', trim(options%tag), ' it', iter, &
                     &'  loss=', loss, '  |Pg|/|Pg0|=', ghist(iter), '  t/t0=', t / t0, '  beta=', beta
-            endif
-            if( options%gtol > 0.0 .and. ghist(iter) <= real(options%gtol,dp) )then
-                outcome%stop_reason = 'gtol'
-                call finish(iter)
-                return
-            endif
-            if( rz <= 0.0_dp )then
-                outcome%stop_reason = 'converged'
-                call finish(iter)
-                return
             endif
         end do
         call finish(options%maxits)
@@ -235,21 +254,13 @@ contains
             real(dp), intent(in) :: tstep
             x = x_old + real(tstep) * d
             call obj%project(x)
-            call obj%eval(x, loss_new, gnew)
+            call obj%eval(x, loss_new, rnew)
         end subroutine try_step
 
         logical function rises()
             rises = .not. ieee_is_finite(loss_new)
             if( .not. rises ) rises = loss_new > loss
         end function rises
-
-        real(dp) function projected_norm( v )
-            real, intent(in) :: v(:)
-            real, allocatable :: pv(:)
-            pv = v
-            call obj%project(pv)
-            projected_norm = sqrt(obj%dot(pv, pv))
-        end function projected_norm
 
         subroutine finish( ndone )
             integer, intent(in) :: ndone
@@ -259,7 +270,7 @@ contains
             allocate(outcome%step_history(ndone),    source=thist(1:ndone))
             allocate(outcome%gn_step_history(ndone), source=t0hist(1:ndone))
             allocate(outcome%grad_history(ndone),    source=ghist(1:ndone))
-            deallocate(g, gnew, r, rnew, z, znew, d, x_old, lhist, thist, t0hist, ghist)
+            deallocate(r, rnew, z, znew, d, x_old, lhist, thist, t0hist, ghist)
         end subroutine finish
 
     end subroutine nlcg_solve

@@ -26,7 +26,8 @@ real,    parameter :: CPL = 0.3 ! coupling of the nonlinear residuals
 ! 1/2 x'Ax - b'x with a Jacobi preconditioner
 type, extends(nlcg_objective) :: quad_obj
     real(dp) :: a(NQ,NQ), b(NQ)
-    logical  :: supp(NQ) = .true. ! the support: unknowns outside it are held at zero
+    real     :: coupled_precond = 0.0
+    logical  :: supp(NQ)        = .true. ! the support: unknowns outside it are held at zero
   contains
     procedure :: size        => quad_size
     procedure :: eval        => quad_eval
@@ -67,6 +68,7 @@ contains
         write(*,'(A)') '**** running all nonlinear conjugate-gradient tests ****'
         call fix_test_seed()
         call test_quadratic_is_linear_pcg()
+        call test_coupled_preconditioner_on_support()
         call test_nonconvex_least_squares()
     end subroutine run_all_nlcg_solver_tests
 
@@ -141,6 +143,31 @@ contains
         call lout%kill
         deallocate(obj, op)
     end subroutine test_quadratic_is_linear_pcg
+
+    subroutine test_coupled_preconditioner_on_support()
+        type(quad_obj)            :: obj
+        type(nlcg_solver_options) :: opts
+        type(nlcg_solver_outcome) :: out
+        real                      :: x(NQ)
+        integer                   :: i
+        obj%a = 0.0_dp
+        do i = 1, NQ
+            obj%a(i,i) = 1.0_dp
+        end do
+        obj%b = 0.0_dp
+        obj%b(1:3) = [1.0_dp, 1.0_dp, 8.0_dp]
+        obj%supp(3:) = .false.
+        obj%coupled_precond = 0.5
+        opts%maxits = 4
+        opts%gtol = 1.0e-6
+        opts%refine_step = .false.
+        x = 0.0
+        call nlcg_solve(obj, x, opts, out)
+        call assert_true(norm2(x(1:2) - 1.0) < 1.0e-6, 'off-support gradient cannot stop the restricted solve early')
+        call assert_true(all(x(3:) == 0.0), 'the coupled preconditioner preserves the solve support')
+        call assert_true(out%iteration_count == 2, 'the supported quadratic takes two steps')
+        call out%kill
+    end subroutine test_coupled_preconditioner_on_support
 
     subroutine test_nonconvex_least_squares()
         class(lsq_obj), allocatable :: obj
@@ -235,6 +262,11 @@ contains
         do i = 1, NQ
             z(i) = r(i) / real(self%a(i,i))
         end do
+        if( self%coupled_precond /= 0.0 )then
+            z(1) = z(1) + self%coupled_precond * r(3)
+            z(2) = 2.0 * z(2)
+            z(3) = z(3) + self%coupled_precond * r(1)
+        endif
     end subroutine quad_precond
 
     real(dp) function quad_dot( self, a, b ) result( value )

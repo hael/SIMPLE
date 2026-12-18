@@ -46,11 +46,9 @@ use simple_test_utils,                         only: assert_true, fix_test_seed
 implicit none
 
 integer, parameter :: BOX = 24, R = BOX/2, NP = 4
-! the golden images' bounds, the tolerance: the KB lattice's error, measured at zero curvature where
-! both packages are exact by another route, with a margin of 1.25 for its spread over poses (+-20%).
-! Three-tap window of the PCG lattice: the largest zero-curvature (projection) interior image error of the
-! parity campaign (box 64, 96, 128: 8.2e-3) and of the golden projection cases here (8.77e-3); seven-tap
-! window (winsz 3): the parity campaign's 4.9e-4
+integer, parameter :: NTHR(4)       = [1, 11, 16, 24]
+! Relative RMS of interior image contrast. The three-tap golden maximum is 0.0103;
+! the seven-tap bound also covers the larger-box parity measurements.
 real,    parameter :: TOL_GOLDEN    = 1.10e-2
 real,    parameter :: TOL_GOLDEN_W3 = 6.1e-4
 real,    parameter :: SMPD          = 1.0, KV = 300., GAIN = 6.0
@@ -81,9 +79,129 @@ contains
         call test_multislice_weak_limit(-1)
         call test_multislice_weak_limit(1)
         call test_multislice_orientation()
+        call test_spectral_regularization()
+        call test_wave_subsets()
     end subroutine run_all_wave_projector_tests
 
     ! ---- tests ----
+
+    subroutine test_spectral_regularization()
+        use simple_defs,             only: DTWOPI
+        use simple_wave_regularizer, only: wave_regularizer, wave_start_inv_ssnr
+        use simple_rnd,              only: rnd_key, rnd_scope_key, RND_PROG_WAVE, RND_PASS_CALIBRATE
+        use iso_fortran_env,         only: int64
+        integer,               parameter   :: N = 8, NOBS = 17
+        real,                  parameter   :: TOL = 4.e-5
+        class(wave_projector), allocatable :: wp
+        type(wave_regularizer) :: one, subset
+        type(oris)             :: os
+        type(rnd_key)          :: scope
+        real, allocatable :: inv(:), expected(:,:,:), measured(:,:,:)
+        real    :: start(N,N,N), support(N,N,N), field(N,N,N), rim(N,N,N)
+        real    :: prior(N,N,N), precond(N,N,N), unfiltered(N,N,N)
+        integer :: i, j, nthr0, it, irep
+        logical :: same
+        ! A broad dip has no influence beyond the two-shell averaging radius.
+        allocate(inv(0:13))
+        inv = wave_start_inv_ssnr([0.9,0.8,0.7,0.,0.,0.,0.,0.,0.8,0.8,0.8,0.8,0.8], 2.)
+        call assert_true(abs(inv(1)-(1.-0.84)/(2.*0.84)) < TOL .and. inv(0)==inv(1), &
+            &'DC inherits the first positive shell including its edge-padded smoothing')
+        call assert_true(abs(inv(6)-499.5)<0.001 .and. abs(inv(12)-0.125)<TOL, &
+            &'clipping protects the FSC dip and the SSNR follows the recovered shells')
+        scope = rnd_scope_key(20260923_int64, RND_PROG_WAVE, RND_PASS_CALIBRATE, 1)
+        allocate(wp)
+        call wp%new(N, SMPD, WAVE_RYTOV, -1, GAIN, fft_nthreads=1)
+        call os%new(NOBS, .true.)
+        do i = 1, NOBS
+            call set_particle(os, i, [30.,60.,45.], [0.,0.], 1.0)
+        end do
+        call wp%prep_particles(os)
+        start   = 0.
+        support = 1.
+        inv = wave_start_inv_ssnr([0.01,0.01,0.01,0.01], 1.)
+        call one%new(wp, start, support, inv, SMPD, 1, 1, 1, 1, scope)
+        call subset%new(wp, start, support, inv, SMPD, 1, NOBS, 4, 7, scope)
+        field = 0.
+        field(2,3,4) = 1.
+        expected = one%apply_prior(field) * NOBS
+        measured = subset%apply_prior(field)
+        call assert_true(maxval(abs(measured-expected)) <= TOL*maxval(abs(expected)), &
+            &'a prefix of identical observations estimates the whole-half prior curvature')
+        expected = one%apply_preconditioner(field) / NOBS
+        measured = subset%apply_preconditioner(field)
+        call assert_true(maxval(abs(measured-expected)) <= TOL*maxval(abs(expected)), &
+            &'the low-shell and band prefixes give the inverse whole-half curvature')
+        ! An impulse exercises every frequency of both diagonals and the unfilter.
+        nthr0 = 1
+        !$ nthr0 = omp_get_max_threads()
+        same = .true.
+        do it = 1, size(NTHR)
+            !$ call omp_set_num_threads(NTHR(it))
+            do irep = 1, 2
+                call subset%new(wp, start, support, inv, SMPD, NTHR(it), NOBS, 4, 7, scope)
+                measured = subset%apply_prior(field)
+                expected = subset%apply_preconditioner(field)
+                rim = field
+                call subset%unshrink(rim)
+                if( it == 1 .and. irep == 1 )then
+                    prior = measured
+                    precond = expected
+                    unfiltered = rim
+                else
+                    same = same .and. all(prior==measured) .and. all(precond==expected) .and. all(unfiltered==rim)
+                endif
+            end do
+        end do
+        !$ call omp_set_num_threads(nthr0)
+        call assert_true(same, 'wave calibration and unfilter are identical at 1, 11, 16 and 24 threads')
+        expected = one%apply_prior(field)
+        scope%seed = scope%seed+1_int64
+        call one%new(wp, start, support, inv, SMPD, 1, 1, 1, 1, scope)
+        measured = one%apply_prior(field)
+        call assert_true(maxval(abs(measured-expected)) > TOL*maxval(abs(expected)), &
+            &'Fourier probe directions respond to the run seed')
+        do j = 1, N
+            do i = 1, N
+                rim(i,j,:) = (-1.)**i
+                field(i,j,:) = rim(i,j,:) * (1.+cos(real(DTWOPI)*real(j-1)/N))
+            end do
+        end do
+        call subset%unshrink(field)
+        call assert_true(maxval(abs(field-100.*rim)) < 100.*TOL, &
+            &'unshrinking keeps the Nyquist radius and zeros the mode one row outside it')
+        call subset%kill
+        call one%kill
+        call wp%kill
+        call os%kill
+    end subroutine test_spectral_regularization
+
+    subroutine test_wave_subsets()
+        use simple_wave_regularizer, only: wave_particle_subsets
+        use simple_rnd,              only: rnd_key, rnd_scope_key, RND_PROG_WAVE, RND_PASS_CALIBRATE
+        use iso_fortran_env,         only: int64
+        integer, parameter :: N = 20000
+        type(rnd_key) :: scope
+        integer       :: ids(N), replay(N), hits(N), i, nstep, nband, nlow
+        scope = rnd_scope_key(20260923_int64, RND_PROG_WAVE, RND_PASS_CALIBRATE, 1)
+        ids = [(i, i=1,N)]
+        replay = ids
+        call wave_particle_subsets(scope, ids(:10), nstep, nband, nlow)
+        call assert_true(all([nstep,nband,nlow]==10) .and. all(ids==replay), 'small halves use their original order')
+        call wave_particle_subsets(scope, ids, nstep, nband, nlow)
+        hits = 0
+        do i = 1, N
+            hits(ids(i)) = hits(ids(i))+1
+        end do
+        call assert_true(all(hits==1) .and. all([nband,nlow,nstep]==[256,400,1000]), &
+            &'band, low-shell and step samples are nested prefixes of a permutation')
+        call assert_true(any(ids(:nband)>nstep), 'the smallest sample draws from the entire half')
+        call wave_particle_subsets(scope, replay, nstep, nband, nlow)
+        call assert_true(all(replay==ids), 'one run seed and half replay the whole particle order')
+        scope%seed = scope%seed+1_int64
+        replay = [(i, i=1,N)]
+        call wave_particle_subsets(scope, replay, nstep, nband, nlow)
+        call assert_true(any(replay(:nband)/=ids(:nband)), 'the probe subset responds to the run seed')
+    end subroutine test_wave_subsets
 
     subroutine test_adjoint_and_gradient( model, kappa )
         integer, intent(in) :: model, kappa
@@ -336,7 +454,6 @@ contains
 
     subroutine test_thread_identity( model )
         integer, intent(in) :: model
-        integer,               parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(wave_projector), allocatable :: wp
         real,                  allocatable :: v(:,:,:), g(:,:,:), gref(:,:,:), ga(:,:,:), garef(:,:,:)
         complex,               allocatable :: y(:,:,:), p(:,:,:), pref(:,:,:), jd(:,:,:), jdref(:,:,:)
