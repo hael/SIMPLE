@@ -121,16 +121,17 @@ end type pmb_fill_result
 ! How two fills' tables agree as numbers (fill_results_closeness): identities counted apart from values, a value's
 ! difference taken over max(1, its size)
 type :: pmb_fill_closeness
-    integer  :: nrows_inpl   = 0     ! row entries with another in-plane index
-    integer  :: nrows_refine = 0     ! row entries refined in one table only
-    integer  :: nassign_ref  = 0     ! particles assigned another reference
-    integer  :: nassign_inpl = 0     ! particles assigned the same reference at another in-plane index
-    integer  :: nextras_id   = 0     ! extras of another reference or in-plane index
-    real(dp) :: dist         = 0._dp ! largest difference of a row distance, same in-plane index, refined in both or neither
-    real(dp) :: shift        = 0._dp ! of a refined shift (pixels), refined in both
-    real(dp) :: assign       = 0._dp ! of an assignment's distance or shift, same reference and in-plane index
-    real(dp) :: width        = 0._dp ! of its posterior shift width (pixels where below one)
-    real(dp) :: extras       = 0._dp ! of an extra's shift or weight, same reference and in-plane index
+    integer  :: nrows_inpl    = 0     ! row entries with another in-plane index
+    integer  :: nrows_refine  = 0     ! row entries refined in one table only
+    integer  :: nassign_ref   = 0     ! particles assigned another reference
+    integer  :: nassign_inpl  = 0     ! particles assigned the same reference at another in-plane index
+    integer  :: nextras_id    = 0     ! extras of another reference or in-plane index
+    real(dp) :: dist          = 0._dp ! largest difference of a row distance, same in-plane index, refined in both or neither
+    real(dp) :: shift         = 0._dp ! of a refined shift (pixels), refined in both
+    real(dp) :: assign        = 0._dp ! of an assignment's distance or shift, same reference and in-plane index
+    real(dp) :: width         = 0._dp ! of its posterior shift width (pixels where below one)
+    real(dp) :: extras_shift  = 0._dp ! of an extra's shift (pixels where below one), same reference and in-plane index
+    real(dp) :: extras_weight = 0._dp ! of an extra's weight, same reference and in-plane index
 end type pmb_fill_closeness
 
 ! one thread's FFT buffers and draw work arrays
@@ -2329,8 +2330,9 @@ contains
                 if( any(a%extras(1:2,k,i) /= b%extras(1:2,k,i)) )then
                     close%nextras_id = close%nextras_id + 1
                 else
-                    close%extras = max(close%extras, apart(a%extras(3,k,i), b%extras(3,k,i)),&
-                        &apart(a%extras(4,k,i), b%extras(4,k,i)), apart(a%extras(5,k,i), b%extras(5,k,i)))
+                    close%extras_shift  = max(close%extras_shift, apart(a%extras(3,k,i), b%extras(3,k,i)),&
+                        &apart(a%extras(4,k,i), b%extras(4,k,i)))
+                    close%extras_weight = max(close%extras_weight, apart(a%extras(5,k,i), b%extras(5,k,i)))
                 endif
             enddo
         enddo

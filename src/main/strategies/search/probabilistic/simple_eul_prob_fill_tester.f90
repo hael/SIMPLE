@@ -20,7 +20,7 @@ integer,          parameter :: NPTCLS_FLOW      = 48, NTHR_TEAM = 4
 integer,          parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
 ! float32 against double: the bound of a row no search touched against the block kernel's
 double precision, parameter :: CLOSE_TOL = 2.d-6
-! the GPU's fill against the stand-in's: a refined shift and a shift width in pixels
+! the GPU's fill against the stand-in's: a refined shift (an extra's too, refined alike) and a shift width in pixels
 double precision, parameter :: SHIFT_TOL = 2.d-5, WIDTH_TOL = 3.d-3
 
 contains
@@ -139,18 +139,18 @@ contains
             call fill_results_closeness(host, one, close)
             write(*,'(A,7(1X,I0),A,I0)') '    GPU against stand-in, entries differing (dists inpls shifts temps seeds assignment extras):',&
                 &ndiff, ' of ', host%nentries
-            write(*,'(A,5(1X,ES9.2),A,3(1X,I0))') '    largest differences (distance, refined shift, assignment, extras, width):', close%dist,&
-                &close%shift, close%assign, close%extras, close%width, '; refined in one only, other reference, other rotation assigned',&
-                &close%nrows_refine, close%nassign_ref, close%nassign_inpl
+            write(*,'(A,6(1X,ES9.2),A,3(1X,I0))') '    largest differences (distance, refined shift, assignment, extra''s shift,&
+                & extra''s weight, width):', close%dist, close%shift, close%assign, close%extras_shift, close%extras_weight, close%width,&
+                &'; refined in one only, other reference, other rotation assigned', close%nrows_refine, close%nassign_ref, close%nassign_inpl
             call assert_true(ndiff(4) == 0 .and. ndiff(5) == 0, 'temperatures and seeds are the host''s on either device; '//trim(label))
             call assert_true(close%nrows_inpl <= CHANGED_SMALL + (CHANGED_PER_10000 * host%nentries) / 10000,&
                 &'the candidates that differ between the devices are within the changed-draw rule''s cap; '//trim(label))
             call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the devices refine the same pairs; '//trim(label))
             call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL, 'the devices assign the same poses; '//trim(label))
-            call assert_true(max(close%dist, close%assign, close%extras) <= CLOSE_TOL,&
-                &'distances, assignments and extras agree within 2e-6; '//trim(label))
-            call assert_true(close%shift <= SHIFT_TOL .and. close%width <= WIDTH_TOL,&
-                &'refined shifts within 2e-5 pixels and widths within 3e-3; '//trim(label))
+            call assert_true(max(close%dist, close%assign, close%extras_weight) <= CLOSE_TOL,&
+                &'distances, assignments and extras'' weights agree within 2e-6; '//trim(label))
+            call assert_true(max(close%shift, close%extras_shift) <= SHIFT_TOL .and. close%width <= WIDTH_TOL,&
+                &'refined shifts and extras'' shifts within 2e-5 pixels and widths within 3e-3; '//trim(label))
             call kill_fill_result(one)
             call kill_fill_result(again)
             call kill_fill_result(team)
@@ -299,15 +299,17 @@ contains
         call assert_true(ndiff(2) <= CHANGED_SMALL + (CHANGED_PER_10000 * host%nentries) / 10000,&
             &'the in-plane indices that differ between the devices are within the changed-draw rule''s cap')
         call fill_results_closeness(host, one, close)
-        write(*,'(A,5(1X,ES9.2))') 'GPU against stand-in, largest differences (row distance, refined shift, assignment, extras,&
-            & width):', close%dist, close%shift, close%assign, close%extras, close%width
+        write(*,'(A,6(1X,ES9.2))') 'GPU against stand-in, largest differences (row distance, refined shift, assignment,&
+            & extra''s shift, extra''s weight, width):', close%dist, close%shift, close%assign, close%extras_shift,&
+            &close%extras_weight, close%width
         call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the devices refine the same entries, but for a draw at a boundary')
         call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL,&
             &'the devices assign the same reference and in-plane index, but for a draw at a boundary')
         call assert_true(close%nextras_id <= CHANGED_SMALL, 'the devices'' extras are the same poses, but for a draw at a boundary')
-        call assert_true(max(close%dist, close%assign, close%extras) <= CLOSE_TOL,&
-            &'distances, assignments and extras of the same pose agree within 2e-6')
-        call assert_true(close%shift <= SHIFT_TOL, 'refined shifts of the same pair agree within 2e-5 pixels')
+        call assert_true(max(close%dist, close%assign, close%extras_weight) <= CLOSE_TOL,&
+            &'distances, assignments and extras'' weights of the same pose agree within 2e-6')
+        call assert_true(max(close%shift, close%extras_shift) <= SHIFT_TOL,&
+            &'refined shifts of the same pair and extras'' shifts of the same pose agree within 2e-5 pixels')
         call assert_true(close%width <= WIDTH_TOL, 'the assignments'' shift widths of the same pose agree within 3e-3 pixels')
         call kill_fill_result(host)
         call kill_fill_result(one)
