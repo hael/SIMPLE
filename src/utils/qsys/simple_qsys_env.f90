@@ -720,7 +720,7 @@ contains
             class(qsys_lanes), intent(in) :: lanes
             type(string),     allocatable :: kinds(:)
             integer,          allocatable :: lane_nthr(:)
-            character(len=:), allocatable :: settings, kind_note, binding
+            character(len=:), allocatable :: settings, kind_note, threads_note, binding
             type(string) :: argv(1)
             logical      :: ok
             integer      :: nlanes, ilane
@@ -740,12 +740,16 @@ contains
             call self%pool%new(argv, nlanes, ok, lane_nthr=lane_nthr, lane_kinds=kinds)
             if( .not. ok ) THROW_HARD(self%pool%get_failure())
             self%pool_settings = settings
-            do ilane = 1, nlanes
-                kind_note = ''
-                if( kinds(ilane)%strlen_trim() > 0 ) kind_note = ', '//kinds(ilane)%to_char()
-                write(logfhandle,'(A)') log_item('RESIDENT LANE', int2str(ilane)//' (pid '//&
-                    &int2str(self%pool%get_lane_pid(ilane))//') started, '//int2str(lane_nthr(ilane))//' threads'//kind_note)
+            kind_note = ''
+            if( kinds(1)%strlen_trim() > 0 ) kind_note = ', '//kinds(1)%to_char()
+            do ilane = 2, nlanes
+                if( kinds(ilane)%to_char() /= kinds(1)%to_char() ) kind_note = ', lanes of more than one kind'
             enddo
+            threads_note = int2str(lane_nthr(1))//' threads each'
+            if( minval(lane_nthr) /= maxval(lane_nthr) )then
+                threads_note = int2str(minval(lane_nthr))//' to '//int2str(maxval(lane_nthr))//' threads'
+            endif
+            write(logfhandle,'(A)') log_item('RESIDENT LANES', int2str(nlanes)//' started, '//threads_note//kind_note)
             call argv(1)%kill
         end subroutine launch
 
