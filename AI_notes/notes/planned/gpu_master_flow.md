@@ -1,15 +1,16 @@
 # The master's work flows through the GPU: from the solved half maps to the next pass's model on the card
 
-Status, 2026-12-18: planned, for one unattended run on the M5 Ultra (`gpu_master_flow`). Base: SIMPLE `1e45b8498`
-(master, level with `origin/master` when this was written); mlx-fortran: the head of `main` that SIMPLE's build
-fetches, recorded by Phase 0. Supersedes: none. Depends on: the particle flow's Phases 0 to 2
-([`gpu_particle_flow.md`](gpu_particle_flow.md), landed in `3a1a91f19`; validated on the M5: yes; its flow route
-also ran every dense pass of the maintainer's PfCRT `solve3D` on the Blackwell host on 2026-12-17: yes); resident lanes
+Status, 2026-12-18: planned, for one unattended run on the M5 Ultra (`gpu_master_flow`). Base: SIMPLE's master at the
+launch, which must hold the particle flow's Phase 3 (decision 2); mlx-fortran: the head of `main` that SIMPLE's build
+fetches, recorded by Phase 0. Supersedes: none. Depends on: the particle flow's Phases 0 to 3
+([`gpu_particle_flow.md`](gpu_particle_flow.md); Phases 0 to 2 landed in `3a1a91f19`, validated on the M5: yes, and
+their flow route ran every dense pass of the maintainer's PfCRT `solve3D` on the Blackwell host on 2026-12-17: yes;
+Phase 3 validated on the M5: yes, on CUDA: no); resident lanes
 as the local backend ([`local_backend_resident.md`](local_backend_resident.md), `a3f7502ee`; Linux CPU and CUDA: yes;
 macOS: as that plan records); the PCG master's GPU route ([MLX reconstruction policy](../../policies/mlx_reconstruction_policy.md);
 validated on the M2, the M5 and the Blackwell: yes) and the model's projector device
-([MLX reprojection policy](../../policies/mlx_reprojection_policy.md); yes). Queue: before the particle flow's Phase 3,
-which has not started and shares files with this run (decision 2, section 4).
+([MLX reprojection policy](../../policies/mlx_reprojection_policy.md); yes). Queue: after the particle flow's Phase 3
+is in master and after that run has left the M5 (decision 2, section 4).
 
 Terms. The *master's step* is what the distributed `refine3D` master does between two passes of its parts, while
 they wait: the volume assembly (read and sum the parts' raw accumulators, solve each half by PCG, FSC and cFAR, the
@@ -49,8 +50,8 @@ multiply on 32 threads. That is a hypothesis for Phase 0, not a finding.
 
 On the M5 the particle flow's prototype gave volume assembly 54 of TRPV1's 241 s
 ([`gpu_particle_flow.md`](gpu_particle_flow.md), section 4, which names the master as the next limit). Phase 3 of that
-plan will take the parts' preparation and partial reconstruction to the card (253 and about 147 s of PfCRT's slowest
-parts), after which the master's step is the larger part of the wall. The particle flow's gain came from ending
+plan took the parts' preparation and partial reconstruction to the card (253 and about 147 s of PfCRT's slowest
+parts before it), after which the master's step is the larger part of the wall. The particle flow's gain came from ending
 millions of small round trips; the master makes a few large ones, so its gain, if any, comes from moving its
 transform-heavy host steps to the card. No saving is estimated here: each step is measured before and after.
 
@@ -70,8 +71,8 @@ transform-heavy host steps to the card. No saving is estimated here: each step i
 - Nothing of the flow is alive while the parts run: the master's devices and the holder are released, and MLX's cache
   cleared, before the parts are dispatched. The memory rule (MLX's peak less the holder's bytes within the master's
   work share) holds at every exit and is read from every record.
-- The seam (`scripts/checks/mlx_seam.py`) holds with one new exception, the holder's (decision 2), which has its own
-  plant. Refusals are statuses and SIMPLE's errors, never `error stop`.
+- The seam (`scripts/checks/mlx_seam.py`) holds as it is: its one exception, the holder's (decision 2), and that
+  exception's plants exist. Refusals are statuses and SIMPLE's errors, never `error stop`.
 - No new command-line key, no environment variable, and `mlx` keeps its default `no`.
 
 ## 3. Decisions and rulings
@@ -81,10 +82,13 @@ Decision 1 is the maintainer's. The others are proposed with this draft and stan
 
 1. (2026-12-18, maintainer) The master's step goes on the card as one flow, as the particle's work did: from the PCG
    solution to the next pass's model, a state's half maps stay on the card.
-2. Queue. This run goes after the particle flow's Phases 0 to 2 and before its Phase 3. It builds the array holder as
-   that plan's decision 8 describes it (`src/main/mlx/`, its device part in a new folder `src/main/mlx/mlx/`, the one
-   exception to the seam's rule 3, with a plant of its own); the particle flow's Phase 3 then uses it. The two runs
-   never edit one tree at once. Section 4 lists the files they share.
+2. Queue (2026-12-18, maintainer: Phase 3 first). This run goes after the particle flow's Phase 3, which built the
+   array holder: `gpu_array` (`src/main/mlx/simple_gpu_array_device.f90`), its device part `gpu_array_mlx` with
+   `hold_array` and `held_array` (`src/main/mlx/mlx/simple_gpu_array_mlx.f90`), the one exception to the seam's rule
+   3 and its plants. This run uses that holder as it is and builds no second one; a need the holder does not meet is
+   added to it there. The two runs never edit one tree at once and never time on the M5 at once: this run starts
+   when the particle flow's run has ended, and merges that run's later phases at the read if they land meanwhile.
+   Section 4 lists the files they share.
 3. Measure first, and fix the host first. Phase 0 profiles the master on the M5's four sets. Phase 1 makes the host
    fixes that keep the bytes, and every GPU step is then judged against a control that has them. Named candidates:
    (a) the NU candidate filter, where if on the M5 a candidate takes more than three times (guessed) its own two
@@ -131,7 +135,7 @@ Decision 1 is the maintainer's. The others are proposed with this draft and stan
     | Object | Owner | Does |
     | --- | --- | --- |
     | the master's pass | `strategies/parallelization` | route, look, budget, traffic, the holder's lifetime, the order of the devices |
-    | the holder | `mlx` | an array one device leaves on the card for another; shared with the particle flow |
+    | the holder (`gpu_array`, existing) | `mlx` | an array one device leaves on the card for another; shared with the particle flow |
     | the PCG device, extended | `volume` | leaves its solution in the holder |
     | the half-map device | `volume` | a pair's transforms, shell FSC and the phase-randomized FSC |
     | the NU device | `nu_filt` | candidates, costs, smoothing, packing, composition |
@@ -159,7 +163,7 @@ Decision 1 is the maintainer's. The others are proposed with this draft and stan
 17. The Blackwell host's check is the maintainer's, after the run: PfCRT, the command of section 1 with `nparts=4
     nthr=24` given, both builds, seed 1 twice each, with the master's step split as in section 1's table.
 
-Defaults taken without a question: the names of the run, files and types (`simple_master_gpu_pass`, `simple_gpu_holder`,
+Defaults taken without a question: the names of the run, files and types (`simple_master_gpu_pass`,
 `simple_halfmap_device`, `simple_nu_filter_device` and their factories and `_mlx` devices); constants in the owning
 `simple_defs_<domain>.f90`; the fixtures' iterations (Phase 0 picks one dense and one late iteration a set and records
 which).
@@ -183,8 +187,8 @@ which).
 - Device memory shared across processes: the parts read the model from its files.
 - Files out of bounds: `src/utils/qsys/`, the parts' matcher files (`src/main/strategies/search/` but
   `simple_matcher_refvol_utils.f90`), `src/main/pftc/mlx/`.
-- Shared with the particle flow's Phase 3, edited here first and handed over: `src/main/mlx/` (the holder, traffic
-  kinds, the budget), `scripts/checks/mlx_seam.py`, `scripts/mlx_cuda_text.py`, `scripts/run_mlx_qualification.sh`,
+- Shared with the particle flow, whose Phase 3 edited them first and whose later phases may again: `src/main/mlx/`
+  (the holder, traffic kinds, the budget), `scripts/checks/mlx_seam.py`, `scripts/mlx_cuda_text.py`, `scripts/run_mlx_qualification.sh`,
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`, `src/main/volume/mlx/`, `src/main/image/mlx/`,
   `src/main/pftc/simple_polarft_core.f90`, `src/main/resources/simple_refine3D_demand.f90`, the `gpu_route` suite
   table and the MLX policies.
@@ -271,8 +275,8 @@ bank against the host's from the same volume, 5.8e-5 with ties at most 0.5 % (ML
   each judged alone.
   Exit: identity at one thread; each fix kept with its gain in a block, or restored; the split timers in the
   records; the reorder clause applied and its result written down.
-- **Phase 2, the pass, the holder and the half maps.** The master's pass, the holder with its seam exception and
-  plant, the PCG device leaving its solution in the holder, the half-map device. The master's demand gains the terms
+- **Phase 2, the pass and the half maps.** The master's pass, the PCG device leaving its solution in the existing
+  holder, the half-map device. The master's demand gains the terms
   of decision 9 for these arrays.
   Exit: the stage tests and their plants red, then green; key-off identity; the memory rule; quality and speed
   rules; the MLX backend and reconstruction policies describe the pass and the holder.
@@ -284,7 +288,7 @@ bank against the host's from the same volume, 5.8e-5 with ties at most 0.5 % (ML
   4 and 5 of streptavidin and beta-galactosidase; every gate once more; the CUDA texts. Skill edits are proposed in
   the report, not applied.
   Exit: the report in the how-to's order, with the master's step per set before and after, decision 17's steps for the
-  Blackwell host, and what is left for the particle flow's Phase 3.
+  Blackwell host, and what the particle flow's later phases must take over from the shared files.
 
 ### File table
 
@@ -302,12 +306,12 @@ bank against the host's from the same volume, 5.8e-5 with ties at most 0.5 % (ML
 | `src/main/image/simple_projector_device.f90`, `simple_projector_device_factory.f90`, `simple_projector_device_tester.f90`, `src/main/image/mlx/simple_projector_device_mlx.f90` | the cube from a holder's volume | 4 |
 | `src/main/image/simple_image_core.f90`, `simple_image_fft.f90`, `simple_projector.f90` | the padded path's serial passes | 1 |
 | `src/main/pftc/simple_polarft_core.f90` | the master's calculator for the model | 1 |
-| `src/main/mlx/simple_gpu_holder.f90`, `src/main/mlx/mlx/` | new: the holder and its device part | 2, 3, 4 |
+| `src/main/mlx/simple_gpu_array_device.f90`, `src/main/mlx/mlx/simple_gpu_array_mlx.f90` | the existing holder, extended only if a volume needs it | 2, 3, 4 |
 | `src/main/mlx/simple_gpu_traffic.f90`, `simple_gpu_budget.f90`, `simple_gpu_device.f90` | the master's traffic kinds, budget and cache release | 2, 3, 4 |
 | `src/main/resources/simple_refine3D_demand.f90`, `simple_resource_plan.f90` (if needed), `simple_resource_plan_tester.f90`, the size functions' owners | the master's device terms and their checks | 2, 3, 4 |
 | `src/defs/simple_defs_volume.f90` and the other owning `simple_defs_<domain>.f90` (if needed) | the flow's constants | 2, 3, 4 |
 | `src/main/commanders/test/`, `src/main/ui/simple_test/` | the references, stand-ins, suite rows, the fixtures' replay | 0, 1, 2, 3, 4, 5 |
-| `scripts/checks/mlx_seam.py`, `src/CMakeLists.txt` (if needed) | the holder's exception and plant | 2 |
+| `scripts/checks/mlx_seam.py`, `src/CMakeLists.txt` (if needed) | the new device folders in the seam's lists | 2, 3 |
 | `scripts/mlx_cuda_text.py`, `scripts/mlx_cuda_shim.cpp`, `scripts/run_mlx_qualification.sh` | the new folders and kernels' cases | 2, 3, 4, 5 |
 | `AI_notes/policies/mlx_backend_policy.md`, `mlx_reconstruction_policy.md`, `mlx_reprojection_policy.md`, `NU/nonuniform_filtering_policy.md`, `resources_policy.md` | each in the phase that changes what it describes | 2, 3, 4 |
 | `AI_notes/specification/` (by its generators), `AI_notes/guides/blackwell_test_handoff.md`, `AI_notes/notes/README.md` | the map, the Blackwell steps, the index row | 2, 5 |
