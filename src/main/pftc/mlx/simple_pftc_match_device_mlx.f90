@@ -13,9 +13,12 @@ use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custo
 use simple_defs_pftc,              only: PFTC_MATCH_TILE, PFTC_TILE_HALF, PFTC_TILE_MAP, PFTC_TILE_CENTRING, PFTC_TILE_COUNT,&
     &PFTC_NSCALARS, PFTC_NPAIR, PFTC_PAIR_NODE_BASE, PFTC_NMAPS, PFTC_SCREEN_ROT_STRIDE, PFTC_FIT_NODE_STEP, PFTC_FIT_QUAD_REACH,&
     &PFTC_FIT_STEP_REACH, PFTC_FIT_NPASS, PFTC_ORDER_TAIL
+use simple_gpu_array_device,       only: gpu_array
+use simple_gpu_array_mlx,          only: hold_array, held_array
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES,&
-    &GPU_FETCHED_DENSE, GPU_FETCHED_JOINT_INPL_SCREEN, GPU_START_DEVICE, GPU_START_REFS
+    &GPU_FETCHED_DENSE, GPU_FETCHED_JOINT_INPL_SCREEN, GPU_START_DEVICE, GPU_START_REFS, GPU_SENT_POSES,&
+    &GPU_FETCHED_RESIDUALS
 use simple_pftc_device,            only: pftc_match_device, pftc_match_setup, pftc_match_source, pftc_shift_lattice,&
     &PFTC_POOL_STATE_CAP
 implicit none
@@ -787,6 +790,52 @@ character(len=*), parameter :: BEST_SRC = &
     &SORT_BODY// &
     &'for (uint i = lid; i < NPER; i += nth) lst[g*NPER + i] = i < n ? int(f + I[i]) : -1;'//NL
 
+! ---------------------------------------------------------------- a tile's terms from particles held on the device
+! x (2, PF, NK, T) = -2 w X C and wc (PF, NK, T) = w C^2 for the particles in places sel (from 0, negative: none) of
+! pft (2, PF, NKH, :) and ctf (PF, NKH, :); w (NK) the shells' weights
+character(len=*), parameter :: TERMS_SRC = &
+    &'const int PF = dims[0], NK = dims[1], NKH = dims[2], NT = dims[3];'//NL// &
+    &'const int i = int(thread_position_in_grid.x), j = i % PF, k = (i / PF) % NK, t = i / (PF * NK);'//NL// &
+    &'if (t >= NT) return;'//NL// &
+    &'const int b = sel[t];'//NL// &
+    &'float ar = 0.0f, ai = 0.0f, c = 0.0f;'//NL// &
+    &'if (b >= 0) {'//NL// &
+    &'  const size_t at = size_t(j) + size_t(PF)*(size_t(k) + size_t(NKH)*size_t(b));'//NL// &
+    &'  const device float* P = (const device float*)pft;'//NL// &
+    &'  c = ctf[at];'//NL// &
+    &'  ar = -2.0f*w[k]*c*P[2*at]; ai = -2.0f*w[k]*c*P[2*at + 1];'//NL// &
+    &'  c = w[k]*c*c;'//NL// &
+    &'}'//NL// &
+    &'x[2*size_t(i)] = ar; x[2*size_t(i) + 1] = ai; wc[i] = c;'//NL
+
+! ---------------------------------------------------------------- residuals at grid poses
+! a pose and shell: pz (8, poses) the particle's place, its reference, its grid rotation from 0, the reference's
+! shift; x (2, PF, NKH, :) and c (PF, NKH, :) the held particles, ref (2, PF, NK, R), ang (2, PF, NK) the phase a pixel
+! of shift; res (NK, poses) = sum over the ring of |c Rot(S a) - x|^2 / (2 PF)
+character(len=*), parameter :: RESID_SRC = &
+    &'const int PF = dims[0], NK = dims[1], NKH = dims[2], NE = dims[3], NROT = 2*PF;'//NL// &
+    &'const int i = int(thread_position_in_grid.x), k = i % NK, e = i / NK;'//NL// &
+    &'if (e >= NE) return;'//NL// &
+    &'const device float* z = pz + 8*e;'//NL// &
+    &'const int slot = int(z[0]), r = int(z[1]), irot = int(z[2]);'//NL// &
+    &'const device float* X = (const device float*)x + 2*size_t(PF)*(size_t(k) + size_t(NKH)*size_t(slot));'//NL// &
+    &'const device float* C = c + size_t(PF)*(size_t(k) + size_t(NKH)*size_t(slot));'//NL// &
+    &'const device float* G = (const device float*)ref + 2*size_t(PF)*(size_t(k) + size_t(NK)*size_t(r));'//NL// &
+    &'const device float* A = (const device float*)ang + 2*size_t(PF)*size_t(k);'//NL// &
+    &'float sum = 0.0f;'//NL// &
+    &'for (int p = 0; p < PF; ++p) {'//NL// &
+    &'  const int t = (p - irot + 2*NROT) % NROT;'//NL// &
+    &'  const bool f = t >= PF;'//NL// &
+    &'  const int q = f ? t - PF : t;'//NL// &
+    &'  const float arg = A[2*q]*z[3] + A[2*q+1]*z[4];'//NL// &
+    &'  float cs, sn = metal::sincos(arg, cs);'//NL// &
+    &'  float ar = G[2*q]*cs - G[2*q+1]*sn, ai = G[2*q]*sn + G[2*q+1]*cs;'//NL// &
+    &'  if (f) ai = -ai;'//NL// &
+    &'  const float dr = C[p]*ar - X[2*p], di = C[p]*ai - X[2*p+1];'//NL// &
+    &'  sum += dr*dr + di*di;'//NL// &
+    &'}'//NL// &
+    &'res[i] = sum / float(NROT);'//NL
+
 ! ---------------------------------------------------------------- the fit of a pair at full band by direct sums
 ! One: nine nodes of step h at five rotations NG times over, the best node's rotation, a least-squares quadratic over the nine. Two, NPASS times:
 ! value, slope and curvature at three rotations, one bounded step from the best. Then the value at the end. The shift stays within rad.
@@ -958,6 +1007,8 @@ type, extends(pftc_match_device) :: pftc_match_device_mlx
     procedure          :: match
     procedure          :: describe
     procedure          :: kill
+    procedure          :: hold
+    procedure          :: residuals
     procedure, private :: drop
     procedure, private :: domain
     procedure, private :: top_order
@@ -1612,7 +1663,10 @@ contains
         character(len=:), allocatable, intent(out)   :: message
         type(match_tile_mlx)  :: tl(2)
         type(match_chunk_mlx) :: ch(0:NRING-1)
-        real(real32), allocatable :: fbuf(:,:,:), dbuf(:,:), lbuf(:,:), xb(:,:,:,:), wb(:,:,:), qb(:,:), ub(:,:)
+        real(real32),     allocatable :: fbuf(:,:,:), dbuf(:,:), lbuf(:,:), xb(:,:,:,:), wb(:,:,:), qb(:,:), ub(:,:)
+        real(real32),     allocatable :: xnone(:,:,:,:), wnone(:,:,:), wk(:)
+        class(gpu_array), pointer     :: hpft, hctf
+        integer :: hslots(TILE), hsel(TILE), nkh
         logical :: l_rows
         integer, allocatable :: ibuf(:,:), cnt(:,:)
         integer      :: it, head, tail, kt, st
@@ -1630,6 +1684,7 @@ contains
         allocate(fbuf(PFTC_NPAIR,max(1,self%npair),QCAP), dbuf(self%r,TILE), ibuf(self%r,TILE), cnt(self%nstates,TILE))
         allocate(lbuf(self%r,merge(TILE, 0, l_rows)))
         allocate(xb(2,self%pftsz,self%nk,TILE), wb(self%pftsz,self%nk,TILE), qb(NQ,TILE), ub(self%r,TILE))
+        allocate(xnone(2,self%pftsz,self%nk,0), wnone(self%pftsz,self%nk,0), wk(max(8,self%nk)))
         head = 0
         tail = 0
         if( ntiles > 0 ) call submit_rows(1, tl(1))
@@ -1671,6 +1726,54 @@ contains
 
     contains
 
+        ! the tile's terms from the holders hpft and hctf, for the places hsel under the weights wk
+        subroutine held_terms( t, st )
+            type(match_tile_mlx), intent(inout) :: t
+            integer,              intent(out)   :: st
+            type(mlx_custom_kernel)      :: kterms
+            type(mlx_custom_kernel_spec) :: sp
+            type(mlx_array), allocatable :: o(:)
+            type(mlx_array) :: ap, ac, ms, mw, dt
+            logical         :: ok
+            call held_array(hpft, ap, ok)
+            if( ok ) call held_array(hctf, ac, ok)
+            if( .not. ok .or. nkh < self%nk .or. any(hsel(1:t%n) < 0) .or. any(hsel(1:t%n) >= hpft%count) )then
+                st = 1
+                return
+            endif
+            sp = mlx_custom_kernel_spec()
+            sp%name          = 'simple_match_terms'
+            sp%source        = TERMS_SRC
+            sp%cuda_source   = TERMS_SRC
+            sp%header        = HDR
+            sp%input_names   = [character(len=4) :: 'pft', 'ctf', 'sel', 'w', 'dims']
+            sp%output_names  = [character(len=2) :: 'x', 'wc']
+            sp%grid          = [256 * ((self%pftsz * self%nk * TILE + 255) / 256), 1, 1]
+            sp%threadgroup   = [256, 1, 1]
+            sp%output_shapes = [2, self%pftsz, self%nk, TILE, self%pftsz, self%nk, TILE]
+            sp%output_ranks  = [4, 3]
+            sp%output_dtypes = [MLX_DTYPES%float32, MLX_DTYPES%float32]
+            call kterms%new(sp, status=st)
+            if( st /= 0 ) return
+            ms = mlx_from(hsel)
+            mw = mlx_from(wk)
+            dt = mlx_from([self%pftsz, self%nk, nkh, TILE, 0, 0, 0, 0])
+            call kterms%apply([ap, ac, ms, mw, dt], o, st)
+            if( st == 0 )then
+                t%x  = o(1)
+                t%wc = o(2)
+                call o(1)%kill()
+                call o(2)%kill()
+            endif
+            call self%traffic%called(6)
+            call ap%kill()
+            call ac%kill()
+            call ms%kill()
+            call mw%kill()
+            call dt%kill()
+            call kterms%kill()
+        end subroutine held_terms
+
         subroutine submit_rows( jt, t )
             integer,              intent(in)    :: jt
             type(match_tile_mlx), intent(inout) :: t
@@ -1707,7 +1810,14 @@ contains
                     return
                 endif
             endif
-            call source%gather(jt, t%n, xb, wb, qb, ub)
+            ! particles a device left here take their terms where they are
+            wk = 0.
+            call source%held(jt, t%n, hpft, hctf, nkh, hslots(1:t%n), wk(1:self%nk))
+            if( associated(hpft) )then
+                call source%gather(jt, t%n, xnone, wnone, qb, ub)
+            else
+                call source%gather(jt, t%n, xb, wb, qb, ub)
+            endif
             if( t%n < TILE )then
                 xb(:,:,:,t%n+1:) = 0.
                 wb(:,:,t%n+1:)   = 0.
@@ -1715,14 +1825,22 @@ contains
                 ub(:,t%n+1:)     = 0.5
             endif
             if( self%r > self%nrefs ) ub(self%nrefs+1:,:) = 0.5
-            t%x  = mlx_from(xb)
-            t%wc = mlx_from(wb)
+            if( associated(hpft) )then
+                hsel        = -1
+                hsel(1:t%n) = hslots(1:t%n) - 1
+                call held_terms(t, st2)
+                if( failed(st2, 'the held particles'' terms', status, message) ) return
+            else
+                t%x  = mlx_from(xb)
+                t%wc = mlx_from(wb)
+                call self%traffic%add_sent(GPU_SENT_PTCLS, int(TILE, int64) * int(12 * self%pftsz * self%nk, int64))
+            endif
             t%pq = mlx_from(qb)
             mu   = mlx_from(ub)
             ds   = mlx_from([TILE, self%pftsz, self%nk, self%nb, self%nmc, 0, 0, 0])
             dr   = mlx_from([TILE, self%r, self%nk, t%n, self%nrots/4 + 1, self%nm, self%nrots, self%nrefs, self%minp, self%nspace,&
                 &self%nstates, 0])
-            call self%traffic%add_sent(GPU_SENT_PTCLS, int(TILE, int64) * int(12 * self%pftsz * self%nk + 4 * NQ, int64))
+            call self%traffic%add_sent(GPU_SENT_PTCLS, int(TILE, int64) * int(4 * NQ, int64))
             call self%traffic%add_sent(GPU_SENT_VARIATES, int(TILE, int64) * int(4 * self%r, int64))
             call self%kspec_t%apply([t%x, self%tabc, self%mkmin, self%mkoff, self%plus, ds], a, st2)
             if( failed(st2, 'the particles'' spectra', status, message) ) return
@@ -2041,5 +2159,127 @@ contains
         self%traffic => null()
         self%exists  = .false.
     end subroutine kill
+
+    subroutine hold( self, n, pfts, ctfs, pft, ctf, status, message )
+        class(pftc_match_device_mlx),  intent(inout) :: self
+        integer,                       intent(in)    :: n
+        complex,                       intent(in)    :: pfts(:,:,:)
+        real,                          intent(in)    :: ctfs(:,:,:)
+        class(gpu_array), allocatable, intent(inout) :: pft, ctf
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        real(real32), allocatable :: buf(:,:,:,:)
+        type(mlx_array) :: a, b
+        integer         :: i, k, pf, nkh
+        status  = 0
+        message = ''
+        pf  = size(pfts,1)
+        nkh = size(pfts,2)
+        if( .not. self%exists .or. n < 1 .or. size(pfts,3) < n .or. any(shape(ctfs) /= shape(pfts)) )then
+            status  = 1
+            message = 'the particles to hold do not have one shape'
+            return
+        endif
+        allocate(buf(2,pf,nkh,n))
+        !$omp parallel do default(shared) private(i,k) proc_bind(close) schedule(static)
+        do i = 1, n
+            do k = 1, nkh
+                buf(1,:,k,i) = real(pfts(:,k,i))
+                buf(2,:,k,i) = aimag(pfts(:,k,i))
+            enddo
+        enddo
+        !$omp end parallel do
+        a = mlx_from(buf)
+        b = mlx_from(ctfs(:,:,1:n))
+        call self%traffic%called(2)
+        call self%traffic%add_sent(GPU_SENT_PTCLS, int(n, int64) * int(12 * pf * nkh, int64))
+        call hold_array(pft, a, n, 8_int64 * int(pf, int64) * int(nkh, int64) * int(n, int64))
+        call hold_array(ctf, b, n, 4_int64 * int(pf, int64) * int(nkh, int64) * int(n, int64))
+        call a%kill()
+        call b%kill()
+    end subroutine hold
+
+    subroutine residuals( self, pft, ctf, nkh, n, slots, halves, irefs, irots, shifts, resid, status, message )
+        class(pftc_match_device_mlx),  intent(inout) :: self
+        class(gpu_array),              intent(in)    :: pft, ctf
+        integer,                       intent(in)    :: nkh, n, slots(n), halves(n), irefs(n), irots(n)
+        real,                          intent(in)    :: shifts(2,n)
+        real,                          intent(out)   :: resid(:,:)
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        type(mlx_custom_kernel)      :: kres
+        type(mlx_custom_kernel_spec) :: s
+        type(mlx_array), allocatable :: a(:)
+        type(mlx_array) :: ax, ac, mz, d
+        real(real32), allocatable :: pz(:,:), out(:,:)
+        integer,      allocatable :: which(:)
+        integer :: st, ih, i, m, ne
+        logical :: ok
+        status  = 0
+        message = ''
+        resid   = 0.
+        if( n < 1 ) return
+        call held_array(pft, ax, ok)
+        if( ok ) call held_array(ctf, ac, ok)
+        if( .not. ok .or. .not. self%loaded .or. nkh < self%nk .or. size(resid,1) /= self%nk .or. size(resid,2) < n )then
+            status  = 1
+            message = 'residuals need a loaded pass and particles held on this device on its band'
+            return
+        endif
+        if( any(slots < 1) .or. any(slots > pft%count) .or. any(irefs < 1) .or. any(irefs > self%nrefs) .or. any(halves < 1) .or.&
+            &any(halves > 2) )then
+            status  = 1
+            message = 'a residual''s pose names no held particle or no loaded reference'
+            return
+        endif
+        ! a half at a time: the poses of one half read that half's references
+        do ih = 1, 2
+            which = pack([(i, i=1,n)], halves == ih)
+            m     = size(which)
+            if( m < 1 ) cycle
+            ne = max(2, m)
+            allocate(pz(8,ne), source=0.)
+            do i = 1, m
+                pz(1,i)   = real(slots(which(i)) - 1)
+                pz(2,i)   = real(irefs(which(i)) - 1)
+                pz(3,i)   = real(modulo(irots(which(i)) - 1, self%nrots))
+                pz(4:5,i) = shifts(:,which(i))
+            enddo
+            mz = mlx_from(pz)
+            d  = mlx_from([self%pftsz, self%nk, nkh, m, 0, 0, 0, 0])
+            s  = mlx_custom_kernel_spec()
+            s%name          = 'simple_match_resid'
+            s%source        = RESID_SRC
+            s%cuda_source   = RESID_SRC
+            s%header        = HDR
+            s%input_names   = [character(len=4) :: 'x', 'c', 'ref', 'ang', 'pz', 'dims']
+            s%output_names  = [character(len=3) :: 'res']
+            s%grid          = [256 * ((self%nk * ne + 255) / 256), 1, 1]
+            s%threadgroup   = [256, 1, 1]
+            s%output_shapes = [self%nk, ne]
+            s%output_ranks  = [2]
+            s%output_dtypes = [MLX_DTYPES%float32]
+            call kres%new(s, status=st)
+            if( failed(st, 'the residuals'' kernel', status, message) ) return
+            call kres%apply([ax, ac, self%ref(ih), self%ang, mz, d], a, st)
+            if( failed(st, 'the residuals', status, message) ) return
+            allocate(out(self%nk,ne))
+            call mlx_to(out, a(1), status=st)
+            if( failed(st, 'the residuals'' fetch', status, message) ) return
+            call self%traffic%called(5)
+            call self%traffic%add_sent(GPU_SENT_POSES, int(m, int64) * 32_int64)
+            call self%traffic%add_fetched(GPU_FETCHED_RESIDUALS, int(m, int64) * 4_int64 * int(self%nk, int64))
+            do i = 1, m
+                resid(:,which(i)) = out(:,i)
+            enddo
+            call a(1)%kill()
+            call mz%kill()
+            call d%kill()
+            call kres%kill()
+            deallocate(pz, out)
+        enddo
+        call ax%kill()
+        call ac%kill()
+    end subroutine residuals
 
 end module simple_pftc_match_device_mlx

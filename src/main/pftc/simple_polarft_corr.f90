@@ -1926,6 +1926,7 @@ contains
         complex(dp), pointer :: pft_ref_8(:,:), shmat_8(:,:), pft_ref_tmp_8(:,:)
         real(dp) :: norm_factor, wk, vnum, vden, ppow
         integer  :: i, ithr, k, ih
+        if( self%l_ptcls_held ) THROW_HARD('the particles are held on a device: no residual on the host; sigma_contrib_of_loaded_ref')
         i    = self%pinds(iptcl)
         ih = merge(1, 2, self%iseven(i))
         ithr = omp_get_thread_num() + 1

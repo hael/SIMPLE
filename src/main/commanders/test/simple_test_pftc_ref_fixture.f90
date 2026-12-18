@@ -20,6 +20,7 @@ implicit none
 
 public :: pftc_reference, pftc_planted, pftc_planted_spec, reference_draw, reference_pool
 public :: reference_polarize, reference_insert, scatterer_rings
+public :: reference_prepare
 public :: PFTC_REF_PLANT_NONE, PFTC_REF_PLANT_OTHER_HALF_WEIGHTS, PFTC_REF_PLANT_ROTATION_OFF, PFTC_REF_PLANT_SCREEN_ROTATIONS
 private
 #include "simple_local_flags.inc"
@@ -677,6 +678,261 @@ contains
         enddo
         deallocate(ft, half, ph)
     end subroutine reference_polarize
+
+    ! The transform of a real image of n by n pixels with its centre at pixel n/2+1, the direct sum over the pixels
+    ! divided by their number: f(h,k) for h from 0 to n/2 and k from -n/2 to n/2-1
+    subroutine centred_transform( n, img, f )
+        integer,     intent(in)  :: n
+        real(dp),    intent(in)  :: img(n,n)
+        complex(dp), intent(out) :: f(0:n/2,-n/2:n/2-1)
+        complex(dp), allocatable :: half(:,:), ph(:,:)
+        real(dp) :: arg
+        integer  :: h, k, ix
+        allocate(half(0:n/2,n), ph(-n/2:n/2,n))
+        do ix = 1, n
+            do h = -n/2, n/2
+                arg      = -DTWOPI * real(h, dp) * real(ix - 1 - n/2, dp) / real(n, dp)
+                ph(h,ix) = cmplx(cos(arg), sin(arg), kind=dp)
+            enddo
+        enddo
+        do ix = 1, n
+            do h = 0, n/2
+                half(h,ix) = sum(img(:,ix) * ph(h,:))
+            enddo
+        enddo
+        do k = -n/2, n/2 - 1
+            do h = 0, n/2
+                f(h,k) = sum(half(h,:) * ph(k,:)) / real(n, dp)**2
+            enddo
+        enddo
+        deallocate(half, ph)
+    end subroutine centred_transform
+
+    ! The real image of n by n pixels, its centre at pixel n/2+1, that a half transform a(h,k) (h from 0 to n/2, k
+    ! from -n/2 to n/2-1) stands for when each coefficient with h strictly between counts with its mate: the real
+    ! part of the sum, not divided
+    subroutine centred_image( n, a, img )
+        integer,     intent(in)  :: n
+        complex(dp), intent(in)  :: a(0:n/2,-n/2:n/2-1)
+        real(dp),    intent(out) :: img(n,n)
+        complex(dp), allocatable :: half(:,:), ph(:,:)
+        real(dp) :: arg, c
+        integer  :: h, ix, iy
+        allocate(half(0:n/2,n), ph(-n/2:n/2,n))
+        do ix = 1, n
+            do h = -n/2, n/2
+                arg      = DTWOPI * real(h, dp) * real(ix - 1 - n/2, dp) / real(n, dp)
+                ph(h,ix) = cmplx(cos(arg), sin(arg), kind=dp)
+            enddo
+        enddo
+        do iy = 1, n
+            do h = 0, n/2
+                half(h,iy) = sum(a(h,:) * ph(-n/2:n/2-1,iy))
+            enddo
+        enddo
+        do iy = 1, n
+            do ix = 1, n
+                img(ix,iy) = 0._dp
+                do h = 0, n/2
+                    c = 2._dp
+                    if( h == 0 .or. h == n/2 ) c = 1._dp
+                    img(ix,iy) = img(ix,iy) + c * real(half(h,iy) * ph(h,ix), dp)
+                enddo
+            enddo
+        enddo
+        deallocate(half, ph)
+    end subroutine centred_image
+
+    ! The transfer function's value at squared frequency s2 and angle ang for the numbers q of a particle (the
+    ! wavelength, half its square times the spherical aberration, the defoci's sum and difference, the
+    ! astigmatism's angle, the phase shift, the amplitude contrast's phase: q(3) to q(9))
+    pure real(dp) function reference_ctf( q, s2, ang ) result( c )
+        real(dp), intent(in) :: q(12), s2, ang
+        real(dp) :: df
+        df = 0.5_dp * (q(5) + cos(2._dp * (ang - q(7))) * q(6))
+        c  = sin(DPI * q(3) * s2 * (df - q(4) * s2) + q(8) + q(9))
+    end function reference_ctf
+
+    ! A raw particle image of box by box pixels prepared in double, as the host's chain does it. Its noise region's
+    ! mean and deviation normalise it; its transform is cropped to nc. The alignment image takes the shift's phase
+    ! (q(1), q(2) a step of h and k) and, where q(10) is one, loses the transfer function's sign; it is masked at
+    ! radius q(11) with a cosine edge of edge pixels against the mean outside, set in a box of twice the size on
+    ! its border's mean, and sampled on the rings: pft, with the transfer function's magnitude ctfabs there (one
+    ! where q(10) is zero). The observation is the cropped image without shift or sign, tapered over edge pixels:
+    ! plane is its transform with the centre at the origin (an uncropped image is tapered first and normalised
+    ! after, as the host does it). cmin is the transfer function's least magnitude over the coefficients whose
+    ! sign is taken out: at zero to rounding a sign may fall either way
+    subroutine reference_prepare( box, nc, img, noise, q, edge, pftsz, kfromto, pft, ctfabs, plane, cmin )
+        integer,     intent(in)  :: box, nc, edge, pftsz, kfromto(2)
+        real(dp),    intent(in)  :: img(box,box), q(12)
+        logical,     intent(in)  :: noise(box,box)
+        complex(dp), intent(out) :: pft(pftsz,kfromto(1):kfromto(2)), plane(0:nc/2,-nc/2:nc/2-1)
+        real(dp),    intent(out) :: ctfabs(pftsz,kfromto(1):kfromto(2)), cmin
+        complex(dp), allocatable :: f(:,:), a(:,:), o(:,:)
+        real(dp),    allocatable :: y(:,:), z(:,:), w(:,:), pd(:,:), t(:,:)
+        real(dp) :: mean, var, sdev, arg, ang, ave, rad, maxrad, width, r0, r2, e, v, edge_mean, theta, x, yy, s0, s1
+        real(dp) :: ai, aj, am, sm, cnt, cv
+        integer  :: npix, h, k, m, i, j, np, wb, nb, kk, mm
+        ! the noise region's mean and deviation
+        npix = count(noise)
+        mean = 0._dp
+        sdev = 1._dp
+        if( npix > 1 )then
+            mean = sum(img, mask=noise) / real(npix, dp)
+            var  = sum((img - mean)**2, mask=noise) / real(npix - 1, dp)
+            if( var > 0._dp ) sdev = sqrt(var)
+        endif
+        allocate(y(box,box), f(0:box/2,-box/2:box/2-1), a(0:nc/2,-nc/2:nc/2-1), o(0:nc/2,-nc/2:nc/2-1), z(nc,nc), w(nc,nc))
+        y = (img - mean) / sdev
+        call centred_transform(box, y, f)
+        ! the crop, with the shift's phase and without the transfer function's sign
+        cmin = 1._dp
+        do k = -nc/2, nc/2 - 1
+            do h = 0, nc/2
+                arg    = real(h, dp) * q(1) + real(k, dp) * q(2)
+                a(h,k) = f(h,k) * cmplx(cos(arg), sin(arg), kind=dp)
+                o(h,k) = f(h,k)
+                if( nint(q(10)) == 1 )then
+                    ang = 0._dp
+                    if( h /= 0 .or. k /= 0 ) ang = atan2(real(k, dp), real(h, dp))
+                    cv   = reference_ctf(q, (real(h, dp)**2 + real(k, dp)**2) / real(nc, dp)**2, ang)
+                    cmin = min(cmin, abs(cv))
+                    if( cv < 0._dp ) a(h,k) = -a(h,k)
+                endif
+            enddo
+        enddo
+        call centred_image(nc, a, z)
+        call centred_image(nc, o, w)
+        ! the soft mask against the mean outside its radius
+        rad    = q(11)
+        maxrad = 0.5_dp * real(min(nint(2._dp * (rad + real(edge, dp))), nc), dp)
+        width  = 2._dp * (maxrad - rad)
+        r0     = maxrad - width
+        ave    = 0._dp
+        np     = 0
+        do j = 1, nc
+            do i = 1, nc
+                r2 = real(i - 1 - nc/2, dp)**2 + real(j - 1 - nc/2, dp)**2
+                if( r2 > rad * rad )then
+                    ave = ave + z(i,j)
+                    np  = np + 1
+                endif
+            enddo
+        enddo
+        if( np > 0 ) ave = ave / real(np, dp)
+        do j = 1, nc
+            do i = 1, nc
+                r2 = real(i - 1 - nc/2, dp)**2 + real(j - 1 - nc/2, dp)**2
+                if( r2 >= maxrad * maxrad )then
+                    e = 0._dp
+                else if( r2 <= r0 * r0 )then
+                    e = 1._dp
+                else
+                    e = 0.5_dp * (cos((sqrt(r2) - r0) / width * DPI) + 1._dp)
+                endif
+                v = z(i,j)
+                if( e < 1.e-4_dp )then
+                    v = ave
+                else if( e < 1._dp - 1.e-4_dp )then
+                    v = e * v + (1._dp - e) * ave
+                endif
+                z(i,j) = v
+            enddo
+        enddo
+        ! the padded box on the masked border's mean
+        wb        = min(max(1, edge / 2), nc / 2)
+        edge_mean = 0._dp
+        nb        = 0
+        do j = 1, nc
+            do i = 1, nc
+                if( i > wb .and. i <= nc - wb .and. j > wb .and. j <= nc - wb ) cycle
+                edge_mean = edge_mean + z(i,j)
+                nb        = nb + 1
+            enddo
+        enddo
+        edge_mean = edge_mean / real(nb, dp)
+        allocate(pd(OSMPL_PAD_FAC*nc,OSMPL_PAD_FAC*nc), source=edge_mean)
+        m = (OSMPL_PAD_FAC * nc - nc) / 2
+        pd(m+1:m+nc,m+1:m+nc) = z
+        call reference_polarize(OSMPL_PAD_FAC * nc, pd, pftsz, kfromto, pft)
+        do kk = kfromto(1), kfromto(2)
+            do i = 1, pftsz
+                theta = real(i - 1, dp) * DPI / real(pftsz, dp)
+                x     =  sin(theta) * real(kk, dp)
+                yy    = -cos(theta) * real(kk, dp)
+                ctfabs(i,kk) = 1._dp
+                if( nint(q(10)) > 0 ) ctfabs(i,kk) = abs(reference_ctf(q, (x * x + yy * yy) / real(nc, dp)**2, atan2(yy, x)))
+            enddo
+        enddo
+        ! the observation: tapered; an uncropped one from the raw image, normalised after
+        allocate(t(nc,nc))
+        if( nc == box )then
+            w = img
+            call taper(w, t)
+            mean = 0._dp
+            sdev = 1._dp
+            if( npix > 1 )then
+                mean = sum(t, mask=noise) / real(npix, dp)
+                var  = sum((t - mean)**2, mask=noise) / real(npix - 1, dp)
+                if( var > 0._dp ) sdev = sqrt(var)
+            endif
+            t = (t - mean) / sdev
+        else
+            call taper(w, t)
+        endif
+        call centred_transform(nc, t, plane)
+        deallocate(y, f, a, o, z, w, pd, t)
+
+    contains
+
+        ! half the opposite edges' difference taken off either edge, rows first
+        subroutine taper( w, t )
+            real(dp), intent(in)  :: w(nc,nc)
+            real(dp), intent(out) :: t(nc,nc)
+            do j = 1, nc
+                do i = 1, nc
+                    v  = w(i,j)
+                    ai = ramp(i)
+                    aj = ramp(j)
+                    if( ai /= 0._dp )then
+                        sm  = 0._dp
+                        cnt = 0._dp
+                        do mm = max(1, j - 1), min(nc, j + 1)
+                            sm  = sm + w(1,mm) - w(nc,mm)
+                            cnt = cnt + 1._dp
+                        enddo
+                        v = v - ai * 0.5_dp * sm / cnt
+                    endif
+                    if( aj /= 0._dp )then
+                        s0  = 0.25_dp * ((w(1,1) - w(nc,1)) + (w(1,2) - w(nc,2)))
+                        s1  = 0.25_dp * ((w(1,nc-1) - w(nc,nc-1)) + (w(1,nc) - w(nc,nc)))
+                        sm  = 0._dp
+                        cnt = 0._dp
+                        do mm = max(1, i - 1), min(nc, i + 1)
+                            am  = ramp(mm)
+                            sm  = sm + (w(mm,1) - am * s0) - (w(mm,nc) - am * s1)
+                            cnt = cnt + 1._dp
+                        enddo
+                        v = v - aj * 0.5_dp * sm / cnt
+                    endif
+                    t(i,j) = v
+                enddo
+            enddo
+        end subroutine taper
+
+        ! the taper's weight at pixel p of a row: one at the first pixel falling to none past the edge, its negative
+        ! rising towards the last
+        pure real(dp) function ramp( p )
+            integer, intent(in) :: p
+            ramp = 0._dp
+            if( p <= edge )then
+                ramp = real(edge - p + 1, dp) / real(edge, dp)
+            else if( p > nc - edge )then
+                ramp = -real(edge + p - nc, dp) / real(edge, dp)
+            endif
+        end function ramp
+
+    end subroutine reference_prepare
 
     ! One observation's plane into a periodic lattice of npd points a side, indices -npd/2 to npd/2-1: sample (h,k)
     ! of the disk of radius r goes to the padding times (h,k,0) turned by rot and by each symmetry operator, spread

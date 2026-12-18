@@ -14,6 +14,8 @@ integer,          parameter :: TW_BOXES(2) = [16, 32]
 integer,          parameter :: TW_NP       = 20 ! particles: chunks cut at several places
 integer,          parameter :: TW_ZERO     = 5  ! a particle of weight zero: its samples are empty
 integer,          parameter :: TW_CUT      = 7  ! the batch given in two calls
+! the lattice's operators against the walk of every operator, relative rms of the sums and of the weights
+real(dp),         parameter :: LATOPS_TOL_B = 1.6d-4, LATOPS_TOL_D = 2.4d-5
 integer,          parameter :: TW_TEAMS(4) = [1, 2, 3, 4]
 character(len=2), parameter :: TW_PGRPS(2) = ['c1', 'd2']
 integer,          parameter :: TW_SEED     = 4711
@@ -130,11 +132,108 @@ contains
         call test_shell_statistics()
         write(*,'(A)') 'test_accum_bytes'
         call test_accum_bytes()
+        call test_lattice_operators()
     end subroutine run_all_reconstructor_tests
 
     ! the size of an accumulating half against the bytes the operator holds after begin_accum, at two boxes: every
     ! allocatable component of the operator and its lattice, so a new array without its term fails; and the walk's
     ! plane values below and at the chunk cap
+    ! The lattice's operators applied to the finished accumulators give what the walk over every operator of the group
+    ! gives, for planes of real images (each sample the conjugate of its mate), to the rounding of the window's weights
+    ! at a sample and at its image, with a transfer function and without. c2, c4, d2, d4 and o whole, d3 by its
+    ! two-fold; c3 and t have none and are walked whole. Planted: an operator left out
+    subroutine test_lattice_operators()
+        integer,              parameter   :: BX       = 32
+        character(len=2),     parameter   :: PGRPS(8) = ['c2', 'c4', 'd2', 'd4', 'c3', 'd3', 't ', 'o ']
+        integer,              parameter   :: NLATS(8) = [2, 4, 4, 8, 1, 2, 1, 24]
+        class(reconstructor), allocatable :: op
+        complex,              allocatable :: y(:,:,:), bfull(:,:,:), bfold(:,:,:)
+        real,                 allocatable :: w(:), isig2(:), dfull(:,:,:), dfold(:,:,:)
+        type(oris)         :: os
+        type(sym)          :: se
+        character(len=140) :: msg
+        real(dp)           :: eb, ed
+        integer            :: ipg, i, h, k, nlat, nonly, ictf
+        allocate(op)
+        do ipg = 1, size(PGRPS)
+            call se%new(trim(PGRPS(ipg)))
+            do ictf = 1, 2
+                call make_particles(BX, ictf == 1, op, os, y, w, isig2)
+                ! planes of real images
+                do i = 1, TW_NP
+                    do h = 0, op%lims2(1,2)
+                        do k = op%lims2(2,1), op%lims2(2,2)
+                            if( h == 0 .and. k > 0 ) cycle
+                            y(-h,-k,i) = conjg(y(h,k,i))
+                        enddo
+                    enddo
+                    y(0,0,i) = cmplx(real(y(0,0,i)), 0.)
+                enddo
+                call op%set_sym(se, .true.)
+                nlat = op%nlat
+                call assert_int(NLATS(ipg), nlat, 'the lattice''s operators of '//trim(PGRPS(ipg)))
+                call assert_int(se%get_nsym(), op%ncos * op%nlat, 'cosets times lattice operators make the group; '//trim(PGRPS(ipg)))
+                call op%begin_accum
+                call op%accumulate_batch(y(:,:,1:TW_CUT), TW_CUT, 1)
+                call op%accumulate_batch(y(:,:,TW_CUT+1:), TW_NP - TW_CUT, TW_CUT + 1)
+                call op%apply_lattice_ops
+                call op%get_raw_accum(bfold, dfold)
+                ! every operator walked
+                call op%set_sym(se)
+                call assert_int(1, op%nlat, 'a caller that does not ask walks every operator; '//trim(PGRPS(ipg)))
+                call op%begin_accum
+                call op%accumulate_batch(y, TW_NP, 1)
+                call op%get_raw_accum(bfull, dfull)
+                call accum_distance(op, bfold, dfold, bfull, dfull, eb, ed, nonly)
+                write(msg,'(a,a,a,l1,2(a,es9.2),a,i0)') 'operators on the finished grid = every operator walked; ', trim(PGRPS(ipg)),&
+                    &' ctf ', ictf == 1, ' B ', eb, ' D ', ed, ' voxels on one side only ', nonly
+                write(*,'(4x,a)') trim(msg)
+                call assert_true(eb <= LATOPS_TOL_B .and. ed <= LATOPS_TOL_D .and. nonly == 0, trim(msg))
+                if( nlat > 1 )then
+                    ! planted: the last lattice operator left out
+                    call op%set_sym(se, .true.)
+                    op%nlat = op%nlat - 1
+                    call op%begin_accum
+                    call op%accumulate_batch(y, TW_NP, 1)
+                    call op%apply_lattice_ops
+                    call op%get_raw_accum(bfold, dfold)
+                    call accum_distance(op, bfold, dfold, bfull, dfull, eb, ed, nonly)
+                    write(*,'(4x,a,2es9.2)') 'planted, an operator left out: B, D ', eb, ed
+                    call assert_true(eb > 30.d0 * LATOPS_TOL_B .and. ed > 30.d0 * LATOPS_TOL_D, 'planted: an operator left out is seen; '//trim(PGRPS(ipg)))
+                endif
+            enddo
+        enddo
+        call op%kill
+    end subroutine test_lattice_operators
+
+    ! relative rms distance of two raw accumulators on the rows their readers take, and the voxels zero in one only
+    subroutine accum_distance( op, b1, d1, b2, d2, eb, ed, nonly )
+        class(reconstructor), intent(in)  :: op
+        complex,              intent(in)  :: b1(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):), b2(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
+        real,                 intent(in)  :: d1(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):), d2(op%lims3(1,1):,op%lims3(2,1):,op%lims3(3,1):)
+        real(dp),             intent(out) :: eb, ed
+        integer,              intent(out) :: nonly
+        real(dp) :: sb, sd, nb, nd
+        integer  :: h, k, m, hh
+        sb = 0.d0; sd = 0.d0; nb = 0.d0; nd = 0.d0
+        nonly = 0
+        do m = op%lims3(3,1), op%lims3(3,2)
+            do k = op%lims3(2,1), op%lims3(2,2)
+                do hh = 0, op%lims3(1,2)
+                    h = hh
+                    if( hh == op%lims3(1,2) ) h = op%lims3(1,1)
+                    sb = sb + real(abs(b1(h,k,m) - b2(h,k,m)), dp)**2
+                    nb = nb + real(abs(b2(h,k,m)), dp)**2
+                    sd = sd + real(d1(h,k,m) - d2(h,k,m), dp)**2
+                    nd = nd + real(d2(h,k,m), dp)**2
+                    if( (d1(h,k,m) == 0.) .neqv. (d2(h,k,m) == 0.) ) nonly = nonly + 1
+                enddo
+            enddo
+        enddo
+        eb = sqrt(sb / max(nb, 1.d-300))
+        ed = sqrt(sd / max(nd, 1.d-300))
+    end subroutine accum_distance
+
     subroutine test_accum_bytes()
         integer,              parameter   :: BOXES(2) = [16, 32]
         class(reconstructor), allocatable :: op
@@ -1151,8 +1250,8 @@ contains
         do ib = 1,nb
             i = ifrom + ib - 1
             call op%plane_values(i, y(:,:,ib), pv)
-            do g = 1,op%nsym
-                rot = matmul(op%rotmats(:,:,i), op%symmats(:,:,g))
+            do g = 1,op%ncos
+                rot = matmul(op%rotmats(:,:,i), op%cosets(:,:,g))
                 do ipass = 0,npass-1
                     do h = op%lims2(1,1),op%lims2(1,2)
                         do k = op%lims2(2,1),op%lims2(2,2)
@@ -1233,8 +1332,8 @@ contains
         logical :: l_reach
         n = 0
         do i = 1,op%nptcls
-            do g = 1,op%nsym
-                rot = matmul(op%rotmats(:,:,i), op%symmats(:,:,g))
+            do g = 1,op%ncos
+                rot = matmul(op%rotmats(:,:,i), op%cosets(:,:,g))
                 do h = op%lims2(1,1),op%lims2(1,2)
                     call range_k_interval(op, h, rot, idx, lo, hi, klo, khi)
                     do k = op%lims2(2,1),op%lims2(2,2)

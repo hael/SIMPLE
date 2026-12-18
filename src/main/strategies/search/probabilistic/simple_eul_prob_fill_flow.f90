@@ -14,6 +14,7 @@ use simple_eul_prob_fill,          only: eul_prob_fill
 use simple_eul_prob_tab,           only: eul_prob_tab
 use simple_eul_prob_tab_utils,     only: disk_radius_px
 use simple_pftc_device,            only: pftc_match_source, pftc_shift_lattice
+use simple_gpu_array_device,       only: gpu_array
 use simple_polarft_calc,           only: polarft_calc
 implicit none
 
@@ -43,6 +44,7 @@ type, extends(pftc_match_source) :: flow_batch
     procedure :: gather     => batch_gather
     procedure :: take_rows  => batch_take_rows
     procedure :: take_pairs => batch_take_pairs
+    procedure :: held       => batch_held
 end type flow_batch
 
 ! the matching device's route of the dense fill
@@ -202,6 +204,17 @@ contains
             enddo
         enddo
     end subroutine batch_gather
+
+    subroutine batch_held( self, itile, n, pft, ctf, nkh, slots, weights )
+        class(flow_batch),         intent(inout) :: self
+        integer,                   intent(in)    :: itile, n
+        class(gpu_array), pointer, intent(out)   :: pft, ctf
+        integer,                   intent(out)   :: nkh, slots(n)
+        real,                      intent(out)   :: weights(:)
+        integer :: f
+        f = self%first(itile)
+        call self%calc%match_held(n, self%iptcls(f:f+n-1), self%tiles(PFTC_TILE_HALF,itile), pft, ctf, nkh, slots, weights)
+    end subroutine batch_held
 
     subroutine batch_take_rows( self, itile, n, dists, irots, lows, npool )
         class(flow_batch), intent(inout) :: self

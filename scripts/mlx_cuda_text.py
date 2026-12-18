@@ -27,6 +27,7 @@ import sys
 import tempfile
 
 DEVICE_GLOBS = ('src/main/mlx', 'src/main/pftc/mlx', 'src/main/image/mlx', 'src/main/volume/mlx')
+SHARED_DIR = 'src/main/mlx/mlx'
 CUDA_TYPES = {'float32': 'float', 'int32': 'int32_t', 'uint32': 'uint32_t', 'complex64': 'complex64_t',
               'int64': 'int64_t', 'bool': 'bool'}
 STRUCT_CODES = {'float32': 'f', 'int32': 'i', 'uint32': 'I'}
@@ -36,7 +37,8 @@ SPEC_FIELDS = ('name', 'source', 'cuda_source', 'header', 'input_names', 'output
 INPUT_DTYPES = {
 }
 # and by name in the kernels of a family
-FAMILY_INT_INPUTS = {'simple_match_': ('dims', 'kmin', 'koff', 'map', 'ord', 'part', 'blk', 'gs', 'lst')}
+FAMILY_INT_INPUTS = {'simple_match_': ('dims', 'kmin', 'koff', 'map', 'ord', 'part', 'blk', 'gs', 'lst', 'sel'),
+                     'simple_prep_': ('dims',), 'simple_rec_': ('dims', 'bl', 'look', 'lat')}
 
 
 def input_dtype(kernel, name):
@@ -222,9 +224,23 @@ def read_kernels(root):
         if os.path.isdir(d):
             files += [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.f90')]
     kernels = []
+    # the texts every device may put before its kernels: the character constants of the array holder's device folder
+    shared = {'nl': '\n'}
+    d = os.path.join(root, SHARED_DIR)
+    if os.path.isdir(d):
+        for f in sorted(os.listdir(d)):
+            if not f.endswith('.f90'):
+                continue
+            for st in statements(open(os.path.join(d, f), encoding='utf-8').read()):
+                m = re.match(r'character\s*\([^)]*\)\s*,\s*parameter\s*::\s*(\w+)\s*=\s*(.+)$', st, re.I)
+                if m:
+                    try:
+                        shared[m.group(1).lower()] = Expr(m.group(2), shared, {}).value()
+                    except ValueError:
+                        pass
     for path in files:
         sts = statements(open(path, encoding='utf-8').read())
-        consts, funcs = {'nl': '\n'}, {}
+        consts, funcs = dict(shared), {}
         i = 0
         while i < len(sts):
             st = sts[i]
@@ -581,6 +597,140 @@ def case_fit(NG):
             'ints': {'RN': RN, 'NQ': NQ, 'NPASS': 2, 'NG': NG, 'NODEBASE': 4096}}
 
 
+def case_terms():
+    PF, NK, NKH, T, NH = 6, 3, 4, 4, 5
+    return {'inputs': {'pft': rnd([NH, NKH, PF, 2], -1., 1., 75), 'ctf': rnd([NH, NKH, PF], 0., 1., 76),
+                       'sel': ([T], [3, 0, -1, 4]), 'w': rnd([8], 0.1, 2., 77), 'dims': ints([PF, NK, NKH, T, 0, 0, 0, 0])},
+            'outputs': {'x': [T, NK, PF, 2], 'wc': [T, NK, PF]}, 'grid': 128, 'group': 64}
+
+
+def case_resid():
+    PF, NK, NKH, T, R, NE = 6, 3, 4, 3, 4, 5
+    pz = []
+    for e in range(NE):
+        pz += [float(e % T), float((3 * e) % R), float((5 * e) % (2 * PF)), 0.3 * e - 0.5, 0.2 - 0.1 * e, 0., 0., 0.]
+    return {'inputs': {'x': rnd([T, NKH, PF, 2], -1., 1., 71), 'c': rnd([T, NKH, PF], 0., 1., 72), 'ref': rnd([R, NK, PF, 2], -1., 1., 73),
+                       'ang': rnd([NK, PF, 2], -0.5, 0.5, 74), 'pz': ([NE, 8], pz), 'dims': ints([PF, NK, NKH, NE, 0, 0, 0, 0])},
+            'outputs': {'res': [NE, NK]}, 'grid': 64, 'group': 64}
+
+
+# ----- the preparation's and the insertion's kernels. A transform a kernel reads through a cast to floats is given
+# as floats, its last index the real and the imaginary part
+
+NQP = 12
+
+
+def prep_numbers(B, n):
+    """B particles' numbers: a shift's phases, a transfer function in the image, the mask's radius, the noise region."""
+    ps = []
+    for b in range(B):
+        ps += [0.11 * (b + 1), -0.07 * (b + 1), 0.02, 0.9, 3.0e4 + 500. * b, 400., 0.6, 0., 0.1, 1., 0.3 * n, float(b % 2)]
+    return ([B, NQP], ps)
+
+
+def case_prep_norm():
+    B, N = 3, 8
+    noise = [1. if (i % N in (0, N - 1) or i // N in (0, N - 1)) else 0. for i in range(N * N)]
+    return {'inputs': {'y': rnd([B, N, N], -1., 3., 51), 'o': ([2, N * N], noise + [1.] * (N * N)), 'ps': prep_numbers(B, N),
+                       'dims': ints([N * N, 0, 0, 0, 0, 0, 0, 0])},
+            'outputs': {'out': [B, N, N]}, 'grid': 64 * B, 'group': 64, 'ints': {'NQ': NQP}}
+
+
+def case_prep_clip():
+    B, N, n = 2, 12, 8
+    return {'inputs': {'f': rnd([B, N, N // 2 + 1, 2], -1., 1., 52), 'ps': prep_numbers(B, n), 'dims': ints([N, n, B, 0, 0, 0, 0, 0])},
+            'outputs': {'out': [2 * B, n, n // 2 + 1]}, 'grid': 64 * (((n // 2 + 1) * n * B + 63) // 64), 'group': 64,
+            'ints': {'NQ': NQP}}
+
+
+def case_prep_mask():
+    B, n, M = 2, 8, 16
+    return {'inputs': {'im': rnd([2 * B, n, n], -1., 1., 53), 'ps': prep_numbers(B, n), 'dims': ints([n, M, 2, 0, 0, 0, 0, 0])},
+            'outputs': {'out': [B, M, M]}, 'grid': 64 * B, 'group': 64, 'ints': {'NQ': NQP}}
+
+
+def case_prep_polar():
+    B, M, PF, NK = 2, 16, 6, 3
+    tab, ctab = [], []
+    for k in range(NK):
+        for p in range(PF):
+            # the last shell's windows pass the lattice's edge
+            tab += [float((p * 3 + k * 5) % (M // 2) - 2 + (M // 2 - 3 if k == NK - 1 else 0)), float(((p * 5 + k) % M) - M // 2),
+                    0.25, 0.5, 0.25, 0.2, 0.5, 0.3]
+            ctab += [0.01 * (k + 1), 0.5 * p]
+    return {'inputs': {'f': rnd([B, M, M // 2 + 1, 2], -1., 1., 54), 'tab': ([NK, PF, 8], tab), 'ctab': ([NK, PF, 2], ctab),
+                       'ps': prep_numbers(B, M // 2), 'dims': ints([PF, NK, M, B, 0, 0, 0, 0])},
+            'outputs': {'pft': [B, NK, PF, 2], 'ctf': [B, NK, PF]}, 'grid': 64 * ((PF * NK * B + 63) // 64), 'group': 64,
+            'ints': {'NQ': NQP}}
+
+
+def case_prep_power():
+    B, PF, NK = 2, 6, 3
+    return {'inputs': {'pft': rnd([B, NK, PF, 2], -1., 1., 55), 'dims': ints([PF, NK, 0, B, 0, 0, 0, 0])},
+            'outputs': {'pw': [B, NK]}, 'grid': NK * B + 2, 'group': 1}
+
+
+def case_prep_taper():
+    B, n = 2, 8
+    return {'inputs': {'im': rnd([2 * B, n, n], -1., 1., 56), 'dims': ints([n, 2, B, B, 0, 0, 0, 0])},
+            'outputs': {'out': [B, n, n]}, 'grid': 64 * ((n * n * B + 63) // 64), 'group': 64, 'ints': {'NQ': NQP}}
+
+
+REC_R = 3
+
+
+def rec_poses(n):
+    """n poses' numbers: shift phases, a transfer function, a weight, the plane."""
+    ps = []
+    for i in range(n):
+        ps += [0.2 * (i + 1), -0.15, 0.02, 0.9, 3.0e4, 400., 0.6, 0., 0.1, 1. + (i % 2), 0.5 + 0.25 * i, float(i % 2)]
+    return ([n, 12], ps)
+
+
+def case_rec_planes():
+    R, n, P = REC_R, 3, 2
+    return {'inputs': {'y': rnd([P, 2 * R + 1, R + 1, 2], -1., 1., 61), 'lut': rnd([R + 1, 2 * R + 1, 4], 0.01, 1., 62),
+                       'ps': rec_poses(n), 'dims': ints([R, R * R, 0, n - 1, n, 0, 0, 0])},
+            'outputs': {'out': [n, R + 1, 2 * R + 1, 3]}, 'grid': 64 * ((n * (2 * R + 1) * (R + 1) + 63) // 64), 'group': 64,
+            'ints': {'NPS': 12}}
+
+
+def rec_window():
+    """The window's fit as the device hands it: six numbers of the even part, six of the odd from the ninth place."""
+    return ([16], [0.27, -0.9, 1.1, -0.6, 0.2, -0.03, 0., 0., 0.43, -0.2, 0.05, -0.01, 0.002, -0.0003, 0., 0.])
+
+
+def case_rec_insert():
+    R, n = REC_R, 2
+    # two blocks of 8 by 8 by 4 voxels about the origin; a plane across the axes and a tilted one
+    rows = [((1., 0., 0.), (0., 1., 0.)), ((0.6, 0., 0.8), (0., 1., 0.))]
+    r1, r2, rn, i2 = [], [], [], []
+    for a, b in rows:
+        nrm = (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+        r1 += list(a) + [0.751 * sum(abs(x) for x in a)]
+        r2 += list(b) + [0.]
+        rn += list(nrm) + [1.501 * sum(abs(x) for x in nrm)]
+        i2 += [0.5 / (x if abs(x) > 1e-7 else 1e-7) for x in b] + [0.]
+    return {'inputs': {'acc': rnd([2, 256, 3], -0.1, 0.1, 63), 'bl': ([2, 4], [0, -8, -4, 0, 0, 0, 0, 0]),
+                       'r1': ([n, 4], r1), 'r2': ([n, 4], r2), 'rn': ([n, 4], rn), 'i2': ([n, 4], i2),
+                       'pv': rnd([n, R + 1, 2 * R + 1, 3], -1., 1., 64), 'w3': rec_window(),
+                       'dims': ints([n, R, 1, R * R, 0, 0, 0, 0])},
+            'outputs': {'out': [2, 256, 3]}, 'grid': 2 * 256, 'group': 256}
+
+
+def case_rec_fold():
+    # a period box of 8 with two blocks of the grid, under the identity and the half turn about the last axis
+    N, H, X = 8, 4, 9
+    BX, BY, BZ, OY, OZ = 2, 4, 6, 16, 12
+    look = [-1] * (BX * BY * BZ)
+    look[0 + BX * (2 + BY * 3)] = 0
+    look[0 + BX * (1 + BY * 2)] = 1
+    lat = [1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 1]
+    return {'inputs': {'acc': rnd([2, 256, 3], -1., 1., 65), 'look': ([BZ, BY, BX], look), 'lat': ([2, 9], lat),
+                       'dims': ints([H, N, X, 2, BX, BY, BZ, OY, OZ, 90])},
+            'outputs': {'out': [N, N, H + 1, 3]}, 'grid': 64 * (((H + 1) * N * N + 63) // 64), 'group': 64}
+
+
 # a kernel's cases: the launches its template integers take, the larger rings' among them
 CASES = {
     'simple_gpu_usable_probe': [case_probe],
@@ -600,6 +750,17 @@ CASES = {
     'simple_match_screen': [lambda: case_screen(16, 1), lambda: case_screen(8, 1), lambda: case_screen(8, 2)],
     'simple_match_centre': [case_centre],
     'simple_match_fit': [lambda: case_fit(1), lambda: case_fit(3)],
+    'simple_match_resid': [case_resid],
+    'simple_match_terms': [case_terms],
+    'simple_prep_norm': [case_prep_norm],
+    'simple_prep_clip': [case_prep_clip],
+    'simple_prep_mask': [case_prep_mask],
+    'simple_prep_polar': [case_prep_polar],
+    'simple_prep_power': [case_prep_power],
+    'simple_prep_taper': [case_prep_taper],
+    'simple_rec_planes': [case_rec_planes],
+    'simple_rec_insert': [case_rec_insert],
+    'simple_rec_fold': [case_rec_fold],
 }
 
 
@@ -649,7 +810,8 @@ def run_text(k, source, case, cxx, work, tag, metal):
     outs = {}
     for name, dtype in zip(k['outputs'], k['dtypes']):
         data = open(os.path.join(d, name + '.out'), 'rb').read()
-        outs[name] = struct.unpack('<%d%s' % (len(data) // 4, STRUCT_CODES[dtype]), data)
+        # a complex output is read as its floats
+        outs[name] = struct.unpack('<%d%s' % (len(data) // 4, STRUCT_CODES.get(dtype, 'f')), data)
     return 'ran', outs, ''
 
 

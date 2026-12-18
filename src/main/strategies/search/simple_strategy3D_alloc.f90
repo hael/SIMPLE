@@ -5,7 +5,7 @@ use simple_builder, only: builder
 implicit none
 #include "simple_local_flags.inc"
 
-public :: s3D, clean_strategy3D, prep_strategy3D, prep_strategy3D_thread
+public :: s3D, clean_strategy3D, prep_strategy3D, prep_strategy3D_thread, closest_direction
 public :: ref_state_from_index, ref_proj_from_index
 private
 
@@ -15,6 +15,7 @@ type strategy3D_alloc
     real                        :: shift_prior_sigma2      = 0.    ! shift prior variance per axis for the view solve
     real(dp)                    :: cont_shift_prior_sigma2 = 0._dp ! Cartesian variance in native pixels
     logical,        allocatable :: state_exists(:)                 ! indicates state existence
+    real,           allocatable :: dir_normals(:,:)                ! the projection directions' normals (3, directions)
     ! per thread allocation
     type(ran_tabu), allocatable :: rts(:)                          ! stochastic search order generators
     type(ran_tabu), allocatable :: rts_inpl(:)                     ! stochastic search order generators for inpls
@@ -105,6 +106,12 @@ contains
                 s3D%inpl_order       = 1
                 if( allocated(s3D%srch_order_sub) ) s3D%srch_order_sub = 0
         end select
+        ! the directions' normals, made once for every particle's nearest direction
+        if( allocated(s3D%dir_normals) ) deallocate(s3D%dir_normals)
+        allocate(s3D%dir_normals(3,build%eulspace%get_noris()))
+        do istate = 1, size(s3D%dir_normals,2)
+            s3D%dir_normals(:,istate) = build%eulspace%get_normal(istate)
+        enddo
         ! The view solve uses the same shift prior variance as the probability table.
         s3D%shift_prior_sigma2 = 0.
         if( params%l_shift_prior .and. l_prob_mode ) s3D%shift_prior_sigma2 = shift_prior_sigma2(build%spproj_field, params%lp / params%smpd)
@@ -117,6 +124,32 @@ contains
             enddo
         endif
     end subroutine prep_strategy3D
+
+    ! The direction of eulspace nearest to a pose, the first of equals: find_closest_proj with the directions'
+    ! normals of the pass's table, or the search itself where no pass made the table of these directions
+    integer function closest_direction( eulspace, o ) result( closest )
+        class(oris), intent(in) :: eulspace
+        class(ori),  intent(in) :: o
+        real    :: normal(3), dist, dist_min
+        integer :: i
+        closest = 0
+        if( allocated(s3D%dir_normals) )then
+            if( size(s3D%dir_normals,2) == eulspace%get_noris() ) closest = 1
+        endif
+        if( closest == 0 )then
+            closest = eulspace%find_closest_proj(o)
+            return
+        endif
+        normal   = o%get_normal()
+        dist_min = myacos(dot_product(s3D%dir_normals(:,1), normal))
+        do i = 2, size(s3D%dir_normals,2)
+            dist = myacos(dot_product(s3D%dir_normals(:,i), normal))
+            if( dist < dist_min )then
+                dist_min = dist
+                closest  = i
+            endif
+        enddo
+    end function closest_direction
 
     ! init thread specific search arrays
     subroutine prep_strategy3D_thread( ithr )
@@ -136,6 +169,7 @@ contains
         integer :: ithr
         s3D%cont_shift_prior_sigma2 = 0._dp
         if( allocated(s3D%state_exists)        ) deallocate(s3D%state_exists)
+        if( allocated(s3D%dir_normals)         ) deallocate(s3D%dir_normals)
         if( allocated(s3D%srch_order)          ) deallocate(s3D%srch_order)
         if( allocated(s3D%inpl_order)          ) deallocate(s3D%inpl_order)
         if( allocated(s3D%srch_order_sub)      ) deallocate(s3D%srch_order_sub)

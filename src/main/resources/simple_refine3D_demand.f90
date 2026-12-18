@@ -14,10 +14,12 @@ contains
 
     ! a part's iteration: its matcher at a batch of batchsz over nptcls particles in nbatches batches at nthr
     ! threads, its pass buffer (records at the cropped box when l_records), its half of the reconstruction, and on
-    ! the GPU route the resident references, the match's work in flight and the MLX cache limit (gpu_* bytes; 0 on the CPU route)
+    ! the GPU route the resident references (with the observations kept on the card), the match's work in flight and
+    ! the MLX cache limit (gpu_* bytes; 0 on the CPU route); l_card: the particles are prepared and inserted there
     subroutine refine3D_part_demand( params, nptcls, batchsz, nbatches, nthr, l_block, l_rows, l_records, &
-        &gpu_resident, gpu_work, gpu_cache, held, d )
-        use simple_defs,               only: MAXIMGBATCHSZ
+        &gpu_resident, gpu_work, gpu_cache, held, l_card, d )
+        use simple_defs,               only: MAXIMGBATCHSZ, OSMPL_PAD_FAC
+        use simple_rec_insert_device,  only: rec_insert_work_bytes
         use simple_matcher_memory,     only: matcher_memory_terms, matcher_block_kernel_bytes, matcher_shiftmap_bytes
         use simple_matcher_ptcl_io,    only: imgbatch_bytes, pass_buffer_need_bytes
         use simple_stack_read_session, only: prefetch_held_bytes
@@ -27,9 +29,10 @@ contains
         integer,           intent(in)    :: nptcls, batchsz, nbatches, nthr
         logical,           intent(in)    :: l_block, l_rows, l_records
         integer(int64),    intent(in)    :: gpu_resident, gpu_work, gpu_cache
-        integer(int64),    intent(in)    :: held ! what the process holds when its pass starts (project, builder)
+        integer(int64),    intent(in)    :: held   ! what the process holds when its pass starts (project, builder)
+        logical,           intent(in)    :: l_card ! the part's particles are prepared and inserted on the GPU
         class(demand),     intent(inout) :: d
-        integer(int64) :: fixed, per_ptcl
+        integer(int64) :: fixed, per_ptcl, npd
         integer        :: nhalf, nsym, buffer_box
         call d%new('part')
         if( held > 0_int64 ) call d%add_host('held at start', held, DEMAND_FIXED)
@@ -51,8 +54,15 @@ contains
         call d%add_host('reconstruction image batch', imgbatch_bytes(params%box, MAXIMGBATCHSZ), DEMAND_FIXED)
         call d%add_host('reconstruction half', &
             &reconstructor_accum_bytes(params%box_crop, params%smpd_crop, nsym, nhalf), DEMAND_FIXED)
-        call d%add_host('reconstruction walk', reconstructor_walk_bytes(params%box_crop, min(nhalf, MAXIMGBATCHSZ)), DEMAND_FIXED)
-        call d%add_host('reconstruction planes', rec_obs_batch_bytes(params%box_crop, nthr), DEMAND_FIXED)
+        if( l_card )then
+            ! the insertion runs on the device: the host takes the finished half lattice, the device the lattice's work
+            npd = int(OSMPL_PAD_FAC * params%box_crop, int64)
+            call d%add_host('device half lattice', 12_int64 * (npd / 2_int64 + 1_int64) * npd * npd, DEMAND_FIXED)
+            call d%add_device('GPU insertion', rec_insert_work_bytes(params%box_crop), DEMAND_FIXED)
+        else
+            call d%add_host('reconstruction walk', reconstructor_walk_bytes(params%box_crop, min(nhalf, MAXIMGBATCHSZ)), DEMAND_FIXED)
+            call d%add_host('reconstruction planes', rec_obs_batch_bytes(params%box_crop, nthr), DEMAND_FIXED)
+        endif
         if( gpu_resident > 0_int64 ) call d%add_device('GPU references', gpu_resident, DEMAND_FIXED)
         if( gpu_work     > 0_int64 ) call d%add_device('GPU work',       gpu_work,     DEMAND_FIXED)
         if( gpu_cache    > 0_int64 ) call d%add_device('MLX cache limit', gpu_cache,   DEMAND_FIXED)
@@ -238,15 +248,16 @@ contains
         resident = 0_int64
         work     = 0_int64
         call refine3D_part_demand(params, nptcls_part, batch, nbatches, team, .not. l_neigh, .not. l_neigh, &
-            &params%box_crop < params%box, resident, work, 0_int64, 0_int64, part_cpu)
+            &params%box_crop < params%box, resident, work, 0_int64, 0_int64, .false., part_cpu)
         if( l_gpu )then
             ! the device holds the reference bank in both of its forms and a match's work in flight, at its cap
             resident = 2_int64 * polarft_refs_bytes(params%pftsz, max(1, params%kfromto(1)), params%box_crop, &
                 &params%nspace * params%nstates)
             work     = GPU_WORK_CAP
         endif
+        ! a GPU part prepares and inserts on the card: no records on the host
         call refine3D_part_demand(params, nptcls_part, batch, nbatches, team, .not. l_neigh, .not. l_neigh, &
-            &params%box_crop < params%box, resident, work, 0_int64, 0_int64, part_gpu)
+            &params%box_crop < params%box .and. .not. l_gpu, resident, work, 0_int64, 0_int64, l_gpu, part_gpu)
         call refine3D_master_demand(params, params%nptcls, l_gpu, params%l_trail_rec, held, master)
     end subroutine planned_demands
 

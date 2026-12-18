@@ -11,6 +11,7 @@ use simple_forked_process,          only: forked_process, FORK_STATUS_FAILED, FO
 use simple_gpu_budget,              only: gpu_budget
 use simple_gpu_device,              only: gpu_device
 use simple_gpu_traffic,             only: gpu_traffic
+use simple_gpu_array_device,        only: gpu_array
 use simple_pftc_device,             only: pftc_match_device, pftc_shift_lattice
 use simple_pftc_device_factory,     only: make_pftc_match_device
 use simple_rnd,                     only: rnd_key, rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
@@ -18,6 +19,7 @@ use simple_string,                  only: string
 use simple_test_pftc_match_fixture, only: pftc_match_device_host, match_record, match_agreement, compare_match_records,&
     &pftc_match_device_plant, MATCH_PLANT_NONE, MATCH_PLANT_CUTOFF, MATCH_PLANT_SPACING, MATCH_PLANT_SHIFT_SCALE
 use simple_test_pftc_ref_fixture,   only: pftc_planted, pftc_planted_spec, PFTC_REF_PLANT_NONE,&
+    &pftc_reference, PFTC_REF_PLANT_ROTATION_OFF,&
     &PFTC_REF_PLANT_OTHER_HALF_WEIGHTS, PFTC_REF_PLANT_SCREEN_ROTATIONS
 use simple_test_utils,              only: assert_true, assert_int, assert_char
 implicit none
@@ -35,6 +37,10 @@ integer,          parameter :: SCENARIO_REFUSED   = 5     ! matches after the de
 ! a mode or a rotation; a mode's loss over max(1, loss) and its width in pixels; the fitted losses' root mean
 ! square in nats and a fitted shift in pixels
 double precision, parameter :: ROWS_RMS_NATS      = 6.d-4
+! a particle's residual a shell on the device against the reference at the same pose, relative rms
+double precision, parameter :: RESID_TOL          = 6.d-7
+! held particles against the same handed over: the drawn losses, rms in nats
+double precision, parameter :: HELD_ROWS_NATS     = 6.5d-5
 double precision, parameter :: LOWS_MAX_NATS      = 4.d-4 ! a pair's least loss over the rotations, largest difference in nats
 integer,          parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
 integer,          parameter :: POOL_SMALL = 0, SCREEN_SMALL = 0
@@ -238,6 +244,9 @@ contains
         spec = match_spec(36., 80, 96, 2, 'yes ')
         call test_gpu_match(spec, 'cropped, two states, 224 rotations', MATCH_FORM_ALL)
         call test_gpu_match_plants()
+        call test_gpu_residuals(match_spec(36., 80, 96, 2, 'yes '), 'cropped, two states')
+        call test_gpu_residuals(match_spec(36., 80, 80, 1, 'flip'), 'uncropped, one state')
+        call test_gpu_match_held(match_spec(36., 80, 96, 2, 'yes '), 'cropped, two states')
     end subroutine run_all_polarft_match_device_tests
 
     ! cropped and not, one to three states, the three transfer-function modes, and the rotation counts the kernels
@@ -526,6 +535,168 @@ contains
         call run_gpu_match(match_spec(36., 80, 96, 1, 'yes '), MATCH_FORM_ROWS_PLANT, PFTC_REF_PLANT_NONE, MATCH_PLANT_NONE, agree, l_ran, over_tile)
         call assert_true(agree%lows_max > LOWS_MAX_NATS, 'the drawn loss given as the least puts the least losses outside their bound')
     end subroutine test_gpu_match_plants
+
+    ! A batch whose particles are held on the device matches as the same batch whose terms the host hands over: the
+    ! terms made on the device are the host's, the norms come from the powers a shell
+    subroutine test_gpu_match_held( spec, label )
+        type(pftc_planted_spec), intent(in) :: spec
+        character(len=*),        intent(in) :: label
+        integer,                  parameter           :: PROJS_NS = 4
+        class(pftc_planted),      allocatable, target :: fx
+        class(match_record),      allocatable         :: rec_host, rec_held
+        class(pftc_match_device), allocatable         :: device
+        class(gpu_array),         allocatable         :: hpft, hctf
+        type(match_agreement) :: agree
+        type(gpu_device)      :: gpu
+        type(gpu_budget),  target :: budget
+        type(gpu_traffic), target :: traffic
+        type(rnd_key) :: scope
+        character(len=:), allocatable :: message
+        integer,          allocatable :: irefs(:), iptcls(:), kinds(:)
+        real(dp),         allocatable :: priors(:), temps(:)
+        real,             allocatable :: powers(:,:)
+        complex,          allocatable :: pft(:,:)
+        real    :: sigma_px, radius_disk
+        integer :: status, i, k, nrefs, n, nper, kf(2)
+        write(*,'(A)') 'test_gpu_match_held: '//label
+        call traffic%new
+        if( .not. gpu_here(gpu, 'the match of held particles') ) return
+        allocate(fx, rec_host, rec_held)
+        call fx%new(spec, 1)
+        scope = rnd_scope_key(20261217_int64, RND_PROG_REFINE3D, RND_PASS_ALIGN, 1)
+        call fx%calc%set_rnd_scope(scope)
+        nrefs       = spec%nspace * spec%nstates
+        n           = spec%nptcls
+        nper        = min(spec%nspace, (PROJS_NS + spec%nstates - 1) / spec%nstates)
+        irefs       = [(i, i=1,nrefs)]
+        iptcls      = [(i, i=1,n)]
+        sigma_px    = fx%p%shift_sigma / fx%p%smpd
+        radius_disk = min(3. * sigma_px, 0.5 * real(spec%box) - 1.)
+        kf          = fx%calc%get_kfromto()
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call make_pftc_match_device(budget, traffic, device, status, message)
+        call assert_int(0, status, 'the matching device is made; '//label)
+        if( status /= 0 ) return
+        call fx%calc%adopt_matcher(device)
+        call fx%calc%load_matcher(nrefs, irefs, spec%nspace, spec%nstates, nper, PROJS_NS, sigma_px, radius_disk, status, message)
+        call assert_int(0, status, 'the matching device takes the pass; '//label)
+        if( status /= 0 ) return
+        allocate(kinds(n), priors(n), temps(n), powers(kf(2)-kf(1)+1,n), pft(fx%calc%get_pftsz(),kf(1):kf(2)))
+        kinds  = PFTC_MAP_WINDOW
+        priors = 0.d0
+        do i = 1, n
+            temps(i) = real(fx%calc%ptcl_posterior_temp(i), dp) / real(fx%p%prob_beta, dp)
+            call fx%calc%get_ptcl_pft(i, pft)
+            do k = kf(1), kf(2)
+                powers(k-kf(1)+1,i) = sum(real(pft(:,k) * conjg(pft(:,k))))
+            enddo
+        enddo
+        ! the host hands the terms over; then the same particles held, their norms from the powers
+        call rec_host%run(fx%calc, nrefs, spec%nstates, nper * spec%nstates, kinds, priors)
+        call fx%calc%match_hold(n, iptcls, hpft, hctf)
+        call fx%calc%set_ptcls_held(n, iptcls, powers, hpft, hctf, kf(2) - kf(1) + 1)
+        call rec_held%run(fx%calc, nrefs, spec%nstates, nper * spec%nstates, kinds, priors)
+        call compare_match_records(rec_held, rec_host, temps, agree)
+        write(*,'(A,I0,A,I0,A,2(1X,ES9.2),A,I0,A,I0,A,I0)') '    rows ', agree%npairs, ', other draws ', agree%nchanged,&
+            &'; drawn loss rms, max (nats)', agree%rows_rms, agree%rows_max, '; particles of another pool ', agree%npool,&
+            &'; refined ', agree%nrefined, ', not by the other ', agree%nmissing
+        call assert_true(agree%npairs > 0 .and. agree%nrefined > 0, 'held particles are matched and refined; '//label)
+        call assert_true(agree%rows_rms <= HELD_ROWS_NATS .and. 10000 * (agree%nchanged - CHANGED_SMALL) <= CHANGED_PER_10000 * (agree%npairs + agree%nchanged) .and.&
+            &agree%npool == 0 .and. agree%nmissing == 0, 'held particles match as the same particles handed over; '//label)
+        call hpft%kill
+        call hctf%kill
+        call fx%calc%drop_matcher
+        call budget%kill
+        call traffic%kill
+        call fx%kill
+    end subroutine test_gpu_match_held
+
+    ! The residuals a shell of poses on grid rotations, of particles held on the device: against the reference in
+    ! double at the same pose, and against the host's. Planted: the reference one rotation off must show
+    subroutine test_gpu_residuals( spec, label )
+        type(pftc_planted_spec), intent(in) :: spec
+        character(len=*),        intent(in) :: label
+        class(pftc_planted),      allocatable, target :: fx
+        class(pftc_match_device), allocatable         :: device
+        class(gpu_array),         allocatable         :: hpft, hctf
+        type(pftc_reference) :: ref
+        type(gpu_device)     :: gpu
+        type(gpu_budget),  target :: budget
+        type(gpu_traffic), target :: traffic
+        type(rnd_key) :: scope
+        character(len=:), allocatable :: message
+        integer,          allocatable :: irefs(:), slots(:), iptcls(:), prefs(:), irots(:)
+        real,             allocatable :: shifts(:,:), resid(:,:), host(:)
+        real(dp),         allocatable :: sig(:)
+        real(dp) :: num, den, worst, worst_host, worst_plant, hn, hd
+        real     :: sigma_px, radius_disk
+        integer  :: status, i, nrefs, n, kf(2), nrots, iplant
+        write(*,'(A)') 'test_gpu_residuals: '//label
+        call traffic%new
+        if( .not. gpu_here(gpu, 'the residuals on the device') ) return
+        allocate(fx)
+        call fx%new(spec, 1)
+        scope = rnd_scope_key(20261217_int64, RND_PROG_REFINE3D, RND_PASS_ALIGN, 1)
+        call fx%calc%set_rnd_scope(scope)
+        nrefs       = spec%nspace * spec%nstates
+        n           = spec%nptcls
+        irefs       = [(i, i=1,nrefs)]
+        sigma_px    = fx%p%shift_sigma / fx%p%smpd
+        radius_disk = min(3. * sigma_px, 0.5 * real(spec%box) - 1.)
+        kf          = fx%calc%get_kfromto()
+        nrots       = fx%calc%get_nrots()
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call make_pftc_match_device(budget, traffic, device, status, message)
+        call assert_int(0, status, 'the matching device is made; '//label)
+        if( status /= 0 ) return
+        call fx%calc%adopt_matcher(device)
+        call fx%calc%load_matcher(nrefs, irefs, spec%nspace, spec%nstates, 0, 0, sigma_px, radius_disk, status, message)
+        call assert_int(0, status, 'the matching device takes the pass; '//label)
+        if( status /= 0 ) return
+        ! every particle held, each at a pose of its own: a reference, a grid rotation, a shift of the reference
+        allocate(slots(n), iptcls(n), prefs(n), irots(n), shifts(2,n), resid(kf(1):kf(2),n), host(kf(1):kf(2)), sig(kf(1):kf(2)))
+        do i = 1, n
+            slots(i)    = i
+            iptcls(i)   = i
+            prefs(i)    = 1 + modulo(7 * i, nrefs)
+            irots(i)    = 1 + modulo(31 * i, nrots)
+            shifts(:,i) = [0.37 * real(modulo(i, 5) - 2), -0.21 * real(modulo(i, 7) - 3)]
+        enddo
+        call fx%calc%match_hold(n, iptcls, hpft, hctf)
+        call fx%calc%match_residuals(hpft, hctf, kf(2) - kf(1) + 1, n, slots, iptcls, prefs, irots, shifts, resid)
+        call ref%new(fx%calc, fx%sigma2, spec%box)
+        worst       = 0._dp
+        worst_host  = 0._dp
+        worst_plant = huge(worst_plant)
+        do iplant = 0, 1
+            if( iplant == 1 ) call ref%set_plant(PFTC_REF_PLANT_ROTATION_OFF)
+            do i = 1, n
+                call ref%residual(prefs(i), i, irots(i), real(shifts(:,i), dp), sig)
+                num = sum((real(resid(:,i), dp) - sig)**2)
+                den = sum(sig**2)
+                if( iplant == 0 )then
+                    worst = max(worst, sqrt(num / den))
+                    call fx%calc%gen_sigma_contrib(prefs(i), i, shifts(:,i), irots(i), host)
+                    hn = sum((real(host, dp) - sig)**2)
+                    hd = sum(sig**2)
+                    worst_host = max(worst_host, sqrt(hn / hd))
+                else
+                    worst_plant = min(worst_plant, sqrt(num / den))
+                endif
+            enddo
+        enddo
+        write(*,'(A,3(1X,ES9.2))') '    residual a particle, relative rms: device against the reference, host against it, least with the rotation off:',&
+            &worst, worst_host, worst_plant
+        call assert_true(worst <= RESID_TOL, 'the device''s residuals are the reference''s at the same pose; '//label)
+        call assert_true(worst_plant > 30._dp * RESID_TOL, 'a residual one rotation off is seen; '//label)
+        call hpft%kill
+        call hctf%kill
+        call ref%kill
+        call fx%calc%drop_matcher
+        call budget%kill
+        call traffic%kill
+        call fx%kill
+    end subroutine test_gpu_residuals
 
     ! whether the GPU's tests run here: a build with MLX on a node whose GPU this process can use
     logical function gpu_here( gpu, what )

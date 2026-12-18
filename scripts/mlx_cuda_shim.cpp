@@ -275,12 +275,25 @@ inline float exp(float a) { return std::expf(a); }
 inline float sqrt(float a) { return std::sqrtf(a); }
 inline float sincos(float a, float& c) { c = std::cosf(a); return std::sinf(a); }
 inline float4 exp(float4 a) { return float4(std::expf(a.x), std::expf(a.y), std::expf(a.z), std::expf(a.w)); }
+inline float floor(float a) { return std::floorf(a); }
+inline float ceil(float a) { return std::ceilf(a); }
+inline float round(float a) { return std::roundf(a); }
+inline float fabs(float a) { return std::fabsf(a); }
 namespace precise {
 inline float exp(float a) { return std::expf(a); }
 inline float sin(float a) { return std::sinf(a); }
 inline float cos(float a) { return std::cosf(a); }
+inline float sqrt(float a) { return std::sqrtf(a); }
+inline float atan2(float a, float b) { return std::atan2f(a, b); }
 }  // namespace precise
 }  // namespace metal
+inline unsigned int simd_or(unsigned int v) {
+  uint32_t all[32];
+  simple_block::exchange(simple_block::bits(v), all);
+  unsigned int m = 0u;
+  for (int i = 0; i < 32; ++i) m |= all[i];
+  return m;
+}
 // a group's reductions, over its 32 threads in their order
 inline float simd_sum(float v) {
   uint32_t all[32];

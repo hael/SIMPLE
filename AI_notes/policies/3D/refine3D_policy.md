@@ -527,6 +527,12 @@ and the drawn rows within 18 tempered units of its best (a row further off weigh
 `cont_view` they are the refined pairs alone, whatever their rows drew, from which each state's view seed is
 drawn as below.
 
+*The particle on the GPU route.* A pass whose table is matched on the device prepares its particles there from their raw
+images, scores them there, takes each committed pose's sigma2 residual there (at a grid pose from the matching
+device, after a view solve from the view device at the committed pose itself) and inserts them there: no polar
+transform and no cropped record comes to the host, and the pass keeps no record buffer
+([MLX backend policy](../mlx_backend_policy.md), section 11).
+
 The probabilistic tables score with the calibrated likelihood path: the
 stored distances are noise-normalized negative log-likelihoods for the
 Euclidean objective (`objfun=euclid`; the tables' constructors refuse the
@@ -1288,7 +1294,10 @@ reconstruction after the search-phase teardown takes its images from the
 pass's particle buffer: the raw images, or, when it reconstructs at a cropped
 box from a polar search, the cropped observations the search kept as records.
 Only when the buffer does not fit its memory budget does the reconstruction
-read the stacks again, once per particle. Do not add further reads unless the
+read the stacks again, once per particle. On the GPU route the observations
+stay on the device instead (a batch's while the device's share has room); the
+insertion prepares the others again from the buffer's raw images, or from the
+stacks where the buffer did not fit. Do not add further reads unless the
 performance contract is explicitly changed.
 
 The downscaled particle cache is a 2D-only feature: `refine3D` rejects
@@ -1348,8 +1357,10 @@ spacing. The solver also needs a padded B-spline reference for each state and ha
   that made the data (up to 3e-2 pixels and cells on planted sections); the
   direct sum took the view pass of a beta-galactosidase `solve3D` from 42 to
   27 s and streptavidin's from 36 to 20 s (slowest of three parts), at 3.98
-  against 4.03 A and at 3.12 A both. The committed pose's sigma2 residual is
-  still taken on the grid section at the nearest grid rotation.
+  against 4.03 A and at 3.12 A both. On the CPU route the committed pose's
+  sigma2 residual is still taken on the grid section at the nearest grid
+  rotation (off by up to 1.4e-2, relative, between grid rotations); on the GPU
+  route it is the view device's, at the committed pose.
   On the GPU route (`mlx=yes` or `auto`, `objfun=euclid`) the cost's sums are
   computed on the device and the batch's solves run as *lanes*
   (`pftc_view_lane`): the team begins every solve, each round evaluates the

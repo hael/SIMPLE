@@ -20,6 +20,7 @@ use simple_pftc_shsrch_grad,       only: pftc_shsrch_grad
 use simple_polarft_calc,           only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl,&
     &PFTC_BLOCK_NB
 use simple_srch_sort_loc,          only: minnloc
+use simple_strategy3D_alloc,       only: closest_direction
 use simple_type_defs,              only: OBJFUN_EUCLID
 implicit none
 
@@ -947,7 +948,7 @@ contains
         integer,              intent(out)   :: prev_state, prev_proj
         call tab%b_ptr%spproj_field%get_ori(iptcl_loc, o_prev_loc)
         prev_state = o_prev_loc%get_state()
-        prev_proj  = tab%b_ptr%eulspace%find_closest_proj(o_prev_loc)
+        prev_proj  = closest_direction(tab%b_ptr%eulspace, o_prev_loc)
     end subroutine get_particle_context
 
     subroutine estimate_shift_seed( self, tab, iptcl_loc, ithr_loc, prev_state, prev_proj, o_prev_loc, shift_seed, irot_seed )

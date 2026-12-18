@@ -115,7 +115,152 @@ contains
         call assert_true(traffic%peak_bytes() > 0, 'PCG device records its allocator peak before teardown')
         deallocate(device)
         call test_gpu_phantom(key, 'GPU')
+        call test_obs_without_room()
     end subroutine
+
+    ! A pass keeps its batches' observations on the device for the insertion while its share has room. With room
+    ! for one batch of four, the three others are prepared again from their images at the insertion, and the
+    ! maps are those of a pass that kept every batch. A batch is more than one chunk of the preparation
+    subroutine test_obs_without_room()
+        use, intrinsic :: iso_fortran_env, only: int64
+        integer,           parameter :: NP = 384, NB = 96
+        real,              parameter :: ROOM_MAP_RTOL = 2.2e-6
+        character(len=12), parameter :: PRODUCTS(*)   = [character(len=12) :: '_even','_odd','']
+        type(string) :: saved, truth_mean, truth_diff, fname
+        class(image), allocatable :: img
+        real,         allocatable :: expected(:,:,:), actual(:,:,:)
+        integer(int64) :: batch_bytes
+        real           :: rel, worst
+        integer        :: nfail0, labels(NP), i, s, nkept, nrefused
+        logical        :: l_ran
+        write(*,'(A)') 'test_obs_without_room'
+        nfail0 = tests_failed
+        call enter_fixture('rec_obs_room', saved, root)
+        call create_flex_pca_phantom_fixture(root,NTHR,truth(1),truth(2),truth_mean,truth_diff,oritab,stack,nptcls=NP)
+        labels = [(conformer(i),i=1,NP)]
+        batch_bytes = 0_int64
+        call card_pass('kept', labels, NB, .false., batch_bytes, nkept, nrefused, l_ran)
+        call assert_true(l_ran, 'the particles'' devices take the pass')
+        if( l_ran )then
+            call assert_true(nkept == NP / NB .and. nrefused == 0, 'a share with room keeps every batch''s observations')
+            call card_pass('room', labels, NB, .true., batch_bytes, nkept, nrefused, l_ran)
+            call assert_true(nkept == 1 .and. nrefused == NP / NB - 1, 'a share with room for one batch keeps one')
+            allocate(img)
+            call img%new([FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX],FLEX_PHANTOM_SMPD)
+            worst = 0.
+            do s = 1, NSTATES
+                do i = 1, size(PRODUCTS)
+                    fname = state_map_fname(s,trim(PRODUCTS(i)))
+                    call img%read(root//'/kept/'//fname)
+                    expected = img%get_rmat()
+                    call img%read(fname)
+                    actual = img%get_rmat()
+                    rel    = norm2(expected-actual)/max(tiny(1.), norm2(expected))
+                    worst  = max(worst,rel)
+                    call assert_true(rel < ROOM_MAP_RTOL, 'observations prepared again give the kept ones'' '//fname%to_char())
+                enddo
+            enddo
+            write(*,'(A,ES12.4)') 'largest map relative L2 difference, observations kept and prepared again: ', worst
+            call img%kill()
+        endif
+        call simple_chdir(root)
+        call leave_fixture(saved,root,nfail0)
+    end subroutine test_obs_without_room
+
+    ! One pass in directory dir: the particles prepared on the device in batches of nb that keep their
+    ! observations, inserted there, and the maps solved on the host. l_tight leaves room for one batch and a half
+    ! of batch_bytes, which the pass without it reports. l_ran false: no device took the pass
+    subroutine card_pass( dir, labels, nb, l_tight, batch_bytes, nkept, nrefused, l_ran )
+        use, intrinsic :: iso_fortran_env, only: int64
+        use simple_parameters,             only: parameters
+        use simple_builder,                only: builder
+        use simple_eo_partition,           only: ensure_field_halves
+        use simple_gpu_budget,             only: gpu_budget
+        use simple_gpu_device,             only: gpu_device
+        use simple_gpu_traffic,            only: gpu_traffic
+        use simple_matcher_gpu_ptcls,      only: gpu_ptcl_flow
+        use simple_matcher_ptcl_io,        only: prepimgbatch, killimgbatch, ptcl_read_session
+        use simple_rec3D_exec,             only: rec3D_worker_exec, rec3D_master_exec, rec_assemble_bench
+        character(len=*), intent(in)    :: dir
+        integer,          intent(in)    :: labels(:), nb
+        logical,          intent(in)    :: l_tight
+        integer(int64),   intent(inout) :: batch_bytes
+        integer,          intent(out)   :: nkept, nrefused
+        logical,          intent(out)   :: l_ran
+        class(parameters),    allocatable         :: params
+        class(builder),       allocatable         :: build
+        class(cmdline),       allocatable         :: cline
+        class(gpu_ptcl_flow), allocatable         :: flow
+        type(gpu_budget),     allocatable, target :: budget
+        type(gpu_traffic),    allocatable, target :: traffic
+        character(len=:),     allocatable         :: message
+        real,                 allocatable         :: powers(:,:)
+        integer,              allocatable         :: pinds(:)
+        type(rec_assemble_bench) :: bench
+        type(ptcl_read_session)  :: rsess
+        type(gpu_device)         :: gpu
+        integer(int64)           :: room, nbytes
+        real                     :: ring(2,4,1)
+        integer                  :: status, i0, i
+        nkept    = 0
+        nrefused = 0
+        call make_project(dir, labels)
+        allocate(params, build, cline, flow, budget, traffic)
+        call cline%set('prg',         'reconstruct3D')
+        call cline%set('projfile',    'phantom.simple')
+        call cline%set('mkdir',       'no')
+        call cline%set('nstates',     NSTATES)
+        call cline%set('mskdiam',     FLEX_PHANTOM_MSKDIAM)
+        call cline%set('pgrp',        'c1')
+        call cline%set('postprocess', 'no')
+        call cline%set('oritype',     'ptcl3D')
+        call cline%set('objfun',      'cc')
+        call cline%set('automsk',     'no')
+        call cline%set('filt_mode',   'none')
+        call cline%set('mlx',         'no')
+        call cline%set('nthr',        NTHR)
+        call build%init_params_and_build_general_tbox(cline, params)
+        call build%build_strategy3D_tbox(params)
+        call ensure_field_halves(build%spproj, params%oritype, params%projfile)
+        call gpu%new
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call gpu%kill
+        call traffic%new
+        call flow%new(budget, traffic, status, message)
+        if( status == 0 )then
+            ! no rings are read: one shell of four angles
+            ring = reshape([0., -2., 2., 0., 0., 2., -2., 0.], [2,4,1])
+            call flow%load(params, build, 2, ring, status, message)
+        endif
+        l_ran = status == 0
+        if( l_ran )then
+            if( l_tight )then
+                ! another tenant of the share
+                room = budget%share_bytes() - budget%resident_bytes() - budget%work_bytes()
+                call budget%hold_resident(room - (3_int64 * batch_bytes) / 2_int64)
+            endif
+            pinds = [(i, i=1,size(labels))]
+            allocate(powers(1,nb))
+            call prepimgbatch(params, build, nb)
+            call rsess%new(params)
+            do i0 = 1, size(pinds), nb
+                call rsess%read(params, build, nb, pinds(i0:i0+nb-1), [1,nb])
+                call flow%prepare_batch(params, build, nb, pinds(i0:i0+nb-1), build%imgbatch(:nb), .true., powers)
+            enddo
+            call rsess%kill
+            call killimgbatch(build)
+            call flow%kept_count(nkept, nrefused, nbytes)
+            if( .not. l_tight ) batch_bytes = nbytes / int(max(1, nkept), int64)
+            call rec3D_worker_exec(params, build, cline, pinds, ptcls=flow)
+            call rec3D_master_exec(params, build, cline, bench, .false.)
+        endif
+        call flow%kill
+        call budget%kill
+        call traffic%kill
+        call build%kill_strategy3D_tbox
+        call build%kill_general_tbox
+        call cline%kill
+    end subroutine card_pass
 
 #ifdef MACOSX
     ! The host arrays are resident at both markers. The three copies between them belong to MLX.

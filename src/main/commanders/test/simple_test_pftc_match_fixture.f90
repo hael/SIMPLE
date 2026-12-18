@@ -10,6 +10,7 @@ use simple_defs_pftc,              only: PFTC_NTILE, PFTC_MAP_CENTRED, PFTC_MAP_
     &PFTC_PAIR_Y, PFTC_PAIR_REF, PFTC_PAIR_WIDTH, PFTC_PAIR_NODE, PFTC_PAIR_SCREEN, PFTC_PAIR_NODE_BASE
 use simple_pftc_device,            only: pftc_match_device, pftc_match_setup, pftc_match_source, pftc_shift_lattice
 use simple_polarft_calc,           only: polarft_calc
+use simple_gpu_array_device,       only: gpu_array
 use simple_test_pftc_ref_fixture,  only: pftc_reference, reference_draw, reference_pool
 implicit none
 
@@ -71,6 +72,7 @@ type, extends(pftc_match_source) :: match_record
     procedure :: gather     => record_gather
     procedure :: take_rows  => record_take_rows
     procedure :: take_pairs => record_take_pairs
+    procedure :: held       => record_held
 end type match_record
 
 ! how two records of one batch agree: a device's against the stand-in's
@@ -164,6 +166,18 @@ contains
             enddo
         enddo
     end subroutine record_gather
+
+    ! the holders of the tile's particles where the calculator's batch is held on a device
+    subroutine record_held( self, itile, n, pft, ctf, nkh, slots, weights )
+        class(match_record),       intent(inout) :: self
+        integer,                   intent(in)    :: itile, n
+        class(gpu_array), pointer, intent(out)   :: pft, ctf
+        integer,                   intent(out)   :: nkh, slots(n)
+        real,                      intent(out)   :: weights(:)
+        integer :: f
+        f = self%first(itile)
+        call self%calc%match_held(n, self%iptcls(f:f+n-1), self%tiles(PFTC_TILE_HALF,itile), pft, ctf, nkh, slots, weights)
+    end subroutine record_held
 
     ! results are kept by the particle's label
     subroutine record_take_rows( self, itile, n, dists, irots, lows, npool )

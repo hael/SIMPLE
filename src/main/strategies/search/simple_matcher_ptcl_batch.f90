@@ -4,6 +4,8 @@ use simple_pftc_srch_api
 use simple_builder,                only: builder
 use simple_matcher_ptcl_io,        only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &records_open, record_slot, put_record
+use simple_matcher_gpu_ptcls,      only: gpu_ptcl_flow
+use simple_gpu_array_device,       only: gpu_array
 !$ use omp_lib,                    only: omp_get_max_threads
 use simple_matcher_2Dprep,         only: prepimg4align, prepimg4align_cropped, prepimg4align_cart, ptcl_on_disk
 use simple_cartft_calc,            only: cartft_calc
@@ -168,13 +170,14 @@ contains
     ! the only caller) and the polar particles unless the
     ! pass is Cartesian (l_cart_refine). The Cartesian slots are prepared first, from copies,
     ! because the polar preparation normalizes the images in place.
-    subroutine build_batch_particles3D( params, build, nptcls_here, pinds_here, tmp_imgs, tmp_imgs_pad, reads )
-        class(parameters),        intent(in)    :: params
-        class(builder),           intent(inout) :: build
-        integer,                  intent(in)    :: nptcls_here
-        integer,                  intent(in)    :: pinds_here(nptcls_here)
-        class(image),             intent(inout) :: tmp_imgs(:), tmp_imgs_pad(:)
-        class(ptcl_read_session), intent(inout) :: reads ! the read session of the pass
+    subroutine build_batch_particles3D( params, build, nptcls_here, pinds_here, tmp_imgs, tmp_imgs_pad, reads, ptcls )
+        class(parameters),              intent(in)    :: params
+        class(builder),                 intent(inout) :: build
+        integer,                        intent(in)    :: nptcls_here
+        integer,                        intent(in)    :: pinds_here(nptcls_here)
+        class(image),                   intent(inout) :: tmp_imgs(:), tmp_imgs_pad(:)
+        class(ptcl_read_session),       intent(inout) :: reads ! the read session of the pass
+        class(gpu_ptcl_flow), optional, intent(inout) :: ptcls ! present: the polar particles are prepared on the card
         logical :: l_polar, l_cart
         l_polar   = .not. params%l_cart_refine
         l_cart    = build%cftc%has_refs()
@@ -183,9 +186,41 @@ contains
         if( l_cart ) call prep_cart_batch_of_build(params, build, nptcls_here, pinds_here)
         if( params%l_cart_refine .and. .not. l_cart ) THROW_HARD('a Cartesian pass requires its references in build%cftc')
         if( .not. l_polar ) return
-        call polarize_batch_particles3D(params, build, nptcls_here, pinds_here, build%imgbatch(:nptcls_here), &
-            tmp_imgs, tmp_imgs_pad)
+        if( present(ptcls) )then
+            call polarize_batch_on_card(params, build, nptcls_here, pinds_here, build%imgbatch(:nptcls_here), ptcls)
+        else
+            call polarize_batch_particles3D(params, build, nptcls_here, pinds_here, build%imgbatch(:nptcls_here), &
+                tmp_imgs, tmp_imgs_pad)
+        endif
     end subroutine build_batch_particles3D
+
+    ! polarize_batch_particles3D with the preparation on the card: the raw images go up once, the polar transforms
+    ! stay there for the devices that read them (the calculator has its norms from the powers), and the
+    ! observations stay where the pass inserts
+    subroutine polarize_batch_on_card( params, build, nptcls_here, pinds_here, src_imgs, ptcls )
+        class(parameters),    intent(in)    :: params
+        class(builder),       intent(inout) :: build
+        integer,              intent(in)    :: nptcls_here
+        integer,              intent(in)    :: pinds_here(nptcls_here)
+        class(image),         intent(inout) :: src_imgs(nptcls_here)
+        class(gpu_ptcl_flow), intent(inout) :: ptcls
+        real,             allocatable :: powers(:,:)
+        class(gpu_array), pointer     :: hpft, hctf
+        integer :: i, pdim(3), nk, ihalf, nheld, nkh
+        pdim = build%pftc%get_pdim_interp()
+        nk   = pdim(3) - pdim(2) + 1
+        ! a scored particle in no even/odd half stops (get_half)
+        do i = 1, nptcls_here
+            ihalf = build%spproj_field%get_half(pinds_here(i))
+        end do
+        allocate(powers(nk,nptcls_here))
+        call ptcls%prepare_batch(params, build, nptcls_here, pinds_here, src_imgs, ptcls%keeps(), powers)
+        do i = 1, nptcls_here
+            call build%pftc%set_eo(pinds_here(i), build%spproj_field%get_eo(pinds_here(i)) == 0)
+        end do
+        call ptcls%batch_in_hand(hpft, hctf, nheld, nkh)
+        call build%pftc%set_ptcls_held(nptcls_here, pinds_here, powers, hpft, hctf, nkh)
+    end subroutine polarize_batch_on_card
 
     ! The inputs of prep_cart_batch from the project: the stored shifts on the cropped grid, the
     ! CTF parameters, the noise mask and, under euclid only, the two global spectra and the

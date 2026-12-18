@@ -68,6 +68,9 @@ real(dp),         parameter :: ZERO_RESIDUAL_TOL  = 1.d-5
 real(dp),         parameter :: GRID_RESIDUAL_RTOL = 1.d-5
 ! the device sums in float32: its cost, gradient and matrix against the host's, relative to each one's largest term
 real(dp),         parameter :: DEVICE_RTOL        = 1.d-4
+! the view poses' residuals from the device: their weighted sum against the host's cost, and against the host's
+! residual on a grid rotation
+real(dp),         parameter :: VIEW_RESID_COST_TOL = 6.5d-7, VIEW_RESID_GRID_TOL = 1.1d-6
 ! the pipeline's committed poses with the device's costs against the host's: degrees, pixels, score
 real,             parameter :: DEVICE_POSE_TOL(3) = [0.05, 0.01, 1.e-3]
 
@@ -1106,6 +1109,7 @@ contains
             call assert_true(err_g <= DEVICE_RTOL, 'the device''s gradient is the host''s within the float32 tolerance')
             call assert_true(err_c <= DEVICE_RTOL, 'the device''s Gauss-Newton matrix is the host''s within the float32 tolerance')
             call assert_true(err_other > 100.d0 * DEVICE_RTOL, 'and not another entry''s (negative control)')
+            call test_view_residuals()
             call pcont%drop_device
             call test_view_ref_refusal(pcont)
             call pcont%eval_many(NPOSE, iptcls, states, rrefs, xs, fd, gd, cd)
@@ -1114,6 +1118,46 @@ contains
         endif
         call kill_fixture(b, pcont)
         deallocate(b, p)
+
+    contains
+
+        ! The device's residuals a shell at the view poses themselves: weighted and summed they are the host's cost in
+        ! double at the same pose; on a grid rotation they are the host's residual, which takes the nearest grid
+        ! rotation, and between two the host's is off by what is reported
+        subroutine test_view_residuals()
+            real(sp), allocatable :: resid(:,:), host(:)
+            real(dp) :: cost, e_cost, e_grid, e_between, d
+            real(dp), allocatable :: xg(:,:)
+            integer :: ip, ih
+            logical :: l_done
+            allocate(resid(kfromto(1):kfromto(2),NPOSE), host(kfromto(1):kfromto(2)))
+            call pcont%residuals_many(NPOSE, iptcls(:NPOSE), states(:NPOSE), rrefs(:,:,:NPOSE), xs(:,:NPOSE), resid, l_done)
+            call assert_true(l_done, 'the device that holds the particles gives the view poses'' residuals')
+            if( .not. l_done ) return
+            e_cost = 0.d0; e_grid = 0.d0; e_between = 0.d0
+            do ip = 1, NPOSE
+                ih   = merge(1, 2, b%pftc%ptcl_iseven(iptcls(ip)))
+                cost = sum(real(pcont%wk(kfromto(1):kfromto(2),ih), dp) * real(resid(:,ip), dp)) * real(2 * pcont%pftsz, dp) /&
+                    &b%pftc%wsqsum_ptcl_now(iptcls(ip))
+                e_cost = max(e_cost, abs(cost - fh(ip)) / max(abs(fh(ip)), 1.d-12))
+                call pcont%sigma_contrib(iptcls(ip), states(ip), b%pftc%ptcl_iseven(iptcls(ip)), rrefs(:,:,ip), xs(:,ip), host)
+                d = sqrt(sum((real(resid(:,ip), dp) - real(host, dp))**2) / sum(real(host, dp)**2))
+                e_between = max(e_between, d)
+            enddo
+            ! the same poses at their nearest grid rotations
+            xg      = xs(:,:NPOSE)
+            xg(3,:) = anint(xg(3,:))
+            call pcont%residuals_many(NPOSE, iptcls(:NPOSE), states(:NPOSE), rrefs(:,:,:NPOSE), xg, resid, l_done)
+            do ip = 1, NPOSE
+                call pcont%sigma_contrib(iptcls(ip), states(ip), b%pftc%ptcl_iseven(iptcls(ip)), rrefs(:,:,ip), xg(:,ip), host)
+                e_grid = max(e_grid, sqrt(sum((real(resid(:,ip), dp) - real(host, dp))**2) / sum(real(host, dp)**2)))
+            enddo
+            write(*,'(A,3ES10.2)') '  view residuals: their weighted sum against the host''s cost in double; against the host''s residual on a'//&
+                &' grid rotation, and between two (the host takes the nearest): ', e_cost, e_grid, e_between
+            call assert_true(e_cost <= VIEW_RESID_COST_TOL, 'the residuals at a view pose sum to the host''s cost there')
+            call assert_true(e_grid <= VIEW_RESID_GRID_TOL, 'on a grid rotation the residuals are the host''s')
+        end subroutine test_view_residuals
+
     end subroutine test_view_device
 
     subroutine test_view_ref_refusal(pcont)

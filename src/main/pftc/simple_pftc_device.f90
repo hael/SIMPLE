@@ -2,6 +2,7 @@
 ! The calculator holds one allocatable of the device's type; allocated, the dense fill matches there. Plain arrays of
 ! default kinds and references as labels: no name of the calculator and none of a GPU library appears here.
 module simple_pftc_device
+use simple_gpu_array_device, only: gpu_array
 implicit none
 
 public :: pftc_shift_lattice, pftc_match_setup, pftc_match_source, pftc_match_device
@@ -50,6 +51,7 @@ type, abstract :: pftc_match_source
     procedure(source_gather_port),     deferred :: gather
     procedure(source_take_rows_port),  deferred :: take_rows
     procedure(source_take_pairs_port), deferred :: take_pairs
+    procedure                                   :: held => source_held_none
 end type pftc_match_source
 
 ! The calculator's match on a device: a pass's references and lattices loaded once, then batches matched as
@@ -60,6 +62,8 @@ type, abstract :: pftc_match_device
     procedure(match_port),          deferred :: match
     procedure(match_describe_port), deferred :: describe
     procedure(match_kill_port),     deferred :: kill
+    procedure                                :: hold      => match_hold_none
+    procedure                                :: residuals => match_residuals_none
 end type pftc_match_device
 
 abstract interface
@@ -138,5 +142,55 @@ abstract interface
     end subroutine match_kill_port
 
 end interface
+
+contains
+
+    ! Where a device left tile itile's n particles: pft and ctf point at the holders of their transforms and transfer
+    ! magnitudes (nkh shells from the band's first), slots are their places there from 1 and weights the band's
+    ! shell weights of the tile's half; gather then hands over no terms. Not associated: the terms come by gather
+    subroutine source_held_none( self, itile, n, pft, ctf, nkh, slots, weights )
+        class(pftc_match_source),  intent(inout) :: self
+        integer,                   intent(in)    :: itile, n
+        class(gpu_array), pointer, intent(out)   :: pft, ctf
+        integer,                   intent(out)   :: nkh, slots(n)
+        real,                      intent(out)   :: weights(:)
+        pft     => null()
+        ctf     => null()
+        nkh     = 0
+        slots   = 0
+        weights = 0.
+    end subroutine source_held_none
+
+    ! The host's transforms of n particles (pftsz, nk, n) and their transfer magnitudes put on the device in
+    ! holders, for the calls that take particles held there. A device without that form refuses
+    subroutine match_hold_none( self, n, pfts, ctfs, pft, ctf, status, message )
+        class(pftc_match_device),      intent(inout) :: self
+        integer,                       intent(in)    :: n
+        complex,                       intent(in)    :: pfts(:,:,:)
+        real,                          intent(in)    :: ctfs(:,:,:)
+        class(gpu_array), allocatable, intent(inout) :: pft, ctf
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        status  = 1
+        message = 'this device holds no particles'
+    end subroutine match_hold_none
+
+    ! The residuals of n poses of particles held on the device (pft and ctf, of nkh shells from the band's first):
+    ! pose i is the particle in place slots(i) (from 1) of half halves(i) (1 even, 2 odd) against the loaded
+    ! reference irefs(i) of the table at grid rotation irots(i), the reference shifted by shifts(:,i) in its own
+    ! axes. resid (nk, n): per shell of the band, sum_p |CTF Rot(S A) - X|^2 / (2 pftsz). A device without that
+    ! form refuses
+    subroutine match_residuals_none( self, pft, ctf, nkh, n, slots, halves, irefs, irots, shifts, resid, status, message )
+        class(pftc_match_device),      intent(inout) :: self
+        class(gpu_array),              intent(in)    :: pft, ctf
+        integer,                       intent(in)    :: nkh, n, slots(n), halves(n), irefs(n), irots(n)
+        real,                          intent(in)    :: shifts(2,n)
+        real,                          intent(out)   :: resid(:,:)
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        status  = 1
+        message = 'this device takes no residuals'
+        resid   = 0.
+    end subroutine match_residuals_none
 
 end module simple_pftc_device

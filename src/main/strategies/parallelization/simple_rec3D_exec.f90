@@ -13,8 +13,10 @@ use simple_reconstructor,        only: reconstructor, pcg_solver_outcome, REC_OP
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_rec_raw_accum_header
 use simple_matcher_ptcl_io,      only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_arrays, &
-    &read_rec_obs_batch
-use simple_matcher_3Drec,        only: rec_worker_bench, count_inserted_poses
+    &read_rec_obs_batch, write_ptcl_read_bench_context, write_mem_bench_context
+use simple_matcher_gpu_ptcls,    only: gpu_ptcl_flow
+use simple_gpu_device,           only: release_gpu_cache
+use simple_matcher_3Drec,        only: count_inserted_poses
 use simple_image,                only: image
 use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, preserve_reference_fsc, publish_reference_set, &
@@ -77,6 +79,16 @@ type :: rec_assemble_bench
     integer(int64)                :: raw_bytes                = 0_int64
     integer                       :: nraw = 0, niters(2,2) = 0, nstates_solved = 0, nthr_master = 0, nthr_half = 0
 end type rec_assemble_bench
+
+! one reconstruction pass of a part (BENCH/REC3D_BENCH_PART*.txt)
+type :: rec_worker_bench
+    integer                :: nptcls = 0, nimgs = 0, largest_batch = 0
+    integer(int64)         :: nposes = 0
+    type(ptcl_read_counts) :: reads
+    real(timer_int_kind)   :: rt_init = 0., rt_prep = 0., rt_setup = 0., rt_accum = 0., rt_write = 0., rt_tot = 0.
+  contains
+    procedure :: write => write_rec3D_bench
+end type rec_worker_bench
 
 type :: distributed_half_job
     type(reconstructor),      allocatable :: recop
@@ -315,15 +327,21 @@ contains
     ! folding and every nonlinear finalization step belong to the master.
     ! With a state weight set, a particle enters every state the set makes it a member of
     ! (a caller's table: every weight above STATE_WEIGHT_FLOOR), weighted by w.
-    subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra )
+    subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra, ptcls )
         use simple_memory_monitor, only: mem_report
-        type(parameters),                  intent(inout) :: params
-        type(builder),                     intent(inout) :: build
-        class(cmdline),                    intent(inout) :: cline
-        integer,                           intent(in)    :: selected_pinds(:)
-        class(state_weight_set), optional, intent(inout) :: wset
-        real,                    optional, intent(in)    :: wtab(:,:) ! caller's weight table, rows of selected_pinds
-        type(prob_insert_poses), optional, intent(in)    :: extra     ! the weighted insertion's poses (topk > 1)
+        type(parameters),                          intent(inout) :: params
+        type(builder),                             intent(inout) :: build
+        class(cmdline),                            intent(inout) :: cline
+        integer,                                   intent(in)    :: selected_pinds(:)
+        class(state_weight_set), optional,         intent(inout) :: wset
+        real,                    optional,         intent(in)    :: wtab(:,:) ! caller's weight table, rows of selected_pinds
+        type(prob_insert_poses), optional,         intent(in)    :: extra     ! the weighted insertion's poses (topk > 1)
+        class(gpu_ptcl_flow),    optional, target, intent(inout) :: ptcls     ! present: the pass's particles on the card insert there
+        class(gpu_ptcl_flow), allocatable, target :: own_flow
+        class(gpu_ptcl_flow), pointer             :: flow
+        character(len=:),     allocatable         :: flow_message
+        integer        :: flow_status
+        integer(int64) :: flow_cache_active, flow_cache_left
         integer, allocatable :: half_pinds(:)
         real,    allocatable :: half_w(:)
         logical                 :: l_weighted
@@ -345,6 +363,20 @@ contains
             call prepimgbatch(params, build, MAXIMGBATCHSZ)
         endif
         call rsess%new(params)
+        ! the insertion's flow on the card: the pass's, or one of this reconstruction's own where the key asks
+        flow => null()
+        if( present(ptcls) )then
+            flow => ptcls
+        else
+            allocate(gpu_ptcl_flow :: own_flow)
+            call own_flow%new_alone(params, build, flow_status, flow_message)
+            if( flow_status == 0 )then
+                flow => own_flow
+            else
+                if( len(flow_message) > 0 ) write(logfhandle,'(A)') '>>> RECONSTRUCTION ON THE HOST: '//flow_message
+                deallocate(own_flow)
+            endif
+        endif
         wset_id = 0_int64
         if( present(wset) )then
             if( wset%get_nstates() /= params%nstates ) THROW_HARD('nstates differs from the state weight set; PCG worker')
@@ -377,11 +409,22 @@ contains
         enddo
         call rsess%kill
         if( size(selected_pinds) > 0 ) call killimgbatch(build)
+        ! the record reads the flow's budget and traffic: written before the flow goes
         if( L_BENCH_GLOB )then
             bench%reads  = ptcl_read_counts_since(reads0)
             bench%nptcls = size(selected_pinds)
             bench%rt_tot = toc(t0)
-            call bench%write(params)
+            if( allocated(own_flow) )then
+                call bench%write(params, own_flow)
+            else
+                call bench%write(params)
+            endif
+        endif
+        if( allocated(own_flow) )then
+            call own_flow%kill
+            deallocate(own_flow)
+            ! a resident lane returns the library's cache when its part is done; elsewhere it goes back here
+            if( .not. params%l_distr_worker ) call release_gpu_cache(flow_cache_active, flow_cache_left)
         endif
 
     contains
@@ -427,10 +470,10 @@ contains
             if( size(pinds) > 0 )then
                 if( l_weighted )then
                     call accumulate_rec_state_half(params, build, rsess, pinds, recop, bench%rt_prep, half_w, &
-                        &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum)
+                        &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum, ptcls=flow)
                 else
                     call accumulate_rec_state_half(params, build, rsess, pinds, recop, bench%rt_prep, &
-                        &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum)
+                        &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum, ptcls=flow)
                 endif
             endif
             ! the half's peak: its accumulators beside the batch's planes and images
@@ -467,7 +510,7 @@ contains
     ! entry from the same observation (rec_extra_entries). rt_setup, rt_accum
     ! (L_BENCH_GLOB): the wall time before the first batch and of the insertions (less the plane values: rt_prep)
     subroutine accumulate_rec_state_half( params, build, rsess, pinds, recop, rt_prep, weights, extra, &
-        &rt_setup, rt_accum )
+        &rt_setup, rt_accum, ptcls )
         class(parameters),                 intent(in)    :: params
         class(builder),                    intent(inout) :: build
         class(ptcl_read_session),          intent(inout) :: rsess
@@ -477,10 +520,11 @@ contains
         real,                    optional, intent(in)    :: weights(:)
         type(prob_insert_poses), optional, intent(in)    :: extra
         real(timer_int_kind),    optional, intent(inout) :: rt_setup, rt_accum
+        class(gpu_ptcl_flow),    optional, intent(inout) :: ptcls ! present: the insertion runs on the card
         type(image),     allocatable :: obs(:)
         complex,         allocatable :: y_batch(:,:,:), y_x(:,:,:)
         real,            allocatable :: wbase(:), wts(:), rotmats(:,:,:), shifts(:,:)
-        integer,         allocatable :: xptcl(:), xfirst(:)
+        integer,         allocatable :: xptcl(:), xfirst(:), pose_ptcl(:)
         type(ctfparams), allocatable :: ctfparms(:)
         integer                 :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
         integer(timer_int_kind) :: t_ph
@@ -488,7 +532,13 @@ contains
         logical                 :: l_extra, l_time
         l_time = L_BENCH_GLOB .and. present(rt_setup) .and. present(rt_accum)
         if( l_time ) t_ph = tic()
-        call recop%set_sym(build%pgrpsyms)
+        ! a plane goes in once a coset of the operators that map the lattice onto itself, which close the accumulation;
+        ! a device divides the group itself
+        if( present(ptcls) )then
+            call recop%set_sym(build%pgrpsyms)
+        else
+            call recop%set_sym(build%pgrpsyms, .true.)
+        endif
         lims2 = recop%get_lims2()
         R     = lims2(1,2)
         n     = size(pinds)
@@ -514,6 +564,23 @@ contains
             call recop%set_particles(rotmats, ctfparms, shifts, .true.)
         endif
         deallocate(rotmats, shifts, ctfparms)
+        if( present(ptcls) )then
+            ! every pose's particle: the committed ones in order, then the extra entries'
+            if( l_extra )then
+                pose_ptcl = [[(ibatch, ibatch=1,n)], xptcl]
+            else
+                pose_ptcl = [(ibatch, ibatch=1,n)]
+            endif
+            call recop%begin_accum
+            if( l_time )then
+                rt_setup = rt_setup + toc(t_ph)
+                t_ph     = tic()
+            endif
+            call ptcls%insert_half(params, build, rsess, pinds, pose_ptcl, recop)
+            if( l_time ) rt_accum = rt_accum + toc(t_ph)
+            if( allocated(y_x) ) deallocate(y_x, wbase, wts, xptcl, xfirst)
+            return
+        endif
         allocate(y_batch(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), MAXIMGBATCHSZ))
         call recop%begin_accum
         ! one observation work image per thread of the batch preparation
@@ -531,6 +598,9 @@ contains
             if( l_extra ) call accumulate_rec_extras(recop, y_batch, batchlims, n, xptcl, xfirst, y_x)
             if( l_time ) rt_accum = rt_accum + toc(t_ph)
         enddo
+        if( l_time ) t_ph = tic()
+        call recop%apply_lattice_ops
+        if( l_time ) rt_accum = rt_accum + toc(t_ph)
         if( l_time )then
             ! the plane-value step is particle preparation in the bench record
             rt_pv    = real(recop%get_plane_value_seconds(), timer_int_kind)
@@ -2908,6 +2978,49 @@ contains
         call fclose(funit)
         call fname%kill
     end subroutine write_output_diagnostics
+
+    ! Appends one reconstruction pass to the partition's REC3D bench file:
+    ! reading, preparation, the accumulators' set-up and tear-down, the insertion alone (accumulation) and the
+    ! write of the part's accumulators, with the pass's read counts
+    subroutine write_rec3D_bench( self, params, flow )
+        use simple_bench_io, only: open_bench_report
+        class(rec_worker_bench),        intent(in) :: self
+        class(parameters),              intent(in) :: params
+        class(gpu_ptcl_flow), optional, intent(in) :: flow ! a reconstruction's own flow on the card
+        integer :: fnr
+        call open_bench_report(fnr, 'REC3D', iter=params%which_iter, part=params%part, numlen=params%numlen)
+        write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
+        write(fnr,'(a,a)')  'rec3D program                       : ', params%prg%to_char()
+        write(fnr,'(a,i0)') 'rec3D process partition             : ', params%part
+        write(fnr,'(a,i0)') 'rec3D process pid                   : ', params%pid
+        write(fnr,'(a,i0)') 'rec3D worker threads                : ', params%nthr
+        write(fnr,'(a,i0)') 'rec3D nparts                        : ', params%nparts
+        write(fnr,'(a,a)')  'rec3D requested mlx                 : ', trim(params%mlx)
+        write(fnr,'(a,i0)') 'rec3D largest batch (particles)     : ', self%largest_batch
+        write(fnr,'(a,i0)') 'rec3D nstates                       : ', params%nstates
+        write(fnr,'(a,i0)') 'rec3D box                           : ', params%box
+        write(fnr,'(a,i0)') 'rec3D box_crop                      : ', params%box_crop
+        write(fnr,'(a,i0)') 'rec3D particles                     : ', self%nptcls
+        write(fnr,'(a,i0)') 'rec3D particle images inserted      : ', self%nimgs
+        write(fnr,'(a,i0)') 'rec3D poses inserted                : ', self%nposes
+        if( present(flow) ) call flow%write_bench(fnr, 'rec3D')
+        call write_mem_bench_context(fnr, 'rec3D')
+        call write_ptcl_read_bench_context(fnr, 'rec3D', self%reads)
+        write(fnr,'(a)') ''
+        write(fnr,'(a)') '*** TIMINGS (s) ***'
+        write(fnr,'(a,1x,f0.3)') 'rec3D initialisation                :', self%rt_init
+        write(fnr,'(a,1x,f0.3)') 'rec3D particle reading              :', self%reads%rt_read
+        write(fnr,'(a,1x,f0.3)') 'rec3D particle preparation          :', self%rt_prep
+        write(fnr,'(a,1x,f0.3)') 'rec3D accumulator set-up            :', self%rt_setup
+        write(fnr,'(a,1x,f0.3)') 'rec3D accumulation                  :', self%rt_accum
+        write(fnr,'(a,1x,f0.3)') 'rec3D partial write                 :', self%rt_write
+        write(fnr,'(a,1x,f0.3)') 'rec3D total time                    :', self%rt_tot
+        if( self%rt_tot > 0. )then
+            write(fnr,'(a,1x,f0.2)') 'rec3D % accounted for               :', &
+                &((self%rt_init + self%reads%rt_read + self%rt_prep + self%rt_setup + self%rt_accum + self%rt_write) / self%rt_tot) * 100.
+        endif
+        call fclose(fnr)
+    end subroutine write_rec3D_bench
 
     ! one record per distributed PCG master assembly in BENCH/REC_ASSEMBLE_BENCH.txt: the phases are
     ! wall-clock and disjoint, the split timings are parts of them

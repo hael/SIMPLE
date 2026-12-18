@@ -56,6 +56,8 @@ type euclid_sigma2
     procedure, private :: calc_sigma2_cart_residual
     procedure, private :: calc_sigma2_view
     generic            :: calc_sigma2 => calc_sigma2_pftc, calc_sigma2_cart, calc_sigma2_cart_residual, calc_sigma2_view
+    procedure          :: residual_pose
+    procedure          :: take_residual
     procedure, private :: check_record
     procedure          :: get_sigma2_part
     procedure          :: write_sigma2
@@ -272,15 +274,37 @@ contains
         character(len=*),      intent(in)    :: refkind ! 'proj' or 'class'
         class(oris), optional, intent(in)    :: eulspace
         integer :: iref, irot, kfromto(2)
-        real    :: shvec(2), euls(3)
+        real    :: shvec(2)
         if( .not.associated(self%p_ptr) )then
             THROW_HARD('euclid_sigma2: params pointer is not set')
         endif
         if ( o%isstatezero() ) return
         call self%check_record(iptcl)
         kfromto = self%p_ptr%kfromto
-        iref  = nint(o%get(trim(refkind)))
-        euls  = o%get_euler()
+        if( present(eulspace) )then
+            call self%residual_pose(pftc, o, refkind, iref, irot, shvec, eulspace)
+        else
+            call self%residual_pose(pftc, o, refkind, iref, irot, shvec)
+        endif
+        ! the residual goes straight into the particle's record over the pass's band
+        call pftc%gen_sigma_contrib(iref, iptcl, shvec, irot, self%sigma2_part(kfromto(1):kfromto(2),iptcl))
+        self%has_record(iptcl) = .true.
+    end subroutine calc_sigma2_pftc
+
+    ! The pose a polar residual is taken at for orientation o: the calculator's reference, the grid rotation and the
+    ! reference's shift at that rotation (calc_sigma2's reading of o, refkind and eulspace)
+    subroutine residual_pose( self, pftc, o, refkind, iref, irot, shvec, eulspace )
+        use simple_ori_utils, only: euler_about_cell
+        class(euclid_sigma2),  intent(in)  :: self
+        class(polarft_calc),   intent(in)  :: pftc
+        class(ori),            intent(in)  :: o
+        character(len=*),      intent(in)  :: refkind
+        integer,               intent(out) :: iref, irot
+        real,                  intent(out) :: shvec(2)
+        class(oris), optional, intent(in)  :: eulspace
+        real :: euls(3)
+        iref = nint(o%get(trim(refkind)))
+        euls = o%get_euler()
         if( present(eulspace) ) euls = euler_about_cell(euls, eulspace%get_euler(iref))
         if( trim(refkind) == 'proj' .and. self%p_ptr%nstates > 1 )then
             iref = (o%get_state() - 1) * self%p_ptr%nspace + iref
@@ -288,10 +312,17 @@ contains
         irot  = pftc%get_roind(360. - euls(3))
         ! the stored shift as the shift of the reference at the evaluated rotation, the evaluators' frame
         shvec = shift_ptcl2ref(o%get_2Dshift(), pftc%get_rot(irot))
-        ! the residual goes straight into the particle's record over the pass's band
-        call pftc%gen_sigma_contrib(iref, iptcl, shvec, irot, self%sigma2_part(kfromto(1):kfromto(2),iptcl))
+    end subroutine residual_pose
+
+    ! particle iptcl's residual over the pass's band, computed elsewhere at its committed pose, into its record
+    subroutine take_residual( self, iptcl, contrib )
+        class(euclid_sigma2), intent(inout) :: self
+        integer,              intent(in)    :: iptcl
+        real,                 intent(in)    :: contrib(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2))
+        call self%check_record(iptcl)
+        self%sigma2_part(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2),iptcl) = contrib
         self%has_record(iptcl) = .true.
-    end subroutine calc_sigma2_pftc
+    end subroutine take_residual
 
     ! The sigma2 contribution of particle iptcl at the point x = (shift in the reference frame, rotation index, tilts)
     ! of a valid view solve (cont_view) on the B-spline section of its reference (state, the particle's half, rotation rref)

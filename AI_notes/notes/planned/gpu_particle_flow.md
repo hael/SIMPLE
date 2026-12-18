@@ -324,14 +324,18 @@ the maintainer: the Blackwell host's qualification, and PorF, PfCRT and msp1.
 | `src/main/pftc/simple_polarft_cont_calc.f90`, `src/main/pftc/simple_pftc_view_device.f90`, `src/main/pftc/simple_pftc_view_device_factory.f90`, `src/main/pftc/simple_pftc_view_lane.f90` | the view cost fed from the card; its loop | 3, 4 |
 | `src/main/pftc/simple_polarft_mlx_tester.f90`, `src/main/pftc/simple_polarft_cont_calc_tester.f90` | the devices' tests, stage by stage | 0, 1, 2, 3, 4 |
 | `src/defs/simple_defs_pftc.f90` | the constants of the lattice and the fit | 1 |
-| `src/main/strategies/search/probabilistic/simple_eul_prob_fill_flow.f90` | new: the dense table's fill on the GPU route | 1, 2 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_fill_flow.f90` | new: the dense table's fill on the GPU route; in Phase 3 (ruling R14) the batch's answer for held particles (`batch_held`: the holders, their slots and the half's weights from the calculator) | 1, 2, 3 |
+| `src/main/pftc/simple_polarft_access.f90` | added in Phase 3 under rulings R4 and R14: `get_ptcl_pft` stops on particles held on a device instead of reading zeros | 3 |
+| `src/main/pftc/simple_polarft_corr.f90` | added in Phase 3 under rulings R4 and R14: `sigma_contrib_of_loaded_ref` stops on particles held on a device (their residual comes from the device) | 3 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill_tiles.f90` | deleted | 1 |
-| `src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_fill_blocks.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | the fill's shared stages; the profile's lines | 1, 2 |
+| `src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_fill_blocks.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | the fill's shared stages; the profile's lines; in Phase 3 (ruling R4) the fill's use of the table of nearest directions and the profile's lines of the new steps | 1, 2, 3 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_neigh.f90` | the neighbourhood modes on the device; the view solves | 2, 3, 4 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill_tester.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab_tester.f90` | the tables' tests through the stand-in | 0, 1, 2 |
 | `src/main/strategies/search/simple_matcher_gpu_pass.f90` | new: the pass's route, budget, traffic, devices and kept observations | 1, 2, 3, 4 |
+| `src/main/strategies/search/simple_matcher_gpu_ptcls.f90` | new in Phase 3 (ruling R4): the pass's particles on the card (the preparation's and the insertion's devices, the kept observations), a module of its own so that the reconstruction worker imports it without the tables | 3, 4 |
 | `src/main/strategies/search/simple_strategy3D_matcher.f90`, `src/main/strategies/search/simple_matcher_ptcl_batch.f90`, `src/main/strategies/search/simple_matcher_ptcl_io.f90`, `src/main/strategies/search/simple_matcher_pftc_prep.f90`, `src/main/strategies/search/simple_matcher_3Drec.f90` | the pass's steps on either route | 1, 2, 3, 4 |
 | `src/main/strategies/search/simple_matcher_memory.f90`, `src/main/strategies/search/simple_matcher_memory_tester.f90`, `src/main/resources/simple_refine3D_demand.f90`, `src/main/resources/simple_resource_plan_tester.f90` | host and device bytes of a pass | 1, 3 |
+| `src/main/strategies/search/simple_strategy3D_inplane_tester.f90` | the table of nearest directions against the search it replaces (added in Phase 3 under ruling R4) | 3 |
 | `src/main/strategies/search/simple_strategy3D_alloc.f90`, `src/main/strategies/search/simple_strategy3D_srch.f90` | the table of nearest directions; in Phase 2 (ruling R4) the joint optimiser of the `refine=shift` diagnostic, which the base no longer made and without which `simulated_workflow suite=refinement_loop` stops in its first case | 2, 3 |
 | `src/main/sigma2/simple_euclid_sigma2.f90` | the residual taken over from the card | 3 |
 | `src/main/image/simple_ptcl_prep_device.f90`, `src/main/image/simple_ptcl_prep_device_factory.f90`, `src/main/image/simple_ptcl_prep_device_tester.f90` | new: the preparation's port, factory and tests | 3 |
@@ -340,13 +344,14 @@ the maintainer: the Blackwell host's qualification, and PorF, PfCRT and msp1.
 | `src/main/volume/mlx/` | the insertion's device | 3, 5 |
 | `src/main/volume/simple_reconstructor.f90`, `src/main/volume/simple_reconstructor_tester.f90`, `src/main/volume/simple_rec_lattice.f90` | the point group on the finished grid; the accumulators taken over | 3 |
 | `src/main/strategies/parallelization/simple_rec3D_exec.f90`, `src/main/strategies/parallelization/simple_rec3D_strategy.f90` | the reconstructions outside the matcher | 3 |
+| `src/main/strategies/parallelization/simple_rec3D_service_tester.f90` | the pass whose kept observations do not fit the share (added in Phase 3 under ruling R4: the exit's unit test needs a project with particles, which this tester makes) | 3 |
 | `src/main/mlx/` | the array holder (its device part in a new folder `mlx` below), the budget and traffic kinds | 1, 3, 4, 5 |
 | `src/main/commanders/test/`, `src/main/ui/simple_test/` | the double-precision reference and stand-in, the bench, the suites, the key of the high-level entries | 0, 1, 2, 3, 4, 5 |
 | `scripts/checks/mlx_seam.py`, `production/CMakeLists.txt` | the holder's exception and its plant; names and comments of the tile route | 1, 3 |
 | `scripts/run_mlx_qualification.sh`, `scripts/mlx_cuda_text.py`, `scripts/mlx_cuda_shim.cpp` | the CUDA texts on the Mac; the last two new | 0, 1, 2, 3, 4, 5 |
 | `AI_notes/policies/mlx_backend_policy.md`, `AI_notes/policies/mlx_reconstruction_policy.md`, `AI_notes/policies/3D/refine3D_policy.md`, `AI_notes/policies/3D/reconstruct3D_policy.md`, `AI_notes/policies/resources_policy.md` | each in the phase that changes what it describes | 1, 2, 3, 4, 5 |
 | `AI_notes/specification/code_base_map.md`, `AI_notes/guides/blackwell_test_handoff.md`, `AI_notes/notes/README.md` | the map, the Blackwell host's steps, the index row | 1, 3, 5 |
-| `AI_notes/policies/test_environment_policy.md` | the names of the suites that test the route (added in Phase 1 under ruling R4: its table named the removed tile suites) | 1 |
+| `AI_notes/policies/test_environment_policy.md` | the names of the suites that test the route (added in Phase 1 under ruling R4: its table named the removed tile suites) |1, 3 (Phase 3 under R4: the two matrix suites of the particle's devices) |
 | `AI_notes/notes/planned/gpu_particle_flow_report.md` | new: the report | 5 |
 | `AI_notes/notes/planned/gpu_particle_flow.md` | Progress | each |
 
@@ -1073,3 +1078,309 @@ costs 16 to 52 microseconds a particle where today's takes 207 to 325, the proto
 0.41 to 0.73 of today's wall at the same resolution on three seeds of two sets; TRPV1 and FlhB halve. What is left
 between this route and the prototype is on the host: the preparation, the view solves' host part and the
 reconstruction, which are Phase 3.
+
+### Phase 3, the particle stays on the card (2026-12-17, M5 Ultra, unattended)
+
+**What was done.** On a pass whose table is matched on the card, a particle's raw image goes up once; its polar
+transform, its transfer magnitude and its observation are made there and stay there; the match, the view solves
+and the residual read them where they are; the pass's half-set sums are made there and come down once. The
+reconstructions outside a matcher pass insert through the same calls. Paths below are under
+`~/agent_runs/gpu_particle_flow/scratch/keep/`.
+
+- *An array left on the card* (`simple_gpu_array_device.f90`, `mlx/mlx/simple_gpu_array_mlx.f90`): what one device
+  hands another without a fetch. The seam's rule 3 gained one exception (any class's device file may import the
+  holder's folder; a host file, a port or a factory may not), with two plants.
+- *The preparation* (`simple_ptcl_prep_device.f90`, its factory, `image/mlx/simple_ptcl_prep_device_mlx.f90`): six
+  kernels (noise normalisation, crop with shift and transfer sign, soft mask, rings with the host's 3 by 3 stencil
+  and its wrap at the last shell, power a shell, taper), chunks of at most 64 particles, three in flight.
+- *The insertion* (`simple_rec_insert_device.f90`, its factory, `volume/mlx/simple_rec_insert_device_mlx.f90`): three
+  kernels (planes, a gather a voxel in blocks of 8 by 8 by 4, the fold over the lattice's operators);
+  `reconstructor%insert_setup`, `insert_poses`, `add_device_accum`.
+- *The flow* (`simple_matcher_gpu_ptcls.f90`, `gpu_ptcl_flow`): owns both devices, the batch in hand and the kept
+  observations; `matcher_gpu_pass` owns one (`load_particles`, `drop_particles`); `rec3D_worker_exec` takes the
+  pass's or makes its own (`new_alone`: `reconstruct3D`, stage starts, final reconstructions).
+- *The residual on the card*: at a grid pose from the matching device (`residuals`, kernel `simple_match_resid`),
+  after a view solve from the view device at the committed pose (`polarft_cont_calc%residuals_many`);
+  `euclid_sigma2%residual_pose` and `take_residual`.
+- *Nothing fetched*: the calculator's held state (`set_ptcls_held`: norms from the powers; host readers of a
+  particle's transform stop), a tile's terms made by a kernel from the holders (`simple_match_terms`), the view
+  device loaded from the holders (`load_held`).
+- *Decision 12*: `closest_direction` (a table of the directions' normals) and, on the CPU route,
+  `reconstructor%apply_lattice_ops`.
+- *The estimates* (`refine3D_part_demand`, `l_card`): a part on the card has no host walk, planes or records; the
+  half lattice that comes down on the host, the insertion's work on the device.
+- Eleven new kernels carry their CUDA text and a unit case (`scripts/mlx_cuda_text.py`: 30 kernels, 37 cases).
+
+**The steps, each judged before the next** (G3, seed 1, control = the frozen tree before the step; `runs/p3_<tag>/`
+`table.txt`, `records.txt`, `chain.log`; load at most 3 before each run; no memory-rule breach in any record):
+
+| Step (frozen install) | Key-off identity against Phase 0's files | streptavidin: wall s; FSC 0.5/0.143 shells, corrected | beta-galactosidase |
+| --- | --- | --- | --- |
+| 1a nearest directions (`p3_s1`, `runs/p3_s1`) | identical (189 files, the bench's files, fills) | 108.6 -> 100.2; 38/44, 50 -> 39/44, 50 | 137.4 -> 124.4; 69/82, 90 -> 70/83, 88 |
+| 1b lattice operators on the finished grid, CPU route, C3 (`p3_s2`) | identical (6vxx's group has no operator on the lattice) | 392.0 -> 401.2 (16 -> 18 late passes); 38/44, 49 both; reconstruction 76 -> 51 (dense), 72 -> 29 (late) us a particle and pass | 240.5 -> 207.2; 66/84, 88 -> 69/85, 89; 148 -> 97, 301 -> 154 |
+| preparation and insertion on the card, transforms fetched back (`p3_s5`, `runs/p3_s5c`) | identical | 86.6 -> 76.8; 38/44, 51 -> 36/43, 47 | 111.8 -> 106.4; 69/83, 90 -> 71/81, 90 |
+| reconstructions outside the matcher (`p3_s6`) | (final tree's, below) | 76.4 -> 75.2; 36/43, 48 -> 36/42, 45 | 114.1 -> 115.1; 70/81, 90 both |
+| residual at grid poses (`p3_s7`) | | 75.0 -> 73.3; 36/42, 45 -> 36/43, 47 | 113.2 -> 105.1; 70/81, 90 -> 71/81, 88 |
+| residual at view poses (`p3_s8`) | | 75.8 -> 75.2; 37/43, 48 -> 37/44, 45 | 118.6 -> 107.8; 72/81, 90 -> 70/84, 89 |
+| nothing fetched on a pass without view solves (`p3_s9`) | | 77.3 -> 69.6; 36/42, 44 -> 39/44, 51 | 113.3 -> 104.9; 72/81, 90 -> 70/81, 89 |
+| the view device fed from the card (`p3_s10`) | | 66.9 -> 66.0; 38/44, 51 -> 39/44, 50 | 104.0 -> 114.5; 70/81, 89 -> 71/84, 89 |
+| records, cache release (`p3_s11`) | | 63.6 -> 64.0; 38/44, 50 -> 38/44, 52 | 100.3 -> 119.6 (22 -> 33 late passes; a pass 364 -> 353 us a particle); 69/84, 89 -> 70/81, 88 |
+
+The pairs of `p3_s6` to `p3_s11` ran without their own identity run (they change the GPU route's code alone); the
+final tree's identity covers them. During the chains a `solve3D` of another directory (`~/agent_runs/gpu_push`, not
+a driver) ran on the machine for some minutes; the chain waited for the load (900 s before `p3_s7c`'s control).
+
+**A loss found on the way, and what was done about it.** With `p3_s5` streptavidin ended two shells lower (36 or 37
+at FSC 0.5 against 38 or 39) and stayed there through `p3_s8`; `p3_s9` brought it back. Nine runs of nine with the
+transforms fetched back to a table gathered on the host end low; fourteen of fourteen with nothing fetched, or with
+the host's own transforms in the calculator, end at 38 to 39/44. The diagnostics (scratch tree `src_check2`,
+`runs/p3_diag/`, nothing of them in the diff):
+
+| Run | What | streptavidin |
+| --- | --- | --- |
+| `d2_no`, `d2_yes`, `crop_no`, `crop_yes` | `reconstruct3D` of a finished run's project, host against card, box 128 and cropped to 88 | the same FSC shells; half maps within 2.0e-6 to 2.9e-6 |
+| `A_nokeep_strep` | no observation kept (every insertion prepares again) | 38/44, 51 |
+| `E_half_strep` | after every kept-path half, the same half prepared again | 416 halves within 3.4e-7 (sums), 1e-7 (weights); 39/44, 49 |
+| `U1_s11_strep`, `U2_s11_strep` | `p3_s11` as it is, twice | 38/44, 50 twice |
+| `F_fetch_strep`, `G_fetch_half_strep` | the fetch path forced on in the final tree | 36/42, 44 and 36/42, 45; the insertion's halves still within 3.4e-7 |
+| `H_hostover_strep`, `F2_shell_strep` | the fetch path, then the host's own chain written over the calculator's particles | 39/44, 51 and 39/45, 51 |
+
+So the insertion and the kept observations are right, and the loss is in a host table fed from the fetched copy.
+The fetched transforms equal the host's on every shell to 2.5e-6 in 1,103 of 1,195 batches; the other 92 hold one
+particle (10014, stored shift -13.5, 14.9 pixels) whose top shells differ by up to 20 %. One particle does not
+explain two shells, and the held path reads the same device arrays and is healthy: **the cause was not found.**
+The fetch path was therefore taken out (decision 6 below): the tree handed over has no code that feeds a host
+table from the card, and the runs of the block below judge the tree as it is.
+
+**Decisions taken under delegation.**
+
+1. *Each particle's power a shell comes down* (4 bytes a shell): an addition to the contract's table. The
+   calculator's norms and the temperatures need it once no transform comes back.
+2. *The preparation and the insertion were wired into the matcher together and judged by one pair.* The host's
+   insertion reads the records the host's preparation makes; the card's preparation alone would have had to fetch
+   them back. Each device was judged against the reference on its own first.
+3. *Decision 12's second saving is an opt-in of the caller* (`set_sym(pgrpsyms, .true.)`, then
+   `apply_lattice_ops`), with every reader of the accumulators stopping while the operators are pending; the
+   matrix-free operator and every existing test keep the replication. Kept on the CPU route: faster on both d2
+   sets (table above). *The identity base stands:* the identity entries run 6vxx, whose group has no operator on
+   the lattice, so `p3_s2` equals Phase 0's files; a run under c2, c4, d2, d4, t or o now differs from the base's
+   by float32 rounding (`test_lattice_operators`: at most 5.5e-5 on the sums, of o; bound 1.6e-4).
+4. *A finding on the way:* SIMPLE's symmetry matrices are off the lattice by up to 5.6e-7, so a sample at a
+   window's rounding boundary takes another window under the stored operator than under the exact permutation
+   (2e-4 to 3e-4 at a handful of voxels of a 16-pixel fixture). The device and `apply_lattice_ops` use the exact
+   permutation; the reference does where an operator is on the lattice; the device is held against the host's walk
+   only where the group has no such operator.
+5. *The residual, settled* (decision 10): against the cost in double precision at the same pose the device is
+   within 2.0e-7 at a grid pose and 2.1e-7 at a view pose (relative rms a particle). The host's residual at its
+   nearest grid rotation is within 3.4e-7 on a grid rotation and off by up to 1.4e-2 between rotations (offsets of
+   0.37 to 0.5 of a grid step): that is the CPU route's own distance from the committed pose, not the device's.
+6. *The particles go on the card only in a pass whose table is matched there.* A pass whose table the host fills
+   (`shc` and `snhc` with shifts, `shift_sigma=0`, `geom` under `cont_view`, `objfun=cc`, a table load refused under
+   `mlx=auto`) prepares, records and inserts on the host as before this phase; its view solves read the host's
+   copy as in Phase 2. Reason: the loss above. `gpu_ptcl_flow` lost `host_copy` and `fetch_batch`; the port's
+   `fetch` now serves the device's tests alone.
+7. *The view rounds still cross:* a round's entries go up (21 numbers an entry, counted under `candidate pairs`)
+   and its sums come down (`view cost sums`). They are decision 14's subject and are not in the contract's table;
+   their bytes are in the table below.
+8. *Steps `p3_s6` to `p3_s11` without a key-off identity run of their own* (see above).
+9. *The room test* (`test_obs_without_room`) lives in `simple_rec3D_service_tester.f90` (row added, R4): it needs
+   a project with particles on disk. "Small budget" is another tenant of the share (`hold_resident`), not a
+   smaller device.
+10. *Rows added to the file table* (R4): `simple_eul_prob_fill.f90`'s group and
+    `simple_strategy3D_inplane_tester.f90` (the table of nearest directions and its test),
+    `simple_matcher_gpu_ptcls.f90`, `simple_rec3D_service_tester.f90`, `test_environment_policy.md` for Phase 3.
+    Under ruling R14 (2026-12-17, after the driver's file check stopped the phase at its first status): rows for
+    `simple_polarft_access.f90` and `simple_polarft_corr.f90` (one stop each for a host reader of held particles),
+    and Phase 3 on the row of `simple_eul_prob_fill_flow.f90` (`batch_held`). Nothing else was reopened.
+
+**The devices against the reference, on fixtures** (`runs/p3_gates/gpu_route_yes`, `lib_polar_matching`; first runs
+without bounds in `runs/p3_s3/prep_measure`, `p3_s4/ins_measure2`, `p3_s7/resid_measure`, `p3_s8/view_measure2`,
+`p3_s10/gpu_route`, `p3_s12/room_chunks_unfixed`):
+
+| What | Measured | Bound |
+| --- | --- | --- |
+| nearest direction from the table against the search (c1, d2, c2 grids of 500 to 2,500; 4,000 poses, the directions, mirrors, the pole) | the same direction for every pose | identical |
+| polar transform, device against reference, below the last shell; on it | 4.1e-7 to 5.7e-7; 1.1e-6 | 1e-5 (the plan's); 4e-6 |
+| observation; transfer magnitude (largest difference); power a shell | 2.3e-7 to 4.9e-7; 1.6e-5 to 4.6e-5; 8e-7 to 1.3e-6 | 1.5e-6; 1.5e-4; 4e-6 |
+| the reference against the host's chain: polar transform; observation cropped, uncropped | 6.7e-7 to 1.2e-6; 3.3e-7, 8.7e-6 | 4e-6; 3e-5 |
+| insertion, device against reference, sums and weights (c1, c2, d2, c3, o; 600 poses) | 6.7e-6 to 7.8e-6; 1.6e-6 to 5.6e-6 | 2.5e-5; 1.7e-5 (the plan's 2e-4, 6e-5) |
+| insertion against the host's walk, no lattice operator | 1.1e-6 to 2.0e-6; 0.5e-6 to 1.3e-6 | 6e-6; 4e-6 |
+| held observations against handed ones | the same bits | 1e-6 |
+| lattice operators on the finished grid against every operator walked (CPU route) | 5.5e-5; 7.7e-6 (o; the others below 1e-5) | 1.6e-4; 2.4e-5 |
+| residual at a grid pose; at a view pose, against the cost in double precision | 2.0e-7; 2.1e-7 | 6e-7; 6.5e-7 |
+| the host's residual on a grid rotation; between rotations (reported) | 3.4e-7; up to 1.4e-2 | 1.1e-6; none |
+| a tile matched from held particles against the same handed over (576 rows) | 0 other draws, drawn losses 2.1e-5 nats rms, the same pools and pairs | 6.5e-5 nats |
+| a pass that kept one batch of four against one that kept all (384 particles, batches of two chunks), maps | 7.2e-7 | 2.2e-6 |
+| CUDA reading against Metal reading, 37 unit cases | at most 7.5e-8 | 1e-5 |
+
+Every bound was frozen at about three times a first run without bounds, before the run that judged it (R5); the
+journal has each with its time. **Plants, all red:** an operator left out of the fold (sums 0.59, weights 0.40;
+CPU route 0.19 to 0.70), a plane's slot off by one (1.4), the residual one rotation off (at least 1.0e-2 against
+6e-7), the seam's two holder plants, the CUDA texts' planted names, transposed matrix and missing barrier. A fault
+the fixtures had missed was found by the first wired pass and given a test: the planes kernel read held (complex)
+observations with a float stride (`test_held_observations`).
+
+**The entries with the key** (`runs/p3_s12/entries/entries.txt`, the final tree): `gpu_route mlx=yes` 2,122 of
+2,122; `simulated_workflow suite=refinement_loop` 1,180 pass with the key and without; `cont_refine3D_1jxy`,
+`pose_student`, `multistate_workflows suite=states` and `suite=shc` pass with the key. No host reader of a held
+particle stopped.
+
+**The block** (2026-12-17 18:49 to 21:44; `runs/p3_block/`: `table.txt`, `records.txt`, `traffic.txt`,
+`footprint.txt`, `chain.log`; today = `frozen/today_p0`, new = `frozen/p3_final`, prototype = `~/agent_runs/gpu_flow/v6d`
+with `qsys_name=local_resident`; seconds; FSC 0.5/0.143 shells, corrected shell):
+
+| Run | Today | New | Prototype |
+| --- | --- | --- | --- |
+| streptavidin G3, seed 1 | 225.7; 38/44, 50 | 68.8; 39/44, 49 | 72.2; 38/44, 50 |
+| seed 2 | 252.6 (a); 39/44, 49 | 72.4; 39/44, 49 | |
+| seed 3 | 255.2; 38/44, 49 | 67.7; 39/44, 50 | |
+| beta-galactosidase G3, seed 1 | 175.0; 69/84, 88 | 112.3; 70/84, 89 | 112.5; 66/81, 90 |
+| seed 2 | 168.8 (b); 70/81, 90 | 111.9; 69/84, 88 | |
+| seed 3 | 197.9; 71/81, 88 | 108.9; 69/81, 88 | |
+| TRPV1 G3, seed 1 (reported) | 864.8 (c); 68/78, 84 | 220.7; 68/77, 82 | (Phase 0: 213.9; 68/78, 84) |
+| FlhB G3, seed 1 (reported) | 821.3; 53/59, 63 | 264.5; 55/62, 65 | (Phase 0: 250.4; 56/62, 67) |
+| streptavidin G1, seed 1 | 558.5; 38/44, 51 | 85.7; 39/44, 50 | |
+| beta-galactosidase G1, seed 1 | 298.0; 70/81, 89 | 120.8; 70/82, 90 | |
+
+Outside load (another directory's `solve3D` runs, `~/agent_runs/gpu_push`, not a driver; `host_probe` printed this
+run alone): (a) overlapped them (load 27 at its end); the next run waited 1,340 s for the load; (b) started at load
+3.43 after the 30 minutes' wait; (c) ended at load 24. The other runs started at a load of at most 3. Their
+resolutions are not touched by load; those three walls are.
+
+Microseconds a particle and pass (`perptcl.py`), passes; preparation; fill; reconstruction; the matcher's time:
+
+| Run | Today | New | Prototype |
+| --- | --- | --- | --- |
+| *early*, streptavidin G3, seed 1 | 40; 18; 17; 29; 77 | 40; 11; 9; 16; 46 | 40; 13; 6; 14; 41 |
+| beta-galactosidase | 40; 31; 40; 46; 149 | 40; 29; 8; 32; 105 | 40; 36; 7; 32; 97 |
+| *dense*, streptavidin | 29; 16; 839; 88; 981 | 33; 9; 54; 16; 98 | 44; 13; 46; 14; 97 |
+| beta-galactosidase | 36; 37; 523; 143; 809 | 40; 34; 53; 46; 198 | 36; 41; 60; 47; 244 |
+| *late*, streptavidin | 17; 20; 204; 64; 371 | 21; 9; 16; 10; 76 | 16; 11; 20; 10; 79 |
+| beta-galactosidase | 23; 58; 317; 273; 929 | 27; 43; 57; 66; 370 | 27; 53; 68; 64; 374 |
+| TRPV1 early, dense, late | 121, 1,183, 665 | 53, 118, 163 | (Phase 0) 43, -, 152 |
+| FlhB early, dense, late | 111, 1,006, 486 | 69, 144, 142 | (Phase 0) 58, -, 121 |
+
+- *Quality rule:* met. FSC 0.143 shells over seeds 1 to 3: streptavidin 44, 44, 44 on both routes;
+  beta-galactosidase today 84, 81, 81, new 84, 84, 81. At FSC 0.5 streptavidin is at 39 on every new run (38 or
+  39 today): no run below shell 38.
+- *Speed* (the matcher's time of a stage group over the prototype's in the block, bound 1.25): streptavidin 1.12,
+  1.01, 0.96; beta-galactosidase 1.08, 0.81, 0.99. Walls against today's: 0.27 to 0.30 (streptavidin), 0.55 to
+  0.66 (beta-galactosidase), 0.26 (TRPV1), 0.32 (FlhB), 0.15 and 0.41 (one part).
+- *Routes and the memory rule:* every part record of every new run is on the GPU route (2,652 records, no
+  breach; largest peak less resident over the work share 0.53). The reconstructions with a flow of their own: no
+  breach in 152 records. **FlhB's final reconstruction**: three parts of 54,136 particles (162,408) at box 288 on
+  the card, MLX's peak 4,257,614,060 bytes of a work share of 4,294,967,296 (0.991: inside, with little room). The
+  prototype's records breach the rule (8 and 81 records), as in Phase 0.
+- *The contract's table, from the traffic records* (`traffic.txt`; bytes a particle and pass, seed 1):
+
+| Direction | What | streptavidin | beta-galactosidase | TRPV1 | FlhB |
+| --- | --- | --- | --- | --- | --- |
+| up | raw image (4 a pixel) | 65,536 | 262,144 | 262,144 | 331,776 |
+| up | its numbers (preparation, tile, poses) | 48 + 89 + 191 | 48 + 83 + 153 | 48 + 79 + 164 | 48 + 80 + 147 |
+| up | keyed variates | 6,256 | 5,843 | 5,575 | 5,787 |
+| down | rows; refined pairs | 14,122; 920 | 13,046; 738 | 12,420; 916 | 12,986; 615 |
+| down | residual; power a shell (decision 1) | 54; 172 | 69; 232 | 71; 234 | 75; 197 |
+| down | **particle transforms; observations** | **0; 0** | **0; 0** | **0; 0** | **0; 0** |
+| once a pass | references and the view cost's lattices up; accumulators down | 24,735 + 5,988; 39,667 | 168,333 + 114,500; 350,926 | 27,837 + 19,217; 54,542 | 20,996 + 7,490; 30,473 |
+| outside the table (decision 7) | the view rounds: entries up; sums down | 1,208; 5,241 | 1,971; 11,665 | 1,681; 14,762 | 1,673; 11,939 |
+
+- *A lane's footprint* (`footprint.txt`, `tools/lane_footprint2.py`; the largest sample of a part, MiB): **the 10 %
+  is not met as worded, on either route.** Last late part over first: new at most 1.40 (TRPV1) and 1.62 (FlhB);
+  today's route at most 1.30 and 1.04 there, and 1.39 and 1.97 on streptavidin and beta-galactosidase. A lane's
+  first parts are not its steady state: on the new route the footprint rises over three to five parts and then
+  stays (FlhB lane 53664: 6,190, 6,177, 7,345, 8,663, 9,955, 9,931, 9,931, 10,042; from the third part last over
+  third is 0.91 to 1.19 on TRPV1 and 0.92 to 1.37 on FlhB). What MLX holds does not move from a lane's first part
+  to its last (FlhB: active 372 MiB, peak 1.4 to 1.5 GB, cache 2.8 GB in each of the eight; TRPV1: active 619 MiB
+  in each of twelve): what one pass leaves on the card is dropped. What rises is the process's own footprint
+  between parts (211 MiB to 6.6 GB at a part's start, flat from the fifth), and its last-pass level is the
+  number to know: **7.6 to 10.0 GB a lane on FlhB and 8.6 to 10.1 GB on TRPV1, against 1.8 to 1.9 GB and 2.9 to
+  3.1 GB on today's route.** The parts' estimates cover it (measured over estimate at most 0.34; the term `held at
+  start` carries it). Which host memory it is was not found (the raw pass buffer, 1.1 GB a pass on FlhB, is
+  released every pass); see the open items.
+
+**Builds and gates at the exit** (`runs/p3_s12/rebuild_exit2.log`, `runs/p3_gates/summary.txt`): the three trees
+build without a warning, fast gate 15 of 15 on each; `mlx_seam`, the declarations' check on the 62 Fortran files
+the run added or edited and the comment checks pass. `gpu_route` under `mlx=yes` and `auto` 2,122 of 2,122
+(Debug the same); without MLX 1,642 of 1,642 on the CPU route and five failures by design under `mlx=yes` (the
+base's five; the count of evaluated assertions rose with the new suites, which skip there);
+`unit_pftc_align2D3D` 10,166; `lib_polar_matching` 1,734 (1,156 without MLX); `unit_reconstruction` 3,536 on the
+three trees; `unit_parallel` 673; `lib_reconstruction` fails its two plot suites (12 assertions) as on the base.
+CUDA texts: 30 kernels through clang's front end, 37 unit cases, every plant red.
+
+**Identity with the key off** (`runs/p3_identity`; `frozen/p3_final` against Phase 0's runs of today's): 6vxx 189
+files identical; `suite=shsrch` and the twelve `suite=identity` files byte for byte; `suite=fills` no differing
+row.
+
+**Frozen numbers** (R5; each from a first run without a bound, in the journal with its time):
+
+| Number | Value | Origin |
+| --- | --- | --- |
+| `LATOPS_TOL_B`, `LATOPS_TOL_D` | 1.6e-4, 2.4e-5 | three times 5.54e-5 and 7.71e-6 (o), `runs/p3_s2/unit_vol_measure` |
+| `HOST_PFT_TOL`, `HOST_OBS_TOL` | 4e-6, 3e-5 | 1.2e-6 and 8.7e-6, `runs/p3_s3/prep_measure` |
+| `DEV_PFT_TOL`; `DEV_LAST_TOL`, `DEV_OBS_TOL`, `DEV_CTF_TOL`, `DEV_POWER_TOL` | 1e-5 (the plan's); 4e-6, 1.5e-6, 1.5e-4, 4e-6 | 5.7e-7; 1.1e-6, 4.9e-7, 4.6e-5, 1.3e-6, the same run |
+| `REF_TOL_B`, `REF_TOL_D`; `HOST_TOL` | 2.5e-5, 1.7e-5; 6e-6, 4e-6 | 7.8e-6, 5.6e-6; 2.0e-6, 1.3e-6, `runs/p3_s4/ins_measure2` |
+| `HELD_TOL` | 1e-6 | the same bits measured |
+| `RESID_TOL` | 6e-7 | 2.0e-7, `runs/p3_s7/resid_measure` |
+| `VIEW_RESID_COST_TOL`, `VIEW_RESID_GRID_TOL` | 6.5e-7, 1.1e-6 | 2.1e-7, 3.4e-7, `runs/p3_s8/view_measure2` |
+| `HELD_ROWS_NATS` | 6.5e-5 | 2.1e-5, `runs/p3_s10/gpu_route` |
+| `ROOM_MAP_RTOL` | 2.2e-6 | 7.2e-7, `runs/p3_s12/room_chunks_unfixed` (first frozen at 1.9e-6 from 6.2e-7 with batches of one chunk; the test was then given batches of two chunks and measured again before it judged) |
+
+**Open, for the phases that follow and for the reading.**
+
+- *Why a host table fed from fetched transforms ends lower on streptavidin* (above). The path is gone; the
+  diagnostics are `runs/p3_diag/` (`DIAGPFT.txt`, `DIAGSHELL.txt`, `DIAGHALF.txt` in the runs' `1_solve3D`). If a
+  host reader of card-prepared particles is ever wanted again, this must be found first.
+- *One real particle's top shells* (10014 of the streptavidin set, stored shift -13.5, 14.9 pixels): the card's
+  transform differs from the host's by up to 20 % on the last shells; every other particle agrees to 2.5e-6. A
+  fixture particle with that shift passes every bound (`runs/p3_diag/shift_big`), so the shift alone is not it.
+  The held path reads that transform in every run of the block.
+- *The host memory a lane keeps on the new route* (7 to 10 GB a lane on TRPV1 and FlhB against 2 to 3 GB).
+- *FlhB's final reconstruction leaves 0.9 % of the work share.* A larger box or part would be refused by the
+  budget, not overrun; the chunking of the insertion at such sizes deserves a look before PfCRT.
+- *Decision 14's share* is Phase 4's first reading, from this block's records.
+- The first frozen install of the phase whose pair showed the loss (`p3_s5`) was not stopped on: the cause was
+  looked for only after the second pair. A pair that moves the resolution by two shells should be read at once.
+
+**Files changed in this phase.** New: `src/main/mlx/simple_gpu_array_device.f90`,
+`src/main/mlx/mlx/simple_gpu_array_mlx.f90` (and `mlx.inf`); `src/main/image/simple_ptcl_prep_device.f90`, its
+factory, tester and `mlx/simple_ptcl_prep_device_mlx.f90`; `src/main/volume/simple_rec_insert_device.f90`, its
+factory, tester and `mlx/simple_rec_insert_device_mlx.f90`;
+`src/main/strategies/search/simple_matcher_gpu_ptcls.f90`. Changed: the reconstructor and its tester; the polar
+calculator (`simple_polarft_calc.f90`, `_core`, `_access`, `_corr`, `_memo`, `_match`), the two ports
+(`simple_pftc_device.f90`, `simple_pftc_view_device.f90`) and their MLX devices, `simple_polarft_cont_calc.f90`
+with its tester, `simple_polarft_mlx_tester.f90`; `simple_euclid_sigma2.f90`; the matcher
+(`simple_strategy3D_matcher.f90`, `simple_matcher_gpu_pass.f90`, `simple_matcher_ptcl_batch.f90`,
+`simple_matcher_3Drec.f90`, `simple_strategy3D_alloc.f90`, `simple_strategy3D_srch.f90`,
+`simple_strategy3D_inplane_tester.f90`) and the tables (`simple_eul_prob_fill.f90`, `simple_eul_prob_fill_flow.f90`,
+`simple_eul_prob_tab_neigh.f90`, the last with ruling R13's line); `simple_rec3D_exec.f90` and
+`simple_rec3D_service_tester.f90`; `simple_refine3D_demand.f90`; `simple_gpu_traffic.f90`; the test fixtures
+(`simple_test_pftc_ref_fixture.f90`, `simple_test_pftc_match_fixture.f90`), the suite table and the test UI;
+`scripts/checks/mlx_seam.py`, `scripts/mlx_cuda_text.py`, `scripts/mlx_cuda_shim.cpp`; the policies
+(`mlx_backend_policy.md` with its new section 11, `mlx_reconstruction_policy.md`, `3D/refine3D_policy.md`,
+`3D/reconstruct3D_policy.md` section 6, `resources_policy.md`, `test_environment_policy.md`); this plan (rows of
+the file table, this entry).
+
+**Exit.**
+
+- *Section 2's table read from the traffic records of real runs, with no particle transform fetched:* met (the
+  table above; zero bytes of particle transforms and of observations in every record of the block), with two
+  things said: a power a shell comes down (decision 1), and the view rounds still cross (decision 7).
+- *The remaining plants red:* met.
+- *The residual settled against double precision:* met (decision 5).
+- *A pass whose observations do not fit gives the same map within the insertion's tolerance:* met
+  (`test_obs_without_room`: one batch kept of four, 7.2e-7).
+- *FlhB's final reconstruction of all 162,408 particles inside the memory rule:* met (0.991).
+- *A resident lane's footprint in its last iteration within 10 % of its first late one's:* **not met as worded**,
+  on the new route or on today's; what the card holds is constant over a lane's passes, the process's own
+  footprint settles after three to five parts at 7 to 10 GB a lane (above).
+- *Quality rule:* met.
+- *Both MLX policies and the resources' estimates updated:* done.
+- Not a stop of section 7: key-off identity holds, the gates pass on the three trees, both judged sets are inside
+  the quality rule, nothing in MLX or mlx-c changed, the sets and the GPU were there.
+
+**What it means, in short.** A streptavidin run takes 68 to 72 s where today's route takes 226 to 255 s, with the
+same or a slightly better resolution at each of three seeds; TRPV1 221 s against 865 s, FlhB 265 s against 821 s.
+The new code is at the prototype's speed in every stage group, inside the memory rule the prototype breaks, with
+every stage held against a reference in double precision. Two things did not come out as planned and are stated
+above: a lane's footprint is three to four times today's, and one path (a host table fed from the card) had to be
+removed because it lost resolution for a reason that was not found.

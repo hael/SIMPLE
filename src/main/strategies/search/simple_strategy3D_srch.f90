@@ -2,7 +2,7 @@
 module simple_strategy3D_srch
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
-use simple_strategy3D_alloc,   only: prep_strategy3D_thread, s3D
+use simple_strategy3D_alloc,   only: closest_direction, prep_strategy3D_thread, s3D
 use simple_builder,            only: builder
 use simple_eul_prob_tab,       only: eul_prob_tab
 use simple_eul_prob_tab_utils, only: posterior_temperature, prob_insert_poses, record_shift_state, shift_box_radius, shift_needs_disk
@@ -179,7 +179,7 @@ contains
         call self%b_ptr%spproj_field%get_ori(self%iptcl, self%o_prev) ! previous ori
         self%prev_state = self%o_prev%get_state() ! state index
         self%prev_shvec = self%o_prev%get_2Dshift() ! shift vector
-        self%prev_proj  = self%b_ptr%eulspace%find_closest_proj(self%o_prev) ! previous projection direction
+        self%prev_proj  = closest_direction(self%b_ptr%eulspace, self%o_prev) ! previous projection direction
         ! the in-plane angle index about that direction (exact for an off-grid pose: euler_about_cell)
         euls_prev       = euler_about_cell(self%o_prev%get_euler(), self%b_ptr%eulspace%get_euler(self%prev_proj))
         self%prev_roind = self%b_ptr%pftc%get_roind(360. - euls_prev(3))
@@ -209,7 +209,7 @@ contains
         call self%b_ptr%spproj_field%get_ori(self%iptcl, self%o_prev) ! previous ori
         self%prev_state = self%o_prev%get_state() ! state index
         self%prev_shvec = self%o_prev%get_2Dshift() ! shift vector
-        self%prev_proj  = self%b_ptr%eulspace%find_closest_proj(self%o_prev) ! previous projection direction
+        self%prev_proj  = closest_direction(self%b_ptr%eulspace, self%o_prev) ! previous projection direction
         ! the in-plane angle index about that direction (exact for an off-grid pose: euler_about_cell)
         euls_prev       = euler_about_cell(self%o_prev%get_euler(), self%b_ptr%eulspace%get_euler(self%prev_proj))
         self%prev_roind = self%b_ptr%pftc%get_roind(360. - euls_prev(3))
@@ -595,7 +595,7 @@ contains
         call self%b_ptr%spproj_field%get_ori(self%iptcl, o)
         call o%set_euler(self%view_pose(o%get_euler(), self%view))
         call self%b_ptr%spproj_field%set_euler(self%iptcl, o%get_euler())
-        call self%b_ptr%spproj_field%set(self%iptcl, 'proj', real(self%b_ptr%eulspace%find_closest_proj(o)))
+        call self%b_ptr%spproj_field%set(self%iptcl, 'proj', real(closest_direction(self%b_ptr%eulspace, o)))
         call o%kill
     end subroutine commit_view
 

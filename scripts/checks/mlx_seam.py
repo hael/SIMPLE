@@ -12,7 +12,9 @@ The files (AI_notes/notes/planned/mlx_backend_polar_matching.md, section 2a):
 The rules:
   1  USE_MLX is tested only in factories and in the look; each such file has both branches (#ifdef and #else)
   2  `use mlxf` appears only in device folders and in the look
-  3  a module of a device folder is imported only inside that folder and by its class's factory
+  3  a module of a device folder is imported only inside that folder and by its class's factory. The one
+     exception: the array holder's device folder (src/main/mlx/mlx/), which any class's device file may import
+     (an array one device leaves on the GPU for another); a host file, a port or a factory still may not
   4  a device file imports only intrinsic modules, mlxf, its class's port, the general GPU classes
      (src/main/mlx), the modules of its own folder, the kinds and the error routine (simple_defs, simple_error)
      and its class's constants (simple_defs_<class>, never another class's); it is a submodule only of a module
@@ -42,6 +44,7 @@ USE_RE = re.compile(r"^\s*use(?:\s*,\s*(?:non_)?intrinsic\s*(?:::)?\s*|\s*::\s*|
 MODULE_RE = re.compile(r"^\s*module\s+(?!procedure\b|subroutine\b|function\b|pure\b|elemental\b|recursive\b)(\w+)\s*$", re.I)
 SUBMODULE_RE = re.compile(r"^\s*submodule\s*\(\s*([\w:]+)\s*\)\s*(\w+)", re.I)
 LOOK = "src/main/mlx/simple_gpu_device.f90"
+HOLDER_CLASS = "mlx"
 NAME_MLX_RE = re.compile(r"\b(\w+_mlx)\b", re.I)
 # mlx-fortran's procedures that run on MLX's matrix product (its linalg and conv modules, and attention)
 MATRIX_PRODUCTS = {"matmul", "mlx_gather_mm", "mlx_block_masked_mm", "mlx_segmented_mm", "mlx_addmm", "mlx_inner",
@@ -137,7 +140,8 @@ def check(root):
             owner = defines.get(mod)
             if owner is not None and kinds[owner][0] == "device" and owner != f:
                 ocls = kinds[owner][1]
-                if not ((kind == "device" and cls == ocls) or (kind == "factory" and cls == ocls)):
+                holder = kind == "device" and ocls == HOLDER_CLASS
+                if not ((kind == "device" and cls == ocls) or (kind == "factory" and cls == ocls) or holder):
                     bad.append((3, f, n, "a device module of %s imported outside its folder and factory: %s" % (ocls, text)))
             if kind == "device":
                 ok = mod in INTRINSIC or mod in DEVICE_MAY_USE or mod in general or mod == "simple_defs_" + cls
@@ -225,6 +229,13 @@ def selftest():
         "src/main/volume/mlx/simple_rec_device_mlx.f90":
             "module simple_rec_device_mlx\nuse simple_rec_device, only: rec_device\nend module simple_rec_device_mlx\n",
         "production/simple_exec.f90": "program simple_exec\nend program simple_exec\n",
+        "src/main/mlx/simple_gpu_array_device.f90": "module simple_gpu_array_device\nend module simple_gpu_array_device\n",
+        "src/main/mlx/mlx/simple_gpu_array_mlx.f90":
+            "module simple_gpu_array_mlx\nuse mlxf, only: mlx_array\nuse simple_gpu_array_device, only: gpu_array\n"
+            "end module simple_gpu_array_mlx\n",
+        "src/main/volume/mlx/simple_rec_insert_device_mlx.f90":
+            "module simple_rec_insert_device_mlx\nuse mlxf, only: mlx_array\nuse simple_gpu_array_mlx, only: held_array\n"
+            "end module simple_rec_insert_device_mlx\n",
     }
     host = "src/main/pftc/simple_polarft_calc.f90"
     plants = [
@@ -234,6 +245,12 @@ def selftest():
         (2, "mlxf in a host file", {host: base[host].replace("use simple_pftc_device,", "use mlxf, only: mlx_array\nuse simple_pftc_device,")}),
         (3, "a device module imported by a host file",
          {host: base[host].replace("use simple_pftc_device,", "use simple_pftc_view_device_mlx, only: pftc_view_device_mlx\nuse simple_pftc_device,")}),
+        (3, "the array holder's device module imported by a host file",
+         {host: base[host].replace("use simple_pftc_device,", "use simple_gpu_array_mlx, only: held_array\nuse simple_pftc_device,")}),
+        (3, "the array holder's device module imported by another class's factory",
+         {"src/main/volume/simple_rec_device_factory.f90":
+          "module simple_rec_device_factory\n#ifdef USE_MLX\nuse simple_gpu_array_mlx, only: held_array\n#else\n#endif\n"
+          "end module simple_rec_device_factory\n"}),
         (3, "a device module imported by another class's factory",
          {"src/main/volume/simple_rec_device_factory.f90":
           "module simple_rec_device_factory\n#ifdef USE_MLX\nuse simple_pftc_view_device_mlx, only: pftc_view_device_mlx\n#else\n#endif\n"

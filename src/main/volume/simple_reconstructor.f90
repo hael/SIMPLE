@@ -19,6 +19,9 @@ use simple_rec_lattice,       only: rec_lattice, plane_loc, rim_free, win_wraps,
     &rec_fft_measured, rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 use simple_defs_volume,       only: REC_DEPOSITION_FLOOR
 use simple_rec_device,        only: rec_device
+use simple_rec_insert_device, only: rec_insert_setup, INSERT_NPOSE, INSERT_PS_SHX, INSERT_PS_SHY, INSERT_PS_WL, INSERT_PS_CS,&
+    &INSERT_PS_DFSUM, INSERT_PS_DFDIFF, INSERT_PS_ANGAST, INSERT_PS_PHSHIFT, INSERT_PS_AMP, INSERT_PS_CTF, INSERT_PS_WEIGHT,&
+    &INSERT_PS_PLANE, INSERT_CTF_NONE, INSERT_CTF_SIGNED, INSERT_CTF_ABS
 use simple_rec_atomic_prior,  only: rec_atomic_prior
 use simple_pcg_solver,        only: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve, pcg_iterate, &
     &PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC, PCG_RHO_SAMPLED_FRAC
@@ -54,6 +57,7 @@ real, parameter, public :: REC_LAMBDA              = 1.0e-3 ! the Tikhonov coeff
 ! a nonzero start whose initial relative residual exceeds this is discarded
 ! for a zero start (which has exactly 1.0) before iterating
 real, parameter         :: REC_START_MAX_REL_RESID = 1.0
+real, parameter         :: LATTICE_OP_TOL          = 1.0e-4 ! an operator's entries are whole numbers within this
 
 ! the padded-lattice geometry, the plane disk (lims2, sqlp, padsc), KB window, wrap table, solve support
 ! and the plane gather and scatter come from rec_lattice
@@ -70,6 +74,13 @@ type, extends(rec_lattice) :: reconstructor
     logical                              :: l_use_ctf         = .false.
     real,                    allocatable :: rotmats(:,:,:)          ! (3,3,nptcls)
     real,                    allocatable :: symmats(:,:,:)          ! (3,3,nsym) point-group operators, symmats(:,:,1)=I
+    ! the group as cosets of its operators that map the lattice onto itself: a plane is walked once a coset, and the
+    ! lattice's operators are applied to the finished accumulators
+    integer                              :: ncos = 1
+    integer                              :: nlat = 1
+    real,                    allocatable :: cosets(:,:,:)           ! (3,3,ncos) one operator a coset, the identity first
+    integer,                 allocatable :: latops(:,:,:)           ! (3,3,nlat) the lattice's operators, the identity first
+    logical                              :: l_lat_pending = .false. ! walked planes await the lattice's operators
     type(ctfparams),         allocatable :: ctfparms(:)             ! (nptcls)
     real,                    allocatable :: shifts(:,:)             ! (2,nptcls), pixels
     real,                    allocatable :: inv_sig2(:)             ! (0:R) 1/sigma2 of the half's noise spectrum (1 without one)
@@ -145,10 +156,15 @@ type, extends(rec_lattice) :: reconstructor
     procedure          :: set_particles
     procedure          :: set_sym
     procedure, private :: sym_rots
+    procedure, private :: split_group
+    procedure          :: apply_lattice_ops
     ! STREAMING SETUP (batch at a time, see begin_accum)
     procedure          :: begin_accum
     procedure          :: begin_reduction
     procedure          :: accumulate_batch
+    procedure          :: insert_setup
+    procedure          :: insert_poses
+    procedure          :: add_device_accum
     procedure          :: project_finalized_rhs
     procedure          :: end_accum
     procedure          :: regularize_finalized
@@ -284,6 +300,7 @@ contains
         if( allocated(self%symmats) ) deallocate(self%symmats)
         allocate(self%symmats(3,3,1), source=0.0)
         self%symmats(1,1,1) = 1.0; self%symmats(2,2,1) = 1.0; self%symmats(3,3,1) = 1.0
+        call self%split_group(.false.)
         self%exists = .true.
     end subroutine new
 
@@ -349,6 +366,7 @@ contains
         real,    allocatable, intent(out) :: d(:,:,:)
         integer :: hm
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; get_raw_accum')
         hm = self%lims3(1,2)
         allocate(b(self%lims3(1,1):self%lims3(1,2), &
                    &self%lims3(2,1):self%lims3(2,2), &
@@ -672,6 +690,8 @@ contains
         if( allocated(self%wts)        ) deallocate(self%wts)
         if( allocated(self%sqrt_wts)   ) deallocate(self%sqrt_wts)
         if( allocated(self%symmats)  ) deallocate(self%symmats)
+        if( allocated(self%cosets)   ) deallocate(self%cosets)
+        if( allocated(self%latops)   ) deallocate(self%latops)
         if( allocated(self%spafreqsq_lut) ) deallocate(self%spafreqsq_lut)
         if( allocated(self%ang_lut)  ) deallocate(self%ang_lut)
         if( allocated(self%shell_lut)) deallocate(self%shell_lut)
@@ -695,6 +715,9 @@ contains
         self%l_lambda_relative = .false.
         self%nptcls = 0
         self%nsym   = 1
+        self%ncos   = 1
+        self%nlat   = 1
+        self%l_lat_pending = .false.
         self%l_use_ctf   = .false.
         self%l_precond   = .false.
         self%l_kernel    = .false.
@@ -793,9 +816,10 @@ contains
     ! point-group operators for coordinate replication: each plane pixel is
     ! scattered at all R_i.S_g; symmats(:,:,1) = I reproduces c1. Call after new
     ! and before begin_accum
-    subroutine set_sym( self, pgrpsyms )
+    subroutine set_sym( self, pgrpsyms, l_lattice_ops )
         class(reconstructor), intent(inout) :: self
         class(sym),           intent(in)    :: pgrpsyms
+        logical, optional,    intent(in)    :: l_lattice_ops ! the caller applies the lattice's operators (apply_lattice_ops)
         integer :: g
         if( allocated(self%symmats) ) deallocate(self%symmats)
         self%nsym = pgrpsyms%get_nsym()
@@ -803,7 +827,113 @@ contains
         do g = 1, self%nsym
             call pgrpsyms%get_sym_rmat(g, self%symmats(:,:,g))
         end do
+        if( present(l_lattice_ops) )then
+            call self%split_group(l_lattice_ops)
+        else
+            call self%split_group(.false.)
+        endif
     end subroutine set_sym
+
+    ! The group's operators that permute the lattice's axes and their signs (latops), and one operator of each of
+    ! their cosets (cosets): every operator is a coset's times a lattice operator
+    subroutine split_group( self, l_lattice_ops )
+        class(reconstructor), intent(inout) :: self
+        logical,              intent(in)    :: l_lattice_ops
+        logical :: taken(self%nsym), on_lattice(self%nsym)
+        real    :: m(3,3)
+        integer :: g, i, j
+        if( allocated(self%cosets) ) deallocate(self%cosets)
+        if( allocated(self%latops) ) deallocate(self%latops)
+        do g = 1, self%nsym
+            on_lattice(g) = l_lattice_ops .and. all(abs(self%symmats(:,:,g) - anint(self%symmats(:,:,g))) < LATTICE_OP_TOL)
+        end do
+        self%nlat = count(on_lattice)
+        allocate(self%latops(3,3,self%nlat), self%cosets(3,3,self%nsym))
+        i = 0
+        do g = 1, self%nsym
+            if( .not. on_lattice(g) ) cycle
+            i = i + 1
+            self%latops(:,:,i) = nint(self%symmats(:,:,g))
+        end do
+        taken     = .false.
+        self%ncos = 0
+        do g = 1, self%nsym
+            if( taken(g) ) cycle
+            self%ncos = self%ncos + 1
+            self%cosets(:,:,self%ncos) = self%symmats(:,:,g)
+            do i = 1, self%nlat
+                m = matmul(self%symmats(:,:,g), real(self%latops(:,:,i)))
+                do j = 1, self%nsym
+                    if( all(abs(self%symmats(:,:,j) - m) < 10. * LATTICE_OP_TOL) ) taken(j) = .true.
+                end do
+            end do
+        end do
+        self%cosets = self%cosets(:,:,1:self%ncos)
+        ! operators that do not close into cosets: every one is walked
+        if( self%ncos * self%nlat /= self%nsym .or. .not. on_lattice(1) .or. .not. l_lattice_ops )then
+            self%ncos   = self%nsym
+            self%nlat   = 1
+            self%cosets = self%symmats
+            deallocate(self%latops)
+            allocate(self%latops(3,3,1), source=0)
+            self%latops(1,1,1) = 1; self%latops(2,2,1) = 1; self%latops(3,3,1) = 1
+        endif
+    end subroutine split_group
+
+    ! The lattice's operators applied to the half accumulators of the planes walked so far: a voxel's sum over the
+    ! operators' images of it, an image below h = 0 read at its mate. The caller that asked set_sym for them calls it
+    ! after its last batch: the accumulators' readers stop before that
+    subroutine apply_lattice_ops( self )
+        class(reconstructor), intent(inout) :: self
+        complex, allocatable :: bsrc(:,:,:)
+        real,    allocatable :: dsrc(:,:,:)
+        complex :: bsum
+        real    :: dsum
+        integer :: h, k, m, l, u(3), hm, n, lo
+        if( .not. self%l_lat_pending ) return
+        self%l_lat_pending = .false.
+        if( self%nlat < 2 .or. .not. allocated(self%b_work) ) return
+        hm = self%lims3(1,2)
+        n  = self%boxpd
+        lo = self%wlims(1)
+        call move_alloc(self%b_work, bsrc)
+        call move_alloc(self%acc_work, dsrc)
+        allocate(self%b_work(self%hlims(1):self%hlims(2),self%lims3(2,1):self%lims3(2,2),self%lims3(3,1):self%lims3(3,2)),&
+            &self%acc_work(self%hlims(1):self%hlims(2),self%lims3(2,1):self%lims3(2,2),self%lims3(3,1):self%lims3(3,2)))
+        !$omp parallel do default(shared) private(h,k,m,l,u,bsum,dsum) schedule(static) proc_bind(close)
+        do m = self%lims3(3,1), self%lims3(3,2)
+            self%b_work(:,:,m)   = cmplx(0.,0.)
+            self%acc_work(:,:,m) = 0.
+            do k = self%lims3(2,1), self%lims3(2,2)
+                do h = 0, hm
+                    bsum = cmplx(0.,0.)
+                    dsum = 0.
+                    do l = 1, self%nlat
+                        u = h * self%latops(1,:,l) + k * self%latops(2,:,l) + m * self%latops(3,:,l)
+                        if( u(1) < 0 )then
+                            u = -u
+                            if( u(2) < lo ) u(2) = u(2) + n
+                            if( u(2) > lo + n - 1 ) u(2) = u(2) - n
+                            if( u(3) < lo ) u(3) = u(3) + n
+                            if( u(3) > lo + n - 1 ) u(3) = u(3) - n
+                            bsum = bsum + conjg(bsrc(u(1),u(2),u(3)))
+                        else
+                            if( u(2) < lo ) u(2) = u(2) + n
+                            if( u(2) > lo + n - 1 ) u(2) = u(2) - n
+                            if( u(3) < lo ) u(3) = u(3) + n
+                            if( u(3) > lo + n - 1 ) u(3) = u(3) - n
+                            bsum = bsum + bsrc(u(1),u(2),u(3))
+                        endif
+                        dsum = dsum + dsrc(u(1),u(2),u(3))
+                    end do
+                    self%b_work(h,k,m)   = bsum
+                    self%acc_work(h,k,m) = dsum
+                end do
+            end do
+        end do
+        !$omp end parallel do
+        deallocate(bsrc, dsrc)
+    end subroutine apply_lattice_ops
 
     ! the rotations R S_g of the point-group replication of rotation rot, symmats(:,:,1) = I first
     pure function sym_rots( self, rot ) result( rots )
@@ -1199,6 +1329,7 @@ contains
         end do
         !$omp end parallel do
         self%l_accum        = .true.
+        self%l_lat_pending  = .false.
         self%l_rhs          = .false.
         self%t_plane_values = 0.0_dp
         self%reduction_next_part = 1
@@ -1229,6 +1360,93 @@ contains
         if( present(index_used)  ) index_used  = idx_used
     end subroutine accumulate_batch
 
+    ! What the insertion's device opens an accumulation of the set particles with: the planes' radius, the period
+    ! box, each sample's table and the point group's operators
+    subroutine insert_setup( self, setup )
+        class(reconstructor),   intent(in)  :: self
+        type(rec_insert_setup), intent(out) :: setup
+        integer :: r, h, k, shell
+        if( .not. self%l_use_ctf ) THROW_HARD('the insertion on a device takes weighted planes; insert_setup')
+        r           = self%lims2(1,2)
+        setup%r     = r
+        setup%sqlp  = self%sqlp
+        setup%boxpd = self%boxpd
+        allocate(setup%lut(4,-r:r,0:r), source=0.)
+        do h = 0, r
+            do k = -r, r
+                if( h*h + k*k > self%sqlp ) cycle
+                shell = self%shell_lut(h,k)
+                setup%lut(:,k,h) = [self%spafreqsq_lut(h,k), self%ang_lut(h,k), self%rsqrt_sig2(shell)**2, self%inv_sig2(shell)]
+            end do
+        end do
+        setup%symmats = self%symmats
+    end subroutine insert_setup
+
+    ! The numbers and rotations of the set particles ipose as the insertion's device takes them, each with the
+    ! plane (from 1) of its observation in the batch the device is handed
+    subroutine insert_poses( self, ipose, iplane, ps, rots )
+        class(reconstructor), intent(in)  :: self
+        integer,              intent(in)  :: ipose(:), iplane(:)
+        real, allocatable,    intent(out) :: ps(:,:), rots(:,:,:)
+        type(ctf)     :: tfun
+        type(ctfvars) :: ctfvals
+        integer       :: i, p, np
+        np = size(ipose)
+        if( any(ipose < 1) .or. any(ipose > self%nptcls) ) THROW_HARD('a pose outside the particle selection; insert_poses')
+        allocate(ps(INSERT_NPOSE,np), rots(3,3,np))
+        !$omp parallel do default(shared) private(i,p,tfun,ctfvals) schedule(static) proc_bind(close)
+        do p = 1, np
+            i           = ipose(p)
+            rots(:,:,p) = self%rotmats(:,:,i)
+            ps(:,p)     = 0.
+            ps(INSERT_PS_SHX,p) = 2.0 * PI * self%shifts(1,i) / real(self%box)
+            ps(INSERT_PS_SHY,p) = 2.0 * PI * self%shifts(2,i) / real(self%box)
+            ps(INSERT_PS_CTF,p) = INSERT_CTF_NONE
+            if( self%ctfparms(i)%ctfflag /= CTFFLAG_NO )then
+                tfun = ctf(self%ctfparms(i)%smpd, self%ctfparms(i)%kv, self%ctfparms(i)%cs, self%ctfparms(i)%fraca)
+                call tfun%init(self%ctfparms(i)%dfx, self%ctfparms(i)%dfy, self%ctfparms(i)%angast)
+                ctfvals = tfun%get_ctfvars(self%ctfparms(i)%phshift)
+                ps(INSERT_PS_WL,p)      = ctfvals%wl
+                ps(INSERT_PS_CS,p)      = 0.5 * ctfvals%wl * ctfvals%wl * ctfvals%cs
+                ps(INSERT_PS_DFSUM,p)   = ctfvals%dfx + ctfvals%dfy
+                ps(INSERT_PS_DFDIFF,p)  = ctfvals%dfx - ctfvals%dfy
+                ps(INSERT_PS_ANGAST,p)  = ctfvals%angast
+                ps(INSERT_PS_PHSHIFT,p) = ctfvals%phshift
+                ps(INSERT_PS_AMP,p)     = ctfvals%amp_contr_const
+                ps(INSERT_PS_CTF,p)     = merge(INSERT_CTF_ABS, INSERT_CTF_SIGNED, self%ctfparms(i)%ctfflag == CTFFLAG_FLIP)
+            endif
+            ps(INSERT_PS_WEIGHT,p) = self%wts(i)
+            ps(INSERT_PS_PLANE,p)  = real(iplane(p) - 1)
+        end do
+        !$omp end parallel do
+    end subroutine insert_poses
+
+    ! A device's finished half lattice (3, 0:boxpd/2, boxpd, boxpd) added to the open accumulators: the sums of
+    ! the weighted values, scaled as the walk scales them, and of the squared transfer
+    subroutine add_device_accum( self, half )
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(in)    :: half(:,:,:,:)
+        integer :: h, k, m, hm, lo, n
+        if( .not. self%l_accum ) THROW_HARD('begin_accum has not been called; add_device_accum')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; add_device_accum')
+        hm = self%lims3(1,2)
+        lo = self%lims3(2,1)
+        n  = self%boxpd
+        if( size(half,1) /= 3 .or. size(half,2) /= hm + 1 .or. size(half,3) /= n .or. size(half,4) /= n .or. 2*hm /= n .or. lo /= -hm )then
+            THROW_HARD('the device''s half lattice is not this lattice''s; add_device_accum')
+        endif
+        !$omp parallel do default(shared) private(h,k,m) schedule(static) proc_bind(close)
+        do m = lo, lo + n - 1
+            do k = lo, lo + n - 1
+                do h = 0, hm
+                    self%b_work(h,k,m)   = self%b_work(h,k,m) + self%padsc * cmplx(half(1,h+1,k-lo+1,m-lo+1), half(2,h+1,k-lo+1,m-lo+1))
+                    self%acc_work(h,k,m) = self%acc_work(h,k,m) + half(3,h+1,k-lo+1,m-lo+1)
+                end do
+            end do
+        end do
+        !$omp end parallel do
+    end subroutine add_device_accum
+
     ! atomically publishes one worker's raw B and D (no folding, deapodization, flooring or solve
     ! before this); header = manifest, .tmp promoted after close. The payload is the half the fold
     ! reads, one record per m-slice (pack_raw_slice); nptcls counts the contributors, mass is their applied weight mass
@@ -1249,6 +1467,7 @@ contains
         integer(int64) :: id(2)
         real(dp)       :: mass_here
         if( nptcls > 0 .and. .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; write_raw_accum')
         mass_here = real(nptcls, dp)
         if( present(mass) ) mass_here = mass
         id = 0_int64
@@ -1399,6 +1618,7 @@ contains
         integer                         :: funit, ierr, version, state_file, eo_file, part_file
         integer                         :: nparts_file, box_file, boxpd_file, padf_file, lims_file(3,2)
         real                            :: smpd_file
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; add_raw_accum')
         if( .not. self%l_accum ) THROW_HARD('master PCG reduction is not open')
         if( part /= self%reduction_next_part ) THROW_HARD('raw PCG parts must be reduced in ascending order')
         prov_expected = ' '
@@ -1547,6 +1767,7 @@ contains
         real,    allocatable :: dslice(:)
         integer :: m, ntot, n
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; pack_raw_records')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; pack_raw_records')
         lims  = self%lims3
         box   = self%box
         boxpd = self%boxpd
@@ -1580,6 +1801,7 @@ contains
         real,                 intent(in)    :: weight
         integer :: m, n, ntot
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; add_raw_records')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; add_raw_records')
         if( .not. ieee_is_finite(weight) .or. weight < 0.0 ) THROW_HARD('invalid weighted raw PCG contribution')
         if( any(lims(:,1) < self%lims3(:,1)) .or. any(lims(:,2) > self%lims3(:,2)) )then
             THROW_HARD('raw PCG records lattice is not nested in the current one')
@@ -1599,6 +1821,7 @@ contains
         class(reconstructor), intent(inout) :: self
         real,                 intent(in)    :: weight
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; scale_raw_accum')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; scale_raw_accum')
         if( .not. ieee_is_finite(weight) .or. weight < 0.0 ) THROW_HARD('invalid raw PCG accumulator weight')
         self%b_work   = weight * self%b_work
         self%acc_work = weight * self%acc_work
@@ -1710,6 +1933,7 @@ contains
         integer                         :: funit, ierr, version, state_file, eo_file, part_file
         integer                         :: nparts_file, box_file, boxpd_file, padf_file, lims_file(3,2)
         real                            :: smpd_file, fov_file, fov_self
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; add_raw_accum')
         if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; add_raw_accum_weighted')
         if( .not. ieee_is_finite(weight) .or. weight < 0.0 ) THROW_HARD('invalid weighted raw PCG contribution')
         prov_expected = ' '
@@ -1825,6 +2049,7 @@ contains
         end do
         call move_alloc(bacc, self%b_work)
         call move_alloc(dacc, self%acc_work)
+        self%l_lat_pending = self%nlat > 1
         deallocate(pv, bounds)
     end subroutine accumulate_walk
 
@@ -1872,8 +2097,8 @@ contains
             ithr = 1
             !$ ithr = omp_get_thread_num() + 1
             i = ifc + ib - 1
-            do g = 1, self%nsym
-                rot = matmul(self%rotmats(:,:,i), self%symmats(:,:,g))
+            do g = 1, self%ncos
+                rot = matmul(self%rotmats(:,:,i), self%cosets(:,:,g))
                 do h = self%lims2(1,1), self%lims2(1,2), 3
                     do k = self%lims2(2,1), self%lims2(2,2), 3
                         if( h*h + k*k > self%sqlp ) cycle
@@ -1975,8 +2200,8 @@ contains
         l_end = lo <= self%wlims(1) + self%wdim - 2 .or. hi >= self%wlims(2) - self%wdim + 2
         do ib = 1, nc
             i = ifc + ib - 1
-            do g = 1, self%nsym
-                rot = matmul(self%rotmats(:,:,i), self%symmats(:,:,g))
+            do g = 1, self%ncos
+                rot = matmul(self%rotmats(:,:,i), self%cosets(:,:,g))
                 do h = self%lims2(1,1), self%lims2(1,2)
                     if( h*h > self%sqlp ) cycle
                     ! the row's samples whose windows reach the range without wrapping along idx, and an end range's rim
@@ -2062,6 +2287,7 @@ contains
         logical                 :: save_rhs
         integer(timer_int_kind) :: tp
         if( .not. self%l_accum ) THROW_HARD('begin_accum has not been called; end_accum')
+        if( self%l_lat_pending ) THROW_HARD('the lattice operators are not applied yet; end_accum')
         if( self%reduction_nparts > 0 )then
             if( self%reduction_next_part /= self%reduction_nparts + 1 )then
                 THROW_HARD('raw PCG reduction is incomplete')

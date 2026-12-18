@@ -727,11 +727,20 @@ Two consequences to keep in view:
 - **The `g` loop sits outside the h-strided colour sweep.** Inside it, `M`
   replicas would write `M` footprints per colour and separation would have to
   hold for every pair `(g, g')`, which it does not.
-- **Cost scales linearly in `nsym`.** Fine for c2/d2; icosahedral (60) multiplies
-  the whole accumulation, including the serial rim pass, by 60. The
-  lattice-exact permutation path — available only for groups whose operators are
-  signed permutations (`c2`, `c4`, `d2`, `d4`, `t`, `o`) — is the way out and is
-  not implemented.
+- **Cost scales with the cosets, not with `nsym`.** The operators of the group that
+  map the lattice onto itself (signed permutations of the axes: all of `c2`,
+  `c4`, `d2`, `d4`, `t`, `o`; the two-folds about the axes in other groups) form
+  a subgroup. The particles' accumulation (`set_sym(pgrpsyms, .true.)`) inserts a
+  plane once a coset of that subgroup and `apply_lattice_ops` then sums the
+  finished accumulators over its operators as exact permutations of the
+  lattice; the readers of an accumulator stop while that sum is pending. The
+  sums are those of the replication up to float32 rounding
+  (`test_lattice_operators`: 1.6e-4 on `B`, 2.4e-5 on `D`, relative, frozen at
+  three times the measured); a group without such an operator (`c1`, `c3`,
+  `c5`, ...) is byte for byte the replication. The stored symmetry matrices are off the lattice
+  by up to 5.6e-7: the sum uses the permutation, not the matrix. On the GPU
+  route the insertion device divides the group the same way
+  ([MLX backend policy](../mlx_backend_policy.md), section 11).
 
 Symmetry-as-constraint and data replication are the same estimator, so there is
 no SNR difference between them; symmetry's gain is fewer effective unknowns.

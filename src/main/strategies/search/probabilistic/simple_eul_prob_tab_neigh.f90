@@ -25,6 +25,7 @@ use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTM
 use simple_ori,                only: ori
 use simple_ori_utils,          only: euler_mirror, euler_about_cell
 use simple_strategy3D_srch,    only: strategy3D_srch, strategy3D_spec, view_solve
+use simple_strategy3D_alloc,   only: closest_direction
 use simple_eul_prob_tab_utils, only: nearest_cone_views
 use simple_eul_prob_fill_flow, only: flow_batch
 use simple_defs_pftc,          only: PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_PAIR_LOSS, PFTC_PAIR_ROT, PFTC_PAIR_X, PFTC_PAIR_Y, PFTC_PAIR_REF, PFTC_PAIR_WIDTH
@@ -1123,7 +1124,7 @@ contains
             do i_loc = i_from,i_to
                 ithr_loc = omp_get_thread_num() + 1
                 call self%b_ptr%spproj_field%get_ori(self%pinds(i_loc), o_thr(ithr_loc))
-                prev_projs(i_loc) = self%b_ptr%eulspace%find_closest_proj(o_thr(ithr_loc))
+                prev_projs(i_loc) = closest_direction(self%b_ptr%eulspace, o_thr(ithr_loc))
             enddo
             !$omp end parallel do
             do ithr_loc = 1,nteam
@@ -1969,7 +1970,7 @@ contains
             call self%b_ptr%spproj_field%get_ori(self%pinds(iptcl_loc), o_prev)
             istate_loc = o_prev%get_state()
             if( istate_loc < 1 .or. istate_loc > self%p_ptr%nstates ) istate_loc = 1
-            iproj_loc = self%b_ptr%eulspace%find_closest_proj(o_prev)
+            iproj_loc = closest_direction(self%b_ptr%eulspace, o_prev)
             iproj_loc = max(1, min(self%p_ptr%nspace, iproj_loc))
             fallback_ref_loc = 0
             do ri_loc = 1, self%nrefs
@@ -2025,7 +2026,7 @@ contains
         integer,                   intent(out)   :: prev_state, prev_proj
         call self%b_ptr%spproj_field%get_ori(iptcl, o_prev)
         prev_state = o_prev%get_state()
-        prev_proj  = self%b_ptr%eulspace%find_closest_proj(o_prev)
+        prev_proj  = closest_direction(self%b_ptr%eulspace, o_prev)
     end subroutine get_particle_context
 
     ! Records one particle vs. ref evaluation result in its thread-owned buffer.

@@ -1,13 +1,14 @@
-# MLX backend policy: the GPU route of the polar calculator
+# MLX backend policy: the GPU route of the polar calculator and of the particle
 
 Scope: the GPU route that SIMPLE's polar Fourier calculator (`polarft_calc`, `src/main/pftc`) takes through
-mlx-fortran for the dense probability table of `refine=prob`; the build option that brings the library in, the
+mlx-fortran for the probability tables of `refine=prob` and `prob_neigh`, and the route a particle takes with it
+(its preparation, its residual and its insertion, section 11); the build option that brings the library in, the
 run-time key that chooses the route, the seam between host and device code, the budget, and the tests. Status:
 workflow timings on Apple silicon (the M5 Ultra). Section 9 records the scope of the Blackwell run.
 The plans and their records are `AI_notes/notes/planned/mlx_backend_polar_matching.md`
 (contract, architecture, decisions) with its report, `mlx_backend_tile_pipeline.md` beside it with its report (the
 tile route that sections 7 and 8 measured, removed since), and `gpu_particle_flow.md` (the route of sections 1, 4,
-5 and 6).
+5, 6 and 11).
 
 ## 1. What the route is
 
@@ -35,7 +36,9 @@ a particle's best loss worse by more than one nat for at most 1 % of particles a
 *What stays the host's.* The seeds, the temperatures, the keyed variates (one a pair, `RND_FAM_INPL`), the table's
 keep rule and the assignment. For a tile the host gathers once what does not depend on a reference: each
 particle's transform under its transfer function with the half's weights, its weighted transfer function, its
-norms and temperatures, its variates (`polarft_calc%match_terms`). The device makes the spectra of the particles
+norms and temperatures, its variates (`polarft_calc%match_terms`); where the pass's particles were prepared on the
+device (section 11) the tile's terms are made there from the batch's transforms and the host hands over the
+weights, the temperatures and the variates alone. The device makes the spectra of the particles
 and of the references over the rotations, truncated to the angular orders an object inside the mask holds on each
 shell (the cut-off follows the cropped box and the mask's radius with its soft edge), sums them pair by pair,
 transforms back to every rotation, draws, pools, screens and fits, and returns the rows and the refined pairs.
@@ -154,6 +157,12 @@ The MLX code is apart from the CPU code, by objects:
   the calculator's matching device and, for the view solves, the view calculator's. Its `load_match` loads the
   pass and gives the table its fill (`set_fill`); a refused load leaves the block fill under `mlx=auto` and stops
   under `mlx=yes`. No `if` chooses a route in the table, the fill, a stage or a scoring routine.
+- *An array left on the device* (`src/main/mlx/simple_gpu_array_device.f90`, the abstract `gpu_array`: a count, its
+  bytes, `kill`): what one device hands another without a fetch (a batch's polar transforms from the preparation
+  to the matching and the view devices, its observations to the insertion). The host holds it as
+  `class(gpu_array), allocatable` and reads nothing of it; its one implementation is
+  `src/main/mlx/mlx/simple_gpu_array_mlx.f90`, which also holds the plain prefix the kernels of the preparation and
+  the insertion share.
 - *The stand-in* (`src/main/commanders/test/simple_test_pftc_match_fixture.f90`, test code): the port implemented
   by the double-precision reference (`simple_test_pftc_ref_fixture.f90`), so the route's fill runs in every build.
 - *The kernels' two backends.* A kernel has one text. Before it stands a prefix (`HDR` of the device file): under
@@ -166,8 +175,9 @@ The MLX code is apart from the CPU code, by objects:
 `scripts/simple_check.py mlx_seam` (in the fast gate) holds the seam with planted violations shown to fail:
 `USE_MLX` only in factories and the look, each with both branches; `use mlxf` only in device folders and the look;
 a device folder imported only inside it and by its class's factory; a device file importing only intrinsic modules,
-mlx-fortran, its class's port, the general GPU classes, its own folder, kinds and the error routine, and its own
-class's constants. A port may import intrinsic modules or use an `only` list from `simple_defs` or another checked port.
+mlx-fortran, its class's port, the general GPU classes, its own folder, the array holder's folder
+(`src/main/mlx/mlx/`, which any class's device file may import and no host file, port or factory), kinds and the
+error routine, and its own class's constants. A port may import intrinsic modules or use an `only` list from `simple_defs` or another checked port.
 Host sources, ports and the node probe may neither use names ending in `_mlx` nor be named `*_mlx.f90`.
 Device code imports `mlxf` with an `only` list that excludes the library's matrix products. In a build with MLX
 the fast gate also runs mlx-fortran's checker of handle lifetimes (`share/mlxf/check_consumer.py`) on the device files.
@@ -201,7 +211,9 @@ cache cap>` and, on CUDA, `>>> GPU KERNEL CACHE <directory>` (`none:` and the re
 effect). Its BENCH record (`BENCH/REFINE3D_BENCH_PART<n>.txt`) holds the route, the budget, the tile, the work
 share (`match3D GPU work share (bytes)`) and the resident bytes, the library calls (zero on the CPU route), the
 GPU's start-up (the look, the device, the references), the bytes sent (reference terms, particle terms,
-variates) and fetched, MLX's peak and active memory, and the fill's route (`fill route: flow`), its tiles
+variates; with the particles on the device also raw images, particle numbers, poses) and fetched (rows, pairs,
+sums; particle powers, residuals, accumulators; `particle transforms` and `observations` are the tests'), the observations kept for the insertion (`match3D GPU kept observations (bytes)`, the batches that
+kept theirs and those prepared again), MLX's peak and active memory, and the fill's route (`fill route: flow`), its tiles
 (`fill tiles`) and the seconds of the device's matches (`fill device match (s)`). `GPU device wait (s)` is the
 seconds the part's thread spent inside the library's evaluations (the device at work for this part, or queued
 behind another part's work), and `GPU device busy fraction` is that over the table fill's wall (the searches' wall
@@ -216,6 +228,7 @@ cache, and `info_machine` the directory.
 | `unit_pftc_align2D3D`, suites `polar match`, `polar device`, `polar reference` and `fill flow` | fast gate, every build | the lattices' rules; the device's contract on the stand-in (its lifecycle, a refusal by status, and the stops of a second device, a match before a load, on other references and after a refusal, each a process of its own); the reference against the host; one case of the fill on the stand-in against the block fill |
 | `mlx_seam` check; the checker of handle lifetimes | fast gate (the checker in builds with MLX) | section 4's rules |
 | `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | route selection, traffic, the matching device's stages against the reference with their planted errors, projector, continuous view, PCG reconstruction and node capability |
+| `test=gpu_route`, suites `particle preparation`, `insertion device`, `polar matching device` (residuals, held particles), `continuous view` (residuals) and `PCG reconstruction` (the pass without room) | as the row above | section 11's devices against the reference in double precision and against the host, with planted errors |
 | `test=lib_polar_matching` | nightly library entry, every build | the fill on the stand-in against the block fill at one to three states; the reference's matrix against the host; with a usable GPU the device's stages against the reference (cropped and not; one to three states; the three transfer-function modes; 224, 300, 324, 676, 704, 1,068 and 2,040 rotations; the refusal above), and the fill on the device against the fill on the stand-in: repeatable, the same at one thread and a team |
 | `scripts/mlx_cuda_text.py check` and `run` (steps `cuda-texts*` of `scripts/run_mlx_qualification.sh`) | by hand, where a clang is found | every kernel's text through clang's CUDA front end; the unit cases of the matching kernels on the host, a block's threads meeting at barriers and shuffles, the CUDA reading against the Metal reading on the same inputs; each with planted errors that must fail |
 | `scripts/run_mlx_qualification.sh cuda`, steps `kernel-cache-*` | by hand, CUDA | `test=gpu_route mlx=yes` on an empty cache named by MLX's variable and again on the cache it left: entries written, the same counts, nothing written by the second; the look's directory under the environment's `SIMPLE_PATH`, under the installation compiled in when it is unset or relative, and `none` with the reason where `mlx_kernels` is a file |
@@ -231,6 +244,8 @@ refined shifts within 2e-5 pixels, widths within 3e-3 pixels. The CUDA reading a
 host: 1e-5. With the key off every result is byte for byte the CPU route's. The fixtures' references are
 transforms of point scatterers inside the mask: random rings hold angular orders no masked object has, which the
 device leaves out by design.
+
+Section 11 lists the tolerances of the particle's devices.
 
 ## 7. What was measured
 
@@ -380,3 +395,68 @@ instead of 420 MB): 236 s, the view pass 3.9 s, 3.89 Å, MLX's peak 354 MB a par
 At bgal's size (81 shells, 182 samples a ring) the device evaluates about 290,000 poses a second, the host
 13,100 on 30 threads and 5,100 on 10. In a run the rounds are small (about 70 poses on bgal, 120 on strep), so
 the device's call overhead, not its kernel, is what is left of the view pass.
+
+## 11. The particle on the device
+
+On a pass whose table is matched on the device (`ptcl3D`, the polar calculator; `matcher_gpu_pass%l_match`) a
+particle's raw image goes up once and nothing of its transforms comes back. A pass whose table the host fills (a
+mode the matching device does not take, or a load refused under `mlx=auto`) prepares, records and inserts its
+particles on the host as the CPU route does: a host table fed from transforms fetched back ended two FSC shells
+lower on streptavidin in nine runs of nine, with the cause not found (`gpu_particle_flow.md`, Progress of Phase 3),
+so no path fetches them. The pass's object holds the flow (`gpu_ptcl_flow`,
+`src/main/strategies/search/simple_matcher_gpu_ptcls.f90`), which owns two devices behind ports and the arrays they
+leave on the device.
+
+- *The preparation* (port `src/main/image/simple_ptcl_prep_device.f90`, device
+  `src/main/image/mlx/simple_ptcl_prep_device_mlx.f90`). A pass loads the boxes, the two masks' noise regions and
+  the rings; a batch hands its raw images (4 bytes a pixel) and twelve numbers a particle (the shift, the transfer
+  function's, the mask radius and which noise region). The device normalises by the noise region, transforms,
+  crops and shifts (with the transfer function's sign under phase flipping), transforms back, applies the soft
+  mask, pads twice, transforms and takes the polar samples with the host's 3 by 3 Kaiser-Bessel stencil, and makes
+  the transfer function's magnitude on the rings. The host's stencil wraps at the last shell of the padded
+  transform; the device follows it. It also makes the particle's *observation* for the reconstruction (the
+  unshifted cropped image, tapered, transformed) and returns the particle's power a shell (4 bytes a shell), from
+  which the calculator has its norms without the transform.
+- *What a batch leaves there.* The transforms and transfer magnitudes of the batch in hand, for the matching device
+  (a tile's terms are made from them by a kernel) and the view device (`load_held`). The calculator is then in its
+  *held* state (`set_ptcls_held`): a host reader of a particle's transform stops with a message instead of reading
+  zeros. The port's `fetch` serves the device's tests alone; a run's record shows zero `particle transforms`
+  bytes.
+- *The residual* of `objfun=euclid` is made where the committed pose was scored: at a grid rotation by the
+  matching device (`residuals`: one thread a pose and shell), after a view solve by the view device (one more
+  evaluation at the committed poses, the cost's first sum a shell). The host's `euclid_sigma2` takes the residual
+  (`take_residual`). After a view solve the host route measures the residual at the nearest grid rotation, the
+  device at the committed pose itself.
+- *The insertion* (port `src/main/volume/simple_rec_insert_device.f90`, device
+  `src/main/volume/mlx/simple_rec_insert_device_mlx.f90`). An accumulation opens with the lattice's geometry and
+  the point group; poses go in twelve numbers each (`reconstructor%insert_poses`); the device gathers, voxel by
+  voxel in blocks of 8 by 8 by 4, the planes that reach the voxel with the lattice's own windows and weights, so
+  no thread adds to another's sum and a half is the same bytes in a second run. Of the point group the
+  operators that map the lattice onto itself are applied to the finished half (`simple_rec_fold`), the others
+  (the cosets' representatives) to the planes. The half comes down once (`reconstructor%add_device_accum`).
+- *Kept observations.* A pass that reconstructs keeps each batch's observations on the device while the share has
+  room beside the resident references and the work share (`prepare_batch`); they count as resident. The insertion
+  takes kept observations where they are and prepares the others again from their images. What a pass kept is
+  dropped at its end and at the next pass's load; a lane returns MLX's cache when its part is done, and a
+  shared-memory pass returns it itself.
+- *The reconstructions outside a matcher pass* (`reconstruct3D`, stage starts, final reconstructions:
+  `rec3D_worker_exec`) make a flow of their own with its budget and traffic where the key asks (`new_alone`), and
+  insert through the same calls with every observation prepared at the insertion; their bench record
+  (`BENCH/REC3D_BENCH_PART<n>.txt`) holds the route, the budget and the traffic.
+- *The CPU route's two savings.* The nearest reference direction of a pose comes from a table of the directions'
+  normals (`closest_direction`, the same direction as the search it replaces, ties included). The operators of the
+  point group that map the lattice onto itself are applied to the finished accumulators
+  (`reconstructor%apply_lattice_ops`, asked for by `set_sym(..., .true.)`) instead of inserting every plane once an
+  operator: results under c2, c4, d2, d4 and the cubic groups differ from the earlier insertion by float32
+  rounding (the bounds of `test_lattice_operators`), c1 and the groups without such an operator are byte for byte.
+  The host's symmetry matrices are off the lattice by up to 5.6e-7; the fold uses the exact permutation.
+
+The tolerances, each frozen at about three times a measurement before the run it judged: the device's polar
+transform against the reference in double precision 1e-5 (the last shell 4e-6), the observation 1.5e-6, the
+transfer magnitude 1.5e-4 (a pixel whose transfer function is zero to rounding is compared without its sign), the
+powers 4e-6; the insertion against the reference 2.5e-5 (the right-hand side) and 1.7e-5 (the weights), kept
+observations against handed ones 1e-6; the residual at a grid pose 6e-7 and at a view pose 6.5e-7 against the
+cost in double precision at the same pose (the host's nearest-rotation residual is off by up to 1.4e-2 between
+grid rotations: the CPU route's own error, not the device's); a tile matched from held particles against the same
+tile handed over 6.5e-5 nats in the drawn losses with the same draws, pools and pairs; the maps of a pass that
+kept one batch of four against one that kept all 1.9e-6.

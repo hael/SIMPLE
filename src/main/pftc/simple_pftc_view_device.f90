@@ -3,6 +3,7 @@
 ! arrays of default kinds: no name of a calculator and none of a GPU library appears here. An entry is one
 ! evaluation: a particle slot, a reference and the pose's geometry; its result is VIEW_NSUMS sums a shell.
 module simple_pftc_view_device
+use simple_gpu_array_device, only: gpu_array
 implicit none
 
 public :: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
@@ -24,6 +25,7 @@ type, abstract :: pftc_view_device
     procedure(eval_port),       deferred :: eval
     procedure(describe_port),   deferred :: describe
     procedure(kill_port),       deferred :: kill
+    procedure                            :: load_held => load_held_none
 end type pftc_view_device
 
 abstract interface
@@ -91,5 +93,20 @@ abstract interface
     end subroutine kill_port
 
 end interface
+
+contains
+
+    ! load_ptcls from particles a device left on the GPU: pft and ctf hold n particles on nkh shells from kfrom, of
+    ! which the first nk are the band. A device without that form refuses
+    subroutine load_held_none( self, pft, ctf, nkh, pftsz, nk, n, kfrom, ring, axy, dang, status, message )
+        class(pftc_view_device),       intent(inout) :: self
+        class(gpu_array),              intent(in)    :: pft, ctf
+        integer,                       intent(in)    :: nkh, pftsz, nk, n, kfrom
+        real,                          intent(in)    :: ring(2,pftsz), axy(2), dang
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        status  = 1
+        message = 'this device takes no held particles'
+    end subroutine load_held_none
 
 end module simple_pftc_view_device

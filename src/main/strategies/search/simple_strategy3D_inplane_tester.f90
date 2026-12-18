@@ -9,8 +9,11 @@ use simple_linked_list,             only: list_iterator
 use simple_ui,                      only: make_ui, get_prg_ptr
 use simple_ui_program,              only: ui_program, ui_program_input
 use simple_refine3D_strategy,       only: strip_refine3D_search_only_args
-use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D, s3D
+use simple_strategy3D_alloc,        only: clean_strategy3D, closest_direction, prep_strategy3D, s3D
 use simple_strategy3D_greedy_inpl,  only: strategy3D_greedy_inpl
+use simple_oris,                    only: oris
+use simple_ori,                     only: ori
+use simple_sym,                     only: sym
 use simple_strategy3D_srch,         only: strategy3D_srch, strategy3D_spec, view_solve
 use simple_polarft_calc,            only: SHIFTMAP_WINDOW, shift_ref2ptcl
 use simple_builder,                 only: builder
@@ -83,10 +86,64 @@ contains
         call test_rec_state_half_stops_on_eo()
         call test_view_recovery()
         call test_refine_shift()
+        call test_nearest_direction_table()
     end subroutine run_all_strategy3D_inplane_tests
 
     ! the reconstruction's state halves (rec_state_half, also the PCG backend's) take the used particles' half
     ! through get_half: a used particle with eo=-1 stops; a rejected one (state 0) is not looked at
+    ! The table of nearest directions gives the direction of the search it stands for, the first of equals: for random
+    ! poses, for the directions themselves and their mirrors, on grids of an asymmetric unit; without a table of
+    ! these directions the search answers
+    subroutine test_nearest_direction_table()
+        integer,          parameter :: NDIRS(3)  = [500, 1000, 2500], NPOSES = 4000
+        character(len=2), parameter :: GROUPS(3) = ['c1', 'd2', 'c2']
+        type(sym)  :: se
+        type(oris) :: dirs
+        type(ori)  :: o
+        real       :: euls(3)
+        integer    :: ig, i, nother
+        write(*,'(A)') 'test_nearest_direction_table'
+        call clean_strategy3D
+        do ig = 1, size(GROUPS)
+            call se%new(GROUPS(ig))
+            call dirs%new(NDIRS(ig), is_ptcl=.false.)
+            call se%build_refspiral(dirs)
+            ! no table: the search itself
+            call dirs%get_ori(7, o)
+            call assert_int(dirs%find_closest_proj(o), closest_direction(dirs, o), 'without a table the search answers; '//GROUPS(ig))
+            allocate(s3D%dir_normals(3,NDIRS(ig)))
+            do i = 1, NDIRS(ig)
+                s3D%dir_normals(:,i) = dirs%get_normal(i)
+            enddo
+            nother = 0
+            do i = 1, NPOSES
+                call o%rnd_euler
+                if( closest_direction(dirs, o) /= dirs%find_closest_proj(o) ) nother = nother + 1
+            enddo
+            call assert_int(0, nother, 'random poses: the table''s direction is the search''s; '//GROUPS(ig))
+            nother = 0
+            do i = 1, NDIRS(ig)
+                call dirs%get_ori(i, o)
+                if( closest_direction(dirs, o) /= dirs%find_closest_proj(o) ) nother = nother + 1
+                euls = o%get_euler()
+                call o%set_euler([euls(1) + 180., 180. - euls(2), 37.])
+                if( closest_direction(dirs, o) /= dirs%find_closest_proj(o) ) nother = nother + 1
+                call o%set_euler([euls(1), 0., euls(3)])
+                if( closest_direction(dirs, o) /= dirs%find_closest_proj(o) ) nother = nother + 1
+            enddo
+            call assert_int(0, nother, 'the directions, their mirrors and the pole: the table''s direction is the search''s; '//GROUPS(ig))
+            ! a table of another grid is not used
+            deallocate(s3D%dir_normals)
+            allocate(s3D%dir_normals(3,NDIRS(ig)+1), source=0.)
+            call o%rnd_euler
+            call assert_int(dirs%find_closest_proj(o), closest_direction(dirs, o), 'a table of another size is not used; '//GROUPS(ig))
+            deallocate(s3D%dir_normals)
+            call dirs%kill
+        enddo
+        call o%kill
+        call se%kill
+    end subroutine test_nearest_direction_table
+
     subroutine test_rec_state_half_stops_on_eo()
         class(builder), allocatable, target :: build
         integer,        allocatable         :: selected(:)

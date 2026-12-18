@@ -181,6 +181,10 @@ contains
         integer,             intent(in)    :: nptcls
         integer,             intent(in)    :: pinds(nptcls)
         integer :: i,iptcl
+        ! a new batch: what a device held of the last one is not this one's
+        self%l_ptcls_held = .false.
+        self%held_pft     => null()
+        self%held_ctf     => null()
         self%pfromto(1) = minval(pinds)
         self%pfromto(2) = maxval(pinds)
         if( allocated(self%pinds) ) deallocate(self%pinds)

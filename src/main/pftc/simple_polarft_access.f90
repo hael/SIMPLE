@@ -145,6 +145,7 @@ contains
             write(logfhandle,*) 'pfromto: ', self%pfromto
             THROW_HARD('iptcl is out of range; get_ptcl_pft')
         endif
+        if( self%l_ptcls_held ) THROW_HARD('the particles are held on a device: no transform on the host; get_ptcl_pft')
         pft = self%pfts_ptcls(:,self%kfromto(1):self%kfromto(2),self%pinds(iptcl))
     end subroutine get_ptcl_pft
 

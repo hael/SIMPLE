@@ -117,6 +117,8 @@ use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
 use simple_polarft_match_tester,              only: run_all_polarft_match_tests
+use simple_ptcl_prep_device_tester,           only: run_all_ptcl_prep_tests, run_all_ptcl_prep_matrix_tests
+use simple_rec_insert_device_tester,          only: run_all_rec_insert_device_tests, run_all_rec_insert_device_matrix_tests
 use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests,&
     &run_all_polarft_match_device_tests, run_all_polarft_match_device_matrix_tests
 use simple_projector_device_tester,           only: run_all_projector_device_tests
@@ -596,6 +598,8 @@ contains
         call add_suite(s, n, 'fill flow matrix',       run_all_eul_prob_fill_matrix_tests)
         call add_suite(s, n, 'polar reference matrix', run_all_pftc_reference_matrix_tests)
         call add_suite(s, n, 'matching device matrix', run_all_polarft_match_device_matrix_tests)
+        call add_suite(s, n, 'particle preparation matrix', run_all_ptcl_prep_matrix_tests)
+        call add_suite(s, n, 'insertion device matrix', run_all_rec_insert_device_matrix_tests)
     end subroutine suites_lib_polar_matching
 
     ! the Cartesian (continuous) 3D registration: the neutral Cartesian Fourier layer (shared
@@ -1064,6 +1068,8 @@ contains
         call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
         call add_suite(s, n, 'polar matching device', run_all_polarft_match_device_tests)
         call add_suite(s, n, 'projector device', run_all_projector_device_tests)
+        call add_suite(s, n, 'particle preparation', run_all_ptcl_prep_tests)
+        call add_suite(s, n, 'insertion device', run_all_rec_insert_device_tests)
         call add_suite(s, n, 'continuous view', with_arg=run_gpu_view_tests)
         if( key /= 'auto' .and. key /= 'yes' ) THROW_HARD('mlx must be yes or auto; test=gpu_route')
         call add_suite(s, n, 'PCG reconstruction', with_arg=test_rec_gpu)

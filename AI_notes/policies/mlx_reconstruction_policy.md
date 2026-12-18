@@ -14,7 +14,7 @@ Atomicity-prior fits and re-solves always use the CPU.
 
 ## Kernel PCG reconstruction
 
-Workers scatter and write raw accumulators on the CPU. The master reduces them in order and computes shell statistics, support and prior coefficients.
+Workers write raw accumulators. On the CPU route they scatter on the host; on the GPU route a worker's particles are prepared and inserted on the device and each half comes down once (the [MLX backend policy](mlx_backend_policy.md), section 11: a matcher pass's own flow, or the flow a `reconstruct3D` part, a stage start or a final reconstruction makes for itself). The master reduces them in order and computes shell statistics, support and prior coefficients.
 It checks the largest single GPU buffer and reserves 128 bytes per padded voxel for the live FFT and solve working set.
 Before selecting the GPU it evaluates a forward and inverse transform at the requested size.
 
@@ -37,3 +37,7 @@ On the M2 Ultra with Metal, the largest relative map L2 difference across ten ou
 The phantom acceptance limit is `6e-6`, about three times that measurement. The reported Blackwell run on the PCG commit measured `1.5717e-6` with the required GPU route. [Workstation handoff](../guides/blackwell_test_handoff.md)
 
 The phantom forwards its requested `mlx` key to reconstruction and checks the recorded route for both halves of both states in the base solve and ML replay. On the M2 Ultra, `mlx=auto` selected Metal and reproduced the required route’s maximum error of `1.8964e-6`. With MLX compiled out, the same auto arm selected the CPU and all ten maps matched the CPU control exactly.
+
+## Insertion on the device
+
+`simple_test_exec test=gpu_route mlx=yes`, suites `insertion device` and `particle preparation`, compare the device with the reference in double precision (2.5e-5 on the right-hand side, 1.7e-5 on the weights, relative) and, where the group has no operator on the lattice, with the host's walk (6e-6 and 4e-6); with planted errors (an operator dropped, a slot off by one) that must fail. The phantom of the suite `PCG reconstruction` runs `reconstruct3D` with the insertion on the device under `mlx=yes` and holds the same `6e-6` against the CPU maps; `test_obs_without_room` holds a pass that kept one batch's observations of four against one that kept all (`1.9e-6`, measured `6.2e-7` on the M5 Ultra).

@@ -15,6 +15,7 @@ use simple_eul_prob_tab_neigh,       only: eul_prob_tab_neigh
 use simple_gpu_budget,               only: gpu_budget
 use simple_gpu_device,               only: gpu_device
 use simple_gpu_traffic,              only: gpu_traffic, GPU_START_LOOK
+use simple_matcher_gpu_ptcls,        only: gpu_ptcl_flow
 use simple_parameters,               only: parameters
 use simple_pftc_device,              only: pftc_match_device
 use simple_pftc_device_factory,      only: make_pftc_match_device
@@ -28,15 +29,21 @@ private
 #include "simple_local_flags.inc"
 
 type :: matcher_gpu_pass
-    type(compute_route) :: route              ! CPU or GPU for the pass's steps that have both
-    type(gpu_budget)    :: budget             ! this part's share of the GPU (GPU route)
-    type(gpu_traffic)   :: traffic            ! what crossed to the GPU and back in this pass
-    integer(int64)      :: resident = 0_int64 ! the devices' resident bytes once their passes are loaded
-    logical             :: l_match  = .false. ! the table's match runs on the card
-    logical             :: l_view   = .false. ! the continuous view solves' cost runs on the card
+    type(compute_route)               :: route                 ! CPU or GPU for the pass's steps that have both
+    type(gpu_budget)                  :: budget                ! this part's share of the GPU (GPU route)
+    type(gpu_traffic)                 :: traffic               ! what crossed to the GPU and back in this pass
+    integer(int64)                    :: resident = 0_int64    ! the devices' resident bytes once their passes are loaded
+    logical                           :: l_match  = .false.    ! the table's match runs on the card
+    logical                           :: l_view   = .false.    ! the continuous view solves' cost runs on the card
+    class(gpu_ptcl_flow), allocatable :: ptcls                 ! allocated: the pass's particles are prepared and inserted on the card
+    integer(int64)                    :: kept_bytes = 0_int64  ! the observations the pass kept on the card at its insertion
+    integer                           :: kept_batches = 0, kept_refused = 0 ! the batches that kept theirs, and those without room
+    logical                           :: l_particles = .false. ! the pass's particles were prepared and inserted on the card
   contains
     procedure :: new
     procedure :: load_match
+    procedure :: load_particles
+    procedure :: drop_particles
     procedure :: note_resident
     procedure :: on_gpu
     procedure :: kill
@@ -103,6 +110,8 @@ contains
                     self%l_match = .false.
                     self%l_view  = .false.
                 endif
+                ! the particles go where the table is matched: nothing of them comes back to a host table
+                if( self%l_match ) call self%load_particles(params, build)
             endif
             call gpu%kill
         endif
@@ -113,6 +122,49 @@ contains
             if( len(kernel_cache) > 0 ) write(logfhandle,'(A)') '>>> GPU KERNEL CACHE '//kernel_cache
         endif
     end subroutine new
+
+    ! The pass's particles on the card where its table is matched there: the preparation's and the insertion's
+    ! devices made and loaded with the calculator's rings and the builder's masks. A refusal leaves the host's
+    ! preparation and insertion, with its reason in the log, or stops where the key requires the GPU
+    subroutine load_particles( self, params, build )
+        class(matcher_gpu_pass), target, intent(inout) :: self
+        class(parameters),               intent(in)    :: params
+        class(builder),                  intent(inout) :: build
+        character(len=:), allocatable :: message
+        real,             allocatable :: rings(:,:,:)
+        integer :: status, pdim(3), k, p
+        if( trim(params%oritype) /= 'ptcl3D' .or. params%l_cart_refine ) return
+        allocate(gpu_ptcl_flow :: self%ptcls)
+        call self%ptcls%new(self%budget, self%traffic, status, message)
+        if( status == 0 )then
+            pdim = build%pftc%get_pdim_interp()
+            allocate(rings(2,pdim(1),pdim(3)-pdim(2)+1))
+            do k = pdim(2), pdim(3)
+                do p = 1, pdim(1)
+                    rings(:,p,k-pdim(2)+1) = build%pftc%get_coord(p, k)
+                enddo
+            enddo
+            call self%ptcls%load(params, build, pdim(2), rings, status, message)
+        endif
+        self%l_particles = status == 0
+        if( status /= 0 )then
+            call self%ptcls%kill
+            deallocate(self%ptcls)
+            if( self%route%required() ) THROW_HARD('the particles'' devices refused the pass: '//message)
+            write(logfhandle,'(A)') '>>> PARTICLES ON THE HOST: '//message
+        endif
+    end subroutine load_particles
+
+    ! the particles' devices released with what they kept: the pass's insertion is done
+    subroutine drop_particles( self )
+        class(matcher_gpu_pass), intent(inout) :: self
+        if( .not. allocated(self%ptcls) ) return
+        call self%ptcls%kept_count(self%kept_batches, self%kept_refused, self%kept_bytes)
+        ! what stayed on the device beside the references counts as resident in the record
+        self%resident = max(self%resident, self%budget%resident_bytes())
+        call self%ptcls%kill
+        deallocate(self%ptcls)
+    end subroutine drop_particles
 
     ! The table's pass loaded on the matching device, once the iteration's model is set: the dense table's fill
     ! made the device's, the neighbourhood table told to fill there. A refused load stops where the key requires
@@ -173,6 +225,7 @@ contains
         self%resident = 0_int64
         self%l_match  = .false.
         self%l_view   = .false.
+        call self%drop_particles
     end subroutine kill
 
 end module simple_matcher_gpu_pass

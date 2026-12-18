@@ -1,10 +1,11 @@
 !@descr: polarft class complete interface
 module simple_polarft_calc
 use simple_pftc_api
-use simple_defs_pftc,      only: REF_EVEN, REF_ODD, N_REF_PARITIES, PFTC_NMAPS
-use simple_pftc_device,    only: pftc_shift_lattice, pftc_match_device, pftc_match_source
-use simple_polar_shiftmap, only: polar_shiftmap
-use simple_rnd,            only: rnd_key
+use simple_defs_pftc,        only: REF_EVEN, REF_ODD, N_REF_PARITIES, PFTC_NMAPS
+use simple_pftc_device,      only: pftc_shift_lattice, pftc_match_device, pftc_match_source
+use simple_gpu_array_device, only: gpu_array
+use simple_polar_shiftmap,   only: polar_shiftmap
+use simple_rnd,              only: rnd_key
 implicit none
 
 public :: polarft_calc
@@ -238,7 +239,12 @@ type :: polarft_calc
     ! once the references are memoised); the lattices of the load, and the references' stamp it was made against
     class(pftc_match_device),      allocatable :: matcher
     type(pftc_shift_lattice),      allocatable :: match_maps(:)
-    integer(int64)                             :: matcher_life          = -1_int64
+    integer(int64)                             :: matcher_life = -1_int64
+    integer,                       allocatable :: match_slot(:)                   ! a reference's place in the loaded table (0: not in it)
+    ! a batch whose particles a device prepared and holds: no transform of theirs is on the host
+    class(gpu_array),              pointer     :: held_pft => null(), held_ctf => null()
+    integer                                    :: held_nk               = 0
+    logical                                    :: l_ptcls_held          = .false.
     integer(int64)                             :: ref_gen               = 0_int64 ! counts memoize_refs: the references' generation
     integer(int64)                             :: ref_life              = 0_int64 ! counts memoize_refs across kill too: a loaded match's stamp
     logical                                    :: benchmark_measure_fft = .false. ! measured FFTW plans under a fixed seed (benchmarks)
@@ -256,6 +262,12 @@ type :: polarft_calc
     procedure          :: match_lattice
     procedure          :: match_terms
     procedure          :: match
+    procedure          :: match_hold
+    procedure          :: match_residuals
+    procedure          :: match_has_ref
+    procedure          :: set_ptcls_held
+    procedure          :: ptcls_held
+    procedure          :: match_held
     procedure          :: reallocate_ptcls
     procedure          :: set_ref_pft
     procedure          :: set_ptcl_pft
@@ -1420,6 +1432,44 @@ interface
         integer,                  intent(in)    :: ntiles, tiles(:,:)
         class(pftc_match_source), intent(inout) :: source
     end subroutine match
+
+    module subroutine match_hold( self, n, iptcls, pft, ctf )
+        class(polarft_calc),           intent(inout) :: self
+        integer,                       intent(in)    :: n, iptcls(n)
+        class(gpu_array), allocatable, intent(inout) :: pft, ctf
+    end subroutine match_hold
+
+    module subroutine set_ptcls_held( self, n, iptcls, powers, pft, ctf, nkh )
+        class(polarft_calc),      intent(inout) :: self
+        integer,                  intent(in)    :: n, iptcls(n), nkh
+        real(sp),                 intent(in)    :: powers(:,:)
+        class(gpu_array), target, intent(in)    :: pft, ctf
+    end subroutine set_ptcls_held
+
+    module logical function ptcls_held( self )
+        class(polarft_calc), intent(in) :: self
+    end function ptcls_held
+
+    module subroutine match_held( self, n, iptcls, ih, pft, ctf, nkh, slots, weights )
+        class(polarft_calc),       intent(in)  :: self
+        integer,                   intent(in)  :: n, iptcls(n), ih
+        class(gpu_array), pointer, intent(out) :: pft, ctf
+        integer,                   intent(out) :: nkh, slots(n)
+        real(sp),                  intent(out) :: weights(:)
+    end subroutine match_held
+
+    module logical function match_has_ref( self, iref )
+        class(polarft_calc), intent(in) :: self
+        integer,             intent(in) :: iref
+    end function match_has_ref
+
+    module subroutine match_residuals( self, pft, ctf, nkh, n, slots, iptcls, irefs, irots, shifts, resid )
+        class(polarft_calc), intent(inout) :: self
+        class(gpu_array),    intent(in)    :: pft, ctf
+        integer,             intent(in)    :: nkh, n, slots(n), iptcls(n), irefs(n), irots(n)
+        real(sp),            intent(in)    :: shifts(2,n)
+        real(sp),            intent(out)   :: resid(self%kfromto(1):self%kfromto(2),n)
+    end subroutine match_residuals
 
     pure module integer function match_screen_shell( kfromto, box, radius )
         integer, intent(in) :: kfromto(2), box

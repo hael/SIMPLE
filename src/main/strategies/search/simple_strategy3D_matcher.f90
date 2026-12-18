@@ -4,7 +4,10 @@ use, intrinsic :: iso_fortran_env, only: int64, real64
 use simple_pftc_srch_api
 use simple_matcher_refvol_utils
 use simple_matcher_ptcl_batch
-use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D
+use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D, closest_direction
+use simple_matcher_gpu_ptcls,       only: gpu_ptcl_flow
+use simple_gpu_array_device,        only: gpu_array
+use simple_gpu_device,              only: release_gpu_cache
 use simple_binoris_io,              only: binwrite_oritab
 use simple_builder,                 only: builder
 use simple_eo_partition,            only: ensure_field_halves
@@ -79,7 +82,8 @@ contains
         class(eul_prob_tab),     allocatable, target :: eulprob_obj_part ! the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
         type(prob_insert_poses), target              :: extra_poses      ! the weighted insertion's poses of this part (topk > 1)
         type(matcher_gpu_pass),  target              :: gpu_pass         ! the pass's route, budget and traffic, and its steps on the card
-        logical :: l_match_step, l_view_step
+        logical        :: l_match_step, l_view_step, l_card_resid, l_card_view_resid
+        integer(int64) :: gpu_cache_active, gpu_cache_left
         type :: strategy3D_per_ptcl
             class(strategy3D), pointer :: ptr => null()
         end type strategy3D_per_ptcl
@@ -151,6 +155,8 @@ contains
         held_start = get_current_footprint_bytes()
         call init_ctrl()
         converged = .false.
+        l_card_resid = .false.
+        l_card_view_resid = .false.
         ! a part of a planned layout takes its budgets, threads and GPU share from its allocation record
         l_alloc = .false.
         if( p_ptr%l_distr_worker )then
@@ -318,10 +324,13 @@ contains
                 call choose_and_run_strategy(iptcl, iptcl_batch, ithr, has_been_searched)
                 if( ctrl%do_emit_sigma .and. .not. p_ptr%l_cart_refine )then
                     if( view_sol(iptcl_batch)%evaluated )then
-                        ! a valid view solve: the residual at its point on its own section (the seed when it did not improve)
-                        call b_ptr%esig%calc_sigma2(b_ptr%pcont, iptcl, view_sol(iptcl_batch)%state, &
-                            &b_ptr%pftc%ptcl_iseven(iptcl), view_sol(iptcl_batch)%rref, view_sol(iptcl_batch)%x)
-                    else
+                        ! a valid view solve: the residual at its point on its own section (the seed when it did not improve);
+                        ! where the view device holds the batch, after the loop in one call
+                        if( .not. l_card_view_resid )then
+                            call b_ptr%esig%calc_sigma2(b_ptr%pcont, iptcl, view_sol(iptcl_batch)%state, &
+                                &b_ptr%pftc%ptcl_iseven(iptcl), view_sol(iptcl_batch)%rref, view_sol(iptcl_batch)%x)
+                        endif
+                    else if( .not. l_card_resid )then
                         call b_ptr%spproj_field%get_ori(iptcl, orientation)
                         call orientation%set_shift(incr_shifts(:,iptcl_batch))
                         call b_ptr%esig%calc_sigma2(b_ptr%pftc, iptcl, orientation, 'proj', eulspace=b_ptr%eulspace)
@@ -330,6 +339,8 @@ contains
                 ts_thr(ithr) = ts_thr(ithr) + (omp_get_wtime() - t_ptcl)
             enddo
             !$omp end parallel do
+            if( l_card_resid .and. ctrl%do_emit_sigma ) call batch_residuals_on_card()
+            if( l_card_view_resid .and. ctrl%do_emit_sigma ) call batch_view_residuals_on_card()
             disk_njoint = disk_njoint + int(sum(disk_njoint_b(1:batchsz)),int64)
             wall_search = wall_search + (omp_get_wtime() - t_region)
             if( ctrl%do_bench ) rt_align = rt_align + toc(t_align)
@@ -398,7 +409,9 @@ contains
                 t_rec  = tic()
                 reads0 = ptcl_read_counts_now()
             endif
-            call write_partial_recs(params, build, cline, pinds, extra_poses)
+            call write_partial_recs(params, build, cline, pinds, extra_poses, gpu_pass%ptcls)
+            call gpu_pass%drop_particles
+            gpu_resident = max(gpu_resident, gpu_pass%resident)
             if( ctrl%do_bench )then
                 rt_rec_write = rt_rec_write + toc(t_rec)
                 reads_rec    = ptcl_read_counts_since(reads0)
@@ -407,6 +420,8 @@ contains
         call extra_poses%kill
         call release_pass_buffer
         call b_ptr%esig%kill
+        ! a resident lane returns the library's cache when its part is done; a pass no lane runs returns it here
+        if( .not. p_ptr%l_distr_worker .and. gpu_pass%on_gpu() ) call release_gpu_cache(gpu_cache_active, gpu_cache_left)
         call mem_report('match.rec.end', boundary=.true., sample=rec_sample)
         if( p_ptr%l_distr_worker ) call write_part_resources
         if( ctrl%do_bench ) rss_after_reconstruction = get_current_rss_bytes()
@@ -453,7 +468,7 @@ contains
             p_ptr%kfromto  = band_used
             call refine3D_part_demand(p_ptr, nptcls2update, batchsz_max, nbatches, nthr_team, ctrl%do_pipeline .and. &
                 &(.not. l_neigh .or. trim(p_ptr%prob_neigh_mode) == 'state'), .not. l_neigh, ctrl%do_buffer_records, &
-                &res, work, cache, max(0_int64, held_start), d)
+                &res, work, cache, max(0_int64, held_start), gpu_pass%l_particles, d)
             p_ptr%kfromto = band_cmd
             if( .not. l_alloc )then
                 call write_resources_record(d, p_ptr%which_iter, batchsz_max, nthr_team, &
@@ -508,6 +523,9 @@ contains
                 write(fnr,'(a,i0)') 'match3D GPU tile (bytes)            : ', gpu_pass%budget%tile_bytes()
                 write(fnr,'(a,i0)') 'match3D GPU work share (bytes)      : ', gpu_pass%budget%work_bytes()
                 write(fnr,'(a,i0)') 'match3D GPU resident (bytes)        : ', gpu_resident
+                write(fnr,'(a,i0)') 'match3D GPU kept observations (bytes): ', gpu_pass%kept_bytes
+                write(fnr,'(a,i0)') 'match3D GPU batches with kept observations: ', gpu_pass%kept_batches
+                write(fnr,'(a,i0)') 'match3D GPU batches prepared again  : ', gpu_pass%kept_refused
             endif
             ! the device works inside the table fill of a pass with a table and inside the searches of one without:
             ! its busy fraction is of that wall
@@ -720,6 +738,11 @@ contains
             else
                 call gpu_pass%new(p_ptr, b_ptr, l_match_step, l_view_step)
             endif
+            ! particles prepared on the card keep their observations there: the host makes no records
+            if( allocated(gpu_pass%ptcls) )then
+                call gpu_pass%ptcls%keep_obs(ctrl%do_write_partial_recs)
+                ctrl%do_buffer_records = .false.
+            endif
             if( ctrl%do_bench ) rt_prep_refs = toc(t_prep_refs)
             if( ctrl%do_bench ) t_alloc_ptcl_imgs = tic()
             call alloc_ptcl_imgs(p_ptr, b_ptr, ptcl_match_imgs, ptcl_match_imgs_pad, batchsz_max)
@@ -748,6 +771,11 @@ contains
             call eulprob_obj_part%set_model_from_field
             ! the GPU route of the table: the pass loaded on the calculator's matching device, the fill the device's
             call gpu_pass%load_match(b_ptr, eulprob_obj_part)
+            ! the residuals at grid poses come from the card where it holds the particles and the table's references
+            ! a table left to the host reads the particles there: they are prepared and inserted on the host
+            if( allocated(gpu_pass%ptcls) .and. .not. gpu_pass%l_match ) call gpu_pass%drop_particles
+            l_card_resid      = allocated(gpu_pass%ptcls)
+            l_card_view_resid = gpu_pass%l_view
             gpu_resident = gpu_pass%resident
             if( p_ptr%topk > 1 .and. .not. p_ptr%l_cont_view ) call eulprob_obj_part%set_insert_cone(insert_cone_from_fsc(p_ptr, lp_cone, l_report=.not. p_ptr%l_distr_worker))
             call eulprob_obj_part%open_assignment(nglob=neff_nglob, rank0=neff_rank0)
@@ -771,11 +799,82 @@ contains
             if( ctrl%do_bench ) rt_assign = rt_assign + toc(t_assign)
         end subroutine pipeline_batch
 
+        ! The residuals of the batch's particles without a view solve, at their committed grid poses, in one call of
+        ! the matching device on the particles the card holds; a pose whose reference the loaded table lacks is the host's
+        subroutine batch_residuals_on_card()
+            class(gpu_array), pointer :: hpft, hctf
+            type(ori) :: o
+            integer, allocatable :: slots(:), ips(:), irefs(:), irots(:)
+            real,    allocatable :: shifts(:,:), resid(:,:)
+            integer :: ib, ip, n, nheld, nkh, iref, irot
+            real    :: shvec(2)
+            call gpu_pass%ptcls%batch_in_hand(hpft, hctf, nheld, nkh)
+            if( .not. associated(hpft) .or. nheld /= batchsz ) THROW_HARD('the card holds another batch; batch_residuals_on_card')
+            allocate(slots(batchsz), ips(batchsz), irefs(batchsz), irots(batchsz), shifts(2,batchsz))
+            n = 0
+            do ib = 1, batchsz
+                if( view_sol(ib)%evaluated ) cycle
+                ip = pinds(batch_start + ib - 1)
+                call b_ptr%spproj_field%get_ori(ip, o)
+                if( o%isstatezero() ) cycle
+                call o%set_shift(incr_shifts(:,ib))
+                call b_ptr%esig%residual_pose(b_ptr%pftc, o, 'proj', iref, irot, shvec, b_ptr%eulspace)
+                if( .not. b_ptr%pftc%match_has_ref(iref) )then
+                    call b_ptr%esig%calc_sigma2(b_ptr%pftc, ip, o, 'proj', eulspace=b_ptr%eulspace)
+                    cycle
+                endif
+                n           = n + 1
+                slots(n)    = ib
+                ips(n)      = ip
+                irefs(n)    = iref
+                irots(n)    = irot
+                shifts(:,n) = shvec
+            enddo
+            call o%kill
+            if( n < 1 ) return
+            allocate(resid(band_used(1):band_used(2),n))
+            call b_ptr%pftc%match_residuals(hpft, hctf, nkh, n, slots(1:n), ips(1:n), irefs(1:n), irots(1:n), shifts(:,1:n), resid)
+            do ib = 1, n
+                call b_ptr%esig%take_residual(ips(ib), resid(:,ib))
+            enddo
+        end subroutine batch_residuals_on_card
+
+        ! The residuals of the batch's view-solved particles at their committed poses, in one call of the view device;
+        ! the host's where the device no longer holds the batch
+        subroutine batch_view_residuals_on_card()
+            integer,  allocatable :: ips(:), states(:), ibs(:)
+            real(dp), allocatable :: rrefs(:,:,:), xs(:,:)
+            real,     allocatable :: resid(:,:)
+            integer :: ib, n
+            logical :: l_done
+            n = count(view_sol(1:batchsz)%evaluated)
+            if( n < 1 ) return
+            allocate(ips(n), states(n), ibs(n), rrefs(3,3,n), xs(5,n), resid(band_used(1):band_used(2),n))
+            n = 0
+            do ib = 1, batchsz
+                if( .not. view_sol(ib)%evaluated ) cycle
+                n            = n + 1
+                ibs(n)       = ib
+                ips(n)       = pinds(batch_start + ib - 1)
+                states(n)    = view_sol(ib)%state
+                rrefs(:,:,n) = view_sol(ib)%rref
+                xs(:,n)      = view_sol(ib)%x
+            enddo
+            call b_ptr%pcont%residuals_many(n, ips, states, rrefs, xs, resid, l_done)
+            do ib = 1, n
+                if( l_done )then
+                    call b_ptr%esig%take_residual(ips(ib), resid(:,ib))
+                else
+                    call b_ptr%esig%calc_sigma2(b_ptr%pcont, ips(ib), states(ib), b_ptr%pftc%ptcl_iseven(ips(ib)), rrefs(:,:,ib), xs(:,ib))
+                endif
+            enddo
+        end subroutine batch_view_residuals_on_card
+
         subroutine build_batch_particles_local()
             if( ctrl%do_bench ) t_build_batch_ptcls = tic()
             ! one read prepares the particles of the pass's representation(s)
             call build_batch_particles3D(p_ptr, b_ptr, batchsz, pinds(batch_start:batch_end), &
-                ptcl_match_imgs, ptcl_match_imgs_pad, reads)
+                ptcl_match_imgs, ptcl_match_imgs_pad, reads, gpu_pass%ptcls)
             ! a Cartesian strategy finds its particle's slot by particle index
             if( p_ptr%l_cart_refine ) call b_ptr%cftc%set_ptcl_inds(pinds(batch_start:batch_end))
             if( ctrl%do_bench ) rt_build_batch_ptcls = rt_build_batch_ptcls + toc(t_build_batch_ptcls)
@@ -821,7 +920,7 @@ contains
                         ! the caller's OpenMP-private copy, so a procedure-local
                         ! ori is mandatory here (a shared ori is double-freed)
                         call b_ptr%spproj_field%get_ori(iptcl, o_sigma)
-                        call b_ptr%spproj_field%set(iptcl, 'proj', b_ptr%eulspace%find_closest_proj(o_sigma))
+                        call b_ptr%spproj_field%set(iptcl, 'proj', closest_direction(b_ptr%eulspace, o_sigma))
                         call o_sigma%kill
                     case default
                         THROW_HARD('refinement mode: '//trim(ctrl%refine_mode)//' unsupported')
@@ -902,20 +1001,21 @@ contains
 
     ! This part's partial reconstructions of the updated particles: by hard state labels, or with
     ! m_estimator=flex by the frozen weights of the project's state weight set
-    subroutine write_partial_recs( params, build, cline, pinds, extra )
+    subroutine write_partial_recs( params, build, cline, pinds, extra, ptcls )
         use simple_state_weight_set, only: state_weight_set
         class(parameters),                 intent(inout) :: params
         class(builder),                    intent(inout) :: build
         class(cmdline),                    intent(inout) :: cline
         integer,                           intent(in)    :: pinds(:)
         type(prob_insert_poses), optional, intent(in)    :: extra ! the weighted insertion's poses (topk > 1)
+        class(gpu_ptcl_flow),    optional, intent(inout) :: ptcls ! present: the insertion runs on the card
         type(state_weight_set) :: wset
         if( params%l_m_estimator_flex )then
             call wset%new(build%spproj, build%spproj_field)
-            call rec3D_worker_exec(params, build, cline, pinds, wset, extra=extra)
+            call rec3D_worker_exec(params, build, cline, pinds, wset, extra=extra, ptcls=ptcls)
             call wset%kill
         else
-            call rec3D_worker_exec(params, build, cline, pinds, extra=extra)
+            call rec3D_worker_exec(params, build, cline, pinds, extra=extra, ptcls=ptcls)
         endif
     end subroutine write_partial_recs
 

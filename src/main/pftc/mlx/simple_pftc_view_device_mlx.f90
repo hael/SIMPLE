@@ -9,9 +9,12 @@ use, intrinsic :: iso_c_binding,   only: c_loc, c_f_pointer
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
 use omp_lib,                       only: omp_get_wtime
 use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custom_kernel_spec, mlx_from_checked, mlx_to, mlx_eval, &
+    &mlx_from, mlx_take, &
     &mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, mlx_active_memory, mlx_synchronize, mlx_last_error, &
     &mlx_slice, mlx_peak_memory, mlx_reset_peak_memory, mlx_cache_memory, MLX_DEVICES, MLX_DTYPES
 use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
+use simple_gpu_array_device,       only: gpu_array
+use simple_gpu_array_mlx,          only: held_array
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_VOLUMES, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_FETCHED_VIEW_SUMS, &
     &GPU_START_DEVICE
@@ -198,6 +201,8 @@ type, extends(pftc_view_device) :: pftc_view_device_mlx
     procedure :: check_refs
     procedure :: load_refs
     procedure :: load_ptcls
+    procedure          :: load_held
+    procedure, private :: loaded_batch
     procedure :: capacity
     procedure :: eval
     procedure :: describe
@@ -392,10 +397,9 @@ contains
         integer,                       intent(out)   :: status
         character(len=:), allocatable, intent(out)   :: message
         real(real32), pointer, contiguous :: parts(:,:,:,:)
-        type(mlx_custom_kernel_spec) :: spec
-        integer(int64)               :: nbytes
-        real(real64)                 :: t0
-        integer                      :: tile
+        integer(int64) :: nbytes
+        real(real64)   :: t0
+        integer        :: tile
         status  = 1
         message = ''
         if( .not. self%exists )then
@@ -438,6 +442,85 @@ contains
             call self%drop_ptcls
             return
         endif
+        call self%traffic%add_sent(GPU_SENT_PTCLS, nbytes + 8_int64 * int(pftsz, int64))
+        call self%loaded_batch(pftsz, nk, n, kfrom, axy, dang, nbytes, tile, t0, status, message)
+    end subroutine load_ptcls
+
+    subroutine load_held( self, pft, ctf, nkh, pftsz, nk, n, kfrom, ring, axy, dang, status, message )
+        class(pftc_view_device_mlx),   intent(inout) :: self
+        class(gpu_array),              intent(in)    :: pft, ctf
+        integer,                       intent(in)    :: nkh, pftsz, nk, n, kfrom
+        real,                          intent(in)    :: ring(2,pftsz), axy(2), dang
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        type(mlx_array) :: ap, ac, shells
+        integer(int64)  :: nbytes
+        real(real64)    :: t0
+        integer         :: tile, k
+        logical         :: ok
+        status  = 1
+        message = ''
+        if( .not. self%exists )then
+            message = 'the device was not made'
+            return
+        endif
+        call self%drop_ptcls
+        call held_array(pft, ap, ok)
+        if( ok ) call held_array(ctf, ac, ok)
+        if( .not. ok .or. pftsz < 1 .or. nk < 1 .or. n < 1 .or. nkh < nk .or. pft%count < n )then
+            message = 'the holders are not a batch of this band on this device'
+            return
+        endif
+        nbytes = 12_int64 * int(pftsz, int64) * int(nk, int64) * int(n, int64)
+        tile   = int(min(int(TILE_MAX, int64), self%budget%tile_bytes() / (8_int64 * int(VIEW_NSUMS * nk, int64))))
+        if( tile < 1 .or. 2_int64 * int(pftsz, int64) * int(nk, int64) * int(n, int64) > INDEX_MAX )then
+            message = 'a tile of entries or the batch does not fit the device'
+            return
+        endif
+        if( nbytes > self%budget%share_bytes() - self%budget%tile_bytes() - self%budget%resident_bytes() )then
+            message = 'the batch''s particles do not fit this part''s share of the device'
+            return
+        endif
+        t0 = omp_get_wtime()
+        ! the band's shells of what the holders hold
+        if( nkh == nk )then
+            self%ptcl = ap
+            self%ctf  = ac
+        else
+            shells    = mlx_from([(k, k=1,nk)])
+            self%ptcl = mlx_take(ap, shells, 3)
+            self%ctf  = mlx_take(ac, shells, 2)
+            call shells%kill()
+            call self%traffic%called(3)
+        endif
+        call ap%kill()
+        call ac%kill()
+        call mlx_from_checked(ring, self%ring, status)
+        call self%traffic%called(1)
+        if( status == 0 )then
+            call mlx_eval([self%ptcl, self%ctf, self%ring], status=status)
+            call self%traffic%called(1)
+        endif
+        if( status /= 0 )then
+            message = 'the held particles could not be taken: '//mlx_last_error()
+            call self%drop_ptcls
+            return
+        endif
+        call self%traffic%add_sent(GPU_SENT_PTCLS, 8_int64 * int(pftsz, int64))
+        call self%loaded_batch(pftsz, nk, n, kfrom, axy, dang, nbytes, tile, t0, status, message)
+    end subroutine load_held
+
+    ! what a loaded batch leaves in the device's state, and the kernel of its shape
+    subroutine loaded_batch( self, pftsz, nk, n, kfrom, axy, dang, nbytes, tile, t0, status, message )
+        class(pftc_view_device_mlx),   intent(inout) :: self
+        integer,                       intent(in)    :: pftsz, nk, n, kfrom, tile
+        real,                          intent(in)    :: axy(2), dang
+        integer(int64),                intent(in)    :: nbytes
+        real(real64),                  intent(in)    :: t0
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(inout) :: message
+        type(mlx_custom_kernel_spec) :: spec
+        status          = 0
         self%pftsz      = pftsz
         self%nk         = nk
         self%nptcls     = n
@@ -446,7 +529,6 @@ contains
         self%par(6)     = dang
         self%ptcl_bytes = nbytes
         call self%hold(nbytes)
-        call self%traffic%add_sent(GPU_SENT_PTCLS, nbytes + 8_int64 * int(pftsz, int64))
         self%seconds(1) = self%seconds(1) + (omp_get_wtime() - t0)
         if( any(self%kernel_shape /= [nk, tile]) )then
             call self%kernel%kill()
@@ -474,7 +556,7 @@ contains
         endif
         self%tile = tile
         status    = 0
-    end subroutine load_ptcls
+    end subroutine loaded_batch
 
     integer function capacity( self )
         class(pftc_view_device_mlx), intent(in) :: self

@@ -34,6 +34,7 @@ contains
             deallocate(self%matcher)
         endif
         if( allocated(self%match_maps) ) deallocate(self%match_maps)
+        if( allocated(self%match_slot) ) deallocate(self%match_slot)
         self%matcher_life = -1_int64
     end subroutine drop_matcher
 
@@ -127,6 +128,11 @@ contains
         enddo
         call self%matcher%load(setup, ang, refs, status, message)
         deallocate(ang, refs)
+        if( allocated(self%match_slot) ) deallocate(self%match_slot)
+        allocate(self%match_slot(size(self%pfts_refs,3)), source=0)
+        do r = 1, nrefs
+            self%match_slot(irefs(r)) = r
+        enddo
         self%matcher_life = merge(self%ref_life, -1_int64, status == 0)
     end subroutine load_matcher
 
@@ -152,7 +158,12 @@ contains
         real(sp) :: w, w2, ctfv
         integer  :: b, i, ih, k, kk, j, r, nkx
         if( .not. allocated(self%match_maps) ) THROW_HARD('no pass is loaded on the matching device; polarft_calc%match_terms')
-        call self%check_ptcl_memo
+        ! held particles have no terms on the host: the device must not ask for them
+        if( self%l_ptcls_held )then
+            if( size(x,4) >= n ) THROW_HARD('the particles are held on a device: no terms on the host; polarft_calc%match_terms')
+        else
+            call self%check_ptcl_memo
+        endif
         call self%check_euclid_weights
         if( .not. self%l_rnd_scope ) THROW_HARD('the draws need the calculator''s scope (set_rnd_scope); polarft_calc%match_terms')
         nkx = merge(self%nk, 0, size(x,4) >= n)
@@ -222,6 +233,139 @@ contains
             THROW_HARD(message)
         endif
     end subroutine match
+
+    ! The band of the memoised particles iptcls and their transfer magnitudes put on the matching device in
+    ! holders (a pass whose particles a device did not prepare)
+    module subroutine match_hold( self, n, iptcls, pft, ctf )
+        class(polarft_calc),           intent(inout) :: self
+        integer,                       intent(in)    :: n, iptcls(n)
+        class(gpu_array), allocatable, intent(inout) :: pft, ctf
+        character(len=:), allocatable :: message
+        complex(sp),      allocatable :: pfts(:,:,:)
+        real(sp),         allocatable :: ctfs(:,:,:)
+        integer :: status, b, i
+        if( .not. allocated(self%matcher) ) THROW_HARD('the calculator holds no matching device; polarft_calc%match_hold')
+        if( .not. match_on_primary_thread() ) THROW_HARD('particles are handed to the device from the primary thread')
+        allocate(pfts(self%pftsz,self%nk,n), ctfs(self%pftsz,self%nk,n))
+        do b = 1, n
+            i = self%pinds(iptcls(b))
+            pfts(:,:,b) = self%pfts_ptcls(:,self%kfromto(1):self%kfromto(2),i)
+            ctfs(:,:,b) = 1.
+            if( self%with_ctf ) ctfs(:,:,b) = self%ctfmats(:,self%kfromto(1):self%kfromto(2),i)
+        enddo
+        call self%matcher%hold(n, pfts, ctfs, pft, ctf, status, message)
+        if( status /= 0 )then
+            message = 'the matching device refused the particles: '//message
+            THROW_HARD(message)
+        endif
+    end subroutine match_hold
+
+    ! The batch's particles iptcls are held on a device (pft, ctf: nkh shells from the band's first, in the order
+    ! of the calculator's slots) and no transform of theirs is on the host: their norms are made from powers
+    ! (shells, n), each particle's power a shell. Until the next batch every host reader of a particle's transform
+    ! stops
+    module subroutine set_ptcls_held( self, n, iptcls, powers, pft, ctf, nkh )
+        class(polarft_calc),      intent(inout) :: self
+        integer,                  intent(in)    :: n, iptcls(n), nkh
+        real(sp),                 intent(in)    :: powers(:,:)
+        class(gpu_array), target, intent(in)    :: pft, ctf
+        real(dp) :: sumsqk
+        integer  :: b, i, ik, ih
+        logical  :: l_sigma
+        if( nkh < self%nk .or. size(powers,1) < self%nk .or. size(powers,2) < n )then
+            THROW_HARD('the held particles do not cover the band; polarft_calc%set_ptcls_held')
+        endif
+        l_sigma = associated(self%sigma2_noise)
+        do b = 1, n
+            i  = self%pinds(iptcls(b))
+            if( i /= b ) THROW_HARD('the held particles are not in the calculator''s order; polarft_calc%set_ptcls_held')
+            ih = merge(1, 2, self%iseven(i))
+            self%sqsums_ptcls(i)  = 0.d0
+            self%ksqsums_ptcls(i) = 0.d0
+            if( l_sigma ) self%wsqsums_ptcls(i) = 0.d0
+            do ik = self%kfromto(1), self%kfromto(2)
+                sumsqk                = real(powers(ik-self%kfromto(1)+1,b), dp)
+                self%sqsums_ptcls(i)  = self%sqsums_ptcls(i) + sumsqk
+                sumsqk                = real(ik, dp) * sumsqk
+                self%ksqsums_ptcls(i) = self%ksqsums_ptcls(i) + sumsqk
+                self%kshell_sqsums_ptcls(ik,i) = sumsqk
+                if( l_sigma ) self%wsqsums_ptcls(i) = self%wsqsums_ptcls(i) + sumsqk / real(self%sigma2_noise(ik,ih), dp)
+            enddo
+        enddo
+        call self%bump_ptcl_gen
+        self%held_pft     => pft
+        self%held_ctf     => ctf
+        self%held_nk      = nkh
+        self%l_ptcls_held = .true.
+    end subroutine set_ptcls_held
+
+    module logical function ptcls_held( self )
+        class(polarft_calc), intent(in) :: self
+        ptcls_held = self%l_ptcls_held
+    end function ptcls_held
+
+    ! where the held particles iptcls of half ih are: the holders, their places and the half's shell weights of the
+    ! band; no holder where the batch's particles are on the host
+    module subroutine match_held( self, n, iptcls, ih, pft, ctf, nkh, slots, weights )
+        class(polarft_calc),       intent(in)  :: self
+        integer,                   intent(in)  :: n, iptcls(n), ih
+        class(gpu_array), pointer, intent(out) :: pft, ctf
+        integer,                   intent(out) :: nkh, slots(n)
+        real(sp),                  intent(out) :: weights(:)
+        integer :: b
+        pft     => null()
+        ctf     => null()
+        nkh     = 0
+        slots   = 0
+        weights = 0._sp
+        if( .not. self%l_ptcls_held ) return
+        call self%check_euclid_weights
+        pft => self%held_pft
+        ctf => self%held_ctf
+        nkh = self%held_nk
+        do b = 1, n
+            slots(b) = self%pinds(iptcls(b))
+        enddo
+        weights(1:self%nk) = self%sigma2_wk(self%kfromto(1):self%kfromto(2),ih)
+    end subroutine match_held
+
+    ! whether the loaded table holds the calculator's reference iref
+    module logical function match_has_ref( self, iref )
+        class(polarft_calc), intent(in) :: self
+        integer,             intent(in) :: iref
+        match_has_ref = .false.
+        if( .not. allocated(self%match_slot) ) return
+        if( iref < 1 .or. iref > size(self%match_slot) ) return
+        match_has_ref = self%match_slot(iref) > 0 .and. self%matcher_life == self%ref_life
+    end function match_has_ref
+
+    ! The residuals a shell of n poses of particles held on the matching device (their places slots, their labels
+    ! iptcls for the half): against the calculator's reference irefs at grid rotation irots, the reference shifted
+    ! by shifts in its own axes, as gen_sigma_contrib takes a pose. A refusal stops
+    module subroutine match_residuals( self, pft, ctf, nkh, n, slots, iptcls, irefs, irots, shifts, resid )
+        class(polarft_calc), intent(inout) :: self
+        class(gpu_array),    intent(in)    :: pft, ctf
+        integer,             intent(in)    :: nkh, n, slots(n), iptcls(n), irefs(n), irots(n)
+        real(sp),            intent(in)    :: shifts(2,n)
+        real(sp),            intent(out)   :: resid(self%kfromto(1):self%kfromto(2),n)
+        character(len=:), allocatable :: message
+        integer :: status, b, halves(n), places(n)
+        if( .not. allocated(self%matcher) .or. .not. allocated(self%match_slot) )then
+            THROW_HARD('no pass is loaded on the matching device; polarft_calc%match_residuals')
+        endif
+        if( self%matcher_life /= self%ref_life ) THROW_HARD('the matching device holds other references: load_matcher first')
+        if( .not. match_on_primary_thread() ) THROW_HARD('residuals are taken from the primary thread')
+        do b = 1, n
+            halves(b) = merge(1, 2, self%iseven(self%pinds(iptcls(b))))
+            places(b) = self%match_slot(irefs(b))
+        enddo
+        if( any(places < 1) ) THROW_HARD('a residual''s reference is not of the loaded table; polarft_calc%match_residuals')
+        call self%matcher%residuals(pft, ctf, nkh, n, slots, halves, places, irots, shifts, resid, status, message)
+        if( status /= 0 )then
+            message = 'the matching device refused the residuals: '//message
+            THROW_HARD(message)
+        endif
+    end subroutine match_residuals
 
     ! The last shell of a window's screen: the highest up to the band's last at which the lattice of a window of
     ! radius holds at most the largest count of shifts, never below half the band

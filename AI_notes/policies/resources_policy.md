@@ -73,7 +73,10 @@ A step's estimate only adds sizes up. Every size is a function in the module tha
 (`reconstructor_accum_bytes`, `polarft_refs_bytes`, `imgbatch_bytes`, `shiftmap_work_bytes`, ...), tested against
 the bytes that module really allocates, at two sizes; where the allocation is a local or a buffer of another
 language, the allocation uses the same function or the tester checks the closed form against the allocation
-statement. A change of an allocation and of its size is one edit. A new client adds its estimator next to
+statement. A change of an allocation and of its size is one edit. A part whose particles are prepared and inserted
+on the GPU (`refine3D_part_demand`, `l_card`) has no host walk, planes or records: the host term is the half
+lattice that comes down, the device terms the insertion's work (`rec_insert_work_bytes`) and, inside the resident
+bytes the part reports, the observations it kept. A new client adds its estimator next to
 `simple_refine3D_demand.f90`, built from such functions, never from expressions of its own.
 
 ## Kinds of measurement and the records

@@ -11,6 +11,7 @@ use simple_core_module_api,        only: dp, sp, simple_exception, DTWOPI
 use simple_polarft_calc,           only: polarft_calc
 use simple_cartft_calc,            only: cartft_calc
 use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
+use simple_gpu_array_device,       only: gpu_array
 !$ use omp_lib,                    only: omp_get_thread_num, omp_get_max_threads
 implicit none
 private
@@ -57,6 +58,7 @@ type :: polarft_cont_calc
     procedure, private :: section
     procedure          :: eval
     procedure          :: eval_many
+    procedure          :: residuals_many
     procedure          :: adopt_device
     procedure          :: on_device
     procedure          :: describe_device
@@ -260,30 +262,45 @@ contains
         class(polarft_cont_calc), intent(inout) :: self
         integer,                  intent(in)    :: pinds(:)
         complex(sp),      allocatable, target :: pfts(:,:,:)
-        real(sp),         allocatable         :: ctfs(:,:,:), ring(:,:)
+        real(sp),         allocatable         :: ctfs(:,:,:), ring(:,:), wnone(:)
+        integer,          allocatable         :: places(:)
         character(len=:), allocatable         :: message
+        class(gpu_array), pointer             :: hpft, hctf
         real(sp) :: axy(2)
-        integer  :: n, nk, i, p, status
+        integer  :: n, nk, i, p, status, nkh
+        logical  :: l_held
         if( .not. allocated(self%device) ) return
         n  = size(pinds)
         nk = self%kfromto(2) - self%kfromto(1) + 1
         if( n < 1 ) return
-        allocate(pfts(self%pftsz,nk,n), ctfs(self%pftsz,nk,n), ring(2,self%pftsz))
-        !$omp parallel do default(shared) private(i) schedule(static) proc_bind(close)
-        do i = 1, n
-            call self%pftc%get_ptcl_pft(pinds(i), pfts(:,:,i))
-            call self%pftc%get_ptcl_ctfmat(pinds(i), ctfs(:,:,i))
-        enddo
-        !$omp end parallel do
+        allocate(ring(2,self%pftsz), places(n))
         do p = 1, self%pftsz
             ring(:,p) = real([sin(real(p - 1, dp) * self%dang), -cos(real(p - 1, dp) * self%dang)], sp)
         enddo
-        axy = real(DTWOPI / real(self%cftc%get_box(), dp), sp)
-        call self%device%load_ptcls(self%pftsz, nk, n, self%kfromto(1), pfts, ctfs, ring, axy, real(self%dang, sp), status, message)
-        deallocate(pfts, ctfs, ring)
+        axy    = real(DTWOPI / real(self%cftc%get_box(), dp), sp)
+        l_held = self%pftc%ptcls_held()
+        if( l_held )then
+            ! the particles a device prepared and holds: taken where they are, by their places there
+            allocate(wnone(nk))
+            call self%pftc%match_held(n, pinds, 1, hpft, hctf, nkh, places, wnone)
+            call self%device%load_held(hpft, hctf, nkh, self%pftsz, nk, maxval(places), self%kfromto(1), ring, axy, real(self%dang, sp),&
+                &status, message)
+        else
+            allocate(pfts(self%pftsz,nk,n), ctfs(self%pftsz,nk,n))
+            !$omp parallel do default(shared) private(i) schedule(static) proc_bind(close)
+            do i = 1, n
+                call self%pftc%get_ptcl_pft(pinds(i), pfts(:,:,i))
+                call self%pftc%get_ptcl_ctfmat(pinds(i), ctfs(:,:,i))
+                places(i) = i
+            enddo
+            !$omp end parallel do
+            call self%device%load_ptcls(self%pftsz, nk, n, self%kfromto(1), pfts, ctfs, ring, axy, real(self%dang, sp), status, message)
+            deallocate(pfts, ctfs)
+        endif
+        deallocate(ring)
         if( status /= 0 )then
             message = 'the view cost''s device refused a batch: '//message
-            if( self%device_required ) THROW_HARD(message)
+            if( self%device_required .or. l_held ) THROW_HARD(message)
             THROW_WARN(message)
             call self%drop_device
             return
@@ -291,7 +308,7 @@ contains
         if( allocated(self%slots) ) deallocate(self%slots)
         allocate(self%slots(minval(pinds):maxval(pinds)), source=0)
         do i = 1, n
-            self%slots(pinds(i)) = i
+            self%slots(pinds(i)) = places(i)
         enddo
         if( allocated(self%wk) ) deallocate(self%wk)
         call self%pftc%get_sigma2_weights(self%wk)
@@ -374,6 +391,44 @@ contains
         enddo
         self%ndevice_evals = self%ndevice_evals + int(n, int64)
     end subroutine eval_many
+
+    ! The residuals a shell of n view poses (eval_many's arguments) at the poses themselves, from the device that
+    ! holds the batch's particles: resid (band, n) = sum_p |CTF S - X|^2 / (2 pftsz) of the section S cut at the
+    ! pose. l_done is false, and resid untouched, where no device holds the particles: the caller takes the host's
+    subroutine residuals_many( self, n, iptcls, states, rrefs, x, resid, l_done )
+        class(polarft_cont_calc), intent(inout) :: self
+        integer,                  intent(in)    :: n, iptcls(n), states(n)
+        real(dp),                 intent(in)    :: rrefs(3,3,n), x(5,n)
+        real(sp),                 intent(inout) :: resid(self%kfromto(1):self%kfromto(2),n)
+        logical,                  intent(out)   :: l_done
+        character(len=:), allocatable :: message
+        real(sp),         allocatable :: geom(:,:), sums(:,:,:)
+        integer,          allocatable :: slots(:), refs(:)
+        real(dp) :: frame(3,3), v(3,2), ang
+        integer  :: i, nk, status
+        l_done = .false.
+        if( n < 1 ) return
+        if( .not. allocated(self%device) .or. .not. allocated(self%slots) ) return
+        nk = self%kfromto(2) - self%kfromto(1) + 1
+        allocate(geom(VIEW_NGEOM,n), sums(VIEW_NSUMS,nk,n), slots(n), refs(n))
+        do i = 1, n
+            slots(i) = 0
+            if( iptcls(i) >= lbound(self%slots,1) .and. iptcls(i) <= ubound(self%slots,1) ) slots(i) = self%slots(iptcls(i))
+            if( slots(i) < 1 ) return
+            refs(i) = 2*states(i) - merge(1, 0, self%pftc%ptcl_iseven(iptcls(i)))
+            call view_frame_jacobian(rrefs(:,:,i), x(4:5,i), frame, v)
+            ang = (x(3,i) - 1.d0) * self%dang
+            geom(1:9,i)   = real([frame(1,:), frame(2,:), frame(3,:)], sp)
+            geom(10:15,i) = real([v(:,1), v(:,2)], sp)
+            geom(16:17,i) = real([cos(ang), sin(ang)], sp)
+            geom(18:19,i) = real(x(1:2,i), sp)
+        enddo
+        call self%device%eval(n, slots, refs, geom, sums, status, message)
+        if( status /= 0 ) return
+        resid(:,:) = sums(1,:,:) / real(2 * self%pftsz, sp)
+        self%ndevice_evals = self%ndevice_evals + int(n, int64)
+        l_done = .true.
+    end subroutine residuals_many
 
     ! The per-shell residual of the reference (state, half, rotation rref) at x (the sigma2 contribution of a view
     ! solve's point): the section at the tilts x(4:5), shifted by x(1:2), at the rotation x(3) rounded to its grid

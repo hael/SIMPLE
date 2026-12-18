@@ -168,6 +168,7 @@ contains
     ! a scorer reads the memoised particle transforms: they must be those of the particles set now
     module subroutine check_ptcl_memo(self)
         class(polarft_calc), intent(in) :: self
+        if( self%l_ptcls_held ) THROW_HARD('the particles are held on a device: the host scores none of them')
         if( self%ptcl_gen_memo /= self%ptcl_gen ) THROW_HARD('particles changed after memoize_ptcls: memoize before scoring')
     end subroutine check_ptcl_memo
 
