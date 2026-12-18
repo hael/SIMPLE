@@ -279,6 +279,10 @@ inline float floor(float a) { return std::floorf(a); }
 inline float ceil(float a) { return std::ceilf(a); }
 inline float round(float a) { return std::roundf(a); }
 inline float fabs(float a) { return std::fabsf(a); }
+inline float fmin(float a, float b) { return std::fminf(a, b); }
+inline float fmax(float a, float b) { return std::fmaxf(a, b); }
+inline float cos(float a) { return std::cosf(a); }
+inline float sin(float a) { return std::sinf(a); }
 namespace precise {
 inline float exp(float a) { return std::expf(a); }
 inline float sin(float a) { return std::sinf(a); }

@@ -73,6 +73,10 @@ real(dp),         parameter :: DEVICE_RTOL        = 1.d-4
 real(dp),         parameter :: VIEW_RESID_COST_TOL = 6.5d-7, VIEW_RESID_GRID_TOL = 1.1d-6
 ! the pipeline's committed poses with the device's costs against the host's: degrees, pixels, score
 real,             parameter :: DEVICE_POSE_TOL(3) = [0.05, 0.01, 1.e-3]
+! ill-conditioned solves on the device: the least share of the host's mean gain, and the most that may end above the host's cost
+real(dp),         parameter :: HARD_GAIN_FRAC     = 0.99d0
+real(dp),         parameter :: HARD_PRIOR_W       = 20.d0
+integer,          parameter :: HARD_NWORSE        = 2
 
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp), allocatable, target :: sigma2_fixture(:,:)
@@ -1034,13 +1038,16 @@ contains
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
         complex(sp),       allocatable         :: pft(:,:)
-        integer,           parameter           :: NP = 6, NPOSE = 48, NTIME = 4096, NSTATES = 3
+        integer,           parameter           :: NP = 6, NPOSE = 48, NTIME = 4096, NSTATES = 3, NSOLVE = 96, NHARD = 96, NALL = NSOLVE + NHARD, NMANY = 2500
+        real(dp),          parameter           :: SOLVE_BOX(5) = [2.5d0, 2.5d0, 2.d0, 0.1d0, 0.1d0]
         type(polarft_cont_calc) :: pcont
         type(gpu_budget),  target      :: budget
         type(gpu_traffic), target      :: traffic
         real(dp),          allocatable :: xs(:,:), rrefs(:,:,:), fh(:), gh(:,:), ch(:,:,:), fd(:), gd(:,:), cd(:,:,:)
         integer,           allocatable :: iptcls(:), states(:)
         real(dp)       :: rref(3,3), err_f, err_g, err_c, err_other, scale, t_host, t_dev
+        real(dp)       :: xs0(5,NALL), xlo(5,NALL), xup(5,NALL), pws(NALL), sopts(4,NALL), xh(5,NALL), fsh(NALL), f0h(NALL)
+        integer        :: isolve(NALL), nevh(NALL)
         integer        :: i, j, kfromto(2)
         integer(int64) :: c0, c1, crate
         logical        :: on_gpu
@@ -1079,6 +1086,7 @@ contains
         call pcont%eval_many(NTIME, iptcls, states, rrefs, xs, fh, gh, ch)
         call system_clock(c1)
         t_host = real(c1 - c0, dp) / real(crate, dp)
+        call host_view_solves()
         call adopt_gpu_view_device(pcont, budget, traffic, on_gpu, require_gpu)
         if( on_gpu )then
             call pcont%load_device_ptcls([(i, i = 1, NP)])
@@ -1110,6 +1118,7 @@ contains
             call assert_true(err_c <= DEVICE_RTOL, 'the device''s Gauss-Newton matrix is the host''s within the float32 tolerance')
             call assert_true(err_other > 100.d0 * DEVICE_RTOL, 'and not another entry''s (negative control)')
             call test_view_residuals()
+            call test_view_solves()
             call pcont%drop_device
             call test_view_ref_refusal(pcont)
             call pcont%eval_many(NPOSE, iptcls, states, rrefs, xs, fd, gd, cd)
@@ -1120,6 +1129,112 @@ contains
         deallocate(b, p)
 
     contains
+
+        ! NSOLVE solves from the poses at the particles' reference and NHARD from poses at references scattered over
+        ! the sphere (no pose fits: flat, ill-conditioned costs), each in a box about its start, every other one under
+        ! a shift prior, run by lanes on the host's cost in double with the production stops
+        subroutine host_view_solves()
+            use simple_pftc_view_lane, only: pftc_view_lane
+            type(pftc_view_lane) :: lane
+            real(dp)             :: rr(3,3), x(5), f, g(5), c(5,5), pw
+            real                 :: lims(5,2)
+            integer              :: is, ip, st
+            logical              :: valid
+            do is = 1, NALL
+                isolve(is)  = 3 * (is - 1) + 1
+                if( is > NSOLVE ) isolve(is) = 3 * (is - NSOLVE - 1) + 2
+                xs0(:,is)   = xs(:,isolve(is))
+                xlo(:,is)   = xs0(:,is) - SOLVE_BOX
+                xup(:,is)   = xs0(:,is) + SOLVE_BOX
+                pws(is)     = merge(0.01d0, 0.d0, mod(is, 2) == 0)
+                ! a stiff shift prior beside flat rotations and tilts: a system of very unequal scales
+                if( is > NSOLVE .and. mod(is, 2) == 0 ) pws(is) = HARD_PRIOR_W
+                sopts(:,is) = [30.d0, 1.d7 * epsilon(1.d0), 1.d7 * epsilon(1.d0), 1.d-5]
+                lims(:,1)   = real(xlo(:,is))
+                lims(:,2)   = real(xup(:,is))
+                call lane%begin(iptcls(isolve(is)), 1, states(isolve(is)), rrefs(:,:,isolve(is)), real(xs0(:,is)), lims, pws(is), &
+                    &30, 1.d7, 1.d-5, nint(xs0(3,is)), real(xs0(1:2,is)), real(xs0(3,is)), 0.)
+                do while( lane%is_live() )
+                    call lane%get_entry(ip, st, rr, x)
+                    call pcont%set_view_ref(st, b%pftc%ptcl_iseven(ip), rr)
+                    call pcont%eval(ip, x, f, g, c)
+                    call lane%supply(f, g, c)
+                enddo
+                call lane%get_solution(xh(:,is), fsh(is), nevh(is), f0h(is), valid)
+                ! the device takes the limits and the start the lane holds
+                call lane%get_start(x, xlo(:,is), xup(:,is), pw, st, f, g(1), g(2))
+                xs0(:,is) = real(real(xs0(:,is)), dp)
+            enddo
+        end subroutine host_view_solves
+
+        ! The same solves run whole by the device: their ends against the host's, in degrees (the rotation and the
+        ! tilts), pixels and relative cost; and not another solve's
+        subroutine test_view_solves()
+            real(dp) :: xd(5,NALL), fsd(NALL), inid(NALL), dpose(3), dother, gain_h, gain_d, worse
+            integer  :: nevd(NALL), nrounds, is, js, nworse
+            logical  :: seeded(NALL), l_done
+            call pcont%solve_many(NALL, iptcls(isolve), states(isolve), rrefs(:,:,isolve), xs0, xlo, xup, pws, sopts, xd, fsd, &
+                &inid, nevd, seeded, nrounds, l_done)
+            call assert_true(l_done, 'the device runs the solves')
+            if( .not. l_done ) return
+            dpose  = 0.d0
+            dother = 0.d0
+            do is = 1, NSOLVE
+                dpose(1) = max(dpose(1), abs(xd(3,is) - xh(3,is)) * real(b%pftc%get_dang(), dp), &
+                    &maxval(abs(xd(4:5,is) - xh(4:5,is))) * 180.d0 / acos(-1.d0))
+                dpose(2) = max(dpose(2), maxval(abs(xd(1:2,is) - xh(1:2,is))))
+                dpose(3) = max(dpose(3), abs(fsd(is) - fsh(is)) / max(abs(fsh(is)), 1.d-12))
+                js       = mod(is, NSOLVE) + 1
+                dother   = dother + maxval(abs(xd(1:2,is) - xh(1:2,js))) / real(NSOLVE, dp)
+            enddo
+            write(*,'(A,3ES10.2,A,I0,A,I0,A,I0,A,ES10.2)') '  view solves on the device against the host''s, angles, shifts, cost: ', dpose, &
+                &'; evaluations ', sum(nevd(:NSOLVE)), ' against ', sum(nevh(:NSOLVE)), ' in ', nrounds, ' rounds; against another solve''s shift on average ', dother
+            ! the ill-conditioned solves: what the device gains on the start's cost against what the host gains
+            gain_h = 0.d0
+            gain_d = 0.d0
+            nworse = 0
+            worse  = 0.d0
+            do is = NSOLVE + 1, NALL
+                gain_h = gain_h + (f0h(is) - fsh(is)) / real(NHARD, dp)
+                gain_d = gain_d + (inid(is) - fsd(is)) / real(NHARD, dp)
+                if( fsd(is) - fsh(is) > real(DEVICE_POSE_TOL(3), dp) * abs(fsh(is)) ) nworse = nworse + 1
+                worse = max(worse, (fsd(is) - fsh(is)) / max(abs(fsh(is)), 1.d-12))
+            enddo
+            write(*,'(A,2ES11.3,A,I0,A,I0,A,ES10.2,A,I0,A,I0)') '  ill-conditioned solves, mean gain on the start''s cost, host and device: ', &
+                &gain_h, gain_d, '; ', nworse, ' of ', NHARD, ' end above the host''s cost by more than the tolerance, at most by ', worse, &
+                &'; evaluations ', sum(nevd(NSOLVE+1:)), ' against ', sum(nevh(NSOLVE+1:))
+            call assert_true(gain_d >= HARD_GAIN_FRAC * gain_h, 'on ill-conditioned solves the device gains what the host gains')
+            call assert_true(nworse <= HARD_NWORSE, 'and few of them end above the host''s cost')
+            call assert_true(all(seeded) .and. all(ieee_is_finite(xd)) .and. all(ieee_is_finite(fsd)), 'every solve ends at a finite point')
+            call assert_true(all(xd >= xlo) .and. all(xd <= xup), 'and inside its box')
+            call assert_true(all(dpose <= real(DEVICE_POSE_TOL, dp)), 'the device''s solves end where the host''s do')
+            call assert_true(dother > 100.d0 * real(DEVICE_POSE_TOL(2), dp), 'and not where another solve does (negative control)')
+            call test_many_solves(xd(:,:NSOLVE), fsd(:NSOLVE), nevd(:NSOLVE))
+        end subroutine test_view_solves
+
+        ! More solves than one call of the device's kernel takes: the same solves over and over, each copy ending as
+        ! the first did
+        subroutine test_many_solves( xd, fsd, nevd )
+            real(dp), intent(in) :: xd(5,NSOLVE), fsd(NSOLVE)
+            integer,  intent(in) :: nevd(NSOLVE)
+            real(dp), allocatable :: xm(:,:), fm(:), im(:)
+            integer,  allocatable :: nm(:), pick(:)
+            logical,  allocatable :: sm(:)
+            integer :: nrounds, i, nother
+            logical :: l_done
+            allocate(xm(5,NMANY), fm(NMANY), im(NMANY), nm(NMANY), sm(NMANY), pick(NMANY))
+            pick = [(mod(i - 1, NSOLVE) + 1, i = 1, NMANY)]
+            call pcont%solve_many(NMANY, iptcls(isolve(pick)), states(isolve(pick)), rrefs(:,:,isolve(pick)), xs0(:,pick), &
+                &xlo(:,pick), xup(:,pick), pws(pick), sopts(:,pick), xm, fm, im, nm, sm, nrounds, l_done)
+            call assert_true(l_done, 'the device runs more solves than one of its calls takes')
+            if( .not. l_done ) return
+            nother = 0
+            do i = 1, NMANY
+                if( any(xm(:,i) /= xd(:,pick(i))) .or. fm(i) /= fsd(pick(i)) .or. nm(i) /= nevd(pick(i)) ) nother = nother + 1
+            enddo
+            write(*,'(A,I0,A,I0,A)') '  ', NMANY, ' solves in several calls of the kernel: ', nother, ' end otherwise than their first copy'
+            call assert_true(all(sm) .and. nother == 0, 'every copy of a solve ends as its first, whichever call holds it')
+        end subroutine test_many_solves
 
         ! The device's residuals a shell at the view poses themselves: weighted and summed they are the host's cost in
         ! double at the same pose; on a grid rotation they are the host's residual, which takes the nearest grid

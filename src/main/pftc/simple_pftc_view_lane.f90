@@ -36,6 +36,8 @@ type :: pftc_view_lane
     procedure :: is_live
     procedure :: has_solve
     procedure :: get_entry
+    procedure :: get_start
+    procedure :: take_solution
     procedure :: supply
     procedure :: get_seed
     procedure :: get_solution
@@ -103,6 +105,37 @@ contains
         rref     = self%rref
         x        = self%box%trial
     end subroutine get_entry
+
+    ! what a device that runs the whole solve takes: the start in its box, the prior's weight and the stops
+    subroutine get_start( self, x0, lower, upper, prior_w, maxits, predicted_tol, accepted_tol, stationary_tol )
+        class(pftc_view_lane), intent(in)  :: self
+        real(dp),              intent(out) :: x0(NDIM), lower(NDIM), upper(NDIM), prior_w, predicted_tol, accepted_tol, stationary_tol
+        integer,               intent(out) :: maxits
+        x0             = self%box%x
+        lower          = self%box%lower
+        upper          = self%box%upper
+        prior_w        = self%prior_w
+        maxits         = self%options%maxits
+        predicted_tol  = self%options%predicted_tol
+        accepted_tol   = self%options%accepted_tol
+        stationary_tol = self%options%stationary_tol
+    end subroutine get_start
+
+    ! the end of a solve a device ran: its point, its cost there, its evaluations and the start's cost (seeded: the
+    ! start was evaluated)
+    subroutine take_solution( self, x, f, nevals, initial_cost, seeded )
+        class(pftc_view_lane), intent(inout) :: self
+        real(dp),              intent(in)    :: x(NDIM), f, initial_cost
+        integer,               intent(in)    :: nevals
+        logical,               intent(in)    :: seeded
+        self%box%x             = x
+        self%box%trial         = x
+        self%lm%outcome%f      = f
+        self%lm%outcome%nevals = nevals
+        self%initial_cost      = initial_cost
+        self%seeded            = seeded
+        self%request           = LM_DONE
+    end subroutine take_solution
 
     ! The raw cost, gradient and matrix at the lane's point: the prior is added, and the solve begins (the first
     ! terms) or takes its trial's terms and moves to its next point or its end

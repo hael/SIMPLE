@@ -592,18 +592,49 @@ contains
         enddo
     end subroutine fill_batch_views
 
-    ! The lanes' solves, round by round: every lane that waits for terms is evaluated in one call of the view
-    ! calculator (its device, or its team when the device failed) and moves to its next point or its end
+    ! The lanes' solves. The view calculator's device runs them whole, its rounds queued on the device. Where it
+    ! does not, they go round by round: every lane that waits for terms is evaluated in one call of the calculator
+    ! (its team, once the device failed) and moves to its next point or its end
     subroutine solve_view_lanes( self, lanes )
         class(eul_prob_tab_neigh), intent(inout) :: self
         type(pftc_view_lane),      intent(inout) :: lanes(:,:)
-        integer,  allocatable :: live(:,:), iptcls(:), states(:)
+        integer,  allocatable :: live(:,:), iptcls(:), states(:), nevals(:)
         real(dp), allocatable :: rrefs(:,:,:), x(:,:), f(:), g(:,:), curv(:,:,:)
+        real(dp), allocatable :: x0(:,:), lower(:,:), upper(:,:), prior_w(:), opts(:,:), initial(:)
+        logical,  allocatable :: seeded(:)
         real(dp) :: t0
-        integer  :: n, j, k, i, nmax
+        integer  :: n, j, k, i, nmax, maxits, nrounds
+        logical  :: l_done
         nmax = size(lanes)
         if( nmax == 0 ) return
         allocate(live(2,nmax), iptcls(nmax), states(nmax), rrefs(3,3,nmax), x(5,nmax), f(nmax), g(5,nmax), curv(5,5,nmax))
+        n = 0
+        do i = 1, size(lanes,2)
+            do k = 1, size(lanes,1)
+                if( .not. lanes(k,i)%is_live() ) cycle
+                n = n + 1
+                live(:,n) = [k, i]
+            enddo
+        enddo
+        if( n == 0 ) return
+        allocate(x0(5,n), lower(5,n), upper(5,n), prior_w(n), opts(4,n), initial(n), nevals(n), seeded(n))
+        do j = 1, n
+            call lanes(live(1,j),live(2,j))%get_entry(iptcls(j), states(j), rrefs(:,:,j), x(:,j))
+            call lanes(live(1,j),live(2,j))%get_start(x0(:,j), lower(:,j), upper(:,j), prior_w(j), maxits, opts(2,j), &
+                &opts(3,j), opts(4,j))
+            opts(1,j) = real(maxits, dp)
+        enddo
+        t0 = omp_get_wtime()
+        call self%b_ptr%pcont%solve_many(n, iptcls, states, rrefs, x0, lower, upper, prior_w, opts, x, f, initial, nevals, &
+            &seeded, nrounds, l_done)
+        if( l_done )then
+            self%fill_profile%view_eval_wall = self%fill_profile%view_eval_wall + (omp_get_wtime() - t0)
+            self%fill_profile%view_rounds    = self%fill_profile%view_rounds + int(nrounds, int64)
+            do j = 1, n
+                call lanes(live(1,j),live(2,j))%take_solution(x(:,j), f(j), nevals(j), initial(j), seeded(j))
+            enddo
+            return
+        endif
         do
             n = 0
             do i = 1, size(lanes,2)

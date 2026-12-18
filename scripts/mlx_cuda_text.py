@@ -19,6 +19,7 @@ the index) and passes only if that kernel fails.
 
 Python 3.7, standard library only.
 """
+import math
 import os
 import re
 import struct
@@ -35,6 +36,7 @@ SPEC_FIELDS = ('name', 'source', 'cuda_source', 'header', 'input_names', 'output
                'template_int_names')
 # the inputs that are not float32, by kernel
 INPUT_DTYPES = {
+    'simple_view_solve': {'idx': 'int32'},
 }
 # and by name in the kernels of a family
 FAMILY_INT_INPUTS = {'simple_match_': ('dims', 'kmin', 'koff', 'map', 'ord', 'part', 'blk', 'gs', 'lst', 'sel'),
@@ -731,6 +733,42 @@ def case_rec_fold():
             'outputs': {'out': [N, N, H + 1, 3]}, 'grid': 64 * (((H + 1) * N * N + 63) // 64), 'group': 64}
 
 
+# ----- the view solves: two solves from their starts (one under a shift prior, of the other half), one that ended
+# before the call and an entry beyond the call's count; every solve runs to its end inside the launch
+
+def case_view_solve():
+    T, NK, PF, LW, NREF, NP, NSTATE, NLANE, TG = 4, 3, 8, 6, 2, 2, 44, 31, 64
+    n1, n2 = LW + 1, 2 * LW + 1
+    cube = rnd([NREF, n2, n2, n1, 2], -1., 1., 91)
+    ptcl = rnd([NP, NK, PF, 2], -1., 1., 92)
+    ctf = rnd([NP, NK, PF], 0.2, 1., 93)
+    ring = []
+    for q in range(PF):
+        t = math.pi * q / PF
+        ring += [math.sin(t), -math.cos(t)]
+    c, sn, dang = 0.8, 0.6, 0.07
+    rot = [[c, -sn, 0.], [sn, c, 0.], [0., 0., 1.]]
+    state, lane, idx, geom = [], [], [], []
+    for e in range(T):
+        x = [0.3 * e - 0.4, 0.2, 2.2 + e, 0., 0.]
+        st = [0.] * NSTATE
+        st[0:5] = x
+        st[5:10] = x
+        st[37] = [2., 2., 0., 2.][e]
+        state += st
+        # the rotation by columns, the start, the box, the prior's weight, one over the self-term, the half, the stops
+        lane += [rot[i][j] for j in range(3) for i in range(3)] + x + [v - 1. for v in x] + [v + 1. for v in x]
+        lane += [0.01 if e % 2 else 0., 0.25, 1. + e % 2, 12., 2.2e-9, 2.2e-9, 1.e-5]
+        ang = (x[2] - 1.) * dang
+        geom += [rot[i][j] for i in range(3) for j in range(3)] + [1., 0., 0., 0., 1., 0.] + [math.cos(ang), math.sin(ang)] + x[0:2]
+        idx += [e % NP, e % NREF]
+    wk = [0.5, 1., 1.5, 0.7, 0.9, 1.1]
+    return {'inputs': {'cube': cube, 'ptcl': ptcl, 'ctf': ctf, 'ring': ([PF, 2], ring), 'geom': ([T, 19], geom),
+                       'idx': ([T, 2], idx), 'par': ([7], [1., 1., float(LW), 0.1, 0.1, dang, 3.]),
+                       'state': ([T, NSTATE], state), 'lane': ([T, NLANE], lane), 'wk': ([2, NK], wk)},
+            'outputs': {'so': [T, NSTATE]}, 'ints': {'TG': TG}, 'grid': TG * T, 'group': TG}
+
+
 # a kernel's cases: the launches its template integers take, the larger rings' among them
 CASES = {
     'simple_gpu_usable_probe': [case_probe],
@@ -761,6 +799,7 @@ CASES = {
     'simple_rec_planes': [case_rec_planes],
     'simple_rec_insert': [case_rec_insert],
     'simple_rec_fold': [case_rec_fold],
+    'simple_view_solve': [case_view_solve],
 }
 
 

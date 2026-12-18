@@ -10,7 +10,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api,        only: dp, sp, simple_exception, DTWOPI
 use simple_polarft_calc,           only: polarft_calc
 use simple_cartft_calc,            only: cartft_calc
-use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
+use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS, VIEW_NLANE, VIEW_NSOL
 use simple_gpu_array_device,       only: gpu_array
 !$ use omp_lib,                    only: omp_get_thread_num, omp_get_max_threads
 implicit none
@@ -58,6 +58,7 @@ type :: polarft_cont_calc
     procedure, private :: section
     procedure          :: eval
     procedure          :: eval_many
+    procedure          :: solve_many
     procedure          :: residuals_many
     procedure          :: adopt_device
     procedure          :: on_device
@@ -391,6 +392,68 @@ contains
         enddo
         self%ndevice_evals = self%ndevice_evals + int(n, int64)
     end subroutine eval_many
+
+    ! n solves run to their ends on the device that holds the batch's particles: each from x0 in its box under the
+    ! prior's weight and the stops opts (most iterations, predicted and accepted relative reduction, free gradient),
+    ! with the step rule of the host's solver in the device's precision. x, f (the prior included), initial and
+    ! nevals are a solve's end; nrounds the rounds of evaluations. l_done is false, and nothing is set, where no
+    ! device runs them: the caller's rounds do
+    subroutine solve_many( self, n, iptcls, states, rrefs, x0, lower, upper, prior_w, opts, x, f, initial, nevals, seeded, &
+        &nrounds, l_done )
+        class(polarft_cont_calc), intent(inout) :: self
+        integer,                  intent(in)    :: n, iptcls(n), states(n)
+        real(dp),                 intent(in)    :: rrefs(3,3,n), x0(5,n), lower(5,n), upper(5,n), prior_w(n), opts(4,n)
+        real(dp),                 intent(out)   :: x(5,n), f(n), initial(n)
+        integer,                  intent(out)   :: nevals(n), nrounds
+        logical,                  intent(out)   :: seeded(n), l_done
+        character(len=:), allocatable :: message
+        real(sp),         allocatable :: geom(:,:), lanes(:,:), sols(:,:), wk(:,:)
+        integer,          allocatable :: slots(:), refs(:)
+        real(dp) :: frame(3,3), v(3,2), ang
+        integer  :: i, nk, status
+        l_done  = .false.
+        nrounds = 0
+        if( n < 1 ) return
+        if( .not. allocated(self%device) .or. .not. allocated(self%slots) ) return
+        nk = self%kfromto(2) - self%kfromto(1) + 1
+        allocate(geom(VIEW_NGEOM,n), lanes(VIEW_NLANE,n), sols(VIEW_NSOL,n), slots(n), refs(n), wk(nk,2))
+        wk = self%wk(self%kfromto(1):self%kfromto(2),1:2)
+        do i = 1, n
+            slots(i) = 0
+            if( iptcls(i) >= lbound(self%slots,1) .and. iptcls(i) <= ubound(self%slots,1) ) slots(i) = self%slots(iptcls(i))
+            if( slots(i) < 1 ) THROW_HARD('a view solve of a particle the device does not hold')
+            refs(i) = 2*states(i) - merge(1, 0, self%pftc%ptcl_iseven(iptcls(i)))
+            call view_frame_jacobian(rrefs(:,:,i), x0(4:5,i), frame, v)
+            ang = (x0(3,i) - 1.d0) * self%dang
+            geom(1:9,i)    = real([frame(1,:), frame(2,:), frame(3,:)], sp)
+            geom(10:15,i)  = real([v(:,1), v(:,2)], sp)
+            geom(16:17,i)  = real([cos(ang), sin(ang)], sp)
+            geom(18:19,i)  = real(x0(1:2,i), sp)
+            lanes(1:9,i)   = real(reshape(rrefs(:,:,i), [9]), sp)
+            lanes(10:14,i) = real(x0(:,i), sp)
+            lanes(15:19,i) = real(lower(:,i), sp)
+            lanes(20:24,i) = real(upper(:,i), sp)
+            lanes(25,i)    = real(prior_w(i), sp)
+            lanes(26,i)    = real(1.d0 / self%pftc%wsqsum_ptcl_now(iptcls(i)), sp)
+            lanes(27,i)    = merge(1., 2., self%pftc%ptcl_iseven(iptcls(i)))
+            lanes(28:31,i) = real(opts(:,i), sp)
+        enddo
+        call self%device%solve(n, slots, refs, geom, lanes, wk, sols, nrounds, status, message)
+        if( status /= 0 )then
+            message = 'the view cost''s device ran no solves: '//message
+            if( self%device_required ) THROW_HARD(message)
+            THROW_WARN(message)
+            call self%drop_device
+            return
+        endif
+        x       = real(sols(1:5,:), dp)
+        f       = real(sols(6,:), dp)
+        initial = real(sols(7,:), dp)
+        nevals  = nint(sols(8,:))
+        seeded  = sols(9,:) > 0.5
+        self%ndevice_evals = self%ndevice_evals + int(sum(nevals), int64)
+        l_done = .true.
+    end subroutine solve_many
 
     ! The residuals a shell of n view poses (eval_many's arguments) at the poses themselves, from the device that
     ! holds the batch's particles: resid (band, n) = sum_p |CTF S - X|^2 / (2 pftsz) of the section S cut at the

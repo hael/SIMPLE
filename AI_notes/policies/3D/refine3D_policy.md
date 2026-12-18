@@ -1361,13 +1361,14 @@ spacing. The solver also needs a padded B-spline reference for each state and ha
   sigma2 residual is still taken on the grid section at the nearest grid
   rotation (off by up to 1.4e-2, relative, between grid rotations); on the GPU
   route it is the view device's, at the committed pose.
-  On the GPU route (`mlx=yes` or `auto`, `objfun=euclid`) the cost's sums are
-  computed on the device and the batch's solves run as *lanes*
-  (`pftc_view_lane`): the team begins every solve, each round evaluates the
-  points all unfinished solves wait for in one call (`polarft_cont_calc%eval_many`),
-  the team ends them. A lane is the blocking solve stepped between
-  evaluations (`lm_state`), bit for bit with the host's cost; the device's
-  float32 sums move a committed pose by about 1e-5 degrees
+  On the GPU route (`mlx=yes` or `auto`, `objfun=euclid`) the batch's solves
+  run as *lanes* (`pftc_view_lane`): the team begins every solve, the device
+  runs every solve's whole loop (`polarft_cont_calc%solve_many`: the same
+  step rule, box and stops in float32, one kernel call a tile of solves), the
+  team ends them. A lane stepped by the host between evaluations (`lm_state`)
+  is the blocking solve bit for bit with the host's cost and is what the
+  device's solves are held against: they end within 0.05 degrees, 0.01
+  pixels and 1e-3 of the cost
   ([MLX backend policy](../mlx_backend_policy.md), section 10).
   The shift prior for every candidate is centred on the same stored particle shift.
 - **Draw and reconstruction.** One particle-keyed draw over the states'

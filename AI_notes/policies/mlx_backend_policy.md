@@ -363,22 +363,41 @@ section of the reference transform an evaluation (`refine3D_policy.md`, continuo
   (after the reference volumes are read), `load_device_ptcls` a batch's particles, `eval_many` evaluates a set of
   poses on the device or, without one, on the team. A refusal after the route is taken falls back to the host
   with a warning under `mlx=auto` and stops under `mlx=yes`.
-- *The lanes.* A device evaluates many poses a call, so the batch's solves advance together:
-  `pftc_view_lane` holds one solve's box, Levenberg-Marquardt state and seed; `fill_batch_views` begins the lanes on
-  the team, `solve_view_lanes` evaluates every waiting lane's point in one `eval_many` a round, and the team ends
-  them. The library is called from the primary thread outside parallel regions. Solves do not interact: a lane's
-  result depends on no other lane, batch, thread or part.
+- *The lanes and the loop on the device.* `pftc_view_lane` holds one solve's box, start and seed;
+  `fill_batch_views` begins the lanes on the team, `solve_view_lanes` hands them all to the device
+  (`polarft_cont_calc%solve_many`, the port's `solve`), and the team ends them. The device runs a solve's whole
+  loop in one kernel call (`simple_view_solve`): a threadgroup of 128 threads a solve; each round the threads sum
+  their share of the ring samples of all shells (the cost kernel's own sample text) under the shell weights and
+  meet at a barrier, thread 0 reduces with compensation, adds the shift prior and takes the step, and the next
+  point's geometry reaches the threads through threadgroup memory; a solve leaves at its end. The step is the
+  host solver's (`lm_state` with the box: the trial taken or refused, the damping and its growth, the three stops,
+  the limit of eight refusals, the free coordinates) in float32. Its numeric floor and largest damping are
+  float32's (epsilon squared, one over epsilon); the damping's floor keeps the host's number (1.5e-8 of the
+  largest entry: with float32's own square root of epsilon a system of unequal scales was over-damped on its weak
+  axes and three-state runs lost a fifth of their improved solves), and a Cholesky pivot is refused below 16
+  float32 epsilons of the largest entry.
+  A solve goes up as 31 numbers and its start's geometry and comes back as 44 numbers; nothing crosses between
+  its rounds. The round-by-round loop (`eval_many` a round, the lane's own `lm_state`) remains for a calculator
+  whose device failed, on the host's team, and is what the tests hold the device's solves against. The library is
+  called from the primary thread outside parallel regions. Solves do not interact: a lane's result depends on no
+  other lane, batch, thread or part.
 - *Tests.* `test=gpu_route suite=continuous_view mlx=yes` requires a device with custom kernels. The fast suite
   `unit_pftc_align2D3D` also runs these comparisons where the device is available. The device's cost, gradient and
   matrix are within 1e-4 of the host's under the fixture's relative-error checks
   (measured 3e-7, 4e-6, 3e-7); a lane evaluated point by point by the host is the blocking solve bit for bit;
   the batch pipeline on the device commits the host's poses within 0.05 degrees, 0.01 pixels and 1e-3 of the
-  score (measured 1.5e-5 degrees, 2e-7 pixels, 0).
+  score (measured 1.9e-5 degrees, 5e-7 pixels, 0); 96 solves run whole by the device end within the same three
+  bounds of the host's lanes on the cost in double precision (measured 2.3e-2 degrees, 1.8e-3 pixels, 3e-7 of
+  the cost), and not where another solve ends; on 96 ill-conditioned solves (references that fit no pose,
+  every other one under a stiff shift prior) the device's mean gain on the start's cost is at least 0.99 of the
+  host's and at most two end above the host's cost (measured 1.0000 and none); 2,500 solves, more than one
+  kernel call takes, end as their first copies.
 - *Budget and records.* The device checks the bank's dimensions, largest buffer and remaining budget before the
   calculator packs the host copy. The host allocation and device uploads return refusal through the route.
   The references are resident (281 MB a part on bgal at box 162, padding 2); a batch's
-  particles are the tile's. The BENCH record adds the evaluations on the GPU, the rounds, the evaluation calls'
-  wall seconds and the bytes of the fetched sums.
+  particles are the tile's. The BENCH record adds the evaluations on the GPU, the most evaluations a solve of a
+  batch took (summed over the batches, `view evaluation rounds`), the solves' wall seconds
+  (`view evaluation wall seconds`) and the bytes of the fetched solutions (under `view cost sums`).
 
 Measured on the M5 Ultra (2026-12-12, seed 1, 3 parts of 10 threads, `mlx=yes` against the host):
 

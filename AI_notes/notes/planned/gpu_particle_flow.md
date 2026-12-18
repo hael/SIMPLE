@@ -167,6 +167,11 @@ Decision 1 is the maintainer's. The others are proposed with this draft and stan
 14. The continuous view refinement's loop moves to the card (rounds queued together, statuses read after a group) if
     its host part and its waits are at least 15 % of a late pass's matcher time on any set after Phase 3. In the
     prototype they were 24 % on TRPV1, 22 % on streptavidin and 10 % on beta-galactosidase.
+    *Ruling R15 (2026-12-17) takes the condition away:* the loop is built on the card and kept if it is faster,
+    whatever its share and however small the gain, because `refine3D_states` and `refine3D_auto` spend far more
+    of their time there than `solve3D` does. Faster is judged on the view pass itself and on the walls of those
+    two programs; their quality reference is the CPU-only route of the same tree. Where the card's loop is kept,
+    the host-driven rounds leave the GPU route.
 15. Every kernel carries its CUDA text. What CUDA lacks (SIMD-group reductions, the 8 by 8 matrix products) sits
     behind the prefixes' macros with a plain form. On the Mac the CUDA texts pass clang's CUDA front end and run on
     the CPU through a small shim on unit cases. That shows the text is right, not that it is fast: nothing is
@@ -301,8 +306,9 @@ fourth set.
   the same map within the insertion's tolerance (a unit test with a small budget); FlhB's final reconstruction of
   all 162,408 particles inside the memory rule; a resident lane's footprint in its last iteration within 10 % of its
   first late one's; quality rule; both MLX policies and the resources' estimates updated.
-- **Phase 4, the view refinement's loop,** if decision 14 says so. Exit: the view policy's tolerances; quality rule;
-  kept if it takes at least 5 % off a late pass on one set and costs no set 2 %, otherwise restored and recorded.
+- **Phase 4, the view refinement's loop** (ruling R15: built whatever decision 14's share says). Exit: the view
+  policy's tolerances; quality rule; kept if it is faster (R15, in place of "at least 5 % off a late pass on one
+  set and no set 2 % slower"), otherwise restored and recorded.
 - **Phase 5, the final block and the report.** In the main layout, both routes: streptavidin at seeds 1 to 24, TRPV1
   at 1 to 10, beta-galactosidase and FlhB at 1 to 3, the several-state set. Then the new route with one part, at
   seed 1. Skill edits are proposed in the report, not applied.
@@ -1384,3 +1390,254 @@ The new code is at the prototype's speed in every stage group, inside the memory
 every stage held against a reference in double precision. Two things did not come out as planned and are stated
 above: a lane's footprint is three to four times today's, and one path (a host table fed from the card) had to be
 removed because it lost resolution for a reason that was not found.
+
+### Phase 4, the view refinement's loop on the card (2026-12-17 and 18, M5 Ultra, unattended)
+
+**What was done.** The continuous view solves of `prob_neigh` (`cont_view=lm`: one five-parameter solve a particle
+and state, shift, in-plane rotation and two tilts) run their whole loop on the card. Ruling R15 took decision
+14's condition away (the loop is built and kept if it is faster, whatever its share); it is recorded under
+decision 14 and in Phase 4's line of section 8. Paths below are under `~/agent_runs/gpu_particle_flow/scratch/keep/`.
+
+- *Before the phase* the batch's solves advanced in rounds driven by the host: each round one device call
+  evaluated every unfinished solve's point, 21 sums a shell and solve came down, the host reduced them in double
+  and stepped each solve (`lm_state`).
+- *Now* `solve_view_lanes` hands the batch's solves to `polarft_cont_calc%solve_many`, which calls the view port's
+  new `solve`. The device runs a solve's loop in one kernel call (`simple_view_solve`,
+  `src/main/pftc/mlx/simple_pftc_view_device_mlx.f90`): a threadgroup of 128 threads a solve; each round the
+  threads sum their share of the ring samples of all shells under the shell weights (the cost kernel's own sample
+  text, now a shared constant) and meet at a barrier; thread 0 reduces with compensated sums, adds the shift
+  prior and takes the solver's step; the next point's geometry reaches the threads through threadgroup memory; a
+  solve leaves the loop at its end. A solve goes up as 31 numbers and its start's geometry (19) and comes back
+  as 44 numbers; nothing crosses between its rounds.
+- *The step rule, its limits and its stopping rule are the host solver's* (`simple_lm_solver.f90`, `lm_state` on a
+  box problem): the trial taken when the reduction is positive and at least a quarter of the predicted, the
+  damping halved above three quarters and multiplied by 4, 8, 16, ... over consecutive refusals, eight refusals at
+  most, the stops on the free gradient, on the predicted and on the accepted relative reduction, the coordinates
+  on a bound frozen while the gradient points outward, the step held in the box, the damped system by Cholesky
+  with the solver's pivot rule.
+- *The round-by-round loop stays* in `solve_view_lanes` for a calculator whose device failed (its team then
+  evaluates on the host), and `eval_many` on the device stays what the tests compare the cost with. No pass of a
+  healthy GPU route drives rounds from the host any more.
+- The kernel carries its CUDA text (one text, header `GPU_KERNEL_PLAIN`) and a unit case in
+  `scripts/mlx_cuda_text.py`; the shim gained `metal::fmin`, `fmax`, `cos` and `sin`.
+
+**The reading asked for first** (the view pass's share of the matcher's time in the records that solve views, all
+parts, from Phase 3's block `runs/p3_block`, `tools/view_pass.py`): streptavidin 24.5, 25.4, 24.5 %;
+beta-galactosidase 12.6, 12.7, 12.2 %; TRPV1 25.7 %; FlhB 21.2 %. It is the ruling's own reading, confirmed. In
+those records a solve takes 6.6 to 10.1 evaluations; 69 to 87 % of the view pass is the evaluation calls.
+
+**Decisions taken under delegation.**
+
+1. *Float32 on the card.* Metal has no double precision. The three stops are the host's numbers as they are;
+   the numeric floor and the largest damping are float32's (epsilon squared, one over epsilon); the shells' sums
+   are reduced with compensated summation. Two floors had to be set with care (the fault found below): the
+   damping's floor keeps the host's number, 1.5e-8 of the matrix's largest entry, and a Cholesky pivot is refused
+   below 16 float32 epsilons of it. The result is held against the host's solves on the cost in double precision.
+2. *Two forms were built and the second kept.* The first queued rounds of two kernels (the cost, then a step
+   kernel a solve), six rounds before the solves' phases were read (`frozen/p4_s1`). On streptavidin it took the
+   view pass from 55 to 43 microseconds a solve: the host's part went (1.7 s to 0.3 s a run) but a round still
+   cost 0.64 ms. The reading of Phase 3's records explains it: a round costs about 0.3 ms whatever it holds (the
+   dispatches) plus about 0.9 ns a ring sample evaluated, so queueing rounds removes neither. The second form
+   (one dispatch a batch, no round for a solve that ended) took it to 24 microseconds. The first form is not in
+   the tree.
+3. *128 threads a solve* (`SOLVE_THREADS`, a number of the device, not of the kernel's text: ruling R9). Not
+   tuned further in this phase.
+4. *What the BENCH record's lines mean now:* `view evaluation rounds` is the most evaluations a solve of a batch
+   took, summed over the batches; `view evaluation wall seconds` the solves' calls; the fetched solutions are
+   counted under `view cost sums`, the solves' numbers sent under `candidate pairs`. No line was renamed (the
+   run's tools read them).
+5. *R15's two programs, the data chosen:* `refine3D_auto` on the project a streptavidin run of Phase 3's block
+   left (11,402 particles, d2); `refine3D_states` on a three-state project: Phase 0's solved project had been
+   cleaned away, so one `solve3D nstates=3` of the several-state set was run first, untimed, by the control tree,
+   and its project is the common input of the three arms.
+6. *A fault found by R15's runs, and its test.* The first candidate (`frozen/p4_final`) passed every gate and a
+   block of eighteen `solve3D` runs, and then `refine3D_states` showed it wrong: 74.7 % of its view solves improved
+   their seed against 93.0 % on the control and 93.1 % on the CPU-only route, and the smallest state's FSC 0.5
+   fell from shell 57 to 50. Cause: I had taken the solver's square-root-of-epsilon floors with float32's
+   epsilon (3.5e-4). The damping `mu * max(C_ii, floor * max|C|)` then over-damped every weak axis of a system
+   whose axes differ in scale by more than that, which a three-state run produces (two of a particle's three
+   solves are against another state's map) and the single-state sets and the first fixtures did not. With the
+   damping's floor at the host's number and the pivot's at 16 float32 epsilons the three-state run is the
+   control's again (93.05 % improved, 13.19 evaluations a solve against 13.20, the state's FSC back at 57/64).
+   `test_view_solves` gained 96 ill-conditioned solves (references that fit no pose, every other one under a
+   stiff shift prior): with the old floors planted the device gains 3 % of what the host gains on the start's
+   cost and 48 of 96 end above the host's cost; with the new ones 100.00 % and none. The first candidate's block
+   is kept as evidence (`runs/p4_block`) and judged nothing: the block below is the corrected tree's
+   (`frozen/p4_final2`, `runs/p4_block2`).
+7. *A reading of my own that was wrong and is withdrawn:* that the tiles of one batch overwrote each other's
+   inputs. A test with 2,500 solves (three kernel calls) passed on the faulty tree; it stays as a test.
+
+**The solves against the host's, on fixtures** (`runs/p4_gates2/gpu_route_yes`; first runs in `runs/p4_s1/gpu_route3`,
+`runs/p4_s2/gpu_route`, `runs/p4_s3/hard3_new`). The bounds are the view policy's own (`DEVICE_POSE_TOL`: 0.05 degrees, 0.01 pixels, 1e-3
+of the score or cost); the phase set two numbers of its own, for the ill-conditioned solves (under "Frozen numbers").
+
+| What | Measured | Bound |
+| --- | --- | --- |
+| 96 solves run whole by the device against the host's lanes on the cost in double precision (`test_view_solves`): rotation and tilts; shifts; cost | 2.3e-2 degrees; 1.8e-3 pixels; 3.3e-7 | 0.05; 0.01; 1e-3 |
+| their evaluations, device against host | 1,945 against 1,859 | reported |
+| the same against another solve's end (negative control) | 4.5 pixels | above 1 |
+| 96 ill-conditioned solves (references that fit no pose; every other one under a stiff shift prior): the device's mean gain on the start's cost over the host's; solves ending above the host's cost by more than 1e-3 | 1.0000 (5.418 both); 0 | at least 0.99; at most 2 |
+| the same with the first candidate's floors planted | 0.03; 48 of 96 | red |
+| 2,500 solves, three kernel calls, against their first copies | every copy the same bits | identical |
+| the batch pipeline on the device against the host's commits (`test_view_pipeline`, one and three states) | 1.9e-5 and 1.1e-5 degrees; 4.8e-7 and 2.4e-7 pixels; 0 | 0.05; 0.01; 1e-3 |
+| `simple_view_solve`, CUDA reading against Metal reading on the host (threads meeting at the barriers, every index checked) | 0 | 1e-5 |
+
+**The entries with the key** (`runs/p4_s3/entries/entries.txt`, the corrected tree): `gpu_route mlx=yes` 2,131 of
+2,131; `simulated_workflow suite=refinement_loop` with the key and without, `cont_refine3D_1jxy`, `pose_student` and
+`multistate_workflows suite=states` pass. **`multistate_workflows suite=shc` failed once and is reported as it
+is:** its shift ceiling (0.15 pixels) was missed at 0.178 in a run that ended in another solution of the workflow
+(the first state's map correlates 0.83 with its truth against 0.99 in every other run). It was not rerun into a
+pass; six more runs of the new tree and six of the control were made to count (`tools/ms_shc_rep.sh`,
+`runs/p4_s3/ms_shc_*`): new 0.061 to 0.096 pixels, control 0.062 to 0.081, none missing. One miss in seven
+against none in six says nothing either way (one-sided Fisher p about 0.5); it is an open point below. The entry
+is not one of section 7's gates.
+
+**The block** (2026-12-18 04:31 to 05:32, the corrected tree; `runs/p4_block2/`: `table.txt`, `records.txt`,
+`traffic.txt`, `r15.txt`, `chain.log`; control = `frozen/p3_final`, the tree before the phase; new = `frozen/p4_final2`;
+G3, alternating; every run started at a load of at most 3.0; no memory-rule breach in any record). Seconds; FSC
+0.5/0.143 shells, corrected shell:
+
+| Run | Control | New |
+| --- | --- | --- |
+| streptavidin, seed 1 | 66.1; 38/44, 50 | 66.8; 38/44, 51 |
+| seed 2 | 73.6; 38/44, 51 | 72.6; 39/44, 49 |
+| seed 3 | 67.8; 39/44, 50 | 67.1; 39/44, 50 |
+| TRPV1, seed 1 | 220.3; 68/77, 82 | 211.0; 68/77, 83 |
+| seed 2 | 189.7; 41/59, 68 | 187.5; 41/62, 69 |
+| seed 3 | 191.8; 40/49, 66 | 190.0; 40/48, 64 |
+| beta-galactosidase, seed 1 | 112.5; 72/82, 89 | 115.4; 71/84, 89 |
+| seed 2 | 103.1; 70/82, 91 | 109.8; 70/82, 90 |
+| seed 3 | 106.4; 70/82, 88 | 101.8; 69/83, 89 |
+
+The view pass (`match3D view pass wall seconds` summed over the records with view solves, all parts), seconds a
+run; its share of the matcher's time in those records; the share of its solves that improve their seed; and a
+late pass's matcher time, microseconds a particle (`perptcl.py`); seeds 1, 2, 3:
+
+| Set | View pass, control | new | Share, control | new | Improved, control | new | Late pass, control | new |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| streptavidin | 5.00, 5.03, 4.65 s (52.6 us a solve at seed 1) | 1.93, 1.89, 1.56 s (21.5) | 23.9, 22.7, 24.3 % | 10.4, 10.5, 9.6 % | 0.986, 0.988, 0.988 | 0.986, 0.988, 0.988 | 74, 79, 75 | 70, 65, 68 |
+| TRPV1 | 41.4, 25.9, 25.6 s (124.7) | 18.2, 12.0, 12.0 s (58.3) | 25.7, 24.9, 24.2 % | 12.8, 12.3, 12.2 % | 0.977, 0.977, 0.976 | 0.977, 0.978, 0.976 | 161, 145, 140 | 151, 129, 130 |
+| beta-galactosidase | 5.86, 5.19, 5.16 s | 3.28, 2.99, 2.52 s | 12.6, 12.4, 11.8 % | 6.7, 6.4, 6.5 % | 0.996, 0.995, 0.993 | 0.996, 0.995, 0.996 | 361, 354, 359 | 348, 347, 345 |
+
+- *Faster on the view pass, which is R15's first measure,* in every run of the block: 2.6 to 3.0 times on
+  streptavidin, 2.1 to 2.3 on TRPV1, 1.7 to 2.1 on beta-galactosidase (whose solves are compute-bound: 16
+  microseconds an evaluation). A late pass is
+  5 to 18 % shorter on streptavidin, 6 to 11 % on TRPV1, 2 to 4 % on beta-galactosidase.
+- *Walls of `solve3D`:* within the runs' own scatter. Streptavidin 0.7 s longer to 1.0 s shorter, TRPV1 1.8 to
+  9.3 s shorter, beta-galactosidase 4.6 s shorter to 6.7 s longer (its runs differ by two to four late passes).
+  The view pass is 2 to 6 % of a `solve3D` run, as the ruling says.
+- *Quality rule:* met. FSC 0.143 shells over seeds 1 to 3: streptavidin 44, 44, 44 on both trees;
+  beta-galactosidase control 82, 82, 82, new 84, 82, 83.
+- *A finding that is not this phase's:* **TRPV1 at seeds 2 and 3 ends in a poor solution on both trees** (FSC
+  0.143 at shells 59 to 62 and 48 to 49, against 77 at seed 1; the plan's seed rule calls a TRPV1 run poorer below
+  shell 70), in both blocks of this phase. No block before this phase ran TRPV1 at another seed than 1. The two
+  reference runs are below.
+
+**Ruling R15's two programs** (`runs/p4_block2/r15.txt`, `r15_auto2.txt`; seed 1 unless said; control and new in G3,
+the CPU-only route = the new tree with `mlx=no` in C3; the CPU-only runs of `refine3D_auto` on streptavidin and
+of `refine3D_states` are the first block's, `runs/p4_block/r15.txt`: the CPU route did not change between the two
+candidates). `refine3D_states` runs on a three-state project of 80,000 simulated particles (a `solve3D nstates=3`
+by the control tree, 658 s; the same run took 3,231 s on Phase 0's route), `refine3D_auto` on the project a
+block run left.
+
+| Run | Control | New | CPU-only |
+| --- | --- | --- | --- |
+| `refine3D_states`, seed 1: wall s | 304.6 | 297.3 | 2,881.3 |
+| view pass, s over the parts (us a solve); share of the matcher | 301.5 (109.2); 48.9 % | 184.2 (66.7); 30.6 % | 3,670.8 (1,330); 44.6 % |
+| solves that improve; evaluations a solve | 0.9302; 13.20 | 0.9305; 13.19 | 0.9308; 14.17 |
+| final FSC 0.5/0.143 shells, states 1, 2, 3 | 64/64, 63/64, 57/64 | 64/64, 63/64, 57/64 | 64/64, 63/64, 57/64 |
+| state accuracy against the truth; adjusted Rand index (`acc3.py`) | 0.9012; 0.7680 | 0.9013; 0.7682 | not printed |
+| `refine3D_states`, seed 2: wall s; view pass | 304.0; 301.4 | 301.4; 184.2 | |
+| state 3's shells; accuracy | 58/64; 0.9017 | 58/64; 0.9015 | |
+| `refine3D_auto`, streptavidin (11,402 particles, d2): wall s | 11.5 | 12.1 | 25.4 |
+| view pass s (us a solve); final shells | 1.60 (58.6); 41/45 | 0.66 (24.0); 41/45 | 9.12 (334); 40/47 |
+| `refine3D_auto`, TRPV1 (the project a block run left, c2; 200,000 view solves): wall s | 187.0 | 167.7 | 452.2 |
+| view pass s (us a solve); share of the matcher; final shells | 39.5 (197.6); 17.3 %; 75/80 | 16.2 (81.0); 8.6 %; 75/81 | 295.7 (1,478); 31.1 %; 75/80 |
+
+- *The view pass* is 1.6 times faster in `refine3D_states` and 2.4 times in both `refine3D_auto` runs.
+- *The walls:* `refine3D_auto` on TRPV1 19.3 s shorter (10 %); `refine3D_states` 7.3 s and 2.7 s shorter (2.4 and
+  0.9 %). The streptavidin `refine3D_auto` is a 12 s run and its wall says nothing (11.5 against 12.1 here, 12.3
+  against 11.8 in the first block).
+- *Why the wall moves so little where the view pass is half of the matcher:* the three lanes share one device,
+  and in these runs it is busy. The control's view pass was mostly the device's work too; what the new loop takes
+  away is the per-round dispatch and the rounds of solves that had ended. Summed over the parts the view pass
+  falls by 117 s and the matcher's total by about 14 s: the other device steps of the other lanes wait for the
+  device instead. The next gain there is the cost's compute itself (about 0.9 ns a ring sample; 16 microseconds
+  an evaluation on beta-galactosidase), not the loop.
+- *Quality against the CPU-only route (R16's reference):* the same shells in every state; the improved share and
+  the evaluations a solve agree to the third digit.
+- *R15's rule:* faster on the view pass in every run of every program and set; the walls of `refine3D_states`
+  shorter at both seeds and of the larger `refine3D_auto` by a tenth. **Kept.** The host-driven rounds have left the GPU route (they remain for a calculator
+  whose device failed).
+
+**TRPV1 at seed 2, three reference runs** (`runs/p4_block2/table.txt`; reported, not judged): Phase 0's base on its
+GPU route (`frozen/today_p0`, G3) 759.8 s, 41/55, corrected shell 69; the new tree's CPU-only route (C3) 934.3 s,
+42/63, corrected 69; the control and the new tree on the GPU route 41/59 and 41/62 (above). At seed 2 this set
+ends in the poor solution on every route, the base's and the CPU-only one included: it is the seed's, not the
+GPU route's. Phase 5's seed rule compares the routes seed by seed and will see it on both arms.
+
+**Builds and gates at the exit** (`runs/p4_s3/rebuild_exit.log`, `runs/p4_gates2/summary.txt`, the corrected tree): the
+three trees build without a warning, fast gate 15 of 15 on each; `mlx_seam` and the declarations' check pass;
+the fence's file check for the phase returns 0. `gpu_route` under `mlx=yes` and `auto` 2,131 of 2,131 (Debug the
+same); without MLX 1,642 of 1,642 on the CPU route and the five failures by design under `mlx=yes`;
+`unit_pftc_align2D3D` 10,175; `lib_polar_matching` 1,734 (1,156 without MLX); `unit_reconstruction` 3,536 on the
+three trees; `unit_parallel` 673; `lib_reconstruction` fails its two plot suites as on the base. CUDA texts: 31
+kernels through clang's front end, 38 unit cases, every plant red.
+
+**Identity with the key off** (`runs/p4_identity2`; `frozen/p4_final2` against Phase 0's runs of today's): 6vxx 189
+files identical; `suite=shsrch` and the twelve `suite=identity` files byte for byte; `suite=fills` no differing
+row.
+
+**Frozen numbers** (R5):
+
+| Number | Value | Origin |
+| --- | --- | --- |
+| `HARD_GAIN_FRAC` (the device's mean gain on ill-conditioned solves over the host's) | 0.99 | measured 1.0000 (`runs/p4_s3/hard3_new`); the planted old floors give 0.03 (`hard3_old`) |
+| `HARD_NWORSE` (of 96, ending above the host's cost by more than 1e-3) | 2 | measured 0; the plant 48 |
+| `HARD_PRIOR_W` (the stiff shift prior of every other such solve) | 20 | chosen so that the system's scales differ as a three-state run's do; without it the fixture did not separate the floors |
+| the damping's floor; the pivot's floor (the kernel) | 1.49e-8; 1.9e-6 of the matrix's largest entry | the host's number; 16 float32 epsilons |
+| `SOLVE_THREADS` | 128 | not tuned |
+| the solves' pose and cost bounds | 0.05 degrees, 0.01 pixels, 1e-3 | the view policy's (`DEVICE_POSE_TOL`), unchanged |
+
+**Open, for the phase that follows and for the reading.**
+
+- *`multistate_workflows suite=shc` missed once in seven runs of the new tree* (above); the control none in six.
+  Worth a profile of twenty runs a tree before the commit.
+- *The first candidate passed every gate and a block and was wrong.* What caught it was a line of the BENCH
+  record nobody gated (`view improved solve fraction`) in a program no gate runs (`refine3D_states`). The test
+  added covers the mechanism found; a several-state entry that compares that line between the routes would
+  cover the class.
+- *TRPV1 at seeds 2 and 3* (above): the poor solution is there on every route.
+- *The device is the limit in three-lane runs with many view solves:* the cost's compute per ring sample is
+  what a further gain has to come from; `SOLVE_THREADS` and the tile were not tuned.
+- *`refine3D_auto` takes streptavidin to FSC 0.143 at shell 45 to 47 (3.05 to 2.92 A direct) from the 44 where
+  `solve3D` leaves it*, on both routes: for ruling R16's remark that 3.12 A is not where this set ends.
+- The skill `simple-main-pftc` still describes the view device's order as `load_device_ptcls` then `eval_many`:
+  a proposed edit for the report, not applied.
+
+**Files changed in this phase.** `src/main/pftc/simple_pftc_view_device.f90` (the port's `solve`, `VIEW_NLANE`,
+`VIEW_NSOL`); `src/main/pftc/mlx/simple_pftc_view_device_mlx.f90` (the cost kernel's text split into
+`VIEW_PARAMS` and `VIEW_SAMPLE`, the kernel `simple_view_solve`, `solve`); `src/main/pftc/simple_pftc_view_lane.f90`
+(`get_start`, `take_solution`); `src/main/pftc/simple_polarft_cont_calc.f90` (`solve_many`);
+`src/main/pftc/simple_polarft_cont_calc_tester.f90` (`test_view_solves` with its ill-conditioned set,
+`test_many_solves`); `src/main/strategies/search/probabilistic/simple_eul_prob_tab_neigh.f90` (`solve_view_lanes`);
+`scripts/mlx_cuda_text.py` (the kernel's unit case), `scripts/mlx_cuda_shim.cpp` (four Metal functions);
+`doc/policies/mlx_backend_policy.md` (section 10), `doc/policies/3D/refine3D_policy.md` (the view solves on the
+GPU route); this plan (ruling R15 under decision 14 and in section 8, this entry).
+
+**Exit.**
+
+- *The view policy's tolerances:* met (the table of the fixtures).
+- *Quality rule:* met on streptavidin and beta-galactosidase; for the two programs against the CPU-only route of
+  the same tree, the same shells.
+- *Kept if it is faster (R15):* faster, kept.
+- *Section 7's gates:* pass on the three trees; key-off identity holds; the memory rule holds in every GPU
+  record of the block; the CUDA text of the phase's kernel passes clang and the shim with its plants.
+- Not a stop of section 7.
+
+**What it means, in short.** The view solves no longer go back and forth between host and card: a batch's solves
+run in one kernel call and are 1.6 to 3 times faster, with the host solver's step rule and results that match
+the CPU-only route's. In a `solve3D` run that is a few per cent of a late pass; a `refine3D_auto` run on TRPV1 is
+a tenth shorter. In `refine3D_states`, where the view solves are half of the matcher, the run is only 1 to 2 %
+shorter because three lanes share one busy device: the loop's overhead is gone and what remains is the cost's
+own compute.
