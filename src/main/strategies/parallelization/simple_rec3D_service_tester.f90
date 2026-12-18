@@ -223,7 +223,7 @@ contains
         call build%build_strategy3D_tbox(params)
         call ensure_field_halves(build%spproj, params%oritype, params%projfile)
         call gpu%new
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call gpu%kill
         call traffic%new
         call flow%new(budget, traffic, status, message)
@@ -305,21 +305,21 @@ contains
         integer(int64)      :: cache
         call route%new('auto',.true.)
         call route%look(.true.,.false.,.false.,'')
-        call plan_rec_fft(256,128*GIB,64*GIB,route,cache)
+        call plan_rec_fft(256,128*GIB,64*GIB,.true.,route,cache)
         call assert_true(route%on_gpu() .and. cache == 4*GIB, '256-cubed FFT retains a 4 GiB cache')
-        call plan_rec_fft(512,128*GIB,64*GIB,route,cache)
+        call plan_rec_fft(512,128*GIB,64*GIB,.true.,route,cache)
         call assert_true(route%on_gpu() .and. cache == 32*GIB, '512-cubed FFT retains a 32 GiB cache')
-        call plan_rec_fft(512,24*GIB,8*GIB,route,cache)
+        call plan_rec_fft(512,24*GIB,8*GIB,.true.,route,cache)
         call assert_true(cache == 4*GIB, 'live FFT and runtime leave 4 GiB for reuse')
-        call plan_rec_fft(512,20*GIB,8*GIB,route,cache)
+        call plan_rec_fft(512,20*GIB,8*GIB,.true.,route,cache)
         call assert_true(route%on_gpu() .and. cache == 0, 'a fitting FFT can run without caching freed buffers')
-        call plan_rec_fft(512,-1_int64,-1_int64,route,cache)
+        call plan_rec_fft(512,-1_int64,-1_int64,.true.,route,cache)
         call assert_true(cache == GIB/4, 'unreported device capacity uses the shared conservative cache floor')
-        call plan_rec_fft(512,19*GIB,8*GIB,route,cache)
+        call plan_rec_fft(512,19*GIB,8*GIB,.true.,route,cache)
         call assert_true(.not.route%on_gpu() .and. .not.route%refused(), 'auto accepts CPU when the working set exceeds its share')
         call route%new('yes',.true.)
         call route%look(.true.,.false.,.false.,'')
-        call plan_rec_fft(512,128*GIB,GIB/2,route,cache)
+        call plan_rec_fft(512,128*GIB,GIB/2,.true.,route,cache)
         call assert_true(route%refused(), 'required reconstruction rejects an oversized individual FFT buffer')
     end subroutine
 

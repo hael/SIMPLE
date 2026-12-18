@@ -535,7 +535,7 @@ use_only 2 src/utils/text/simple_string.f90
 use_only 4 src/utils/text/simple_string_tester.f90
 use_only 3 src/utils/text/simple_string_utils.f90
 
-# visibility: 112 in 112 files
+# visibility: 111 in 111 files
 visibility 1 src/fileio/simple_error.f90
 visibility 1 src/fileio/simple_fileio.f90
 visibility 1 src/fileio/simple_syslib.f90
@@ -577,7 +577,6 @@ visibility 1 src/main/commanders/single/single_commanders_nano3D.f90
 visibility 1 src/main/commanders/single/single_commanders_trajectory.f90
 visibility 1 src/main/commanders/single/single_commanders_trajectory_solve3D.f90
 visibility 1 src/main/commanders/single/single_commanders_tseries.f90
-visibility 1 src/main/ctf/simple_math_ctf.f90
 visibility 1 src/main/exec/simple_exec_print.f90
 visibility 1 src/main/image_processing/simple_imgarr_utils.f90
 visibility 1 src/main/image_processing/simple_micproc.f90

@@ -141,7 +141,7 @@ contains
         call op%get_raw_accum(bh, dh)
         ! the device
         call traffic%new
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_rec_insert_device(budget, traffic, device, status, message)
         call assert_int(0, status, 'the insertion device is made; '//label)
         if( status /= 0 ) return
@@ -280,7 +280,7 @@ contains
         r = nc / 2
         n = OSMPL_PAD_FAC * nc
         call traffic%new
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_ptcl_prep_device(budget, traffic, prep, status, message)
         call assert_int(0, status, 'the preparation device is made; '//label)
         call make_rec_insert_device(budget, traffic, device, status, message)

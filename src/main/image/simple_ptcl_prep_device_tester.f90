@@ -291,9 +291,9 @@ contains
         endif
         call traffic%new
         if( nb_force > 0 )then
-            call budget%new(SMALL_GPU_BYTES, SMALL_GPU_BYTES, 1)
+            call budget%new(SMALL_GPU_BYTES, SMALL_GPU_BYTES, 1, .true.)
         else
-            call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+            call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         endif
         call make_ptcl_prep_device(budget, traffic, device, status, message)
         call assert_int(0, status, 'the preparation device is made; '//label)

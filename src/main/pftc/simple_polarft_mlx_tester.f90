@@ -573,7 +573,7 @@ contains
         sigma_px    = fx%p%shift_sigma / fx%p%smpd
         radius_disk = min(3. * sigma_px, 0.5 * real(spec%box) - 1.)
         kf          = fx%calc%get_kfromto()
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_pftc_match_device(budget, traffic, device, status, message)
         call assert_int(0, status, 'the matching device is made; '//label)
         if( status /= 0 ) return
@@ -645,7 +645,7 @@ contains
         radius_disk = min(3. * sigma_px, 0.5 * real(spec%box) - 1.)
         kf          = fx%calc%get_kfromto()
         nrots       = fx%calc%get_nrots()
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_pftc_match_device(budget, traffic, device, status, message)
         call assert_int(0, status, 'the matching device is made; '//label)
         if( status /= 0 ) return

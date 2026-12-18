@@ -1293,7 +1293,7 @@ contains
             call route%new(trim(keys(i)), .true.)
             call route%look(.true., .true., .true., '')
             ! The startup trial fits a 16 KiB buffer; the fixture's reference bank exceeds it.
-            call budget%new(8_int64 * 1024**3, 16384_int64, 1)
+            call budget%new(8_int64 * 1024**3, 16384_int64, 1, .true.)
             call traffic%new
             call make_pftc_view_device(budget, traffic, device, status, message)
             call assert_int(0, status, 'the startup trial fits the test budget')

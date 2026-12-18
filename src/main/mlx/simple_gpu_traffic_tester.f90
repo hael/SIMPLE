@@ -25,7 +25,7 @@ contains
         type(gpu_budget) :: b
         integer(int64)   :: card
         write(*,'(A)') 'test_budget'
-        call b%new(80_int64 * GIB, 60_int64 * GIB, 4)
+        call b%new(80_int64 * GIB, 60_int64 * GIB, 4, .true.)
         call assert_true(b%share_bytes() == 16_int64 * GIB, 'the share: the device over the parts less the reserve')
         call assert_true(b%tile_bytes() == GIB, 'a tile is capped')
         call assert_true(b%work_bytes() == 4_int64 * GIB, 'a match''s work is capped higher')
@@ -37,19 +37,19 @@ contains
         call assert_true(b%cache_bytes() == GIB / 4_int64, 'never under its floor')
         call b%hold_resident(-27_int64 * GIB)
         call assert_true(b%cache_bytes() == 15_int64 * GIB, 'released bytes raise it again')
-        call b%new(16_int64 * GIB, -1_int64, 4)
+        call b%new(16_int64 * GIB, -1_int64, 4, .true.)
         call assert_true(b%share_bytes() == 0_int64, 'a share the reserve uses up is zero')
         call assert_true(b%tile_bytes() == GIB / 16_int64, 'and still gets the smallest tile')
-        call b%new(16_int64 * GIB, -1_int64, 2)
+        call b%new(16_int64 * GIB, -1_int64, 2, .true.)
         call assert_true(b%tile_bytes() == GIB, 'half a share above the cap is the cap')
-        call b%new(9_int64 * GIB, -1_int64, 2)
+        call b%new(9_int64 * GIB, -1_int64, 2, .true.)
         call assert_true(b%tile_bytes() == GIB / 4_int64, 'a small share gives half of itself')
         call assert_true(b%work_bytes() == GIB / 4_int64, 'to a match''s work too')
-        call b%new(-1_int64, -1_int64, 3)
+        call b%new(-1_int64, -1_int64, 3, .true.)
         call assert_true(b%share_bytes() == 0_int64 .and. b%tile_bytes() == GIB, 'a device that does not say its memory: the capped tile')
         call assert_true(b%work_bytes() == GIB, 'and a match''s work at the tile''s')
         ! a share of 20 GiB less its 1 GiB tile leaves 19 GiB of cache; a cap of 2 GiB holds, also after a resident hold
-        call b%new(48_int64 * GIB, -1_int64, 2)
+        call b%new(48_int64 * GIB, -1_int64, 2, .true.)
         call assert_true(b%cache_bytes() == 19_int64 * GIB, 'the cache takes the share''s remainder')
         call b%cap_cache(2_int64 * GIB)
         call assert_true(b%cache_bytes() == 2_int64 * GIB, 'a capped cache is the cap')
@@ -64,8 +64,6 @@ contains
         call assert_true(b%work_bytes() > 73529344_int64, 'which holds the pass')
         call b%new(card, -1_int64, 14, shares_host=.true.)
         call assert_true(b%share_bytes() == 0_int64, 'memory shared with the host: the larger reserve leaves no share')
-        call b%new(card, -1_int64, 14)
-        call assert_true(b%share_bytes() == 0_int64, 'and so when the caller does not say')
         call assert_true(gpu_runtime_reserve(.true.) == 4_int64 * GIB .and. gpu_runtime_reserve(.false.) == GIB, &
             &'the reserves a plan counts with are the budget''s')
         call b%kill

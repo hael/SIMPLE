@@ -137,7 +137,7 @@ contains
         endif
         allocate(self%own_budget, self%own_traffic)
         call self%own_traffic%new
-        call self%own_budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), nlanes)
+        call self%own_budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), nlanes, gpu%shares_host_memory())
         if( alloc_status == 0 ) call self%own_budget%cap_cache(alloc%cache_bytes())
         call gpu%kill
         call make_ptcl_prep_device(self%own_budget, self%own_traffic, self%prep, status, message)

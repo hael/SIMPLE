@@ -56,19 +56,18 @@ contains
 
     ! the share of one of nparts parts on a device of device_bytes whose largest buffer is largest_bytes (either
     ! -1 when the device does not say), and the cache's cap with nothing resident. shares_host: the device's memory
-    ! is the host's; absent, it is taken to be
+    ! is the host's (the larger reserve)
     subroutine new( self, device_bytes, largest_bytes, nparts, shares_host )
         class(gpu_budget), intent(inout) :: self
         integer(int64),    intent(in)    :: device_bytes, largest_bytes
         integer,           intent(in)    :: nparts
-        logical, optional, intent(in)    :: shares_host
+        logical,           intent(in)    :: shares_host
         integer(int64) :: reserve
         call self%kill
         self%device  = device_bytes
         self%largest = largest_bytes
         self%nparts  = max(1, nparts)
-        reserve      = gpu_runtime_reserve(.true.)
-        if( present(shares_host) ) reserve = gpu_runtime_reserve(shares_host)
+        reserve      = gpu_runtime_reserve(shares_host)
         if( device_bytes > 0 )then
             self%share = max(0_int64, device_bytes / int(self%nparts, int64) - reserve)
             self%tile  = min(max(self%share / 2_int64, TILE_FLOOR), TILE_CAP)

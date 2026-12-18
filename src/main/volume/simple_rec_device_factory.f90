@@ -38,7 +38,7 @@ contains
         call route%look(gpu%is_usable(), gpu%has_kernels(), .false., gpu%why_not())
 #ifdef USE_MLX
         if( route%on_gpu() )then
-            call plan_rec_fft(padded, gpu%memory_bytes(), gpu%largest_buffer_bytes(), route, cache)
+            call plan_rec_fft(padded, gpu%memory_bytes(), gpu%largest_buffer_bytes(), gpu%shares_host_memory(), route, cache)
             if( route%on_gpu() )then
                 allocate(made)
                 call made%new(padded, cache, traffic, status, message)
@@ -58,9 +58,10 @@ contains
     end subroutine
 
     ! Budget a single half. The live allowance includes resident vectors, FFT scratch and transient graphs.
-    subroutine plan_rec_fft(padded, device_bytes, buffer_bytes, route, cache)
+    subroutine plan_rec_fft(padded, device_bytes, buffer_bytes, shares_host, route, cache)
         integer,             intent(in)    :: padded
         integer(int64),      intent(in)    :: device_bytes, buffer_bytes
+        logical,             intent(in)    :: shares_host
         type(compute_route), intent(inout) :: route
         integer(int64),      intent(out)   :: cache
         type(gpu_budget) :: budget
@@ -77,7 +78,7 @@ contains
         endif
         voxels = m**3
         peak = REC_FFT_PEAK_BYTES * voxels
-        call budget%new(device_bytes, buffer_bytes, 1)
+        call budget%new(device_bytes, buffer_bytes, 1, shares_host)
         if( buffer_bytes > 0 .and. REC_COMPLEX_BYTES * voxels > buffer_bytes )then
             call route%fall_back('padded FFT exceeds the maximum GPU buffer size')
         else if( device_bytes > 0 .and. peak > budget%share_bytes() )then
