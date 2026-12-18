@@ -11,6 +11,20 @@ implicit none
 
 contains
 
+    ! the cores a run may use of ncores: all of them, or ncpus where that is above 0 and fewer
+    pure integer function capped_cores( ncores, ncpus )
+        integer, intent(in) :: ncores, ncpus
+        capped_cores = ncores
+        if( ncpus > 0 ) capped_cores = min(ncpus, ncores)
+    end function capped_cores
+
+    ! the threads of each of nlanes lanes on ncores cores: the cores divided evenly, at least one. What the division
+    ! leaves over stays unused, so that every lane has the same team
+    pure integer function even_team( ncores, nlanes )
+        integer, intent(in) :: ncores, nlanes
+        even_team = max(1, ncores / max(1, nlanes))
+    end function even_team
+
     ! for generating balanced partitions of nobjs objects
     function split_nobjs_even( nobjs, nparts, szmax ) result( parts )
         integer,           intent(in)  :: nobjs, nparts

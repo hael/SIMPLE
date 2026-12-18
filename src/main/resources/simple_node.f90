@@ -40,6 +40,7 @@ type :: node
     procedure :: gpus_usable
     procedure :: gpu_memory_bytes
     procedure :: gpu_shares_host
+    procedure :: gpu_why_not
     procedure :: looked_at_gpu
     procedure :: print
     procedure :: kill
@@ -57,6 +58,7 @@ type :: allowance
   contains
     procedure :: new          => new_allowance
     procedure :: cores        => allowance_cores
+    procedure :: team         => allowance_team
     procedure :: gpus         => allowance_gpus
     procedure :: host_bytes   => allowance_host_bytes
     procedure :: device_bytes => allowance_device_bytes
@@ -172,6 +174,17 @@ contains
         gpu_shares_host = self%gpu_unified
     end function gpu_shares_host
 
+    ! why the survey counts no usable GPU
+    function gpu_why_not( self ) result( why )
+        class(node), intent(in) :: self
+        character(len=:), allocatable :: why
+        why = ''
+        if( self%ngpus_usable > 0 ) return
+        why = 'the node has none'
+        if( .not. self%gpu_looked ) return
+        if( allocated(self%gpu) ) why = self%gpu%why_not()
+    end function gpu_why_not
+
     ! whether the survey looked at the GPU (a look opens the device)
     logical function looked_at_gpu( self )
         class(node), intent(in) :: self
@@ -258,13 +271,13 @@ contains
     ! caps the GPUs (negative: every usable one, 0: none). Host memory is the headroom less the host reserve
     subroutine new_allowance( self, survey, ncpus, ngpus )
         use simple_defs_resources, only: RES_HOST_RESERVE_FRAC
+        use simple_map_reduce,     only: capped_cores
         class(allowance), intent(inout) :: self
         class(node),      intent(in)    :: survey
         integer,          intent(in)    :: ncpus, ngpus
         integer(int64) :: headroom, reserve
         call self%kill
-        self%ncores = survey%ncpus()
-        if( ncpus > 0 ) self%ncores = min(ncpus, self%ncores)
+        self%ncores = capped_cores(survey%ncpus(), ncpus)
         self%ngpus = survey%gpus_usable()
         if( ngpus >= 0 ) self%ngpus = min(ngpus, self%ngpus)
         headroom  = max(0_int64, survey%headroom_bytes())
@@ -283,6 +296,14 @@ contains
         class(allowance), intent(in) :: self
         allowance_cores = self%ncores
     end function allowance_cores
+
+    ! the threads of each of nlanes lanes: the cores divided evenly
+    integer function allowance_team( self, nlanes )
+        use simple_map_reduce, only: even_team
+        class(allowance), intent(in) :: self
+        integer,          intent(in) :: nlanes
+        allowance_team = even_team(self%ncores, nlanes)
+    end function allowance_team
 
     integer function allowance_gpus( self )
         class(allowance), intent(in) :: self

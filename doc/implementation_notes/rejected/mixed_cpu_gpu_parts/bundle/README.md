@@ -34,11 +34,11 @@ may share cores unless the shell that starts the run arranges otherwise.
 From the root of a clean checkout of `130961d73` (a later commit may need the hunks placed by hand):
 
 ```bash
-(cd doc/implementation_notes/planned/mixed_cpu_gpu_parts/bundle && shasum -a 256 -c mixed_lanes.patch.sha256)
+(cd doc/implementation_notes/rejected/mixed_cpu_gpu_parts/bundle && shasum -a 256 -c mixed_lanes.patch.sha256)
 ```
 
 ```bash
-patch -p1 < doc/implementation_notes/planned/mixed_cpu_gpu_parts/bundle/mixed_lanes.patch
+patch -p1 < doc/implementation_notes/rejected/mixed_cpu_gpu_parts/bundle/mixed_lanes.patch
 ```
 
 Where `shasum` is missing, `sha256sum -c` reads the same file. The patch adds
@@ -48,7 +48,7 @@ the patched tree apart from any tree you commit from, and undo the patch with `p
 On macOS, build the core-kind tool once:
 
 ```bash
-clang -O2 -o corebusy doc/implementation_notes/planned/mixed_cpu_gpu_parts/bundle/corebusy.c -framework CoreFoundation -framework IOKit
+clang -O2 -o corebusy doc/implementation_notes/rejected/mixed_cpu_gpu_parts/bundle/corebusy.c -framework CoreFoundation -framework IOKit
 ```
 
 ## What the patch does

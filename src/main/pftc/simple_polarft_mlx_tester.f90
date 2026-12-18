@@ -308,7 +308,7 @@ contains
         allocate(fx)
         call fx%new(spec, 1)
         call assert_true(fx%calc%get_nrots() > 2040, 'the fixture''s ring is larger than the kernels hold')
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_pftc_match_device(budget, traffic, device, status, message)
         call assert_int(0, status, 'the factory makes the device')
         if( status == 0 )then
@@ -421,7 +421,7 @@ contains
         endif
         if( form == MATCH_FORM_ROWS_PLANT ) rec_host%lows = rec_host%dists
         call fx%calc%drop_matcher
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_pftc_match_device(budget, traffic, device, status, message)
         if( status == 0 )then
             if( port_plant /= MATCH_PLANT_NONE )then

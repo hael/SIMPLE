@@ -37,7 +37,9 @@ Silent ones first: nothing reports these.
   `add_char` stays relative to the launch directory.
 - Presence is not value: phases test `cline%defined(key)` (`lp` sets `l_lpset`; `hp`, `box_crop`,
   `mskdiam`, `nthr`, `state`, `bfac`, `trs`, `nspace`; `part` makes the run a distributed worker).
-  A child command line that restates a default, or keeps a stale key, changes the child. `smpd`,
+  A child command line that restates a default, or keeps a stale key, changes the child: one handed
+  its parent's resolved `params%nthr` no longer divides the cores over its parts (`l_nthr_absent`, no
+  `nthr` above 0 given; pass the given count or `nthr=0`). `smpd`,
   `box`, `nptcls`, `ctf` come from the project (or the stack/volume) unless given.
 - Values are normalised without a word: `update_frac` above 0.99 becomes 1 and turns off
   `trail_rec`, `assign_all`; `lp`, `lpstart`, `lpstop` are raised to Nyquist.

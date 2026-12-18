@@ -655,6 +655,7 @@ type :: parameters
     logical                        :: l_pdb_bfac               = .false. ! not a command-line key
     logical                        :: l_species_list           = .false. ! element= is a comma-separated species list (detect_atomic_species); not a command-line key
     logical                        :: l_nonuniform             = .false. ! not a command-line key
+    logical                        :: l_nthr_absent            = .false. ! no nthr above 0 was given: parts divide the cores; not a command-line key
     logical                        :: l_nonuniform_lpset       = .false. ! not a command-line key
     logical                        :: l_regpass                = .true.  ! not a command-line key
     logical                        :: l_prob_inpl              = .false. ! not a command-line key

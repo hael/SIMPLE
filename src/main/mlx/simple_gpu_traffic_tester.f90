@@ -2,7 +2,7 @@
 module simple_gpu_traffic_tester
 use, intrinsic :: iso_fortran_env, only: int64, real64
 use simple_defs,                   only: GIB
-use simple_gpu_budget,             only: gpu_budget
+use simple_gpu_budget,             only: gpu_budget, gpu_runtime_reserve
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_FETCHED_DENSE, &
     &GPU_START_REFS
 use simple_test_utils,             only: assert_true, assert_int
@@ -19,10 +19,11 @@ contains
     end subroutine run_all_gpu_traffic_tests
 
     ! The budget's arithmetic on devices of 80, 16 and unknown bytes: the share is the device over the parts less
-    ! the runtime's 4 GiB, a tile is half of it between 1/16 and 1 GiB, and the cache's cap is what the tile and
-    ! the resident bytes leave, never under 1/4 GiB
+    ! the runtime's reserve (4 GiB of memory shared with the host, 1 GiB of a card's own), a tile is half of it
+    ! between 1/16 and 1 GiB, and the cache's cap is what the tile and the resident bytes leave, never under 1/4 GiB
     subroutine test_budget()
         type(gpu_budget) :: b
+        integer(int64)   :: card
         write(*,'(A)') 'test_budget'
         call b%new(80_int64 * GIB, 60_int64 * GIB, 4)
         call assert_true(b%share_bytes() == 16_int64 * GIB, 'the share: the device over the parts less the reserve')
@@ -54,6 +55,19 @@ contains
         call assert_true(b%cache_bytes() == 2_int64 * GIB, 'a capped cache is the cap')
         call b%hold_resident(GIB)
         call assert_true(b%cache_bytes() == 2_int64 * GIB, 'the cap holds after a resident hold')
+        ! fourteen parts on a card of 48 GiB: on its own memory each keeps a share above the work of a pass at a box
+        ! of 100 (73,529,344 bytes); on memory shared with the host the larger reserve leaves none
+        card = 48_int64 * GIB
+        call b%new(card, -1_int64, 14, shares_host=.false.)
+        call assert_true(b%share_bytes() == card / 14_int64 - GIB, 'a card of its own: the smaller reserve')
+        call assert_true(b%work_bytes() == b%share_bytes() / 2_int64, 'half of that share is a match''s work')
+        call assert_true(b%work_bytes() > 73529344_int64, 'which holds the pass')
+        call b%new(card, -1_int64, 14, shares_host=.true.)
+        call assert_true(b%share_bytes() == 0_int64, 'memory shared with the host: the larger reserve leaves no share')
+        call b%new(card, -1_int64, 14)
+        call assert_true(b%share_bytes() == 0_int64, 'and so when the caller does not say')
+        call assert_true(gpu_runtime_reserve(.true.) == 4_int64 * GIB .and. gpu_runtime_reserve(.false.) == GIB, &
+            &'the reserves a plan counts with are the budget''s')
         call b%kill
     end subroutine test_budget
 

@@ -46,8 +46,9 @@ contains
 
     ! The route of a pass and, on the GPU route, the devices of its steps: l_match the dense table's match (the
     ! polar calculator adopts the matching device), l_view the view solves' cost (the view calculator adopts its
-    ! device and loads its references). After the calculators are made, before the references are memoised. A
-    ! planned part (alloc) takes its lane's route and shares the device with the GPU lanes admitted
+    ! device and loads its references). After the calculators are made, before the references are memoised. The
+    ! route is the mlx key's; a planned part (alloc) shares the device with the lanes admitted, any other with the
+    ! parts that run at once
     subroutine new( self, params, build, l_match, l_view, alloc )
         class(matcher_gpu_pass),  target,   intent(inout) :: self
         class(parameters),                  intent(in)    :: params
@@ -62,11 +63,7 @@ contains
         integer                 :: status
         call self%kill
         call self%traffic%new
-        if( present(alloc) )then
-            call self%route%new(trim(merge('auto', 'no  ', alloc%is_gpu())), gpu_route_built())
-        else
-            call self%route%new(trim(params%mlx), gpu_route_built())
-        endif
+        call self%route%new(trim(params%mlx), gpu_route_built())
         kernel_cache = ''
         if( .not. (l_match .or. l_view) )then
             if( self%route%needs_look() ) call self%route%no_gpu_form('this pass')
@@ -82,10 +79,13 @@ contains
             kernel_cache = gpu%kernel_cache_line()
             if( self%route%on_gpu() )then
                 if( present(alloc) )then
-                    call self%budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), max(1, alloc%gpu_lanes()))
+                    call self%budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), max(1, alloc%gpu_lanes()), &
+                        &gpu%shares_host_memory())
                     call self%budget%cap_cache(alloc%cache_bytes())
                 else
-                    call self%budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
+                    ! the command line's parts: as many share the device as run at once
+                    call self%budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), &
+                        &max(1, min(params%nparts, params%ncunits)), gpu%shares_host_memory())
                 endif
                 status = 0
                 if( l_view )then

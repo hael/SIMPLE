@@ -11,7 +11,7 @@ Depends on: the prototype of section 1 (validated on the M5 with four real sets:
 uncropped passes, CUDA: no) and the resident lanes as the local backend
 ([`local_backend_resident.md`](local_backend_resident.md), on the run's base; Linux, CPU and CUDA: yes; macOS: only
 this launch's check, the fast gate, `test=gpu_route` and one streptavidin `solve3D` on three GPU lanes). Queue: before
-[`mixed_cpu_gpu_parts.md`](mixed_cpu_gpu_parts.md), which edits the same matcher files and whose case for CPU lanes
+[`mixed_cpu_gpu_parts.md`](../rejected/mixed_cpu_gpu_parts.md), which edits the same matcher files and whose case for CPU lanes
 beside GPU lanes has to be read again afterwards, because a GPU lane gets several times faster.
 
 Terms. A *part* is the share of the particles one worker matches in an iteration. Matching a particle scores it

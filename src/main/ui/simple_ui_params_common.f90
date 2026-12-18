@@ -514,7 +514,7 @@ contains
                                        'The CPU threads the whole run may use, its master and its parts together; 0 or absent: every processor of the node', &
                                        '# CPU threads of the run', .false., 0.)
         call ngpus%set_param(          'ngpus',           'num',    'GPUs of the run', &
-                                       'The GPUs the run may use; absent: every usable one; 0: none, the CPU route everywhere', &
+                                       'The GPUs the run may use; absent: every usable one; 0: none, so that mlx=yes stops and mlx=auto takes the CPU route', &
                                        '# GPUs of the run', .false., -1.)
 
         call nparts%set_param(         'nparts',          'num',    'Number of computing nodes', &

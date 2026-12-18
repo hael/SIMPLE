@@ -521,8 +521,10 @@ contains
             if( nparts_set ) self%numlen = len(int2str(self%nparts))
         endif
         if( .not. cline%defined('ncunits') ) self%ncunits = self%nparts
+        self%l_nthr_absent = .true.
         if( cline%defined('nthr') )then
             nthr = cline%get_iarg('nthr')
+            self%l_nthr_absent = nthr < 1
             if( nthr == 0 )then
                 !$ self%nthr = omp_get_max_threads()
                 !$ call omp_set_num_threads(self%nthr)
@@ -722,7 +724,7 @@ contains
             case DEFAULT
                 THROW_HARD('prob_post_diag must be yes or no')
         end select
-        ! the run's caps; nparts=0 asks for a planned layout, which only refine3D and solve3D make
+        ! the run's caps; nparts=0 asks for an estimated layout, which only refine3D and solve3D make
         if( self%ncpus < 0 ) THROW_HARD('ncpus must be 0 (every processor) or more')
         if( self%ngpus < -1 ) THROW_HARD('ngpus must be 0 (no GPU) or more')
         if( self%nparts < 0 ) THROW_HARD('nparts must be 0 (a planned layout) or more')

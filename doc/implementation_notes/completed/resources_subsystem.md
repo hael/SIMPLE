@@ -9,7 +9,7 @@ decision is ruled. The capture is implemented; the M5 and Dell qualification run
 The review added decisions 14–19. The plan follows master's head under the 2026-12-13 ruling, "We cannot
 freeze. The code is changing too much for that." Decision 14 defines when to repeat a measurement block. Section B of the
 [thread budget proposal](../planned/thread_budget_and_safety.md) moves here for `refine3D` and `solve3D`. Depends on: the
-[mixed-lanes plan](../planned/mixed_cpu_gpu_parts.md)'s Phase 2 for the team sizes (validated: no; decision 9 says what runs
+[mixed-lanes plan](../rejected/mixed_cpu_gpu_parts.md)'s Phase 2 for the team sizes (validated: no; decision 9 says what runs
 without it). The mixed-lanes plan depends on this one from its Phase 1.
 
 After the run (2026-12-14) the planned layout and decision 12's master team were replaced: see section 9 of the
@@ -25,7 +25,7 @@ scaling only), `gpu_budget` (the card divided by `nparts`), and the Python `memo
 `hardware_resource_planner.py`, which SIMPLE never reads. None of them knows what another decided, none is checked
 against what was measured, and the user supplies `nparts`, `ncunits`, `nthr` and `mlx` by hand. On the M5 the GPU
 route of `refine3D` already gains 19–30 % per dense iteration; using the node fully, GPU and CPU together
-([mixed lanes](../planned/mixed_cpu_gpu_parts.md)), needs one owner that knows the node, estimates each iteration's memory and
+([mixed lanes](../rejected/mixed_cpu_gpu_parts.md)), needs one owner that knows the node, estimates each iteration's memory and
 decides the layout while the run goes, since memory changes with the iterations (band, references, box, sample).
 
 At the start of Phase 0, `simple_node_mem_in_use_bytes` returned -1 on macOS. The master had no named samples,

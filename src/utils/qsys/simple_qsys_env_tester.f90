@@ -219,6 +219,28 @@ contains
         call qenv%new(params, 2)
         call check(qenv, 'local', 'local', .true., 'saved local')
         call qenv%kill
+        ! the lanes' threads: nthr where the command line gives it, otherwise the run's cores divided evenly over
+        ! the lanes (two cores over two lanes: one each)
+        params%nthr = 3
+        call qenv%new(params, 2)
+        call assert_int(3, qenv%lane_nthr, 'a lane takes the threads that are given')
+        call qenv%kill
+        params%l_nthr_absent = .true.
+        params%ncpus         = 2
+        call qenv%new(params, 2)
+        call assert_int(1, qenv%lane_nthr, 'without nthr the cores are divided evenly over the lanes')
+        call qenv%kill
+        call qenv%new(params, 2, qsys_nthr=5)
+        call assert_int(3, qenv%lane_nthr, 'a caller that names its jobs'' threads keeps the described ones')
+        call qenv%kill
+        params%script = 'yes'
+        call qenv%new(params, 2)
+        call assert_int(3, qenv%lane_nthr, 'a run that only writes scripts keeps the described threads')
+        call qenv%kill
+        params%script        = 'no'
+        params%l_nthr_absent = .false.
+        params%ncpus         = 0
+        params%nthr          = 1
         ! saved local, script generation: no lane
         params%script = 'yes'
         call qenv%new(params, 2)

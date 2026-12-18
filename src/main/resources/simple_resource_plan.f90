@@ -1,9 +1,10 @@
 !@descr: the resource plan of a run: lanes, threads, cores, shares and part count from an allowance and demands
-! The rule: as many lanes as memory holds, each with a team of at least RES_LANE_MIN_NTHR threads; the cores split
-! evenly over the lanes; GPU lanes first, as many as host and device memory hold, the other lanes on the CPU. The
-! master reserves no cores: it and the lanes compute in turn, so each has the whole allowance. A lane is admitted
-! only while its charged estimate (the safety factor times the estimate, plus the MLX cache limit on a GPU lane) fits
-! the headroom.
+! The rule: every lane runs the route the mlx key names, the GPU or the CPU; as many lanes as memory holds; every
+! lane the same team, the threads the command line gives or the cores divided evenly over the lanes, with what the
+! division leaves over unused. The parts are of equal size and an iteration waits for the last one, so the run goes
+! at the pace of its slowest part: lanes of two kinds or of unequal teams are never planned. The master reserves no
+! cores: it and the lanes compute in turn, so each has the whole allowance. A lane is admitted only while its
+! charged estimate (the safety factor times the estimate, plus the MLX cache limit on a GPU lane) fits the headroom.
 module simple_resource_plan
 use, intrinsic :: iso_fortran_env, only: int64, real64
 use simple_cmdline,                only: cmdline
@@ -14,11 +15,11 @@ use simple_allocation_record,      only: allocation_record
 implicit none
 
 public :: resource_plan, check_plan_keys, most_lanes
-public :: PLAN_FITS, PLAN_NO_CORES, PLAN_NO_MEMORY
+public :: PLAN_FITS, PLAN_NO_CORES, PLAN_NO_MEMORY, PLAN_NO_GPU
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: PLAN_FITS = 0, PLAN_NO_CORES = 1, PLAN_NO_MEMORY = 2
+integer, parameter :: PLAN_FITS = 0, PLAN_NO_CORES = 1, PLAN_NO_MEMORY = 2, PLAN_NO_GPU = 3
 
 type :: resource_plan
     private
@@ -33,7 +34,7 @@ type :: resource_plan
     integer(int64)                :: device_total   = 0       ! the allowance's device bytes
     integer(int64)                :: headroom       = 0       ! the host bytes the plan was made against
     integer                       :: nlanes         = 0
-    integer                       :: ngpu           = 0       ! the GPU lanes: the first ngpu of the lanes
+    integer                       :: ngpu           = 0       ! the GPU lanes: every lane or none
     integer                       :: nadmitted      = 0
     integer                       :: nparts         = 0
     integer                       :: team           = 0       ! threads of a lane
@@ -41,9 +42,11 @@ type :: resource_plan
     integer                       :: batch          = 0
     integer                       :: status         = PLAN_NO_CORES
     logical                       :: l_shared       = .false. ! the GPU's memory is the host's
+    logical                       :: l_team_given   = .false. ! the team is the command line's
     logical                       :: exists         = .false.
   contains
     procedure :: new
+    procedure :: refuse
     procedure :: admit
     procedure :: fits
     procedure :: why_not
@@ -73,24 +76,32 @@ public :: run_all_resource_plan_tests
 
 contains
 
-    ! the most lanes the allowance's cores give: teams of at least RES_LANE_MIN_NTHR threads, one lane on a
-    ! smaller node
-    integer function most_lanes( allowed )
+    ! the most lanes the allowance's cores give: teams of team threads where the command line gives them (team
+    ! above 0), of at least RES_LANE_MIN_NTHR otherwise; one lane on a smaller node
+    integer function most_lanes( allowed, team )
         use simple_defs_resources, only: RES_LANE_MIN_NTHR
-        class(allowance), intent(in) :: allowed
-        most_lanes = max(1, allowed%cores() / RES_LANE_MIN_NTHR)
+        class(allowance),  intent(in) :: allowed
+        integer, optional, intent(in) :: team
+        integer :: least
+        least = RES_LANE_MIN_NTHR
+        if( present(team) )then
+            if( team > 0 ) least = team
+        endif
+        most_lanes = max(1, allowed%cores() / least)
         if( allowed%cores() < 1 ) most_lanes = 0
     end function most_lanes
 
-    ! the plan of nlanes lanes from the allowance: the cores split evenly over the lanes, then as many GPU lanes as
-    ! host and device memory hold (none unless the step has a GPU route, l_gpu_route, and the allowance a GPU), the
-    ! others on the CPU. The demands are a part's on a CPU lane and on a GPU lane at the lanes' team, and the
-    ! master's; s_part and s_master are the safety factors of the roles; a part's batch is at most nptcls_part.
-    ! The plan does not fit when the lanes outnumber the cores or their charged estimates exceed the headroom: the
-    ! caller then asks for fewer lanes, from most_lanes down
-    subroutine new( self, allowed, nlanes, part_cpu, part_gpu, master, s_part, s_master, nptcls_part, l_gpu_route )
-        use simple_defs_resources, only: RES_PARTS_PER_LANE, RES_GPU_RESERVE_BYTES
+    ! the plan of nlanes lanes from the allowance, every lane on the GPU (l_gpu_route, which needs a GPU in the
+    ! allowance) or every lane on the CPU. A lane's team is team where the command line gives it (above 0), the
+    ! cores divided evenly over the lanes otherwise. The demands are a part's on a CPU lane and on a GPU lane at the
+    ! lanes' team, and the master's; s_part and s_master are the safety factors of the roles; a part's batch is at
+    ! most nptcls_part. The plan does not fit when the lanes' teams outnumber the cores, when the device does not
+    ! hold a share for each lane or when their charged estimates exceed the headroom: the caller then asks for fewer
+    ! lanes, from most_lanes down. One lane takes a given team larger than the cores as it is
+    subroutine new( self, allowed, nlanes, part_cpu, part_gpu, master, s_part, s_master, nptcls_part, l_gpu_route, team )
+        use simple_defs_resources, only: RES_PARTS_PER_LANE
         use simple_defs,           only: BATCHTHRSZ
+        use simple_gpu_budget,     only: gpu_runtime_reserve
         use simple_string_utils,   only: int2str
         class(resource_plan), intent(inout) :: self
         class(allowance),     intent(in)    :: allowed
@@ -99,21 +110,33 @@ contains
         real,                 intent(in)    :: s_part, s_master
         integer,              intent(in)    :: nptcls_part
         logical,              intent(in)    :: l_gpu_route
-        integer(int64) :: avail, dev_part, need
-        integer        :: ngpu
+        integer, optional,    intent(in)    :: team
+        integer(int64) :: avail, dev_part, charged, reserve
         logical        :: l_gpu
         call self%kill
         self%exists   = .true.
         self%ncores   = allowed%cores()
         self%headroom = allowed%host_bytes()
-        if( nlanes < 1 .or. nlanes > self%ncores )then
+        self%team     = allowed%team(nlanes)
+        if( present(team) )then
+            if( team > 0 )then
+                self%team         = team
+                self%l_team_given = .true.
+            endif
+        endif
+        if( nlanes < 1 .or. self%ncores < 1 .or. (nlanes > 1 .and. nlanes * self%team > self%ncores) )then
             self%status = PLAN_NO_CORES
             self%why    = 'no lane fits the cores'
             return
         endif
-        l_gpu         = l_gpu_route .and. allowed%gpus() > 0
+        if( l_gpu_route .and. allowed%gpus() < 1 )then
+            self%status = PLAN_NO_GPU
+            self%why    = 'the GPU route without a usable GPU'
+            return
+        endif
+        l_gpu         = l_gpu_route
         self%l_shared = l_gpu .and. allowed%shares_host()
-        self%team     = self%ncores / nlanes
+        reserve       = gpu_runtime_reserve(allowed%shares_host())
         ! the batch: the route's preferred batch, at most the part's particles
         self%batch    = max(1, min(nptcls_part, self%team * BATCHTHRSZ))
         ! the master holds its memory while the parts run
@@ -121,7 +144,7 @@ contains
             &merge(master%device_bytes(0), 0_int64, allowed%shares_host()))
         avail            = self%headroom - self%charged_master
         self%charged_cpu = charge(s_part, part_cpu%host_bytes(self%batch, self%team))
-        ngpu             = 0
+        charged          = self%charged_cpu
         if( l_gpu )then
             dev_part = part_gpu%device_bytes(self%batch)
             ! a GPU lane's MLX cache limit: one more working set of its device demand
@@ -130,54 +153,68 @@ contains
             self%device_total   = allowed%device_bytes()
             self%charged_gpu    = charge(s_part, part_gpu%host_bytes(self%batch, self%team))
             if( self%l_shared ) self%charged_gpu = self%charged_gpu + self%charged_device
+            charged = self%charged_gpu
             ! every GPU lane's device share holds its charged device demand and its cache
-            ngpu = nlanes
-            do while( ngpu > 0 )
-                if( self%device_total / int(ngpu, int64) - RES_GPU_RESERVE_BYTES >= self%charged_device ) exit
-                ngpu = ngpu - 1
-            end do
+            if( self%device_total / int(nlanes, int64) - reserve < self%charged_device )then
+                self%status = PLAN_NO_MEMORY
+                self%why    = 'the GPU does not hold '//int2str(nlanes)//' part(s) at once: a part is charged '// &
+                    &gb(self%charged_device)//' GB of its memory beside a reserve of '//gb(reserve)//' GB, against '// &
+                    &gb(self%device_total)//' GB'
+                return
+            endif
         endif
-        ! the lanes' charged estimates fit the headroom beside the master's; a GPU lane becomes a CPU lane while
-        ! they do not
-        do
-            need = int(ngpu, int64) * self%charged_gpu + int(nlanes - ngpu, int64) * self%charged_cpu
-            if( avail >= need .or. ngpu == 0 ) exit
-            ngpu = ngpu - 1
-        end do
-        if( avail < need )then
+        if( avail < int(nlanes, int64) * charged )then
             self%status = PLAN_NO_MEMORY
             self%why    = 'no layout of '//int2str(nlanes)//' lanes fits the headroom: a part is charged '// &
-                &gb(self%charged_cpu)//' GB ('//part_cpu%largest_term(self%batch, self%team)// &
-                &' the largest term) beside the master''s '//gb(self%charged_master)//' GB, against '// &
-                &gb(self%headroom)//' GB'
+                &gb(charged)//' GB ('
+            if( l_gpu )then
+                self%why = self%why//part_gpu%largest_term(self%batch, self%team)
+            else
+                self%why = self%why//part_cpu%largest_term(self%batch, self%team)
+            endif
+            self%why = self%why//' the largest term) beside the master''s '//gb(self%charged_master)// &
+                &' GB, against '//gb(self%headroom)//' GB'
             return
         endif
         self%status    = PLAN_FITS
         self%why       = ''
         self%nlanes    = nlanes
-        self%ngpu      = ngpu
+        self%ngpu      = merge(nlanes, 0, l_gpu)
         self%nadmitted = nlanes
         self%nparts    = RES_PARTS_PER_LANE * nlanes
-        self%spare     = (avail - need) / int(nlanes, int64)
-        if( ngpu > 0 ) self%device_share = self%device_total / int(ngpu, int64) - RES_GPU_RESERVE_BYTES
+        self%spare     = avail / int(nlanes, int64) - charged
+        if( l_gpu ) self%device_share = self%device_total / int(nlanes, int64) - reserve
     end subroutine new
 
-    ! the lanes an iteration admits against the current headroom (host bytes) at its charged demands, in lane
-    ! order (the GPU lanes first); never more than at the start. Returns the number admitted, 0 when none fits
+    ! a plan that cannot be made, and why
+    subroutine refuse( self, status, why )
+        class(resource_plan), intent(inout) :: self
+        integer,              intent(in)    :: status
+        character(len=*),     intent(in)    :: why
+        call self%kill
+        self%exists = .true.
+        self%status = status
+        self%why    = why
+    end subroutine refuse
+
+    ! the lanes an iteration admits against the current headroom (host bytes) at its charged demands; never more than
+    ! at the start. Returns the number admitted, 0 when none fits
     integer function admit( self, headroom, part_cpu, part_gpu, master, s_part, s_master )
         class(resource_plan), intent(inout) :: self
         integer(int64),       intent(in)    :: headroom
         class(demand),        intent(in)    :: part_cpu, part_gpu, master
         real,                 intent(in)    :: s_part, s_master
-        integer(int64) :: charged_cpu, charged_gpu, charged_master
+        integer(int64) :: charged, charged_master
         charged_master = charge(s_master, master%host_bytes(0, self%ncores))
-        charged_cpu    = charge(s_part, part_cpu%host_bytes(self%batch, self%team))
-        charged_gpu    = charge(s_part, part_gpu%host_bytes(self%batch, self%team))
-        if( self%l_shared ) charged_gpu = charged_gpu + charge(s_part, part_gpu%device_bytes(self%batch)) + self%cache_limit
+        if( self%on_gpu() )then
+            charged = charge(s_part, part_gpu%host_bytes(self%batch, self%team))
+            if( self%l_shared ) charged = charged + charge(s_part, part_gpu%device_bytes(self%batch)) + self%cache_limit
+        else
+            charged = charge(s_part, part_cpu%host_bytes(self%batch, self%team))
+        endif
         admit = self%nlanes
         do while( admit > 0 )
-            if( headroom - charged_master >= int(min(admit, self%ngpu), int64) * charged_gpu + &
-                &int(max(0, admit - self%ngpu), int64) * charged_cpu ) exit
+            if( headroom - charged_master >= int(admit, int64) * charged ) exit
             admit = admit - 1
         end do
         self%nadmitted = admit
@@ -292,27 +329,22 @@ contains
         use simple_string_utils, only: int2str
         class(resource_plan), intent(in) :: self
         integer,              intent(in) :: iter
-        character(len=:), allocatable :: line, layout
-        integer :: nadm_gpu, nadm_cpu
-        nadm_gpu = min(self%nadmitted, self%ngpu)
-        nadm_cpu = self%nadmitted - nadm_gpu
-        layout   = ''
-        if( self%ngpu > 0 ) layout = int2str(self%ngpu)//'x'//int2str(self%team)//' GPU'
-        if( self%ngpu > 0 .and. self%nlanes > self%ngpu ) layout = layout//' + '
-        if( self%nlanes > self%ngpu .or. self%nlanes == 0 )then
-            layout = layout//int2str(self%nlanes - self%ngpu)//'x'//int2str(self%team)//' CPU'
-        endif
-        line = 'RESOURCES '//int2str(iter)//': '//layout//', parts '//int2str(self%nparts)//', admitted '// &
-            &int2str(self%nadmitted)//', host '//gb(self%charged_master + int(nadm_gpu, int64) * self%charged_gpu + &
-            &int(nadm_cpu, int64) * self%charged_cpu)//'/'//gb(self%headroom)//' GB, device '// &
-            &gb(int(nadm_gpu, int64) * self%charged_device)//'/'//gb(self%device_total)//' GB'
+        character(len=:), allocatable :: line
+        integer(int64) :: charged
+        charged = merge(self%charged_gpu, self%charged_cpu, self%on_gpu())
+        line = 'RESOURCES '//int2str(iter)//': '//int2str(self%nlanes)//'x'//int2str(self%team)// &
+            &merge(' GPU', ' CPU', self%on_gpu())//', parts '//int2str(self%nparts)//', admitted '// &
+            &int2str(self%nadmitted)//', host '//gb(self%charged_master + int(self%nadmitted, int64) * charged)//'/'// &
+            &gb(self%headroom)//' GB, device '//gb(int(min(self%nadmitted, self%ngpu), int64) * self%charged_device)// &
+            &'/'//gb(self%device_total)//' GB'
     end function describe
 
     ! whether the plan holds together under the allowance: the lanes' teams within the cores, the GPU lanes among
     ! the lanes and within the device, the host shares within the headroom beside the master's, admitted lanes
     ! and parts as the plan says; why names the first breach
     logical function consistent( self, allowed, why )
-        use simple_defs_resources, only: RES_PARTS_PER_LANE, RES_GPU_RESERVE_BYTES, RES_LANE_MIN_NTHR
+        use simple_defs_resources, only: RES_PARTS_PER_LANE, RES_LANE_MIN_NTHR
+        use simple_gpu_budget,     only: gpu_runtime_reserve
         class(resource_plan),          intent(in)  :: self
         class(allowance),              intent(in)  :: allowed
         character(len=:), allocatable, intent(out) :: why
@@ -328,20 +360,26 @@ contains
             why = 'no lane or no team'
             return
         endif
-        if( self%nlanes * self%team > allowed%cores() )then
+        if( self%nlanes > 1 .and. self%nlanes * self%team > allowed%cores() )then
             why = 'more threads than the allowance has cores'
             return
         endif
-        if( self%nlanes > 1 .and. self%team < RES_LANE_MIN_NTHR )then
-            why = 'a team below the least threads of a lane'
-            return
+        if( .not. self%l_team_given )then
+            if( self%team /= allowed%team(self%nlanes) )then
+                why = 'a team that is not the cores divided evenly over the lanes'
+                return
+            endif
+            if( self%nlanes > 1 .and. self%team < RES_LANE_MIN_NTHR )then
+                why = 'a team below the least threads of a lane'
+                return
+            endif
         endif
         if( self%master_threads() /= allowed%cores() )then
             why = 'the master''s threads are not the allowance''s cores'
             return
         endif
-        if( self%ngpu < 0 .or. self%ngpu > self%nlanes .or. (self%ngpu > 0 .and. allowed%gpus() < 1) )then
-            why = 'GPU lanes outside the lanes or without a GPU'
+        if( (self%ngpu /= 0 .and. self%ngpu /= self%nlanes) .or. (self%ngpu > 0 .and. allowed%gpus() < 1) )then
+            why = 'lanes of both kinds or GPU lanes without a GPU'
             return
         endif
         if( self%ngpu > 0 )then
@@ -349,7 +387,8 @@ contains
                 why = 'a device share is below the charged device demand'
                 return
             endif
-            if( int(self%ngpu, int64) * (self%device_share + RES_GPU_RESERVE_BYTES) > allowed%device_bytes() )then
+            if( int(self%ngpu, int64) * (self%device_share + gpu_runtime_reserve(allowed%shares_host())) > &
+                &allowed%device_bytes() )then
                 why = 'the device shares exceed the device'
                 return
             endif
@@ -394,18 +433,17 @@ contains
         self%batch          = 0
         self%status         = PLAN_NO_CORES
         self%l_shared       = .false.
+        self%l_team_given   = .false.
         self%exists         = .false.
     end subroutine kill
 
-    ! a master's command line under nparts=0: the plan owns the threads, the routes and the units, so nthr, mlx and
-    ! ncunits are refused; the caps are ncpus and ngpus
+    ! a master's command line under nparts=0: the parts are estimated and one lane runs each, so ncunits, which
+    ! says how many given parts run at once, is refused; nthr and mlx are taken as given
     subroutine check_plan_keys( cline )
         class(cmdline), intent(in) :: cline
         if( .not. cline%defined('nparts') ) return
         if( cline%get_iarg('nparts') /= 0 ) return
-        if( cline%defined('nthr') .or. cline%defined('mlx') .or. cline%defined('ncunits') )then
-            THROW_HARD('nparts=0 plans threads, routes and units: cap them with ncpus and ngpus, not nthr, mlx or ncunits')
-        endif
+        if( cline%defined('ncunits') ) THROW_HARD('nparts=0 estimates the parts and runs them all at once: leave ncunits out')
     end subroutine check_plan_keys
 
     ! safety times bytes

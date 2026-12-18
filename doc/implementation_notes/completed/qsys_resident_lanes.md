@@ -9,7 +9,7 @@ Planned, 2026-12-14 (revised the same day after review and the maintainer's ruli
 written; a run's base is its own HEAD, recorded in Progress (ruling R4, 2026-12-14). Replaces
 [coarray_spmd_execution.md](../rejected/coarray_spmd_execution.md), rejected for now, for local runs (decision 6). First client: distributed
 `refine3D`, including its runs as `solve3D` stages. Depends on: the [resources plan](resources_subsystem.md) and the
-[mixed-lane plan](../planned/mixed_cpu_gpu_parts.md)'s lane table (validated: no), for Phase 4 only.
+[mixed-lane plan](../rejected/mixed_cpu_gpu_parts.md)'s lane table (validated: no), for Phase 4 only.
 
 ## Why
 
@@ -124,7 +124,7 @@ For positive `nparts` before the planner lands, derive Linux lane core lists fro
 Use the scalar layout of decision 7. Take disjoint subsets for admitted lane teams and account for the master's
 share while parts run. Diagnose a requested layout that cannot fit. Apply the mixed plan's `taskset` availability
 and inherited binding rules. On macOS launch without a core mask. Phase 4 consumes the planner's lists through
-the same interface. [Core placement](../planned/mixed_cpu_gpu_parts.md) · [Poll binding](../../../src/utils/comm/simple_ipc_tcp_socket_helpers.f90)
+the same interface. [Core placement](../rejected/mixed_cpu_gpu_parts.md) · [Poll binding](../../../src/utils/comm/simple_ipc_tcp_socket_helpers.f90)
 
 | Frame | Direction | Payload |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ regions. `nthr=1` alone specifies only a part's team. Snapshot committed poses, 
 half-maps per pass or iteration as each product becomes available, before reuse of its filename. The two
 single-thread controls must agree byte for byte. [Master team selection](../../../src/main/exec/simple_exec_helpers.f90)
 
-On the M2 run the prepared [beta-galactosidase dense replay](../planned/mixed_cpu_gpu_parts/m2_development_metal.md)
+On the M2 run the prepared [beta-galactosidase dense replay](../rejected/mixed_cpu_gpu_parts/m2_development_metal.md)
 twice with `nparts=6 ncunits=2 mlx=yes`. Record machine, SIMPLE and MLX revisions, per-iteration and
 whole-run walls, master waits and worker lifetimes in Progress. Ruling R1 (2026-12-14): the run of Phases 0-2 is on
 the dell (Linux, no GPU); the M2 replay moves to Phase 3, and a CPU replay of beta-galactosidase on the dell

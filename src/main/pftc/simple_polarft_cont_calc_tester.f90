@@ -648,7 +648,7 @@ contains
             return
         endif
         call traffic%new
-        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_pftc_view_device(budget, traffic, device, status, message)
         call assert_int(0, status, 'the factory makes the view cost''s device on the GPU')
         if( status == 0 ) call pcont%adopt_device(device, .true., status, message)

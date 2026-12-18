@@ -675,7 +675,7 @@ contains
                     if( .not. gpu%is_usable() ) THROW_HARD('the harness was asked for the GPU and this process cannot use one')
                     allocate(self%gpu_share, self%gpu_work)
                     call self%gpu_work%new
-                    call self%gpu_share%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+                    call self%gpu_share%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
                     call make_pftc_match_device(self%gpu_share, self%gpu_work, matcher, status, message)
                     if( status /= 0 ) THROW_HARD(message)
                     call gpu%kill

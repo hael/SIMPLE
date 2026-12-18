@@ -60,6 +60,7 @@ type :: qsys_env
     procedure :: exec_simple_prgs_in_queue_async
     procedure :: start_persistent_workers
     procedure, private :: start_resident_pool
+    procedure, private :: command_lanes
     procedure, private, nopass :: lane_launch_settings
     procedure :: service_persistent_worker_warmup
     procedure :: get_persistent_worker_server_address
@@ -264,6 +265,10 @@ contains
         ! cluster queues
         if( qsnam == 'local_worker' ) THROW_HARD('qsys_name=local_worker is not supported; use qsys_name=local')
         self%l_resident = qsnam == 'local' .and. trim(params%script) /= 'yes'
+        ! lanes on this node whose threads neither the command line nor the caller gives: its cores divided evenly
+        if( self%l_resident .and. params%l_nthr_absent .and. .not. present(qsys_nthr) )then
+            self%lane_nthr = divided_cores(params%ncpus, self%command_lanes())
+        endif
         ! a planned layout knows one node only
         if( params%nparts == 0 .and. qsnam%to_char() /= 'local' ) THROW_HARD('nparts=0 plans a layout on the local backend only')
         ! The '_worker' suffix on a cluster qsys name (e.g. 'slurm_worker')
@@ -357,12 +362,15 @@ contains
 
         ! Standard path: a single backend handles both script generation and dispatch.
         subroutine standard_exec_path
+            integer :: job_threads
             call self%qsys_fac_base%new(qsnam, self%base_qsys)
             call self%qsys_fac_dispatch%new(qsnam, self%dispatch_qsys)
             call self%qscripts%new(self%simple_exec_bin, self%dispatch_qsys, self%parts,&
                 &[1, self%nparts], params%ncunits, sstream, numlen)
-            call diagnose_parallelism(params, qsnam_requested, qsnam, self%nparts, params%ncunits, &
-                &str2int(self%qdescr%get('job_cpus_per_task')), 0, 0, .false.)
+            job_threads = str2int(self%qdescr%get('job_cpus_per_task'))
+            ! a resident lane runs its own threads, whatever the job describes
+            if( self%l_resident ) job_threads = self%lane_nthr
+            call diagnose_parallelism(params, qsnam_requested, qsnam, self%nparts, params%ncunits, job_threads, 0, 0, .false.)
         end subroutine standard_exec_path
 
         subroutine validate_requested_qsys( qsys_name_here )
@@ -673,10 +681,26 @@ contains
         call cline%kill
     end subroutine start_persistent_workers
 
+    ! the lanes the command line asks for: as many as its parts run at once
+    integer function command_lanes( self )
+        class(qsys_env), intent(in) :: self
+        command_lanes = max(1, min(self%ncunits, self%nparts))
+    end function command_lanes
+
+    ! a lane's threads where none are given: this node's cores under the cap ncpus divided evenly over nlanes lanes
+    integer function divided_cores( ncpus, nlanes )
+        use simple_map_reduce, only: capped_cores, even_team
+        integer, intent(in) :: ncpus, nlanes
+        integer :: ncores
+        ncores = 1
+        !$ ncores = omp_get_num_procs()
+        divided_cores = even_team(capped_cores(ncores, ncpus), nlanes)
+    end function divided_cores
+
     ! Starts the resident lanes of a run on the local queue, from the planner's lanes when it set them,
-    ! otherwise min(ncunits, nparts) lanes of nthr threads of the route of mlx; every lane unmasked, its threads
-    ! spread by the operating system. A pool whose launch settings (lanes, threads, kinds) are those asked for is
-    ! kept.
+    ! otherwise as many lanes as the command line's parts run at once, of nthr threads where it gives them and of
+    ! the node's cores divided evenly otherwise, on the route of mlx; every lane unmasked, its threads spread by the
+    ! operating system. A pool whose launch settings (lanes, threads, kinds) are those asked for is kept.
     subroutine start_resident_pool( self )
         class(qsys_env), intent(inout) :: self
         type(qsys_lanes), pointer :: planned
@@ -686,7 +710,7 @@ contains
             call launch(planned)
         else
             if( .not. allocated(self%even) ) allocate(self%even)
-            call self%even%new_even(max(1, min(self%ncunits, self%nparts)), self%lane_nthr, self%lane_kind)
+            call self%even%new_even(self%command_lanes(), self%lane_nthr, self%lane_kind)
             call launch(self%even)
         endif
 

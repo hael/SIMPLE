@@ -16,6 +16,8 @@ contains
         call test_demand
         call test_sizes
         call test_plan_table
+        call test_given_team
+        call test_planned_iteration
         call test_mutations
         call test_admission
         call test_allocation_records
@@ -38,6 +40,15 @@ contains
         call allowed%new(survey, 0, 0)
         call assert_int(survey%ncpus(), allowed%cores(), 'no ncpus: every processor')
         call assert_int(0, allowed%gpus(), 'ngpus=0: no GPU')
+        call allowed%kill
+        call survey%kill
+        ! the cores divided evenly over the lanes: every lane the same team, the remainder unused, at least one thread
+        call survey%new_described(30, 64_int64 * GB, 0_int64, 0, 0_int64, .false.)
+        call allowed%new(survey, 0, -1)
+        call assert_int(10, allowed%team(3), '30 cores over 3 lanes: 10 each')
+        call assert_int(7, allowed%team(4), '30 cores over 4 lanes: 7 each, 2 unused')
+        call assert_int(1, allowed%team(64), 'more lanes than cores: one thread each')
+        call assert_true(survey%gpu_why_not() == 'the node has none', 'a node without a GPU says so')
         call allowed%kill
         call survey%kill
     end subroutine test_survey
@@ -83,26 +94,31 @@ contains
             &'rec_obs_batch_bytes, box 100')
     end subroutine test_sizes
 
-    ! the lanes, their threads and the GPU lanes among them on the three synthetic nodes, each also capped to eight
-    ! cores, without the GPU and with half its memory in use; expected values worked out by hand from the rule (a
-    ! part is charged 20 GB and 1 MB per particle of its batch of 50 per thread, 2 GB more on a GPU lane's device,
-    ! the master 4 GB, against the headroom less a tenth of the node)
+    ! the lanes, their threads and whether they are GPU lanes on the three synthetic nodes, each also capped to eight
+    ! cores, without the GPU and with half its memory in use, on the GPU route where the allowance has a GPU;
+    ! expected values worked out by hand from the rule (a part is charged 20 GB and 1 MB per particle of its batch
+    ! of 50 per thread, 2 GB more on a GPU lane's device, the master 4 GB, against the headroom less a tenth of the
+    ! node)
     subroutine test_plan_table()
         integer(int64), parameter :: M5_MEM = 103079215104_int64, BW_MEM = 256_int64 * GB, LX_MEM = 64_int64 * GB
         integer(int64), parameter :: M5_GPU = 77800000000_int64, BW_GPU = 51324859187_int64
+        integer(int64), parameter :: BW_SMALL = 17179869184_int64
         write(*,'(A)') 'test_plan_table'
-        ! M5: 30 cores, unified memory. Six lanes of 5 and five of 6 exceed 88.8 GB; four of 7 fit as CPU lanes
-        ! (81.4 GB) and three of them hold a GPU lane's 2 GB more (87.4 GB)
-        call check_case('M5',          30, M5_MEM, 0_int64,    1, M5_GPU, .true.,  0, -1,  4,  7, 3)
+        ! M5: 30 cores, unified memory. Four GPU lanes of 7 (89.4 GB) exceed 88.8 GB, three of 10 fit (67.5 GB); without
+        ! the GPU four lanes of 7 do (81.4 GB)
+        call check_case('M5',          30, M5_MEM, 0_int64,    1, M5_GPU, .true.,  0, -1,  3, 10, 3)
         call check_case('M5 ncpus=8',  30, M5_MEM, 0_int64,    1, M5_GPU, .true.,  8, -1,  1,  8, 1)
         call check_case('M5 ngpus=0',  30, M5_MEM, 0_int64,    1, M5_GPU, .true.,  0,  0,  4,  7, 0)
         call check_case('M5 half',     30, M5_MEM, M5_MEM / 2, 1, M5_GPU, .true.,  0, -1,  1, 30, 1)
-        ! Blackwell workstation: 96 cores, a 47.8 GiB card. Eleven lanes of 8 fit 226.4 GB (224.4 GB); the card
-        ! holds eight shares of 2 GB beside each one's 4 GiB reserve
-        call check_case('BW',          96, BW_MEM, 0_int64,    1, BW_GPU, .false., 0, -1, 11,  8, 8)
+        ! Blackwell workstation: 96 cores, a 47.8 GiB card of its own memory. The host fits eleven lanes of 8 in
+        ! 226.4 GB (224.4 GB); the card would hold sixteen shares of 2 GB beside each one's 1 GiB reserve
+        call check_case('BW',          96, BW_MEM, 0_int64,    1, BW_GPU, .false., 0, -1, 11,  8, 11)
         call check_case('BW ncpus=8',  96, BW_MEM, 0_int64,    1, BW_GPU, .false., 8, -1,  1,  8, 1)
         call check_case('BW ngpus=0',  96, BW_MEM, 0_int64,    1, BW_GPU, .false., 0,  0, 11,  8, 0)
         call check_case('BW half',     96, BW_MEM, BW_MEM / 2, 1, BW_GPU, .false., 0, -1,  4, 24, 4)
+        ! the same with a card of 16 GiB: it holds five shares of 2 GB beside each one's 1 GiB reserve (two beside a
+        ! reserve of 4 GiB): five lanes of 19, one core unused
+        call check_case('BW 16 GiB',   96, BW_MEM, 0_int64,    1, BW_SMALL, .false., 0, -1,  5, 19, 5)
         ! Linux: 16 cores, no GPU. Three lanes of 5 exceed 53.6 GB; two of 8 fit
         call check_case('LX',          16, LX_MEM, 0_int64,    0, 0_int64, .false., 0, -1,  2,  8, 0)
         call check_case('LX ncpus=8',  16, LX_MEM, 0_int64,    0, 0_int64, .false., 8, -1,  1,  8, 0)
@@ -110,9 +126,131 @@ contains
         call check_case('LX half',     16, LX_MEM, LX_MEM / 2, 0, 0_int64, .false., 0, -1,  1, 16, 0)
     end subroutine test_plan_table
 
+    ! the threads the command line gives are a lane's team, and the lanes are the most of that team that memory
+    ! holds; without them the cores are divided evenly. On the M5's 30 cores and CPU lanes (a part 20 GB and 1 MB
+    ! per particle of its batch of 50 per thread, the master 4 GB, against 88.8 GB): four lanes of 7 by division
+    ! (81.4 GB); three lanes of the 10 given; four lanes of the 4 given (80.8 GB, five take 101 GB), 14 cores
+    ! unused; one lane of the 64 given, more than the node has
+    subroutine test_given_team()
+        integer(int64), parameter :: M5_MEM = 103079215104_int64
+        type(resource_plan)     :: plan
+        type(allowance)         :: allowed
+        type(demand)            :: part, master
+        type(allocation_record) :: rec
+        character(len=:), allocatable :: why
+        integer :: given(4), lanes(4), teams(4), i, ilane
+        write(*,'(A)') 'test_given_team'
+        given = [0, 10, 4, 64]
+        lanes = [4,  3, 4,  1]
+        teams = [7, 10, 4, 64]
+        call make_case(30, M5_MEM, 0_int64, 0, 0_int64, .false., 0, -1, allowed, part, master)
+        call assert_int(6, most_lanes(allowed), 'no team given: at most one lane per five cores')
+        call assert_int(3, most_lanes(allowed, 10), 'a team of 10 given: at most three lanes on 30 cores')
+        call assert_int(1, most_lanes(allowed, 64), 'a team above the cores: one lane')
+        do i = 1, 4
+            call plan_most(plan, allowed, part, master, .false., given(i))
+            call assert_true(plan%fits(), 'a team of '//int2str(given(i))//' given: a plan')
+            call assert_int(lanes(i), plan%lanes(), 'a team of '//int2str(given(i))//' given: lanes')
+            call assert_int(teams(i), plan%lane_threads(), 'a team of '//int2str(given(i))//' given: threads of a lane')
+            call assert_true(plan%consistent(allowed, why), 'a team of '//int2str(given(i))//' given: the plan holds together '//why)
+            do ilane = 1, plan%lanes()
+                call plan%allocation(ilane, rec)
+                call assert_int(teams(i), rec%threads(), 'every lane has the same team')
+            end do
+        end do
+        ! the GPU route on a node without a GPU is no plan
+        call plan%new(allowed, 2, part, part, master, 1.0, 1.0, 1000, .true.)
+        call assert_false(plan%fits(), 'the GPU route without a GPU does not fit')
+        call rec%kill
+        call plan%kill
+        call part%kill
+        call master%kill
+        call allowed%kill
+    end subroutine test_given_team
+
+    ! A refine3D iteration at the sizes of a box of 300 on a described workstation of 112 processors with a card of
+    ! 47.8 GiB, one of 8 GiB, too small for a part, and none. The mlx key names the route of every lane: no the CPU
+    ! whatever the card; yes the GPU, and no plan without a card that holds a part; auto the GPU where the card holds
+    ! a part and the CPU otherwise. CPU lanes are one per five processors; nthr, where given, is a lane's team
+    subroutine test_planned_iteration()
+        use simple_parameters,      only: parameters
+        use simple_refine3D_demand, only: plan_allowed
+        class(parameters), allocatable :: params
+        type(node)          :: described
+        type(allowance)     :: allowed
+        type(resource_plan) :: plan
+        integer(int64)      :: cards(3)
+        character(len=4)    :: keys(3)
+        integer             :: icard, ikey
+        write(*,'(A)') 'test_planned_iteration'
+        allocate(params)
+        params%nptcls     = 16832
+        params%nspace     = 5000
+        params%box        = 300
+        params%smpd       = 1.035
+        params%box_crop   = 160
+        params%box_croppd = 320
+        params%smpd_crop  = 1.940625
+        params%pftsz      = 132
+        params%kfromto    = [2,78]
+        params%fromp      = 1
+        params%top        = params%nptcls
+        params%pgrp       = 'c1'
+        params%refine     = 'prob_neigh'
+        ! no nthr on the command line
+        params%l_nthr_absent = .true.
+        cards = [51324859187_int64, 8589934592_int64, 0_int64]
+        keys  = [character(len=4) :: 'no', 'auto', 'yes']
+        do ikey = 1, 3
+            params%mlx = keys(ikey)
+            do icard = 1, 3
+                call described%new_described(112, 256_int64 * GB, 0_int64, merge(1, 0, cards(icard) > 0_int64), cards(icard), .false.)
+                call allowed%new(described, 0, -1)
+                call plan_allowed(params, allowed, 2_int64 * GB, .true., plan, described%gpu_why_not())
+                if( plan%fits() )then
+                    write(*,'(A)') 'mlx='//trim(keys(ikey))//' '//plan%describe(icard)
+                else
+                    write(*,'(A)') 'mlx='//trim(keys(ikey))//' no plan: '//plan%why_not()
+                endif
+                if( trim(keys(ikey)) == 'no' .or. (trim(keys(ikey)) == 'auto' .and. icard > 1) )then
+                    call assert_true(plan%fits(), 'mlx='//trim(keys(ikey))//': the workstation holds the iteration')
+                    call assert_int(0, plan%gpu_lanes(), 'mlx='//trim(keys(ikey))//': no lane on the GPU')
+                    call assert_int(22, plan%lanes(), 'mlx='//trim(keys(ikey))//': CPU lanes are one per five processors')
+                    call assert_int(5, plan%lane_threads(), 'mlx='//trim(keys(ikey))//': of five threads each')
+                else if( icard == 1 )then
+                    call assert_true(plan%fits(), 'mlx='//trim(keys(ikey))//': the card holds the iteration')
+                    call assert_true(plan%gpu_lanes() >= 2, 'mlx='//trim(keys(ikey))//': the card holds two parts or more')
+                    call assert_int(plan%lanes(), plan%gpu_lanes(), 'mlx='//trim(keys(ikey))//': every lane is on the GPU')
+                    call assert_int(112 / plan%lanes(), plan%lane_threads(), &
+                        &'mlx='//trim(keys(ikey))//': the processors are divided evenly over the lanes')
+                else
+                    call assert_false(plan%fits(), 'mlx=yes without a card that holds a part: no plan')
+                    call assert_true(index(plan%why_not(), 'GPU') > 0, 'and the reason names the GPU: '//plan%why_not())
+                endif
+                call plan%kill
+                call allowed%kill
+                call described%kill
+            end do
+        end do
+        ! nthr on the command line is every lane's team: eleven CPU lanes of 10 on 112 processors, two unused
+        params%mlx           = 'no'
+        params%nthr          = 10
+        params%l_nthr_absent = .false.
+        call described%new_described(112, 256_int64 * GB, 0_int64, 0, 0_int64, .false.)
+        call allowed%new(described, 0, -1)
+        call plan_allowed(params, allowed, 2_int64 * GB, .true., plan)
+        write(*,'(A)') 'nthr=10 '//plan%describe(1)
+        call assert_true(plan%fits(), 'nthr=10: the workstation holds the iteration')
+        call assert_int(11, plan%lanes(), 'nthr=10: eleven lanes')
+        call assert_int(10, plan%lane_threads(), 'nthr=10: of the ten threads given')
+        call plan%kill
+        call allowed%kill
+        call described%kill
+    end subroutine test_planned_iteration
+
     ! a plant of each kind of breach makes the checks fail: a wrong lane count, a team too large for the cores, a
-    ! GPU lane outside the lanes, a device share below its demand, a share above the headroom; the unplanted plan
-    ! passes
+    ! GPU lane outside the lanes, a CPU lane among GPU lanes, a device share below its demand, a share above the
+    ! headroom; the unplanted plan passes
     subroutine test_mutations()
         type(resource_plan), allocatable :: plan, planted
         type(allowance) :: allowed
@@ -130,8 +268,14 @@ contains
         planted%team = planted%team + 1
         call assert_false(planted%consistent(allowed, why), 'a planted thread on every team is caught: '//why)
         planted = plan
+        planted%team = planted%team - 1
+        call assert_false(planted%consistent(allowed, why), 'a planted team below the even division is caught: '//why)
+        planted = plan
         planted%ngpu = planted%nlanes + 1
         call assert_false(planted%consistent(allowed, why), 'a planted GPU lane outside the lanes is caught: '//why)
+        planted = plan
+        planted%ngpu = planted%nlanes - 1
+        call assert_false(planted%consistent(allowed, why), 'a planted CPU lane among GPU lanes is caught: '//why)
         planted = plan
         planted%device_share = 0_int64
         call assert_false(planted%consistent(allowed, why), 'a planted empty device share is caught: '//why)
@@ -146,8 +290,7 @@ contains
         deallocate(plan, planted)
     end subroutine test_mutations
 
-    ! an iteration admits as many lanes as its headroom holds, the GPU lanes first, never more than at the start,
-    ! none below one part
+    ! an iteration admits as many lanes as its headroom holds, never more than at the start, none below one part
     subroutine test_admission()
         type(resource_plan) :: plan
         type(allowance)     :: allowed
@@ -171,13 +314,11 @@ contains
         call part%kill
         call master%kill
         call allowed%kill
-        ! the M5's three GPU lanes (22.35 GB each on shared memory) and one CPU lane (20.35 GB): 60 GB holds the
-        ! master and two GPU lanes
+        ! the M5's three GPU lanes (22.5 GB each on shared memory): 60 GB holds the master and two of them
         call make_case(30, 103079215104_int64, 0_int64, 1, 77800000000_int64, .true., 0, -1, allowed, part, master)
         call plan_most(plan, allowed, part, master, .true.)
         n = plan%admit(60_int64 * GB, part, part, master, 1.0, 1.0)
-        call assert_int(2, n, '60 GB of headroom admits two of the M5''s lanes')
-        call assert_true(plan%lane_on_gpu(1) .and. plan%lane_on_gpu(2), 'and both are GPU lanes')
+        call assert_int(2, n, '60 GB of headroom admits two of the M5''s three lanes')
         call plan%kill
         ! a layout of cores alone (no bytes demanded) fits a headroom too small for any demand
         call part%kill
@@ -261,16 +402,17 @@ contains
         call master%add_host('fixed', 4_int64 * GB, DEMAND_FIXED)
     end subroutine make_case
 
-    ! the plan of the most lanes that fit, from one per RES_LANE_MIN_NTHR cores down, at 1000 particles a part and
-    ! safety factors of one (the fixture's demands hold at any team)
-    subroutine plan_most( plan, allowed, part, master, l_gpu_route )
+    ! the plan of the most lanes that fit, from one per RES_LANE_MIN_NTHR cores (or per team threads, where given)
+    ! down, at 1000 particles a part and safety factors of one (the fixture's demands hold at any team)
+    subroutine plan_most( plan, allowed, part, master, l_gpu_route, team )
         type(resource_plan), intent(inout) :: plan
         type(allowance),     intent(in)    :: allowed
         type(demand),        intent(in)    :: part, master
         logical,             intent(in)    :: l_gpu_route
+        integer, optional,   intent(in)    :: team
         integer :: nlanes
-        do nlanes = most_lanes(allowed), 1, -1
-            call plan%new(allowed, nlanes, part, part, master, 1.0, 1.0, 1000, l_gpu_route)
+        do nlanes = most_lanes(allowed, team), 1, -1
+            call plan%new(allowed, nlanes, part, part, master, 1.0, 1.0, 1000, l_gpu_route, team)
             if( plan%fits() ) exit
         end do
     end subroutine plan_most
@@ -287,7 +429,7 @@ contains
         character(len=:), allocatable :: why
         integer :: i
         call make_case(ncores, mem, in_use, ngpus_node, gpu_mem, unified, ncpus, ngpus, allowed, part, master)
-        call plan_most(plan, allowed, part, master, .true.)
+        call plan_most(plan, allowed, part, master, allowed%gpus() > 0)
         call assert_int(nlanes, plan%lanes(), label//': lanes')
         call assert_int(team, plan%lane_threads(), label//': threads of a lane')
         call assert_int(ngpu, plan%gpu_lanes(), label//': GPU lanes')

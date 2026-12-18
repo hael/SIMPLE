@@ -1036,7 +1036,8 @@ contains
         params%ncunits = min(MAX_NCUNITS, nparts)
         params%nthr         = 1
         params%nthr    = 1
-        call qenv%new(params, nparts)
+        ! the parts are of one thread, whatever the command line left out
+        call qenv%new(params, nparts, qsys_nthr=1)
         ! prepares stack-based parts
         parts = split_nobjs_even(nstks, nparts)
         allocate(part_params(nparts))

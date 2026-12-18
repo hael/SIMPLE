@@ -258,8 +258,9 @@ contains
     end subroutine prep_class_command_lines
 
     ! a planned solve3D (nparts=0): the children that do not plan themselves (symmetry search, reconstructions,
-    ! reprojection, the final) run one layout of this node's cores and GPU, set on the master's params and their
-    ! command lines (their memory is their own programs'); the refine3D stages keep nparts=0 and plan each stage
+    ! reprojection, the final) run one layout of this node's cores on the route of the mlx key, set on the master's
+    ! params and their command lines (their memory is their own programs'); the refine3D stages keep nparts=0 and
+    ! plan each stage
     subroutine resolve_planned_children( params )
         use simple_resource_plan,   only: resource_plan
         use simple_refine3D_demand, only: plan_cores
@@ -275,7 +276,9 @@ contains
         params%ncunits = plan%lanes()
         params%numlen  = len(int2str(params%nparts))
         params%nthr    = plan%lane_threads()
-        params%mlx     = merge('auto', 'no  ', plan%on_gpu())
+        ! the team decided here is the thread count from now on
+        params%l_nthr_absent = .false.
+        if( .not. plan%on_gpu() ) params%mlx = 'no'
         call set_layout(cline_symmap)
         call set_layout(cline_reconstruct3D)
         call set_layout(cline_reproject)

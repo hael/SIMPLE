@@ -47,7 +47,9 @@ For deeper navigation, read:
 - `simple_final_rec.f90` owns the native-sampling final reconstruction and its add-on variant.
   Save pending project edits before `calc_final_rec` rereads the project into the caller's
   `spproj` and writes the `out` segment. `prep_final_rec_cline` constructs a fresh child
-  command line, so forward settings the final needs there. A particle final sets `filt_mode=none`.
+  command line, so forward settings the final needs there. Its layout keys are `final_rec_layout`'s:
+  the threads that were given, or `nthr=0` with `ncpus` for a count left out, so that the final's
+  parts divide the cores as the refinement's did. A particle final sets `filt_mode=none`.
 
 ## Strategy Routines And The Project Owner
 

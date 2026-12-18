@@ -1845,9 +1845,8 @@ contains
     end subroutine distr_initialize
 
     ! a planned layout (nparts=0): the plan on this node under the caps sets the run's parts, units (one per lane),
-    ! the lanes' threads and route on params and on the command line the parts and children inherit (a part on a
-    ! CPU lane of a layout with GPU lanes takes its route from its allocation record); the master takes every core
-    ! of the allowance: it computes only while no lane does
+    ! the lanes' threads (nthr where given) and the route of its mlx key on params and on the command line the parts
+    ! and children inherit; the master takes every core of the allowance: it computes only while no lane does
     subroutine apply_plan( self, params, cline )
         use simple_refine3D_demand,  only: plan_refine3D
         use simple_resource_records, only: write_resources_plan
@@ -1865,7 +1864,10 @@ contains
         params%ncunits = self%plan%lanes()
         params%numlen  = len(int2str(params%nparts))
         params%nthr    = self%plan%lane_threads()
-        params%mlx     = merge('auto', 'no  ', self%plan%on_gpu())
+        ! the team decided here is the thread count from now on
+        params%l_nthr_absent = .false.
+        ! every part runs one route: the key as given on the GPU, no otherwise
+        if( .not. self%plan%on_gpu() ) params%mlx = 'no'
         call cline%set('nparts',  params%nparts)
         call cline%set('ncunits', params%ncunits)
         call cline%set('nthr',    params%nthr)

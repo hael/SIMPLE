@@ -228,7 +228,8 @@ changes no result and no route by itself: every program runs on the CPU unless a
 `simple_exec prg=info_machine` reports whether this process can use the node's GPU,
 with the custom kernels the GPU route needs.
 
-The route is chosen at run time by `refine3D` and `solve3D`'s key `mlx`:
+The route is chosen at run time by `refine3D` and `solve3D`'s key `mlx`, for every
+part of a run alike:
 
 | `mlx=` | What a part does |
 | --- | --- |
@@ -247,12 +248,14 @@ write to, set `MLX_PTX_CACHE_DIR` to a directory of your own to have a cache. Th
 same variable moves the cache, for example to a node's local disk. Deleting the
 directory is safe: the next run fills it again. Apple silicon keeps no such cache.
 
-With `nparts=0`, `refine3D` and `solve3D` choose the route themselves, with the
-number of parts and the threads of each part. Where the node has a usable GPU,
-as many parts as its memory holds use it and the others take the CPU route. They then refuse `mlx`, `nthr` and
-`ncunits`. Cap them with `ncpus` (the CPU threads of the whole run) and `ngpus`
-(0 keeps every part on the CPU); `simple_exec prg=info_machine ncpus=8 ngpus=0`
-prints what a run would be allowed.
+The number of parts and the threads of each part are used as you give them
+(`nparts`, `nthr`), or estimated. With `nparts=0`, `refine3D` and `solve3D` estimate
+the number of parts from the node's memory, on the route `mlx` names: as many parts
+as the host's memory holds, and under `mlx=yes` or `mlx=auto` as the GPU's memory
+holds too. Leave `nthr` out and the cores are divided evenly over the parts; cores
+the division leaves over stay unused, so that every part runs at the same speed.
+`ncpus` caps the CPU threads of the whole run and `ngpus` the GPUs;
+`simple_exec prg=info_machine ncpus=8 ngpus=0` prints what a run would be allowed.
 
 The GPU route has been measured on Apple silicon only; it is not validated on
 NVIDIA cards, where `mlx=auto` is not recommended yet. To build without it, pass

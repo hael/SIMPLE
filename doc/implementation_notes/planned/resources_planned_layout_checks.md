@@ -65,13 +65,13 @@ backend's qualification as on master.
 ## 2. What the plan chooses
 
 Runs use the runner and the table tool of the mixed-lanes bundle, which need no patch for these runs:
-`doc/implementation_notes/planned/mixed_cpu_gpu_parts/bundle/run_layout.sh` and `block_table.py`
-([its README](mixed_cpu_gpu_parts/bundle/README.md)). Each run takes a fresh directory and copies the project.
+`doc/implementation_notes/rejected/mixed_cpu_gpu_parts/bundle/run_layout.sh` and `block_table.py`
+([its README](../rejected/mixed_cpu_gpu_parts/bundle/README.md)). Each run takes a fresh directory and copies the project.
 Use each set's saved starting project and check that its particle stacks resolve on the host. bgal takes
 `nsample=1500 mskdiam=180 pgrp=d2 pgrp_start=c1`, strep `nsample=5000 mskdiam=85 pgrp=d2 pgrp_start=c1`.
 
 ```bash
-bundle=doc/implementation_notes/planned/mixed_cpu_gpu_parts/bundle
+bundle=doc/implementation_notes/rejected/mixed_cpu_gpu_parts/bundle
 SIMPLE_SEED=1 bash $bundle/run_layout.sh "$run_dir/bgal_plan_1" "$SIMPLE_PATH" /path/to/bgal.simple \
     nsample=1500 mskdiam=180 pgrp=d2 pgrp_start=c1 nparts=0
 ```

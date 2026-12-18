@@ -175,8 +175,11 @@ the fast gate also runs mlx-fortran's checker of handle lifetimes (`share/mlxf/c
 ## 5. The budget and what a part logs
 
 A part on the GPU route takes the device's memory as the library reports it (on a Mac the recommended working
-set) divided by the parts sharing the device (`nparts` on one machine), less a reserve of 4 GiB for the runtime:
-its share. Half of the share, at least 64 MiB and at most 4 GiB, is the *work share* of a match in flight
+set) divided by the parts that share the device (those that run at once on one machine: the lanes of a planned
+layout, otherwise `nparts` or, where fewer, `ncunits`), less a reserve for the runtime: its share. The reserve is
+4 GiB where the device's memory is the host's (Metal) and 1 GiB on a card with its own memory (CUDA, where a
+part's context was measured at 0.4 to 0.7 GiB); `gpu_runtime_reserve` owns both, for the budget and for the
+resource plan. Half of the share, at least 64 MiB and at most 4 GiB, is the *work share* of a match in flight
 (`gpu_budget%work_bytes`); the view cost's device keeps the tile of at most 1 GiB (`tile_bytes`, section 10), and
 MLX's cache is capped at what the tile and the resident references leave of the share (at least 256 MiB).
 

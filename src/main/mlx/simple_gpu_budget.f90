@@ -1,21 +1,25 @@
 !@descr: a part's share of the GPU's memory, and from it its tiles' size, a match's work and the cap of MLX's cache
-! The device's memory less a reserve for the runtime, divided by the parts that share the device. At most half
-! of the share is a tile's arrays or a match's work in flight, each capped; the rest is for what stays resident and for MLX's cache, whose limit
-! follows what is resident. The budget shapes tiles and the cache; it never chooses the route. It computes and
-! speaks to no library: the device that counts on it sets the cache's cap there.
+! The device's memory divided by the parts that share the device, less a reserve for each part's runtime: 4 GiB where
+! the device's memory is the host's, 1 GiB on a card with its own. At most half of the share is a tile's arrays or a
+! match's work in flight, each capped; the rest is for what stays resident and for MLX's cache, whose limit follows
+! what is resident. The budget shapes tiles and the cache; it never chooses the route. It computes and speaks to no
+! library: the device that counts on it sets the cache's cap there.
 module simple_gpu_budget
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: GIB
 implicit none
 
-public :: gpu_budget, GPU_WORK_CAP
+public :: gpu_budget, gpu_runtime_reserve, GPU_WORK_CAP
 private
 
-integer(int64), parameter :: RUNTIME_RESERVE = 4_int64 * GIB  ! what a part's runtime takes of the device beside MLX's arrays
-integer(int64), parameter :: TILE_CAP        = 1_int64 * GIB  ! a tile's arrays are never larger
-integer(int64), parameter :: TILE_FLOOR      = GIB / 16_int64 ! nor smaller: a share too small still gets a tile
-integer(int64), parameter :: GPU_WORK_CAP    = 4_int64 * GIB  ! the work of a match in flight is never larger
-integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64  ! the cache is never capped below this
+! what a part's runtime takes of the device beside MLX's arrays: of memory the device shares with the host, and of a
+! card's own, where a part's context was measured at 0.4 to 0.7 GiB
+integer(int64), parameter :: RUNTIME_RESERVE_HOST = 4_int64 * GIB
+integer(int64), parameter :: RUNTIME_RESERVE_OWN  = 1_int64 * GIB
+integer(int64), parameter :: TILE_CAP             = 1_int64 * GIB  ! a tile's arrays are never larger
+integer(int64), parameter :: TILE_FLOOR           = GIB / 16_int64 ! nor smaller: a share too small still gets a tile
+integer(int64), parameter :: GPU_WORK_CAP         = 4_int64 * GIB  ! the work of a match in flight is never larger
+integer(int64), parameter :: CACHE_FLOOR          = GIB / 4_int64  ! the cache is never capped below this
 
 type :: gpu_budget
     private
@@ -44,18 +48,29 @@ end type gpu_budget
 
 contains
 
+    ! what a part's runtime takes of the device beside MLX's arrays
+    pure integer(int64) function gpu_runtime_reserve( shares_host )
+        logical, intent(in) :: shares_host
+        gpu_runtime_reserve = merge(RUNTIME_RESERVE_HOST, RUNTIME_RESERVE_OWN, shares_host)
+    end function gpu_runtime_reserve
+
     ! the share of one of nparts parts on a device of device_bytes whose largest buffer is largest_bytes (either
-    ! -1 when the device does not say), and the cache's cap with nothing resident
-    subroutine new( self, device_bytes, largest_bytes, nparts )
+    ! -1 when the device does not say), and the cache's cap with nothing resident. shares_host: the device's memory
+    ! is the host's; absent, it is taken to be
+    subroutine new( self, device_bytes, largest_bytes, nparts, shares_host )
         class(gpu_budget), intent(inout) :: self
         integer(int64),    intent(in)    :: device_bytes, largest_bytes
         integer,           intent(in)    :: nparts
+        logical, optional, intent(in)    :: shares_host
+        integer(int64) :: reserve
         call self%kill
         self%device  = device_bytes
         self%largest = largest_bytes
         self%nparts  = max(1, nparts)
+        reserve      = gpu_runtime_reserve(.true.)
+        if( present(shares_host) ) reserve = gpu_runtime_reserve(shares_host)
         if( device_bytes > 0 )then
-            self%share = max(0_int64, device_bytes / int(self%nparts, int64) - RUNTIME_RESERVE)
+            self%share = max(0_int64, device_bytes / int(self%nparts, int64) - reserve)
             self%tile  = min(max(self%share / 2_int64, TILE_FLOOR), TILE_CAP)
         else
             ! a device that does not report its memory: the measured tile, and the cache at its floor

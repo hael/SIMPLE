@@ -25,6 +25,7 @@ contains
         call test_all_in_one_state()
         call test_weak_by_fraction()
         call test_too_few_to_reseed()
+        call test_final_layout()
     end subroutine run_all_solve3D_reseed_tests
 
     ! the symmetry axis search: after stage 4 in a run that searches an axis, stage 3 otherwise
@@ -1073,5 +1074,43 @@ contains
         call assert_int(0, nmoved, 'nothing moves')
         call assert_true(all(states == states_in), 'the labels are unchanged')
     end subroutine test_too_few_to_reseed
+
+    ! the final's command line: the threads that were given, 0 for a count left out when it has parts (it then
+    ! divides the cores as the refinement did, under the same cap), and the run's own threads without parts
+    subroutine test_final_layout()
+        use simple_parameters, only: parameters
+        use simple_cmdline,    only: cmdline
+        use simple_final_rec,  only: final_rec_layout
+        class(parameters), allocatable :: params
+        class(cmdline),    allocatable :: child
+        write(*,'(A)') 'test_final_layout'
+        allocate(params, child)
+        params%nparts        = 3
+        params%nthr          = 30
+        params%l_nthr_absent = .true.
+        call final_rec_layout(params, child)
+        call assert_int(0, child%get_iarg('nthr'), 'parts and no thread count given: the final divides the cores itself')
+        call assert_int(3, child%get_iarg('nparts'), 'with the run''s parts')
+        call assert_false(child%defined('ncpus'), 'and no cap where the run has none')
+        call child%kill
+        params%ncpus = 8
+        call final_rec_layout(params, child)
+        call assert_int(8, child%get_iarg('ncpus'), 'the run''s cap goes with a count left out')
+        call child%kill
+        params%nthr          = 10
+        params%l_nthr_absent = .false.
+        call final_rec_layout(params, child)
+        call assert_int(10, child%get_iarg('nthr'), 'the threads that were given are the final''s')
+        call assert_false(child%defined('ncpus'), 'which needs no cap beside them')
+        call child%kill
+        params%nparts        = 1
+        params%nthr          = 30
+        params%l_nthr_absent = .true.
+        call final_rec_layout(params, child)
+        call assert_int(30, child%get_iarg('nthr'), 'without parts the final runs the threads of the run')
+        call assert_false(child%defined('nparts'), 'and is given no parts')
+        call child%kill
+        deallocate(params, child)
+    end subroutine test_final_layout
 
 end module simple_solve3D_reseed_tester

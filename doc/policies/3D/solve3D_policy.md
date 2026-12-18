@@ -615,8 +615,8 @@ exit waits for them and counts from the last of them; the resolution exit and
 the annealing trigger, which share the overlap progress, then go by the
 resolution alone, so a large data set, whose middle stages draw new particles
 throughout, still leaves a stage once it is past the next rung. CPU-only
-(`mlx=no`), FlhB then reached 3.43, 3.38 and 3.38 A, and streptavidin 2.80, 2.74
-and 2.80 A against 2.80 A at each seed before. Stage 3, which 0.02 had ended at
+(`mlx=no`), FlhB then reached 3.43, 3.43 and 3.38 A, and streptavidin 2.80, 2.74
+and 2.69 A against 2.80 A at each seed before. Stage 3, which 0.02 had ended at
 its fourth iteration in five of these six runs, now runs all of its 17, at about
 5 % more run time.
 

@@ -1,5 +1,17 @@
 # Mixed CPU and GPU lanes in distributed SIMPLE
 
+Rejected 2026-12-17 by maintainer decision: "The whole idea of having mixed lanes is not going to fly. It is not
+going to be possible to balance it". A run's parts are all on the route its `mlx` key names
+([resources policy](../../policies/resources_policy.md), *The keys*): they are of equal size and an iteration waits
+for the last one, so parts of two kinds run at the pace of the slower kind. The measurement block of section 8 ran
+on the M5 (run `mixed_m5`, 2026-12-15: [review report](mixed_cpu_gpu_parts_report.md),
+[measurements](mixed_cpu_gpu_parts/m5_block.md), Progress below) and failed decision 9's screen on every set: the
+best mix's dense iterations were 12 % slower on bgal and 51 % slower on streptavidin than three GPU lanes of ten
+threads. The resources planner made lanes of both kinds under `nparts=0` until this ruling: on the M5 (streptavidin,
+seed 1) its lanes waited 46 % of their time for the slowest part and the run took 200 s, against 2 to 6 % and 112 s
+with lanes of one kind. The bundle's runner and table tool stay in use
+([planned layout checks](../planned/resources_planned_layout_checks.md)).
+
 Review draft, 2026-12-13; revised 2026-12-14 (section 1's capacity model, decisions 2, 6–8, 11, 12 and 17, the
 measurement block first, no real-data byte comparison). No frozen base (ruled 2026-12-13: "We cannot freeze. The code
 is changing too much for that"): measurements are taken in blocks, one build for the control and the candidate with
@@ -30,7 +42,7 @@ table: the rows, the joint in-plane screen and the shift searches. The *planes* 
 reconstruction observations, what the reconstruction's accumulation consumes.
 
 The [resident qsys plan](../completed/qsys_resident_lanes.md) runs successive whole parts in long-lived local lane processes,
-across iterations, over pipes; since [the local backend plan](local_backend_resident.md) they are what
+across iterations, over pipes; since [the local backend plan](../planned/local_backend_resident.md) they are what
 `qsys_name=local` runs every distributed part on. It removes the per-part start-up that over-splitting
 multiplies by K, and its planned path uses this plan's lane table. The work-claim variant of section 4 changes the
 unit of work and remains a separate proposal.
@@ -43,7 +55,7 @@ part on the GPU route ([MLX policy](../../policies/mlx_backend_policy.md), secti
 node finishes the same iteration sooner when some of its cores run whole parts on the CPU route beside the GPU
 lanes. On the Blackwell workstation it is also a question of memory: before the device budget existed, its card
 (47.8 GiB) held two or three parts in mlx-fortran's toy, and the host's searches ran on 16 or 24 of its 96 cores
-([MLX plan](mlx_backend_polar_matching.md), decision 29).
+([MLX plan](../planned/mlx_backend_polar_matching.md), decision 29).
 
 **The opportunity: a node's capacity.** Measured on the M5 in run `resources_a`'s Phase 0 block (bgal, median wall
 of the dense iterations, so the rate is passes over the iteration's sample per second):
@@ -183,14 +195,17 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
    saturation and do not cap the GPU lanes of a two-kind plan.
 7. **Team sizes** (ruled sweep, with a proposed one-thread control; idle-core sweep added 2026-12-14). Time
    homogeneous 3 × 10, 6 × 5 and 10 × 3 layouts on each route. Sweep the best GPU team size over one third, two
-   thirds and all available cores. Also time one GPU lane with one host thread alone. Then the GPU-only layouts with
+   thirds and all available cores. (The one-thread GPU lane alone is dropped, ruled 2026-12-14: a
+   one-thread GPU lane starves the GPU and is no layout worth scheduling; `resources_a` measured 13.24 s a dense bgal
+   iteration against 1.41 s for 3 × 10. The smallest GPU team measured is the idle-core sweep's 5.) Then the GPU-only layouts with
    the other cores idle: 1 × 5, 2 × 5, 3 × 5 and 2 × 10 beside the 1 × 10 and 3 × 10 above, on each machine with its
    own counts scaled to its cores (on the Blackwell up to the lanes its card holds). Each layout's rate (passes over
    the sample per second) and its rate per host thread go into Progress. On the M5 the run `resources_a` measured the
    ruled sweep on bgal (section 1); its block adds only the idle-core layouts and strep.
 8. **Mixed layouts** (follows decision 6; widened 2026-12-14). Test the GPU layouts of decision 7 that come nearest
    saturation with the fewest host threads (on the M5 at least 1 × 10, 2 × 5 and 3 × 5), each with the remaining
-   cores filled by the best small CPU team, and the one-thread GPU lane as a control. Test K = 1, 2, 3 and 6 with raw
+   cores filled by the best small CPU team (the one-thread GPU lane control is dropped, ruled 2026-12-14 as in
+   decision 7). Test K = 1, 2, 3 and 6 with raw
    accumulators on every stage first; with planes where eligible only if Phase 4 runs (decision 12). Test one
    end-game rule beside the plain one: no part starts on a CPU lane when the parts left are fewer than the GPU lanes
    (scratch patch). Raw accumulators stay on the ineligible stages (`topk > 1`: `solve3D`'s early
@@ -198,6 +213,13 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
    each stage's actual handoff. Earlier bgal runs used raw in
    stages 1–5 and planes in 6–8. For the winning mix, run a homogeneous control at identical part count, ranges,
    handoff, master routes and resource caps to isolate the scheduling gain.
+   On the M5 (ruled 2026-12-14) the maintainer's expected optimum is the even split, 3 GPU + 3 CPU lanes of 5 threads:
+   enough threads a lane for OpenMP's linear range, enough GPU lanes to keep the GPU busy, CPU lanes on the rest,
+   both kinds at the same team (cores ÷ lanes). Phase 5 carries it through the K sweep, the end-game rule and the
+   three alternating pairs whatever its rank at K = 3 (narrowed the same day to K = 1 and 3, no end-game rule: see
+   the M5's Phase 5 in section 8), and ranks its even-split neighbours beside it at K = 3 on both
+   sets (3 GPU + 2 CPU of 6, 2 GPU + 4 CPU of 5, 2 GPU + 3 CPU of 6, 4 GPU + 2 CPU of 5). The M5 report says whether
+   3 + 3 of 5 is the fastest layout measured, and by how much against the best neighbour and the best homogeneous one.
 9. **Screen for whole runs** (proposed). Against the fastest homogeneous dense layout under the same caps, require a
    median paired dense-iteration wall saving over three alternating repeats greater than twice Phase 0's relative
    spread. Use relative savings and keep peak node memory below 90 % of physical RAM.
@@ -247,7 +269,7 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
     lane counts, team sizes and GPU batch each iteration, and the parts once per run. K follows the run's handoff:
     the K Phase 5 measured fastest for planes on eligible runs and for raw files on the others. The master logs the
     plan each iteration. The master's threads are the subsystem's too: section B of the
-    [thread budget proposal](thread_budget_and_safety.md) moves into it. Decision 10 governs any change of default.
+    [thread budget proposal](../planned/thread_budget_and_safety.md) moves into it. Decision 10 governs any change of default.
 15. **The two caps** (ruled 2026-12-13, with the GPU cap replacing `mlx`; revised the same day: "nthr should not
     change meaning. Today it means # CPU threads per part"). `ncpus` (new) caps the CPU threads of the whole run, the
     master's and every lane's together; absent, every core of the node. `ngpus` (new) caps the GPUs; absent, every
@@ -293,7 +315,7 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   claims a worker's threads, is the likely home, in a later plan.
 - Coarrays. Nothing prevents the same lanes on coarray images, which would replace the script route; not for now
   (ruled 2026-12-13). Today's coarray transport hands parts to images round-robin before any part runs
-  (`submit_coarray_jobs`), so it would not balance; [the SPMD plan](../rejected/coarray_spmd_execution.md) owned it
+  (`submit_coarray_jobs`), so it would not balance; [the SPMD plan](coarray_spmd_execution.md) owned it
   and is rejected for now (2026-12-14) in favour of the [resident lanes](../completed/qsys_resident_lanes.md).
 - Nodes with more than one GPU, and choosing a device.
 - Planes for iterations with weighted-insertion extras (`topk > 1`, `solve3D`'s early stages on bgal) or a state
@@ -370,10 +392,14 @@ as soon as it is free and on its own build: the Blackwell workstation (after the
 [qualification guide](../../for_developers/guides/blackwell_test_handoff.md)'s CUDA real-data follow-up, its first
 item there), the M2 Ultra, and the M5 after run `resources_a`. Nothing about CUDA is claimed from a Mac, nor about
 the M5 from the M2 Ultra. On CUDA, record whether NVIDIA's Multi-Process Service (MPS) runs: without it the processes
-on one card take turns; and measure on a filled kernel cache ([plan](mlx_kernel_disk_cache.md)): without one a dense
+on one card take turns; and measure on a filled kernel cache ([plan](../planned/mlx_kernel_disk_cache.md)): without one a dense
 part compiles its kernels for 8.5 s in every iteration. The code phases run on the M5, the Blackwell repeating Phase 6's planned-layout check and
 Phase 7. Each machine's block ends in a verdict in Progress: the fastest mixed layout against the fastest homogeneous
-one (decision 9), the saturation point, and the rates per thread of each kind.
+one (decision 9), the saturation point, and the rates per thread of each kind. Ruled 2026-12-14 for the M5's block
+(run `mixed_m5`, base `130961d73`): it runs Phases 0, 2 and 5 only, and the code phases wait for the three machines'
+verdicts and for the resources subsystem to reach master. Team sizes, K, the mix and the master's threads while
+parts run are what the block measures. The resources plan's one-kind defaults (its master team, `RES_GPU_ONLY_*`)
+neither cap nor set them.
 
 - **Phase 0, baseline.** A Release build with MLX, the fast gate, `unit_parallel`, `unit_pftc_align2D3D`; the machine
   (cores and their kinds, memory, GPU, MLX version, load); the block's SIMPLE and mlx-fortran commits; the bgal and
@@ -393,12 +419,28 @@ one (decision 9), the saturation point, and the rates per thread of each kind.
   idle-core sweep comes first: it locates saturation (decision 6). Alternate order and repeat the best CPU-only and
   GPU-only layouts twice more. Record dense-iteration wall, whole-run wall, the rate in total and per thread, peak
   memory, and the actual batch and tile sizes of every GPU part. Exit with the saturation point, the GPU host threads
-  decision 6's rule gives, and the CPU team size.
+  decision 6's rule gives, and the CPU team size. On the M5 (ruled 2026-12-14) a first look precedes the rest of the
+  sweep: on bgal then strep, the reference `nparts=3 ncunits=3 nthr=10 mlx=yes` at the legacy batch twice and
+  3 GPU + 3 CPU lanes of 5 threads at K = 3 twice, alternating, then the mixed layout at K = 1 once; its table (dense
+  median, whole wall, FSC, node peak, load, routes per lane kind, the balance line) goes to the M5 report with the
+  mixed layout's dense median against the reference's beside the references' spread. No verdict is taken from it. A
+  tenfold re-check follows it (ruled 2026-12-14): at `nsample=1500` a part's fixed costs (reference preparation,
+  process start, project read) exceed its table fill and do not grow with the particles, so the reference, 3 + 3 lanes
+  of 5 at K = 1 twice and at K = 3 once run on `bgal10`, bgal's 5,513 particles ten times at `nsample=15000`, with
+  each layout's part wall split into reference preparation, table fill and the rest. The repeated particles sit in
+  both halves, so its FSC is recorded and not judged. Phase 5 runs its layouts on it as a third set.
 - **Phase 5, mixed layouts.** Decision 8 with Phase 2's numbers, K = 1, 2, 3 and 6, the end-game rule beside the
   plain one, with the balance line of decision 11 (the lanes' busy fractions and tails). Run three alternating
   pairs of the best mixed layout against the best homogeneous one. Repeat the winner against the matched
   part-count control. Exit with decision 9's screen per set, and whether the hand-off limits K (decision 12) or the
   tail does (section 4's work-claim variant).
+  Cut on the M5 (ruled 2026-12-14): on today's script path every part of every iteration starts a new process, a cost
+  the resident lanes remove, so the best K and the end-game rule are measured again on them. The M5's Phase 5 runs
+  only the 3 + 3 layout of 5 threads and its four even-split neighbours at K = 1 and K = 3, plain dispatch, on bgal,
+  strep and bgal10, then three alternating pairs of the best of them against the best homogeneous layout and the
+  winner against the homogeneous control at the same part count. No K = 2 or 6, no end-game rule, no other mixed
+  layout. Its report says which numbers hold whatever the transport (Phase 2's rates, the first look) and which wait
+  for the resident lanes (K, the end-game rule).
 - **Phase 1, batch.** After the resources plan's Phase 1 (decision 4's budgets). The plan's GPU lanes take decision
   5's batch; the legacy path keeps `50 × nthr`. Run the listed suites. On a replay at five threads, verify planned
   batches of 500 against legacy 250 in the BENCH records, on a range large enough to exercise both.
@@ -454,3 +496,109 @@ one (decision 9), the saturation point, and the rates per thread of each kind.
 ## Progress
 
 (one entry per phase, written by the run)
+
+**Phase 0, M5 Ultra baseline** (2026-12-14, run `mixed_m5`, SIMPLE `130961d73`, mlx-fortran `2b19d74`; the table,
+the numbers and the evidence's paths are in [m5_block.md](mixed_cpu_gpu_parts/m5_block.md); paths below are under
+`~/agent_runs/mixed_m5/`). Files changed: this Progress entry, the block ruling in section 8, and the new
+`mixed_cpu_gpu_parts/m5_block.md`. Rulings applied: the block's scope and its team sizes (both recorded in section 8),
+and no real-data byte comparison (section 2).
+
+- Build and gates: a Release build with MLX (Metal) of an export of the base, `scratch/keep/build_base`. The fast gate
+  passed 15 of 15. `unit_parallel` and `unit_pftc_align2D3D` passed with no failed assertion, and
+  `info_machine` ran (`scratch/keep/logs/`).
+- The machine: 10 Super and 20 Performance cores, 96 GiB unified memory, Metal working set 77.8 GiB, MLX 0.32.4. The
+  load was below 4 at every run's start, with the machine's own background at about one busy core.
+- Decided under delegation: mlx-fortran is GitHub's main at `2b19d74`, not the local checkout's `f0c2ac2`, which
+  lacks the kernel-cache calls the base has needed since `f8ac36221`. This is the source SIMPLE's own configure
+  fetches.
+- Busy time per core kind: a small C tool reads each processor's ticks before and after a run. On a known load of
+  10 spinning threads for 60 s it gave 600 Super core-seconds.
+- Runs (a)–(d) on bgal and strep, seed 1: all 9 completed, every part on its requested route, and every final
+  FSC 0.143 within section 6's bounds (bgal 3.89–3.93 Å, strep 3.05–3.12 Å).
+- The block's relative spread (a's two dense medians): bgal 1.4 % (1.42 and 1.40 s), strep 0.0 % (3.05 and 3.05 s,
+  below the records' 0.01 s; the dense sums differ by 0.3 %). Decided under delegation: decision 9 uses 2.8 % on bgal
+  and 0.66 % (two record steps) on strep.
+- GPU against CPU route at 3 × 10: dense median 1.41 against 2.13 s on bgal, 3.05 against 3.96 s on strep.
+- (c), one part at a time: its device calls sum to 0.29 s (bgal) and 2.26 s (strep) a dense iteration. (a)'s slowest
+  fill is 0.55 and 2.20 s, so the GPU is near saturation on strep at 3 × 10. (c)'s fill is 0.87 and 0.77 times
+  (a)'s.
+- (d), strep at 6 parts on 3 lanes: +0.46 s a dense iteration (+15 %). The raw hand-off (the parts' set-up and write,
+  the master's read and sum) is about 0.05 s of it; the rest is each lane's second part start-up and launch.
+- Plane eligibility: stages 1–5 raw (`topk 3`), stages 6–8 eligible, on both sets.
+- The `GPU BUDGET` tile was 1.0 GiB in every GPU part. The base's share divides the working set by the part count,
+  not by the parts that run at once.
+- Peak memory: per part, per iteration and on the node in the report. No run came near 90 % of memory.
+
+**Phase 2, M5 Ultra homogeneous layouts** (2026-12-14/15, run `mixed_m5`, same base and mlx-fortran; the tables
+and the evidence's paths are in [m5_block.md](mixed_cpu_gpu_parts/m5_block.md); paths below are under
+`~/agent_runs/mixed_m5/scratch/keep/`). Files changed: this entry, decisions 7 and 8 and section 8's Phase 2 and 5
+text (the rulings of 2026-12-14 on the one-thread GPU lane, the even split, the first look, the cut Phase 5 and the
+tenfold re-check), and `mixed_cpu_gpu_parts/m5_block.md`.
+
+- The scratch patch (`mixed.patch`, 595 lines, five files, one new) types the local controller's slots from a layout
+  file in the run folder. GPU lanes first: `mlx=auto` and a batch of 500 on a GPU lane, `mlx=no` on a CPU lane. The
+  device share is divided by the GPU lanes, and the patch writes the balance line, the lane kind and rate in BENCH,
+  and coverage records. It is built once (`build_mixed`), and the fast gate (15 of 15), `unit_parallel` and
+  `unit_pftc_align2D3D` pass on it.
+- Smoke run (bgal, one GPU and one CPU lane of 10, 4 parts): every dense part on its lane kind's route, a freed lane
+  takes the next part, 110 iterations pass `tools/check_coverage.py`. The checker fails on a dropped particle, a
+  duplicated one and a flipped half (`logs/coverage_doctored/`).
+- The sweep: GPU 1 × 5, 1 × 10, 2 × 5, 3 × 5, 1 × 20 and 2 × 10 with the other cores idle; GPU and CPU 3 × 10, 6 × 5
+  and 10 × 3; CPU 15 × 2 and 30 × 1 on strep, where 10 × 3 was the fastest CPU layout. The one-thread GPU lane is
+  dropped by ruling. Phase 0's layout at the legacy batch ties the builds: 1.40 s against 1.42 and 1.40 s on the
+  base. All 51 timed runs of the phase, first look and tenfold set included, started below a one-minute load
+  of 4.
+- The best GPU-only (3 × 10) and CPU-lane layouts (3 × 10 on bgal, 15 × 2 on strep) ran three times each,
+  alternating. Their stage medians agree within 3 %, apart from a
+  stage 5 median taken over fewer iterations. The first look's references (3 × 10, legacy) spread by 3.5 %
+  (bgal) and 4.0 % (strep).
+- Decided under delegation:
+  - A CPU-lane layout's master keeps the GPU, as the run's GPU cap allows.
+  - Layouts are ranked on the dense stages 4 and 5 separately: the whole-run dense median varies with the length of
+    stage 3 (4 to 17 dense iterations) and is kept beside them.
+- Saturation and decision 6: the GPU's rate grows up to 30 host threads, mostly with the number of lanes. In stage 5
+  each of the first 15 host threads (three lanes of 5) adds 18–31 particles a second, against 11–12 for one CPU
+  thread; the next five add 7–9. The rule gives the GPU lanes 15 threads as 3 × 5 and the CPU lanes the other 15.
+  Any CPU team from 2 to 10 threads is within 4–5 % of the best; 5 threads is within 4 %.
+- First look (ruled): 3 GPU + 3 CPU lanes of 5 against GPU 3 × 10 took +9 % (bgal), +76 % (strep) and +32 % (bgal ten
+  times over) at K = 1, and +52 %, +63 % and +43 % at K = 3. At K = 1 its GPU lanes idle 30–42 % of the parts' phase.
+  The fixed share of a part's wall is 22–45 % at 1,500 sampled particles and 4–11 % at 15,000. No verdict is taken
+  from it.
+- Not explained, recorded: one part of `p2_strep_g3x5` died of a segmentation fault in a CPU-route pass on a GPU
+  lane. Its rerun at the same seed completed, and every other run completed.
+- A deviation of the patch, kept to keep one block: a GPU lane's batch of 500 also applies to its passes without a
+  GPU form, where decision 5 keeps `50 × nthr`. The dense pass is unaffected.
+- Every final FSC 0.143 is within section 6's bounds (bgal 3.89–4.03 Å, strep 3.05–3.27 Å). Node peaks stayed at
+  28–69 GB, under 90 % of memory. Every GPU tile was 1.0 GiB.
+
+**Phase 5, M5 Ultra mixed layouts** (2026-12-15, run `mixed_m5`, the patched build of Phase 2; the tables and the
+evidence's paths are in [m5_block.md](mixed_cpu_gpu_parts/m5_block.md), the run's review in
+[mixed_cpu_gpu_parts_report.md](mixed_cpu_gpu_parts_report.md); paths below are under
+`~/agent_runs/mixed_m5/scratch/keep/`). Files changed: this entry, `mixed_cpu_gpu_parts/m5_block.md` and the new
+`mixed_cpu_gpu_parts_report.md`. Run as cut by the ruling of 2026-12-14 (no K = 2 or 6, no end-game rule).
+
+- The even split (3 GPU + 3 CPU lanes of 5) and its four neighbours ran at K = 1 and 3 on bgal, strep and bgal10
+  (bgal's particles ten times). The even split's six runs are the first look's. Then three alternating pairs of each
+  set's best mix against GPU 3 × 10, and the matched control (the mix's lanes and parts, every lane GPU). Every run
+  started below a one-minute load of 4, and every finished run passes the coverage check: routes per lane kind,
+  ranges, each sampled particle once in its own half.
+- Decision 9's screen fails on every set. The best mix's median paired saving on the dense median is −12.0 % on bgal
+  (3 GPU + 2 CPU of 6, K = 1), −50.6 % on strep (4 GPU + 2 CPU of 5, K = 3) and −45.7 % on bgal10 (3 GPU + 2 CPU of 6,
+  K = 3); twice the block's spread is 7.0, 8.0 and 5.4 %. On stages 4 + 5 it is −31, −38 and −42 %. Node peaks
+  stayed at 35–72 GB, under 90 % of memory.
+- The even split is not the fastest layout measured. It is 2–11 % slower than its best neighbour and 33–46 % slower
+  than GPU 3 × 10. The matched control is 16–38 % faster than the mix at equal parts. The cause is equal parts on lanes
+  of unequal speed: the GPU lanes idle 27–44 % of each round at K = 1, and K = 3 pays three part start-ups a lane.
+- Decision 12: the raw hand-off is 0.6–2.4 % of the dense iteration at each set's best K (`logs/p5_handoff.md`), so it
+  does not limit K and Phase 4 is not called for. Best K for the mixes: 1 on bgal, 3 on strep and bgal10.
+- Decided under delegation:
+  - Each set's best mix was taken on the sum of its stage 4 and 5 medians.
+  - The homogeneous side of the pairs is GPU 3 × 10 on every set, bgal10 included, where Phase 2 ran no sweep.
+  - The matched control is the mix's lanes, team and part count, every lane GPU.
+- A driver error, repaired: the first pairs script ran every mix of bgal and strep as GPU 3 × 10. Those 14 runs are
+  kept as extra GPU 3 × 10 repeats; the pairs were run again with the fixed script, and the other runs were checked
+  against their names.
+- Not explained, recorded (outside the run's files): one bgal10 mix run stopped when a part on a CPU lane of 6
+  threads read particle index 0 inside the OpenMP fill of `simple_eul_prob_tab_neigh.f90` (`fill_tab_stoch_range`),
+  base code. Its rerun completed. It is the second intermittent fault in 112 runs, both in `prob_neigh` passes on lanes
+  of fewer than 10 threads.

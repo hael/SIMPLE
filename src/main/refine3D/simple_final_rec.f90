@@ -14,7 +14,7 @@ use simple_state_weight_set, only: state_weight_set
 implicit none
 #include "simple_local_flags.inc"
 
-public :: calc_final_rec, calc_final_rec_addon, final_rec_mask_settings
+public :: calc_final_rec, calc_final_rec_addon, final_rec_layout, final_rec_mask_settings
 private
 
 abstract interface
@@ -356,10 +356,8 @@ contains
         call child_cline%set('pgrp',    params%pgrp)
         call child_cline%set('envmsklp', params%envmsklp)
         call child_cline%set('binwidth', params%binwidth)
-        ! distributed workers are separate processes, which require nthr on their command line
-        if( params%nthr > 1 .or. params%nparts > 1 ) call child_cline%set('nthr', params%nthr)
+        call final_rec_layout(params, child_cline)
         if( params%mskdiam > 0. ) call child_cline%set('mskdiam', params%mskdiam)
-        if( params%nparts  > 1  ) call child_cline%set('nparts',  params%nparts)
         if( params%nstates > 1  ) call child_cline%set('nstates', params%nstates)
         ! the reconstruction's particle weighting and state restriction follow the refinement
         if( cline_refine%defined('m_estimator') ) &
@@ -405,6 +403,21 @@ contains
         if( cline_refine%defined('rtol') )&
             &call child_cline%set('rtol', cline_refine%get_rarg('rtol'))
     end subroutine prep_final_rec_cline
+
+    ! The layout keys of a final's command line. Its parts are separate processes, which need nthr on their command
+    ! line: the threads that were given, or 0 for a count that was left out, so that the final divides the cores over
+    ! its parts as the refinement did, under the same cap
+    subroutine final_rec_layout( params, child_cline )
+        class(parameters), intent(in)    :: params
+        class(cmdline),    intent(inout) :: child_cline
+        if( params%nparts > 1 .and. params%l_nthr_absent )then
+            call child_cline%set('nthr', 0)
+            if( params%ncpus > 0 ) call child_cline%set('ncpus', params%ncpus)
+        else if( params%nthr > 1 .or. params%nparts > 1 )then
+            call child_cline%set('nthr', params%nthr)
+        endif
+        if( params%nparts > 1 ) call child_cline%set('nparts', params%nparts)
+    end subroutine final_rec_layout
 
     ! The final reconstruction's automsk, from the command line of the refinement it continues
     ! from alone (under solve3D the last stage's), never from the caller's parameters: no when absent.

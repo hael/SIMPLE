@@ -190,7 +190,7 @@ No ruling may waive the identity of results or the off state of a build without 
 | `doc/for_developers/guides/blackwell_test_handoff.md` | what the runner checks, one passage (added in the run, before the edit) | 2 |
 | `doc/policies/mlx_backend_policy.md` | sections 3, 5, 7, 8 | 3 |
 | `docs/installation.md` | if needed | 3 |
-| `doc/implementation_notes/planned/mixed_cpu_gpu_parts.md` | one line: its CUDA measurements follow this plan | 3 |
+| `doc/implementation_notes/rejected/mixed_cpu_gpu_parts.md` | one line: its CUDA measurements follow this plan | 3 |
 | `doc/implementation_notes/README.md` | the index row of this plan and its report (added in the run, before the edit) | 3 |
 
 ## Progress

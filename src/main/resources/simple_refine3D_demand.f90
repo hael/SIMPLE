@@ -7,7 +7,7 @@ use simple_resource_demand,        only: demand, DEMAND_FIXED, DEMAND_PER_PTCL
 implicit none
 
 public :: refine3D_part_demand, refine3D_master_demand, refine3D_final_demand, plan_refine3D, admit_refine3D
-public :: plan_cores
+public :: plan_cores, plan_allowed
 private
 
 contains
@@ -89,68 +89,103 @@ contains
         call d%set_threads(1, 0)
     end subroutine refine3D_final_demand
 
-    ! the plan of a refine3D run on this node under the caps ncpus and ngpus of params: the most lanes whose
-    ! charged estimates fit the headroom, from one lane per RES_LANE_MIN_NTHR cores down, the demands made anew
-    ! at each lane count's team and particles per part
+    ! the plan of a refine3D run on this node under the caps ncpus and ngpus of params, on the route its mlx key names
     subroutine plan_refine3D( params, plan )
-        use simple_node,           only: node, allowance
-        use simple_resource_plan,  only: resource_plan, most_lanes
-        use simple_compute_route,  only: gpu_route_built
-        use simple_defs_resources, only: RES_SAFETY_PART, RES_SAFETY_MASTER, RES_PARTS_PER_LANE
+        use simple_node,          only: node, allowance
+        use simple_resource_plan, only: resource_plan
         class(parameters),    intent(in)    :: params
         class(resource_plan), intent(inout) :: plan
         type(node)      :: survey
         type(allowance) :: allowed
-        type(demand)    :: part_cpu, part_gpu, master
-        integer         :: nupd, nptcls_part, nlanes, nparts
-        logical         :: l_gpu
-        call survey%new(look_gpu=params%ngpus /= 0 .and. gpu_route_built())
+        call survey%new(look_gpu=looks_at_gpu(params))
         call allowed%new(survey, params%ncpus, params%ngpus)
-        l_gpu = allowed%gpus() > 0
-        nupd  = updated_ptcls(params)
-        do nlanes = most_lanes(allowed), 1, -1
-            nparts      = RES_PARTS_PER_LANE * nlanes
-            nptcls_part = max(1, (nupd + nparts - 1) / nparts)
-            call planned_demands(params, nptcls_part, allowed%cores() / nlanes, l_gpu, &
-                &max(0_int64, survey%own_footprint_bytes()), part_cpu, part_gpu, master)
-            call plan%new(allowed, nlanes, part_cpu, part_gpu, master, RES_SAFETY_PART, RES_SAFETY_MASTER, nptcls_part, l_gpu)
-            if( plan%fits() ) exit
-        end do
-        ! an allowance without a core
-        if( most_lanes(allowed) < 1 )then
-            call part_cpu%new('part')
-            call part_gpu%new('part')
-            call master%new('master')
-            call plan%new(allowed, 0, part_cpu, part_gpu, master, RES_SAFETY_PART, RES_SAFETY_MASTER, 1, l_gpu)
-        endif
-        call part_cpu%kill
-        call part_gpu%kill
-        call master%kill
+        call plan_allowed(params, allowed, max(0_int64, survey%own_footprint_bytes()), .true., plan, survey%gpu_why_not())
         call allowed%kill
         call survey%kill
     end subroutine plan_refine3D
 
-    ! a layout of this node's cores and GPU under the caps ncpus and ngpus of params with no memory demand: the lanes,
-    ! threads and route of the steps whose memory another program owns
+    ! a layout of this node's cores under the caps ncpus and ngpus of params with no memory demand: the lanes, threads
+    ! and route of the steps whose memory another program owns
     subroutine plan_cores( params, plan )
         use simple_node,          only: node, allowance
-        use simple_resource_plan, only: resource_plan, most_lanes
-        use simple_compute_route, only: gpu_route_built
+        use simple_resource_plan, only: resource_plan
         class(parameters),    intent(in)    :: params
         class(resource_plan), intent(inout) :: plan
         type(node)      :: survey
         type(allowance) :: allowed
-        type(demand)    :: part, master
-        call survey%new(look_gpu=params%ngpus /= 0 .and. gpu_route_built())
+        call survey%new(look_gpu=looks_at_gpu(params))
         call allowed%new(survey, params%ncpus, params%ngpus)
-        call part%new('part')
-        call master%new('master')
-        call plan%new(allowed, most_lanes(allowed), part, part, master, 1.0, 1.0, max(1, params%nptcls), allowed%gpus() > 0)
-        call part%kill
-        call master%kill
+        call plan_allowed(params, allowed, 0_int64, .false., plan, survey%gpu_why_not())
         call allowed%kill
         call survey%kill
     end subroutine plan_cores
+
+    ! whether a plan looks at the node's GPU: the key asks for it, the caps leave one and the build has the route
+    logical function looks_at_gpu( params )
+        use simple_compute_route, only: gpu_route_built
+        class(parameters), intent(in) :: params
+        looks_at_gpu = trim(params%mlx) /= 'no' .and. params%ngpus /= 0 .and. gpu_route_built()
+    end function looks_at_gpu
+
+    ! The plan under an allowance whose master holds held bytes. The route is the mlx key's, for every lane: no the
+    ! CPU; yes the GPU, and no plan where the allowance has none (why_no_gpu says why) or it holds no part; auto the
+    ! GPU where the allowance has one that holds a part, the CPU otherwise. A lane's team is nthr where the command
+    ! line gives it, the cores divided evenly over the lanes otherwise. The lanes are the most that fit, from one
+    ! per team down. With l_demand they are charged a refine3D iteration, made anew at each lane count's team and
+    ! particles per part; without, nothing
+    subroutine plan_allowed( params, allowed, held, l_demand, plan, why_no_gpu )
+        use simple_node,           only: allowance
+        use simple_resource_plan,  only: resource_plan, most_lanes, PLAN_NO_GPU
+        use simple_defs_resources, only: RES_SAFETY_PART, RES_SAFETY_MASTER, RES_PARTS_PER_LANE
+        class(parameters),          intent(in)    :: params
+        class(allowance),           intent(in)    :: allowed
+        integer(int64),             intent(in)    :: held
+        logical,                    intent(in)    :: l_demand
+        class(resource_plan),       intent(inout) :: plan
+        character(len=*), optional, intent(in)    :: why_no_gpu
+        type(demand) :: part_cpu, part_gpu, master
+        integer      :: nupd, nptcls_part, nlanes, nparts, team, lane_team
+        logical      :: l_gpu, l_required
+        l_required = trim(params%mlx) == 'yes'
+        l_gpu      = trim(params%mlx) /= 'no' .and. allowed%gpus() > 0
+        if( l_required .and. .not. l_gpu )then
+            if( present(why_no_gpu) )then
+                call plan%refuse(PLAN_NO_GPU, 'mlx=yes needs a GPU the run can use: '//why_no_gpu)
+            else
+                call plan%refuse(PLAN_NO_GPU, 'mlx=yes needs a GPU the run can use')
+            endif
+            return
+        endif
+        call part_cpu%new('part')
+        call part_gpu%new('part')
+        call master%new('master')
+        team = 0
+        if( .not. params%l_nthr_absent ) team = params%nthr
+        nupd        = updated_ptcls(params)
+        nptcls_part = max(1, params%nptcls)
+        ! an allowance without a core
+        if( most_lanes(allowed, team) < 1 ) call plan%new(allowed, 0, part_cpu, part_gpu, master, 1., 1., nptcls_part, l_gpu)
+        do
+            do nlanes = most_lanes(allowed, team), 1, -1
+                if( l_demand )then
+                    nparts      = RES_PARTS_PER_LANE * nlanes
+                    nptcls_part = max(1, (nupd + nparts - 1) / nparts)
+                    lane_team   = allowed%team(nlanes)
+                    if( team > 0 ) lane_team = team
+                    call planned_demands(params, nptcls_part, lane_team, l_gpu, held, part_cpu, part_gpu, master)
+                endif
+                call plan%new(allowed, nlanes, part_cpu, part_gpu, master, RES_SAFETY_PART, RES_SAFETY_MASTER, nptcls_part, &
+                    &l_gpu, team)
+                if( plan%fits() ) exit
+            end do
+            if( plan%fits() .or. .not. l_gpu .or. l_required ) exit
+            ! mlx=auto and the GPU holds no part
+            l_gpu = .false.
+        end do
+        call part_cpu%kill
+        call part_gpu%kill
+        call master%kill
+    end subroutine plan_allowed
 
     ! the lanes an iteration admits against the node's headroom now, at the iteration's demands; 0 when none fits,
     ! with why naming the charged estimates, the headroom and the largest term

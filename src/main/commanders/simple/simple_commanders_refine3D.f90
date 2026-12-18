@@ -1921,12 +1921,19 @@ contains
         type(string)          :: filt_mode_arg, refine_arg
         character(len=STDLEN) :: errmsg
         logical               :: converged, l_anneal
-        integer               :: niters, it_tail, nits_sigma2_ramp
+        type(string)          :: mlx_given
+        integer               :: niters, it_tail, nits_sigma2_ramp, nthr_given
         real                  :: beta_start
-        logical               :: l_planned
+        logical               :: l_planned, l_nthr_given, l_mlx_given
         call check_plan_keys(cline)
         l_planned = .false.
         if( cline%defined('nparts') ) l_planned = cline%get_iarg('nparts') == 0
+        ! the layout keys as the caller gave them: a planned run resolves them on this command line
+        l_nthr_given = cline%defined('nthr')
+        l_mlx_given  = cline%defined('mlx')
+        nthr_given   = 0
+        if( l_nthr_given ) nthr_given = cline%get_iarg('nthr')
+        if( l_mlx_given )  mlx_given  = cline%get_carg('mlx')
         ! the modes the 3D matcher implements, refused here so that a distributed master never
         ! waits for workers that stop on an unknown mode
         if( cline%defined('refine') )then
@@ -2023,12 +2030,14 @@ contains
         call strategy%finalize_run(params, build, cline)
         call strategy%cleanup(params)
         if( allocated(strategy) ) deallocate(strategy)
-        ! a planned run leaves its caller's command line planned: the next run, a solve3D stage, plans again
+        ! a planned run leaves its caller's command line as it was given: the next run, a solve3D stage, plans again
         if( l_planned )then
             call cline%set('nparts', 0)
             call cline%delete('ncunits')
             call cline%delete('nthr')
             call cline%delete('mlx')
+            if( l_nthr_given ) call cline%set('nthr', nthr_given)
+            if( l_mlx_given )  call cline%set('mlx',  mlx_given%to_char())
         endif
         ! Global teardown (strategies may have built different toolboxes)
         call build%kill_strategy3D_tbox
