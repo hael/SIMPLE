@@ -5,9 +5,7 @@ use simple_rnd,                     only: gasdev
 use simple_cmdline,                 only: cmdline
 use simple_parameters,              only: parameters
 use simple_string,                  only: string
-use simple_linked_list,             only: list_iterator
-use simple_ui,                      only: make_ui, get_prg_ptr
-use simple_ui_program,              only: ui_program, ui_program_input
+use simple_ui,                      only: make_ui
 use simple_refine3D_strategy,       only: strip_refine3D_search_only_args
 use simple_strategy3D_alloc,        only: clean_strategy3D, closest_direction, prep_strategy3D, s3D
 use simple_strategy3D_greedy_inpl,  only: strategy3D_greedy_inpl
@@ -372,37 +370,6 @@ contains
         deallocate(params)
         call cline%kill
     end subroutine test_key_derivation
-
-    ! a search control of the named UI program; with expected_default, one with that default
-    logical function has_search_input( program_name, key, expected_default ) result( found )
-        character(len=*),           intent(in) :: program_name, key
-        character(len=*), optional, intent(in) :: expected_default
-        type(ui_program), pointer     :: program => null()
-        class(*),         allocatable :: value
-        type(list_iterator) :: iterator
-        type(string)        :: name
-        found = .false.
-        name  = program_name
-        call get_prg_ptr(name, program)
-        call name%kill
-        if( .not. associated(program) ) return
-        iterator = program%srch_ctrls%begin()
-        do while( iterator%has_value() )
-            call iterator%getter(value)
-            select type(input => value)
-                type is(ui_program_input)
-                    if( input%param%key%to_char() == key )then
-                        found = .true.
-                        if( present(expected_default) ) found = input%param%has_default .and. &
-                            &input%param%cval_default%to_char() == expected_default
-                        if( allocated(value) ) deallocate(value)
-                        return
-                    endif
-            end select
-            if( allocated(value) ) deallocate(value)
-            call iterator%next()
-        enddo
-    end function has_search_input
 
     ! N10: the matcher takes the shift increment of a search from the project orientation
     ! before and after srch, where it formerly read the search object's previous shift
