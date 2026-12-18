@@ -75,5 +75,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/implementation_notes/completed/star_origins_angstrom.md` (the conversion contract),
-`doc/policies/phase_shift_ctf_policy.md`; skills `simple-main-project`, `simple-main-stream`.
+`AI_notes/notes/completed/star_origins_angstrom.md` (the conversion contract),
+`AI_notes/policies/phase_shift_ctf_policy.md`; skills `simple-main-project`, `simple-main-stream`.

@@ -17,7 +17,7 @@ downsampling changes, and previous-artifact compatibility.
   into the pass buffer, and the reconstruction after the assignment barrier
   copies its images from it; with `box_crop < box` the search batches keep
   cropped observations as records and the reconstruction takes them
-  (`simple_matcher_ptcl_io.f90`, `doc/policies/particle_read_path_policy.md`).
+  (`simple_matcher_ptcl_io.f90`, `AI_notes/policies/particle_read_path_policy.md`).
 - Do not solve producer/consumer mismatches at the reader by accepting
   incompatible previous artifacts. The producing stage must write the artifact
   expected by the consuming stage.
@@ -27,7 +27,7 @@ downsampling changes, and previous-artifact compatibility.
 ## Reading Order
 
 Read `references/frac-update-contract.md` first, then
-`doc/policies/importance_sampling_fractional_update_policy.md` section 7.
+`AI_notes/policies/importance_sampling_fractional_update_policy.md` section 7.
 
 Then inspect the current code in this order:
 

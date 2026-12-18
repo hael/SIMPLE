@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Clean all *_solve3D directories in the current working directory: everything is removed
 # except the patterns in KEEP below and the project files (*.simple). The rec_final_* rows are the
-# particle final's set (doc/policies/3D/final_delivery_policy.md).
+# particle final's set (AI_notes/policies/3D/final_delivery_policy.md).
 # Dry run unless -x is given.   usage: clean_solve3D_dirs.sh [-x]
 set -euo pipefail
 shopt -s nullglob

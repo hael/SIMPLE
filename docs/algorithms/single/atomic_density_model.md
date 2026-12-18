@@ -1,8 +1,7 @@
 # The species-agnostic atomic density model
 
-Source checked 2026-12-03. The design record, the rulings and the measurements behind each choice are in
-[the density model note](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/completed/atomic_density_model.md) and
-[the band-limited kernel plan](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/planned/band_limited_atomic_kernels.md).
+This page describes the model as the code implements it. The design, the decisions and the measurements behind
+each choice are kept in the maintainers' record in the `AI_notes` folder of the repository.
 
 ## Problem
 

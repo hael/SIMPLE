@@ -5,6 +5,10 @@ repo_url: https://github.com/hael/SIMPLE
 repo_name: hael/SIMPLE
 docs_dir: docs
 use_directory_urls: false
+# the agents' file and the sources of figures and slides stay off the site
+exclude_docs: |
+  CLAUDE.md
+  media/
 
 theme:
   name: material

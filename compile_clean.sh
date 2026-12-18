@@ -11,7 +11,7 @@
 # after building with: (cd build && ctest -L highlevel --output-on-failure)
 #
 # The test code is about a fifth of the summed compile time; --exclude-tests skips
-# it when only the executables are needed (doc/policies/compile_time_policy.md).
+# it when only the executables are needed (AI_notes/policies/compile_time_policy.md).
 BUILD_TESTS=ON
 USE_GTK=ON
 MLX_ARG=""

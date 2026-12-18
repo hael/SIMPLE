@@ -68,5 +68,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/policies/NU/nonuniform_filtering_policy.md` §8-9 and 12, `doc/policies/3D/automasking_policy.md`;
+`AI_notes/policies/NU/nonuniform_filtering_policy.md` §8-9 and 12, `AI_notes/policies/3D/automasking_policy.md`;
 skills `simple-nonuniform-regularization`, `simple-main-volume`.

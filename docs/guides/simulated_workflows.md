@@ -49,9 +49,6 @@ simple_test_exec test=simulated_workflow suite=6vxx
 | --- | --- | --- |
 | `6vxx` | SARS-CoV-2 spike, 6VXX | `c3` |
 
-The beta-galactosidase suite (`1jxy`) was removed on 2026-11-17: its pose recovery was not
-robust enough for a gate.
-
 The suite performs these stages:
 
 1. Generate a centered 192 × 192 × 192 truth volume at 1.3 Å/pixel.
@@ -137,6 +134,4 @@ streaming preprocessing and local worker jobs.
 The molecular workflows also have CTest entries named
 `simulated_workflow_6vxx`, `simulated_workflow_1jxy`, `mini_stream_6vxx`, and
 `mini_stream_1jxy`. They carry the `highlevel` label and run only when
-selected explicitly. For the broader suite catalogue and instructions for
-running registered tests, see the
-[Test environment policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/test_environment_policy.md).
+selected explicitly. `simple_test_exec test=list` lists every registered test.

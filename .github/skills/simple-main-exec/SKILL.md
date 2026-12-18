@@ -60,10 +60,10 @@ The whole chain: `.github/skills/simple-main-ui/references/cli_change_chain.md`.
 - No unit suite covers the routers or `simple_exec_helpers`. The test routers are checked by
   `scripts/simple_check.py test_registry` (`scripts/run_fast_gate.sh build` runs it).
 - A routing change: run the program, or the high-level entry that runs it
-  (`doc/policies/test_environment_policy.md` section 1.2). `simple_exec prg=<name>` alone prints the
+  (`AI_notes/policies/test_environment_policy.md` section 1.2). `simple_exec prg=<name>` alone prints the
   usage from the UI and stops before routing, so it shows registration, not the route.
 
 ## See also
 
-`doc/policies/layering_and_project_ownership_policy.md` (section 2), `doc/policies/ui_layer_policy.md`
+`AI_notes/policies/layering_and_project_ownership_policy.md` (section 2), `AI_notes/policies/ui_layer_policy.md`
 (private programs); skills `simple-main-ui`, `simple-main-apis`, `simple-main-commanders`.

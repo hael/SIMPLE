@@ -2,7 +2,7 @@
 #
 # mlx-fortran (MLX on the GPU from Fortran), built by SIMPLE's build with SIMPLE's compilers, as OpenBLAS is,
 # and linked as its installed package. Included by cmake/Dependencies.cmake when USE_MLX is ON (the default on
-# Apple silicon and on Linux with a visible NVIDIA GPU). Plan: doc/implementation_notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
+# Apple silicon and on Linux with a visible NVIDIA GPU). Plan: AI_notes/notes/planned/mlx_backend_polar_matching.md, decisions 9 to 12.
 #
 # The source follows mlx-fortran's main; nothing is pinned while the two repositories are developed together:
 #   - by default SIMPLE keeps its own clone in <SIMPLE_MLX_CACHE_ROOT>/src and moves it to the head of main at

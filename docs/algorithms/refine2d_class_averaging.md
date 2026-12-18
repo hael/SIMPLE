@@ -1,6 +1,6 @@
 # Refine2D and CTF-Aware Class Averaging
 
-`refine2D` (named `cluster2D` before 2026-10-03) is the 2D counterpart of
+`refine2D` (formerly named `cluster2D`) is the 2D counterpart of
 [refine3D](refine3d.md): one round of 2D alignment and classification
 alternation, as refine3D is one round of 3D pose assignment and
 reconstruction. [Solve2D](solve2d.md) drives staged refine2D runs the way

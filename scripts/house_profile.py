@@ -10,9 +10,8 @@ FORTRAN_DIRS = ['src', 'production', 'scripts']
 TEST_CODE = [r'_tester\.f90$', r'(^|/)simple_test_[^/]*$', r'/test/', r'/simple_test/']
 # folders whose modules export all they hold: constants and behaviourless types, and the umbrellas
 PUBLIC_BY_DEFAULT = ['src/defs', 'src/main/apis']
-# the register of the house rules and the folder of the policies (check instructions)
-REGISTER = 'doc/architecture_principles.md'
-POLICIES = 'doc/policies'
+# entries at the top of docs/ beside those of the documentation policy: what MkDocs needs
+DOCS_EXTRA = ['installation.md', 'assets', 'javascripts', 'stylesheets']
 # the prefix of the skill names, the documents whose `simple-...` must be skills, and names that look like one
 PREFIX = 'simple'
 ROUTING = ['CLAUDE.md', 'AGENTS.md', '.github']

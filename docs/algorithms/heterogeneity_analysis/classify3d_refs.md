@@ -52,4 +52,3 @@ initial source of structural hypotheses.
 - Frequency schedule: `src/main/refine3D/simple_refine3D_stage_plan.f90`.
 - State assignment: `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` and
   `src/main/strategies/search/probabilistic/simple_strategy3D_prob.f90`.
-- Policy: `doc/policies/3D/classify3D_refs_policy.md`.

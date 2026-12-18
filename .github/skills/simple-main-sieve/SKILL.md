@@ -11,7 +11,7 @@ chunks to a completed folder and counts what passed. `simple_ptcl_sieve_utils` c
 pre-chunked sub-projects for the `particle_sieving` program. It does not watch or import (the
 driving stage: p03, p05, `simple_commanders_sieve`), score class averages (`cavg_quality`,
 `class/simple_class_compatibility`), run queues (`qsys_async_job`) or decide what the pool does with
-a hand-off (p06). Contract: `doc/policies/sieving_and_rejection/ptcl_sieve_policy.md`; read it
+a hand-off (p06). Contract: `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md`; read it
 before changing the lifecycle, tiers, hand-off or rejection, and update it in the same change.
 
 ## Rules
@@ -85,5 +85,5 @@ then `kill`; `kill` alone leaves them running.
 
 ## See also
 
-`doc/policies/stream/pool2D_policy.md` (section 2), `restart_policy.md` (p05);
+`AI_notes/policies/stream/pool2D_policy.md` (section 2), `restart_policy.md` (p05);
 skills `simple-main-stream`, `simple-cluster-cavgs-quality`, `simple-solve2d`.

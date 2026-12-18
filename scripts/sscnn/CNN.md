@@ -10,7 +10,7 @@ It is trained only on simulated class averages from `sscnn.py build`: EMDB maps 
 
 It can also group the classes it keeps into the 3D objects they are projections of, and so estimate how many objects a selection holds: the same-object head, described under [Same object](#same-object). Model v4 (2026-11-26) is the first trained with that head; its cross-validation is under [Results](#results). It has not been run on real class averages.
 
-**Inside SIMPLE:** `simple_exec prg=cavg_cnn_predict` runs a trained model in Fortran (export it with `export_fortran.py`), with the same probabilities as `cnn_ss.py predict`; see [doc/how2s/how2train_cavg_cnn.md](../../doc/how2s/how2train_cavg_cnn.md).
+**Inside SIMPLE:** `simple_exec prg=cavg_cnn_predict` runs a trained model in Fortran (export it with `export_fortran.py`), with the same probabilities as `cnn_ss.py predict`; see [docs/guides/train_cavg_cnn.md](../../docs/guides/train_cavg_cnn.md).
 
 **Status (2026-11-20):** trained on 46 EMDB entries (15,360 simulated classes) with 5-fold cross-validation by protein; see [Results](#results). Protein-against-junk selection has been judged good by eye on two real datasets; whether the secondary-structure output carries over to real data is open.
 

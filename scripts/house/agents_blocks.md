@@ -27,6 +27,15 @@ gate fails on an edit made here.
 A policy states the contract the code keeps, this file states how work is done, and a skill is the summary
 for a kind of task. Where a skill differs from the other two, they hold, and the difference is a defect to
 fix first. Where a document differs from the code, find out which is wrong before you change either.
+
+The documentation has two areas, one per reader (`scripts/house/documentation_policy.md`). `AI_notes/` is the
+record the agents keep for each other and the maintainer: `policies/` (the contracts, indexed in its `README.md`),
+`specification/` (the code as built: `architecture_principles.md`, the register of the rules the three share; the
+glossary; the generated code map), `notes/` (one note per piece of work, in `planned/`, `completed/` or `rejected/`)
+and `guides/` (how work is done here). Work that needs a design before code gets one living note with the contract,
+the plan, the review findings and the validation criteria. `docs/` holds the pages for people who use the code,
+review its method or start to contribute; they carry no dates, status or paths into the record. A change users can
+see is written for both: in full in the record, in `docs/` as a user needs it.
 <!-- house:end -->
 
 <!-- house:block Before editing -->

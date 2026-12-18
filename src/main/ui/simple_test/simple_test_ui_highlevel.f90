@@ -284,7 +284,7 @@ contains
             &'then the operation counts from the shapes, the arithmetic rates of the blocks'' products, the readout''s '//&
             &'class products and rotation scores, the passes and the steps, and the step''s chunks against the team. '//&
             &'A measurement with no thresholds and no CTest entry: rows to BENCH/POSE_STUDENT_KERNELS_BENCH.txt '//&
-            &'(doc/algorithms/pose_student.md)',&
+            &'(docs/algorithms/pose_student.md)',&
             &'simple_test_exec',& ! executable
             &.false., display_name='Pose Student Kernel Benchmark') ! requires sp_project
         call pose_student_bench%add_input(UI_PARM, 'nspace', 'num', 'Directions', &
@@ -304,7 +304,7 @@ contains
             &'local (poses 2 degrees and 1 A from the truth, lp 3 A) and capture (15 degrees and 2.6 A, lp 8 A). '//&
             &'A measurement with no thresholds and no CTest entry: run directories, BENCH/ and the pose errors '//&
             &'(metrics.tsv) stay in ./cont_refine3D_bench '//&
-            &'(doc/implementation_notes/completed/cont_lm_acceleration.md, section 6.3)',&
+            &'(AI_notes/notes/completed/cont_lm_acceleration.md, section 6.3)',&
             &'simple_test_exec',& ! executable
             &.false., display_name='Continuous Refinement Benchmark') ! requires sp_project
         call cont_refine3D_bench%add_input(UI_PARM, 'suite', 'str', 'Regime', &
@@ -336,7 +336,7 @@ contains
             &'case (1000 and 2500 directions; 1, 2 and 4 states) and team (1, 5 and nthr threads). '//&
             &'A measurement with no thresholds and no CTest entry: rows are appended to ./polar_matching_bench.tsv '//&
             &'(./polar_matching_check.tsv for suite=check) '//&
-            &'(doc/implementation_notes/completed/polar_matching_layout_bench.md)',&
+            &'(AI_notes/notes/completed/polar_matching_layout_bench.md)',&
             &'simple_test_exec',& ! executable
             &.false., display_name='Polar Matching Benchmark') ! requires sp_project
         call polar_matching_bench%add_input(UI_PARM, 'suite', 'str', 'Layout', &
@@ -387,7 +387,7 @@ contains
             &'round''s bytes are compared word for word with the walk at one thread. Pin the team with taskset. A '//&
             &'measurement with no thresholds and no '//&
             &'CTest entry: rows are appended to ./rec3D_accum_bench.tsv '//&
-            &'(doc/implementation_notes/completed/pcg_batch_accumulation.md)',&
+            &'(AI_notes/notes/completed/pcg_batch_accumulation.md)',&
             &'simple_test_exec',& ! executable
             &.false., display_name='PCG Accumulation Benchmark') ! requires sp_project
         call rec3D_accum_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
@@ -498,7 +498,7 @@ contains
             &'cost: operator symmetry and positive-definiteness, phantom recovery from envelope-free sections, '//&
             &'kernel against matrix-free operator, kernel invariants and preconditioner, streaming and raw '//&
             &'reduction, deapodization, symmetry replication, relative lambda, cropped accumulators, ML prior, '//&
-            &'cropped observations and support semantics (doc/policies/3D/reconstruct3D_policy.md, section 9).',&
+            &'cropped observations and support semantics (AI_notes/policies/3D/reconstruct3D_policy.md, section 9).',&
             &'simple_test_exec',& ! executable
             &.false., display_name='PCG Reconstruction Validation') ! requires sp_project
         ! add to ui_hash
@@ -519,7 +519,7 @@ contains
             &'<system>_it<k>.mrc and each synthetic system''s truth as <system>_truth.mrc. '//&
             &'A measurement with no thresholds and no CTest entry: rows are appended to ./rec3D_precond_bench.tsv, the '//&
             &'half pairs'' FSC to ./rec_precond_fsc.tsv and the comparisons to ./rec_precond_compare.tsv '//&
-            &'(doc/implementation_notes/completed/float32_kernels_and_pcg_precond.md, decision 9)',&
+            &'(AI_notes/notes/completed/float32_kernels_and_pcg_precond.md, decision 9)',&
             &'simple_test_exec',& ! executable
             &.false., display_name='PCG Preconditioner Benchmark') ! requires sp_project
         call rec3D_precond_bench%add_input(UI_PARM, 'suite', 'str', 'Suite', &

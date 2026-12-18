@@ -59,9 +59,6 @@ combined objective; the reported score and noise residual remain data-only.
 The fixed shift width `cont_prior_shift_sigma` is a per-axis standard deviation
 in Angstroms, matching the polar command-line convention; zero selects the
 automatic estimator. Internally, the prior uses native-pixel variance.
-The [delivered contract](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/completed/refine3d_local_cartesian_priors_done.md#delivered-implementation)
-and [open concerns and plan](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/planned/refine3d_local_cartesian_priors_todo.md)
-describe the current widths and proposed posterior-derived search restraints.
 
 **Differentiable sampling.** The model must be differentiable in the pose,
 including across grid cells. `F` is therefore sampled off grid with a
@@ -257,6 +254,3 @@ alone therefore never counts as convergence. The three thresholds are
 - Objective, gradient and Gauss-Newton terms: `src/main/cftc/simple_cartft_calc.f90`;
   the Levenberg-Marquardt transaction: `src/main/cftc/simple_cartft_pose_opt.f90`.
 - Convergence: `check_cont_conv` in `src/main/strategies/parallelization/simple_convergence.f90`.
-- Policies: `doc/policies/3D/refine3D_local_policy.md` and the continuous
-  pose section of `doc/policies/3D/refine3D_policy.md`; the measured gains in
-  `doc/implementation_notes/completed/cont_lm_acceleration.md`.

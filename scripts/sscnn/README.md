@@ -6,7 +6,7 @@ Tools that sort 2D class averages into junk, secondary structure present and lik
 - **the class-average CNN** (`cnn_data.py`, `cnn_ss.py`, described in [CNN.md](CNN.md)), trained on those class averages. It can also group the classes it keeps into 3D objects and count them (the same-object head; trained in model v4, 2026-11-26, not yet tried on real data);
 - **a labelling and selection tool** that learns from your labels and exports a selection to SIMPLE.
 
-The guide is [doc/how2s/how2train_cavg_cnn.md](../../doc/how2s/how2train_cavg_cnn.md). `make install` copies this folder to `$SIMPLE_PATH/scripts/sscnn/`. The scripts need numpy and PyTorch, which `sscnn.py` installs into its own environment; none of them is run by SIMPLE's build or fast gate.
+The guide is [docs/guides/train_cavg_cnn.md](../../docs/guides/train_cavg_cnn.md). `make install` copies this folder to `$SIMPLE_PATH/scripts/sscnn/`. The scripts need numpy and PyTorch, which `sscnn.py` installs into its own environment; none of them is run by SIMPLE's build or fast gate.
 
 ## Running everything (`sscnn.py`)
 

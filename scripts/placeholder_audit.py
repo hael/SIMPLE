@@ -8,11 +8,11 @@ Examples:
 
   python3 scripts/placeholder_audit.py \
     --ui-executable build/production/simple_private_exec \
-    --output-markdown doc/policies/ui_placeholder_review.md
+    --output-markdown AI_notes/notes/completed/ui_placeholder_review.md
 
   python3 scripts/placeholder_audit.py \
     --registry-json build/simple_ui_review.json \
-    --output-markdown doc/policies/ui_placeholder_review.md
+    --output-markdown AI_notes/notes/completed/ui_placeholder_review.md
 """
 
 from __future__ import annotations

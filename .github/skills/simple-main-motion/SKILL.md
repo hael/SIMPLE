@@ -63,7 +63,7 @@ Silent ones first: nothing reports these.
 
 ## Where to start
 
-- `doc/policies/motion_correction_policy.md` (the convention tables), then
+- `AI_notes/policies/motion_correction_policy.md` (the convention tables), then
   `simple_motion_correct_iter.f90` (one movie; with `tseries=yes` no `forctf`, model or STAR).
 - Callers: `strategies/parallelization/simple_preprocess_strategy.f90`, `simple_extract_strategy.f90`,
   `simple_fractionate_model_strategy.f90`; `stream/stages/simple_stream_stage_preprocess.f90` (gain).
@@ -80,5 +80,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/policies/motion_gain_analysis_policy.md`, `doc/policies/fractionate_model_policy.md`,
+`AI_notes/policies/motion_gain_analysis_policy.md`, `AI_notes/policies/fractionate_model_policy.md`,
 `docs/algorithms/motion_correction.md`; skills `simple-main-ctf`, `simple-main-pick`, `simple-main-stream`.

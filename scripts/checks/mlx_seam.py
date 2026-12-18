@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mlx_seam -- the seam between SIMPLE's host code and its MLX code.
 
-The files (doc/implementation_notes/planned/mlx_backend_polar_matching.md, section 2a):
+The files (AI_notes/notes/planned/mlx_backend_polar_matching.md, section 2a):
   device   src/main/<class>/mlx/*           a class's code on the GPU, compiled only with USE_MLX=ON
   port     src/main/<class>/simple_<x>_device.f90, beside a device folder: the abstract types the class holds
   factory  src/main/<class>/simple_<x>_device_factory.f90: makes the device behind the port

@@ -73,8 +73,8 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/policies/stream/` (README, `ipc_`, `restart_`, `pool2D_`, `reference_generation_`,
-`stream_3D_ingestion_policy.md`, `pNN_overview.md`), `doc/policies/sieving_and_rejection/ptcl_sieve_policy.md`
-(the particle sieve, p03 and p05), `doc/refactoring_notes/completed/stream_refactor.md` (each module, and how
+`AI_notes/policies/stream/` (README, `ipc_`, `restart_`, `pool2D_`, `reference_generation_`,
+`stream_3D_ingestion_policy.md`, `pNN_overview.md`), `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md`
+(the particle sieve, p03 and p05), `AI_notes/notes/completed/stream_refactor.md` (each module, and how
 each stage differs from the one it replaced); layering policy section 8; skills
 `simple-main-sieve`, `simple-solve2d`, `simple-main-star`.

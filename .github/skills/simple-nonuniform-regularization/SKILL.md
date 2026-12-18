@@ -42,10 +42,10 @@ reference volumes.
   `mskdiam` in Angstrom and constructs the logical sphere internally. Do not
   reintroduce caller-supplied automasks or arbitrary logical support.
 - Active automasking uses density support for iterative PCG. A particle final runs no NU filter in
-  its working solve and solves on its own mask (`doc/policies/3D/final_delivery_policy.md`). Calculate FSC from
+  its working solve and solves on its own mask (`AI_notes/policies/3D/final_delivery_policy.md`). Calculate FSC from
   the prior-free spherical halves. PCG supplies the matching reference's support.
   During NU filtering, taper the cutoff field using the saved density window under `automsk=density` or the evidence envelope under `automsk=nu`
-  (`doc/policies/3D/automasking_policy.md`). Check reused masks with `state_mask_is_compatible`.
+  (`AI_notes/policies/3D/automasking_policy.md`). Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared
   `nonuniform_filter_state`, not one caller.
 - For assembly of matching references, the filter sequence is
@@ -91,8 +91,8 @@ Describe it as local selection among candidate filtered even/odd pairs:
 
 Read:
 
-- `doc/policies/NU/nonuniform_filtering_policy.md`
-- `doc/policies/3D/automasking_policy.md`
+- `AI_notes/policies/NU/nonuniform_filtering_policy.md`
+- `AI_notes/policies/3D/automasking_policy.md`
 - `src/main/volume/simple_vol_pproc_policy.f90` (`state_mask_is_compatible`)
 - `src/main/volume/simple_nu_state_filter.f90`
 - `src/main/strategies/parallelization/simple_rec3D_exec.f90`

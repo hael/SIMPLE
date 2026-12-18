@@ -15,7 +15,7 @@ to many importers and are not to grow. What a router or commander does is in `ex
 ## Rules
 
 - Do not add an umbrella module or a re-export, and do not add a name to an existing umbrella
-  (`doc/policies/compile_time_policy.md`): each module-level `use` is a build-order edge for every
+  (`AI_notes/policies/compile_time_policy.md`): each module-level `use` is a build-order edge for every
   importer. The umbrellas and their importers: `simple_core_module_api` (file
   `simple_core_api.f90`, about 280 modules), `simple_commanders_api` (about 60: commanders,
   strategies, `solve/`, `refine3D/`), `simple_pftc_srch_api` (about 30, mostly `strategies/search`),
@@ -46,4 +46,4 @@ The build is the test. Claim a compile-time gain only from a like-for-like
 
 ## See also
 
-`doc/policies/compile_time_policy.md`; skills `simple-modern-fortran`, `simple-main-exec`.
+`AI_notes/policies/compile_time_policy.md`; skills `simple-modern-fortran`, `simple-main-exec`.

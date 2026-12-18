@@ -10,7 +10,7 @@ master, the iteration, the master's steps on its own `(params, build)` (`paralle
 search engine: matchers, per-particle 2D/3D strategies, particle batches, sampling (`search/`) and the
 probability tables (`search/probabilistic/`). It does not own what the data means (`pftc/`, `class/`,
 `sigma2/`, `volume/`, `project/`, `ori/`), the command line (`ui/`, `params/`) or the sequencing of whole
-programs (`solve/`, `refine3D_states`). The rule set is `doc/policies/layering_and_project_ownership_policy.md`.
+programs (`solve/`, `refine3D_states`). The rule set is `AI_notes/policies/layering_and_project_ownership_policy.md`.
 
 ## Rules
 
@@ -45,7 +45,7 @@ programs (`solve/`, `refine3D_states`). The rule set is `doc/policies/layering_a
 Unit suites are in the subfolder guides. Workflow checks (`build/bin/simple_test_exec test=<entry>`):
 
 - A change that claims identical results: `test=identity` on two builds at one thread
-  (`doc/policies/test_environment_policy.md` section 1.5); never judged on multi-threaded runs.
+  (`AI_notes/policies/test_environment_policy.md` section 1.5); never judged on multi-threaded runs.
 - `simulated_workflow suite=6vxx`: solve2D and solve3D in shared memory. No registered entry runs the
   probabilistic refine3D master over several parts since `simulated_workflow_1jxy` was removed (2026-11-17): a
   change to the sample draw, the parts' batch pipeline, the readout merge, assembly or the sigma2 commit needs a
@@ -58,6 +58,6 @@ Unit suites are in the subfolder guides. Workflow checks (`build/bin/simple_test
 
 ## See also
 
-`doc/policies/3D/refine3D_policy.md` sections 3-4, `doc/policies/2D/solve2D_policy.md`,
-`doc/implementation_notes/completed/prob_align_batch_pipeline.md` (the batch pipeline that replaced the global table);
+`AI_notes/policies/3D/refine3D_policy.md` sections 3-4, `AI_notes/policies/2D/solve2D_policy.md`,
+`AI_notes/notes/completed/prob_align_batch_pipeline.md` (the batch pipeline that replaced the global table);
 skills `simple-refine3d`, `simple-solve2d`, `simple-solve3d-importance-sampling`, `simple-modern-fortran`.

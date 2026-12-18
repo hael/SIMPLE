@@ -1105,7 +1105,7 @@ void simple_cpu_info(char *model, int model_len, int *nlogical, int *nphysical, 
 }
 
 /* ---- Read-only particle stack I/O without Fortran units ------------------------------------
- * Policy: doc/policies/particle_read_path_policy.md. Opens,
+ * Policy: AI_notes/policies/particle_read_path_policy.md. Opens,
  * positioned reads and closes on plain descriptors, safe to call from many threads at once; a
  * prefetcher thread serves positioned reads into caller-owned buffers. Failures return -errno. */
 

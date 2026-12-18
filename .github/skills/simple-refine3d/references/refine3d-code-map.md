@@ -17,7 +17,7 @@ For normal 3D refinement, the high-level call chain is:
 
 Read them in that order unless the task is tightly scoped.
 
-For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
+For public workflow policy, read `AI_notes/policies/3D/refine3D_policy.md` first.
 
 ## Ownership By Layer
 
@@ -117,7 +117,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   A particle final's mask, four curves and record (`final_measurement`), its
   validation (`final_fsc_valid`), its set (`remove_stale_final_names`) and the
   replay binding (`find_final_record`, `read_final_record`);
-  `doc/policies/3D/final_delivery_policy.md`.
+  `AI_notes/policies/3D/final_delivery_policy.md`.
 - `src/main/volume/simple_matcher_3Drec.f90`
   The reconstruction planes (`init_rec`, `prep_imgs4rec`, `gen_rec_plane`)
   and the reconstruction pass's bench record; the PCG worker groups the
@@ -164,7 +164,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
 - Does this affect both shared-memory and distributed refine3D?
 - Does it run on the distributed master's `(params, build)`, and does it add a project read or write there?
 - Does this change touch particle-domain work or assembled-volume work?
-- Does a policy doc in `doc/policies/` need to change with the code?
+- Does a policy doc in `AI_notes/policies/` need to change with the code?
 - Does the reprojection model stay the one source of matching references for the matcher and its pipeline?
 - Does reconstruction still take its images from the pass buffer or the records instead of a second stack read?
 - If multi-state `solve3D` activates a point group, does the symmetry-axis search remain state-local?

@@ -2,7 +2,7 @@
 # scripts/profile_build.sh — compile-time profiling harness for SIMPLE (Make generator).
 #
 # Records per-file compile times through a compiler launcher, plus the
-# whole-build numbers listed in doc/refactoring_notes/planned/
+# whole-build numbers listed in AI_notes/notes/planned/
 # contract_submodule_architecture.md section 8. Works on macOS (bash 3.2) and
 # Linux. Never runs `make install` (two worktrees would clobber one prefix).
 #

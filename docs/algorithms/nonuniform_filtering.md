@@ -147,14 +147,13 @@ high-frequency contribution during alignment. Rung 1 is nominally 20 Å and snap
 working grid. With the default 100 Å high-pass, detergent can still contribute in
 roughly the 100–20 Å band. The Butterworth response rolls off gradually.
 
-## High-resolution extension (retired 2026-09-16)
+## Why the ladder is static
 
-A sequential shell walk (`nu_refine=yes`) used to challenge the frontier of
-the finest populated label with the next unrepresented Fourier shell. Its
-acceptance criterion was equivalent to a local FSC above 0.5, conservative
-for the map and no better than the FSC=0.143 extent for the matching band,
-and it never let the regularized pair compete. A generated dense ladder
-replaced it for two days (2026-09-16 to 18) and regressed PfCRT. Matching now
+A sequential walk that challenged the finest populated label with the next
+unrepresented Fourier shell was tried and removed. Its acceptance criterion
+was equivalent to a local FSC above 0.5, conservative for the map and no
+better than the FSC=0.143 extent for the matching band, and it never let the
+regularized pair compete. A generated dense ladder regressed PfCRT. Matching
 uses the static ladder, with the regularized pair competing beside the finest
 retained rung when eligible.
 
@@ -176,12 +175,12 @@ carries a climb. With the band at the previous FSC=0.143 crossing the
 alignment never sees the shells beyond the crossing where the reference
 still holds signal; the crossing then moves at most about one shell per
 iteration and the orientation assignment crawls or freezes (PfCRT: 0/4 and
-1/9 restarts converged, 2026-09-16/18). That is underfitting: the
+1/9 restarts converged). That is underfitting: the
 sigma2-weighted objective, the stochastic assignment and the
 evidence-limited NU reference guard against fitting noise, and the runs
 with a 1.5x lead (PfCRT 10/10, +0.47 A of FSC per stage-6 iteration
-against +0.19 A) show no sign of it. The uncapped July 2026 ladder led by
-about 2x and froze 2 of 10 restarts, so the lead is bounded by the cut.
+against +0.19 A) show no sign of it. An uncapped ladder that led by
+about 2x froze 2 of 10 restarts, so the lead is bounded by the cut.
 
 ## Rationale
 
@@ -206,4 +205,3 @@ about 2x and froze 2 of 10 restarts, so the lead is bounded by the cut.
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
 - Matching bandwidth handoff:
   `src/main/strategies/search/simple_matcher_refvol_utils.f90`.
-- Policy: `doc/policies/NU/nonuniform_filtering_policy.md`.

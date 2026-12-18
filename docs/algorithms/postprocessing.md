@@ -175,7 +175,6 @@ current reference set, or for a final map its record. [Solve3D](solve3d.md#final
   `src/main/volume/simple_vol_pproc_policy.f90`.
 - A final's mask, curves, record and set are in `src/main/volume/simple_final_halfmaps.f90`;
   its displays and B fit are `write_final_displays` and `final_bfac_fit` in
-  `src/main/volume/simple_vol_pproc_policy.f90`; the policy is
-  `doc/policies/3D/final_delivery_policy.md`.
+  `src/main/volume/simple_vol_pproc_policy.f90`.
 - Iteration and final delivery are selected in
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`.

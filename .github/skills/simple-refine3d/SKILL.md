@@ -13,7 +13,7 @@ owns assembled-volume work.
 
 ## Start Here
 
-1. `doc/policies/3D/refine3D_policy.md`
+1. `AI_notes/policies/3D/refine3D_policy.md`
 2. `src/main/ui/simple/simple_ui_refine3D.f90`
 3. `src/main/exec/simple_exec_refine3D.f90`
 4. `src/main/commanders/simple/simple_commanders_refine3D.f90`
@@ -104,7 +104,7 @@ Preserve that split when refactoring.
   references `cart_refvols_{even,odd}.bin` when a Cartesian pass runs). Its
   header is the authority for the matching band. Volume assembly never
   refreshes matcher references.
-- Preserve the particle read contract (`doc/policies/particle_read_path_policy.md`):
+- Preserve the particle read contract (`AI_notes/policies/particle_read_path_policy.md`):
   a 3D search pass reads its share once into the pass buffer
   (`fill_pass_buffer`, `simple_matcher_ptcl_io.f90`), and the reconstruction
   after the assignment barrier copies from it. With `box_crop < box` the search
@@ -121,7 +121,7 @@ Preserve that split when refactoring.
   (`_stageNN_pproc`; `save_stage_volumes`), or
   `_stageNN_lp` for class averages, which are never postprocessed; add no other
   per-stage volume. A particle final delivers exactly the set of
-  `doc/policies/3D/final_delivery_policy.md` (`simple_final_halfmaps`); only a
+  `AI_notes/policies/3D/final_delivery_policy.md` (`simple_final_halfmaps`); only a
   class-average final writes `_raw_lp` (measured state FSC resolution, stage LP as fallback).
 - For multi-state `solve3D` with `pgrp_start != pgrp`, keep the symmetry-axis
   search and symmetrization state-local.
@@ -135,11 +135,11 @@ Preserve that split when refactoring.
 
 ## Adjacent Files Worth Reading
 
-- `doc/policies/3D/automasking_policy.md`
-- `doc/policies/3D/final_delivery_policy.md` (a particle final: mask, corrected FSC, displays, set)
-- `doc/policies/3D/reconstruct3D_policy.md`
-- `doc/policies/3D/separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md`
-- `doc/policies/NU/nonuniform_filtering_policy.md`
+- `AI_notes/policies/3D/automasking_policy.md`
+- `AI_notes/policies/3D/final_delivery_policy.md` (a particle final: mask, corrected FSC, displays, set)
+- `AI_notes/policies/3D/reconstruct3D_policy.md`
+- `AI_notes/policies/3D/separate_alignment_and_reconstruction_for_multistate_peak_mem_reduction.md`
+- `AI_notes/policies/NU/nonuniform_filtering_policy.md`
 - `src/main/strategies/search/simple_matcher_refvol_utils.f90` (reprojection model)
 - `src/main/volume/simple_halfmap_diagnostics.f90`
 - `src/main/nu_filt/*`

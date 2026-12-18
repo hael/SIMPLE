@@ -52,10 +52,10 @@ source files.
 
 The strategy owns roles, partitions and rounds; each producing module owns its
 part I/O; the commander owns the defaults. The refactorings that shaped it are
-recorded under `doc/refactoring_notes/`: `completed/flex_refactoring_plan_2026_10_06.md`,
+recorded under `AI_notes/notes/`: `completed/flex_refactoring_plan_2026_10_06.md`,
 the earlier audit beside it, and `completed/flex_on_simple_machinery_completed.md` with its report
 `completed/flex_on_simple_machinery_report.md` (FLEX on SIMPLE's reconstruction, weight set and
-clustering). There is no `doc/policies/flex_pca_policy.md`.
+clustering). There is no `AI_notes/policies/flex_pca_policy.md`.
 
 - `../strategies/parallelization/simple_flex_pca_strategy.f90`: shared-memory,
   distributed-master and worker strategies and the factory (`part=` is a
@@ -223,7 +223,7 @@ classes with the `balance=cavg` clustering (`cluster_cavgs_into_groups`), prepar
 through `transform_ptcls(keep_ft=.true.)`, owns the part files, the merge and the project
 writes; the commander (`../commanders/simple/simple_commanders_denoise.f90`) runs the one pass.
 Method and
-benchmarks: `doc/implementation_notes/completed/flex_cls_expansion_2026_10_01.md`.
+benchmarks: `AI_notes/notes/completed/flex_cls_expansion_2026_10_01.md`.
 
 ## `trajectory_denoise`
 
@@ -238,4 +238,4 @@ time, with rank, latent bandwidth and temporal bandwidth chosen by coefficient-s
 cross-validation; frames as given (no alignment), the whole trajectory or windows (`halfwin`), only
 frames of the same row parity pooled (`eo_pool`). It reuses `flex_cls_fit`; arrays in, arrays out;
 the commander (`../commanders/single/single_commanders_trajectory.f90`) does the stack I/O. Design,
-toy and validation: `doc/implementation_notes/completed/trajectory_denoise_flex.md`.
+toy and validation: `AI_notes/notes/completed/trajectory_denoise_flex.md`.

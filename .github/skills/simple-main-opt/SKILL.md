@@ -71,8 +71,8 @@ Silent ones first: nothing reports these.
 - `pcg_solve` needs `apply` and `precond` symmetric positive definite. Non-positive curvature returns
   `stop_reason='indefinite'`, `converged=.false.`, no error (one cold retry if `cold_restart` and the
   start was warm): the caller checks. `rtol <= 0` runs `maxits`. Contract:
-  `doc/policies/3D/reconstruct3D_policy.md`.
-- `nlcg_solve` (contract: `doc/policies/3D/wave_model_policy.md` 6.1): `indefinite` and `no_descent`
+  `AI_notes/policies/3D/reconstruct3D_policy.md`.
+- `nlcg_solve` (contract: `AI_notes/policies/3D/wave_model_policy.md` 6.1): `indefinite` and `no_descent`
   return without error; `line_losses` compare only with each other within one iteration, not with
   `eval`; `project` must satisfy P^2 = P. Both engines stop (`THROW_HARD`) on a size mismatch and
   when the first dot(r,z) <= 0 (preconditioner not positive definite).

@@ -1,6 +1,6 @@
 """final_rec_cleanup -- exercise the solve3D cleanup allowlist on a disposable particle-final set.
 
-The set of doc/policies/3D/final_delivery_policy.md survives byte for byte; names it retired and replay
+The set of AI_notes/policies/3D/final_delivery_policy.md survives byte for byte; names it retired and replay
 scratch are removed. Argument: the cleaner (default: scripts/tools/clean_solve3D_dirs.sh).
 """
 import hashlib

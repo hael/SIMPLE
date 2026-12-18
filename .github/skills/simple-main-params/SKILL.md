@@ -86,5 +86,5 @@ commanders and `builder%init_params_and_build_*` (`src/main/builder/simple_build
 
 ## See also
 
-`doc/policies/layering_and_project_ownership_policy.md` (sections 4, 6), `doc/policies/ui_layer_policy.md`
+`AI_notes/policies/layering_and_project_ownership_policy.md` (sections 4, 6), `AI_notes/policies/ui_layer_policy.md`
 (defaults); skills `simple-main-ui`, `simple-main-builder`.

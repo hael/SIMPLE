@@ -56,4 +56,3 @@ sampling keeps an initially larger state from winning solely through better angu
 - Frequency schedule: `src/main/refine3D/simple_refine3D_stage_plan.f90`.
 - State assignment: `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` and
   `src/main/strategies/search/probabilistic/simple_strategy3D_prob.f90`.
-- Policy: `doc/policies/heterogeneity/refine3D_states_policy.md`.

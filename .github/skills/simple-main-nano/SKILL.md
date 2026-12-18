@@ -57,7 +57,7 @@ Silent ones first: nothing reports these.
 
 - `simple_nanoparticle.f90`: `identify_atomic_pos` (detection), `fit_density_model` (the model and its
   products), `fillin_atominfo` (statistics). `simple_nano_density.f90`: its header gives the model and
-  the fit order (`doc/implementation_notes/completed/atomic_density_model.md`).
+  the fit order (`AI_notes/notes/completed/atomic_density_model.md`).
 - `simple_atomic_species.f90` (`call_atomic_species`) on the image-free `simple_nano_species.f90`.
 - `simple_atoms.f90` serves all of SIMPLE (simulation, masks, volume ops, `element_exists` in the
   parameter parser, the PCG prior). `convolve`/`pdb2mrc` make the truth maps of the state fixture and
@@ -75,5 +75,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/implementation_notes/completed/species_discovery_completed.md`, `.../completed/trajectory_solve3D.md`;
+`AI_notes/notes/completed/species_discovery_completed.md`, `.../completed/trajectory_solve3D.md`;
 skills `simple-main-motion`, `simple-cluster-cavgs-quality` (`nano` context), `simple-main-flex`.

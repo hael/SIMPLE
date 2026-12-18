@@ -17,8 +17,8 @@ decides convergence.
 
 ## Read First
 
-1. `doc/policies/2D/solve2D_policy.md` (with
-   `doc/policies/particle_read_path_policy.md` for particle reads)
+1. `AI_notes/policies/2D/solve2D_policy.md` (with
+   `AI_notes/policies/particle_read_path_policy.md` for particle reads)
 2. `src/main/ui/simple/simple_ui_refine2D.f90`
 3. `src/main/exec/simple_exec_refine2D.f90`
 4. `src/main/commanders/simple/simple_commanders_refine2D.f90`
@@ -29,7 +29,7 @@ decides convergence.
    `simple_cavg_sums.f90`, `simple_class_frcs.f90`
 
 If fractional update or probabilistic sampling is involved, also read
-`doc/policies/importance_sampling_fractional_update_policy.md`.
+`AI_notes/policies/importance_sampling_fractional_update_policy.md`.
 
 ## Ownership Map
 
@@ -115,7 +115,7 @@ If fractional update or probabilistic sampling is involved, also read
 - After distributed assembly the master writes only the `cls2D`, `cls3D`,
   `out` and particle segments; do not reread the particle segment there. It
   writes `ptcl2D` more than once per iteration (once the sample is drawn, in
-  `merge_algndocs`, after assembly and at the iteration's end; `doc/policies/2D/solve2D_policy.md`,
+  `merge_algndocs`, after assembly and at the iteration's end; `AI_notes/policies/2D/solve2D_policy.md`,
   "Project segments"): do not add a write.
 - `sigma2_anneal=yes` schedules the scoring-noise weight per stage in `set_cline_refine2D_stage`
   (`sigma2_weight_start|end`: 0 before the penultimate stage, 0 to 0.5, then 0.5 to 1; the terminal pass 1,

@@ -11,7 +11,7 @@ routine and ends; controllers (`exec_solve3D`, `exec_solve2D`, `exec_refine3D_wo
 `refine3D_states`) sequence whole programs. Not here: a part of a stage
 another workflow runs (`strategies/parallelization`: `<x>_exec(params, build, ...)` with
 `run_<x>(cline)`), stage ladders (`solve/`), numerics (domain folders), `commanders/stream` (skill
-`simple-main-stream`). Rules: `doc/policies/layering_and_project_ownership_policy.md`.
+`simple-main-stream`). Rules: `AI_notes/policies/layering_and_project_ownership_policy.md`.
 
 ## Rules
 
@@ -76,5 +76,5 @@ builds with `USE_GTK=OFF`; a new GTK commander goes here, never in `simple/`.
 
 ## See also
 
-`doc/policies/test_environment_policy.md`; skills `simple-main-builder` and `simple-main-solve`,
+`AI_notes/policies/test_environment_policy.md`; skills `simple-main-builder` and `simple-main-solve`,
 `simple-main-strategies-parallelization`, `simple-main-params`, `simple-main-exec`.

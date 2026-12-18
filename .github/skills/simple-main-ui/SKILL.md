@@ -8,7 +8,7 @@ description: Use when working in SIMPLE's src/main/ui subsystem, including progr
 Owns the `ui_program` descriptors of every program (name, executable, project requirement, inputs,
 visibility, requirement groups), the shared input metadata, the private programs' required keys and
 the JSON written from them. Not here: the accepted keys and their defaults (`params/`; the UI
-publishes defaults), routing (`exec/`), behaviour. Rule set: `doc/policies/ui_layer_policy.md`.
+publishes defaults), routing (`exec/`), behaviour. Rule set: `AI_notes/policies/ui_layer_policy.md`.
 
 ## Rules
 
@@ -78,5 +78,5 @@ fails silently when it is missed: `references/cli_change_chain.md`.
 
 ## See also
 
-`doc/policies/ui_layer_policy.md`, `doc/for_developers/onboarding/gui_onboarding.md`; skills
+`AI_notes/policies/ui_layer_policy.md`, `docs/guides/gui_onboarding.md`; skills
 `simple-main-params`, `simple-main-exec`.

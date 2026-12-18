@@ -16,10 +16,8 @@ The application does not compare movie particles with reference images,
 estimate new trajectories, or write a newly refined motion model.
 
 This is distinct from [reference-free motion correction](motion_correction.md),
-which estimates the initial global and local motion. The
-[workflow policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/fractionate_model_policy.md) owns the current
-execution, scientific, project and output contracts; this chapter explains the
-algorithm.
+which estimates the initial global and local motion. This chapter explains the algorithm; the execution, project and output
+contracts are kept in the maintainers' record.
 
 ## Model
 
@@ -180,7 +178,7 @@ maps and FSC curves. Existing state-map/FSC registrations are removed from the
 copy before publishing interval products; the source interval project stays
 unchanged. Reconstruction directories must not already exist.
 
-Reconstruction uses PCG (gridding until 2026-12-02), `objfun=cc`, `ml_reg=no`, and
+Reconstruction uses PCG, `objfun=cc`, `ml_reg=no`, and
 `cc_emit_sigma=no`. There is no sigma2 bootstrap, loading, whitening, or
 emission. Maps use the saved 3D orientations, residual translations, CTF
 metadata, the interval stacks' native geometry, and the supplied `pgrp` and
@@ -214,8 +212,7 @@ program's own distributed PCG master.
 
 The `_even_unfil.mrc` and `_odd_unfil.mrc` maps are the unregularized base
 half volumes, solved on the spherical support at `mskdiam` (real-space float32).
-Until 2026-12-02 the gridding route exported them before the spherical mask; a
-PCG map is never solved without one. The FSC surface describes the same pair.
+A PCG map is never solved without the spherical mask. The FSC surface describes the same pair.
 
 After all intervals complete, usable state-1 dose metadata produce a
 `dose_series.txt` manifest at the run root. Each row names the `_unfil` even/odd

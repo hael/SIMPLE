@@ -194,9 +194,7 @@ scripts/run_fast_gate.sh build
 Its log and per-suite timing report are written under `build/test_runs/`.
 The `simple_test_exec test=units` command also runs the fast unit suites in
 one process; the build gate runs the area suites separately and additionally
-performs the static checks. See the
-[test environment policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/test_environment_policy.md)
-for library and high-level workflow tests.
+performs the static checks. `simple_test_exec test=list` lists the library and high-level workflow tests.
 
 ## Building without GTK (HPC clusters)
 
@@ -262,8 +260,8 @@ NVIDIA cards, where `mlx=auto` is not recommended yet. To build without it, pass
 `--exclude-mlx` to the build helpers or `-DUSE_MLX=OFF` to CMake: nothing of the
 library is then fetched, compiled or linked. To build a local checkout of
 mlx-fortran as it is, set `-DSIMPLE_MLXF_SOURCE_DIR=<checkout>` once on the build
-tree. The contract, the tests and the measurements are in the
-[MLX backend policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/mlx_backend_policy.md).
+tree. The contract, the tests and the measurements are kept in the maintainers' record in
+the `AI_notes` folder of the repository.
 
 ## GUI build with NICE (New Interface for CryoEM)
 
@@ -381,8 +379,8 @@ source archives on a connected machine, then copy the archives into the same
 additionally needs its Python packages and web-asset tooling available; the
 source-archive cache alone does not provide an offline NICE installation.
 
-The numerical-provider details and threading limits are documented in the
-[BLAS policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/blas_policy.md).
+The numerical-provider details and threading limits are kept in the maintainers'
+record in the `AI_notes` folder of the repository.
 
 ## Updating an existing checkout
 

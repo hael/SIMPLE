@@ -1,7 +1,7 @@
 # Stream stages, their folders and the files they share
 
 Reference for `simple-main-stream`: what each process owns and hands on. The contracts are in
-`doc/policies/stream/` (index and per-stage diagrams in its README); this page is the map.
+`AI_notes/policies/stream/` (index and per-stage diagrams in its README); this page is the map.
 
 ## Processes
 
@@ -32,7 +32,7 @@ map does not list gets group 1).
 
 - Each stage writes only in its own folder; downstream reads its completed folder. Nothing locks:
   sequencing (temporary name, rename, settle time in `stream_watcher`) is the protocol.
-- Exceptions (`doc/policies/layering_and_project_ownership_policy.md`, section 8): the pool and
+- Exceptions (`AI_notes/policies/layering_and_project_ownership_policy.md`, section 8): the pool and
   its `refine2D_distr` master take turns on `refine2D.simple` and `sigma2_state.bin` (the pool
   writes only while `available()`; the master touches `REFINE2D_FINISHED` when done); the pool's
   final write puts `TERM_STREAM` in the folder of the iteration it cancelled (`async=yes` masters
@@ -42,7 +42,7 @@ map does not list gets group 1).
   (`simple_qsys_job_record`, `qsys_async_job`); a stage's `finalize` cancels its jobs, and a
   restart sets aside a folder whose job recorded itself and wrote no status (`fresh_job_dir`,
   `<folder>_unfinished<k>`).
-- What survives a restart (markers, records, numbering): `doc/policies/stream/restart_policy.md`,
+- What survives a restart (markers, records, numbering): `AI_notes/policies/stream/restart_policy.md`,
   section 4; each stage's module header has a RESTART paragraph.
 
 ## The master's parts (`src/main/stream/master`)
@@ -53,7 +53,7 @@ map does not list gets group 1).
 - `simple_stream_master_meta_store`: the latest message per type; `clear_stage` on a restart.
 - `simple_stream_master_gui_commands`: parses the GUI's answer; drops oversized selections.
 - `simple_stream_master_resources`: threads and parts of every stage and its jobs, with
-  `SIMPLE_STREAM_<SET>_*` overrides (README of `doc/policies/stream/`).
+  `SIMPLE_STREAM_<SET>_*` overrides (README of `AI_notes/policies/stream/`).
 
 ## Shared modules (`src/main/stream/shared`) and support
 
@@ -77,7 +77,7 @@ is one queued script: `calc_pspec`, then `refine2D_distr` through `simple_privat
 `commander_refine2D`, workers `prg=refine2D`) with `stream2d=yes`, `maxits=1` from `startit`, the
 working `box_crop`/`smpd_crop`/`msk_crop`. `simple_stream_refine2D_utils` holds the stateless
 helpers (clean-up, iteration files, publications, class draws). Schedule, sampling, dimensions,
-snapshots: `doc/policies/stream/pool2D_policy.md`.
+snapshots: `AI_notes/policies/stream/pool2D_policy.md`.
 
 ## p07
 
@@ -88,4 +88,4 @@ kept in `state_refs/`; each later publication is merged into rows that only grow
 in `src/main/class`), rejected by fit, mapped to its particles and refined locally with states fixed
 (`refine3D refine=cont`) in `assign/it_<n>/`. The method (rules, check, mapping, seeds, command
 lines) is `src/main/solve/simple_state_assignment.f90`.
-`doc/policies/stream/stream_3D_ingestion_policy.md` sections 4, 9 and 10.
+`AI_notes/policies/stream/stream_3D_ingestion_policy.md` sections 4, 9 and 10.

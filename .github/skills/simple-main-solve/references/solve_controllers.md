@@ -1,7 +1,7 @@
 # `src/main/solve`: the stage controllers and what a stage change must keep
 
-The workflow rules are in `doc/policies/3D/solve3D_policy.md` (section 3: the stage controller),
-`doc/policies/2D/solve2D_policy.md` and `doc/policies/3D/solve3D_addon_policy.md`.
+The workflow rules are in `AI_notes/policies/3D/solve3D_policy.md` (section 3: the stage controller),
+`AI_notes/policies/2D/solve2D_policy.md` and `AI_notes/policies/3D/solve3D_addon_policy.md`.
 
 ## Files
 

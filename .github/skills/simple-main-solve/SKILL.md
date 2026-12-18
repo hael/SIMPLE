@@ -18,5 +18,5 @@ run manifest and add-on report, and the state assignment used by stream stage p0
   when the add-on must replay it.
 
 [The stage guide](references/solve_controllers.md) covers the ordering, handoffs and registered
-suites. The workflow policies are `doc/policies/2D/solve2D_policy.md` and
-`doc/policies/3D/solve3D_policy.md`.
+suites. The workflow policies are `AI_notes/policies/2D/solve2D_policy.md` and
+`AI_notes/policies/3D/solve3D_policy.md`.

@@ -78,5 +78,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/policies/phase_shift_ctf_policy.md`, `doc/policies/microscope_parameters_policy.md`,
+`AI_notes/policies/phase_shift_ctf_policy.md`, `AI_notes/policies/microscope_parameters_policy.md`,
 `docs/algorithms/ctf_estimation.md`; skills `simple-main-image`, `simple-main-project`, `simple-main-motion`.

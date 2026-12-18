@@ -119,9 +119,8 @@ $$
 T_i=\frac{\pi\,\mathrm{wsqsum}_i}{2\,\mathrm{pftsz}},
 $$
 
-the particle's noise temperature, several hundred to a thousand on PfCRT
-(measured 2026-10-22, doc/implementation_notes/completed/pose_marginalization.md,
-sections 3 and 14). A draw from `n` candidates uses
+the particle's noise temperature, several hundred to a thousand on PfCRT.
+A draw from `n` candidates uses
 
 $$
 w_j=\exp[-\beta T_i(d_j-d_{\min})],\qquad p_j=\frac{w_j}{\sum_\ell w_\ell},
@@ -137,18 +136,16 @@ in expectation-maximization refinement.
 
 The randomness of the in-plane draw is load-bearing: it is what keeps the
 direction assignment diverse against the references' memory of where each
-particle was last put (the self-reinforcement of the same note, 1-7 nats
-on the own half). Scoring every entry at its best grid rotation instead
-($K_{\mathrm{inpl}}=1$, tried as a switch on 2026-10-23 and removed again) takes the
-search noise out as intended but traps the run: 5 of 10 PfCRT restarts
-ended near 7 A against 4.0-4.6 A for the other 5 and 4.0 A for the draw
-(`PfCRT_posterior/greedy_inpl`). The in-plane angle a particle ends with is
+particle was last put (a self-reinforcement of 1-7 nats on the particle's
+own half). Scoring every entry at its best grid rotation instead
+($K_{\mathrm{inpl}}=1$) takes the search noise out as intended but traps the
+run: 5 of 10 PfCRT restarts ended near 7 A against 4.0-4.6 A for the other 5
+and 4.0 A for the draw. The in-plane angle a particle ends with is
 the continuous refinement's in either case; what the draw buys is the
 diversity of the direction assignment.
 
-Before the posterior (until 2026-10-24) the in-plane rotation was drawn by
-the untempered softmax $\exp[-(d_j-d_{\min})]$ over the best $K_{\mathrm{inpl}}$
-rotations. The angular threshold set the truncation:
+The posterior replaced an untempered softmax $\exp[-(d_j-d_{\min})]$ over the
+best $K_{\mathrm{inpl}}$ rotations, truncated by an angular threshold:
 
 $$
 \begin{aligned}
@@ -157,10 +154,10 @@ K &= \min(n,\max(1,\lfloor\mathrm{athres}\cdot n/180\rfloor)),\\
 \end{aligned}
 $$
 
-With `prob_athres` at 10 degrees and $T_i$ in the hundreds, this was
+With `prob_athres` at 10 degrees and $T_i$ in the hundreds, that was
 effectively a uniform draw within `athres` of the best rotation. On PfCRT,
 the draw was more than a nat worse than the best grid pose for 17-27% of the
-particles (the note, section 14). As the alignment settled, the measured
+particles, and as the alignment settled, the measured
 in-plane change shrank and narrowed the draw. The SHC strategies of the early
 2D stages keep their own samplers.
 
@@ -177,10 +174,9 @@ percent of $\mathrm{nspace}$ as they settle. The neighbourhood table refines the
 `npeaks_inpl` lowest per state, the 2D
 dense table a tenth of the classes (at most `npeaks_inpl`) and the sparse
 table its annealed `smpl_ncls`. Sizing it by the row's own posterior mass
-instead (tried 2026-10-25: the entries holding 99% of the tempered mass, each
-at least 1%, the mode always) broke PorF: stages 3 and 4 a little worse,
-stage 5 at 7.8-8.0 A against 4.9-6.8 A in ten restarts (the note, section 19,
-item 10). The row's losses are conditional on the one seed shift and the
+instead (the entries holding 99% of the tempered mass, each at least 1%, the
+mode always) breaks PorF: stages 3 and 4 a little worse, stage 5 at 7.8-8.0 A
+against 4.9-6.8 A in ten restarts. The row's losses are conditional on the one seed shift and the
 previous band, so after a band jump the posterior is sharp around poses
 fitted at the coarser band, and only refining many candidates lets the shift
 search re-rank them: the refinement is the search, and its breadth must come
@@ -194,20 +190,18 @@ ranking is flat deep down: winners by chance). `shift_prior=yes` is the
 experiment against that: the tables' shift searches carry a Gaussian prior
 on the shift's distance from the seed, width the previous iteration's shift
 variance, so a wandering wrong reference pays what it was gaining and the
-true one near its seed pays nothing (the note, section 19, item 11).
+true one near its seed pays nothing.
 
 ## Assignment
 
-The rows are consumed particle by particle (2026-10-23; the only assignment
-since 2026-10-24, when the class-balanced frontier was deleted from every
-table): each particle's reference is one draw from its own row by the
+The rows are consumed particle by particle: each particle's reference is one draw from its own row by the
 tempered posterior above, within the state of its closest reference, $T_i$
 kept with the row by the fill. Particles are assigned to
 references; no reference is forced to be populated, and no particle takes
 an argmin. The stage then ends on the resolution exit or its budget, not on
 the pose overlap (the committed pose is a draw and stable from a stage's
 first iterations). The 2D class assignment is the same per-particle draw
-over the row (`solve2D_policy.md`); the neighbourhood tables follow the rule
+over the row ([solve2D](solve2d.md)); the neighbourhood tables follow the rule
 on their candidate store (the state of the closest valid candidate, one
 draw within it), the current pose among the candidates so that the draw is
 an acceptance step and not a forced move.
@@ -218,36 +212,26 @@ components the stage searches, so at solve3D's stages 1-2 (rings 2-5 on a
 physical posterior is flat there and a delta later; the ladder is itself a
 cooling schedule. In ten streptavidin restarts at beta 0.3, with the current
 pose missing from the shc neighbourhood's candidates, stages 1-2 did nothing
-and stage 3 solved the structure from scratch (the note, section 19); the
-incumbent is a candidate since, and whether the early stages also need a
-colder draw is the open measurement (the `prob_beta_ini` override of stages
-1-2 was removed 2026-10-29 with the other tempering inputs). `prob_beta` is the
+and stage 3 solved the structure from scratch; the current pose is therefore
+always a candidate. `prob_beta` is the
 search's annealing knob, since at the physical temperature the posterior
 over directions is a delta once the map has any resolution (n_eff 1.0-1.2)
-and the map-pose alternation then stops at the nearest fixed point (section
-17 of the note). A refine3D run with `prob_beta_end` searches flat at
+and the map-pose alternation then stops at the nearest fixed point. A refine3D run with `prob_beta_end` searches flat at
 `prob_beta` until neither FSC 0.5 nor FSC 0.143 gained on the previous
 iteration, then anneals geometrically to `prob_beta_end` over the next five
 iterations and ends (the annealing tail); solve3D does so on its last
-stage, to 1, so the final map is weighted at the physical posterior. The
-design and its measurements are in
-`doc/implementation_notes/completed/pose_marginalization.md`.
+stage, to 1, so the final map is weighted at the physical posterior.
 
-### The balanced frontier, deleted
+### Why there is no balanced assignment
 
-Until 2026-10-24 the tables consumed the table as one global assignment
-problem: for each reference, sort its particles by `d_ij`; each reference
-keeps a head, its best still-unassigned particle; until every particle is
-assigned, draw one reference from the softmax over the head losses
-(truncated to the best `K` heads), give it its head particle and advance
-the heads. Every reference competed at every step and a winning reference
-took exactly one particle, so populations evened out without quotas: a
-stochastic greedy matching between particles and references, which forced
-every reference to be populated whether or not any particle's data put it
-there. Hans, 2026-10-24: methodologically it makes no sense; particles are
-assigned to references, not references to particles. It was deleted from
-the dense 3D table, the 2D tables and the neighbourhood table, with its
-samplers and reference tests (the note, section 19).
+An earlier design consumed the whole table as one global assignment problem:
+each reference kept a head, its best still-unassigned particle, and one
+reference at a time was drawn from the softmax over the head losses and given
+its head particle. Populations evened out without quotas, but every reference
+was forced to be populated whether or not any particle's data put it there.
+That has the direction of the inference backwards: particles are assigned to
+references, not references to particles, so every table assigns particle by
+particle.
 
 Neighborhood variants (`prob_neigh`) restrict which references are scored
 for each particle: a stochastic subset (`shc`, `snhc`), the projection
@@ -346,5 +330,3 @@ on its own would be too noisy to align against.
   `simple_strategy2D_matcher.f90`; the master's sample draw:
   `src/main/strategies/parallelization/simple_refine3D_strategy.f90` and
   `simple_refine2D_strategy.f90`.
-- Policy: `doc/policies/importance_sampling_fractional_update_policy.md`;
-  the design: `doc/implementation_notes/completed/prob_align_batch_pipeline.md`.

@@ -16,7 +16,7 @@ The scientific introduction and exercises are adapted from the SIMPLE Tutorial
 2017 by Dominika Elmlund and Hans Elmlund, with contributions from Cyril Reboul
 and Michael Eager. The examples below use beta-galactosidase in place of the
 original proteasome, TRPV1, and ribosome exercises. The
-[original LaTeX tutorial](https://github.com/hael/SIMPLE/blob/master/doc/simple_tutorials/Tutorials.tex) remains available as a historical
+[original LaTeX tutorial](https://github.com/hael/SIMPLE/blob/master/docs/media/simple_tutorials/Tutorials.tex) remains available as a historical
 reference for SIMPLE 2.5; its command lines are obsolete.
 
 ## 1. Prepare the data and working directory
@@ -111,7 +111,7 @@ identify which project each step consumes. If you run extra steps or restart
 jobs, use the directory names actually printed by SIMPLE in later commands.
 
 These commands target local workstation execution. For cluster setup, see
-the repository's [SLURM guide](https://github.com/hael/SIMPLE/blob/master/doc/how2s/how2slurm.md)
+the [SLURM guide](../../guides/slurm.md)
 and your site's scheduler configuration. The 2017 `simple_distr_config.env`
 example is not a configuration template for this workflow.
 
@@ -508,5 +508,5 @@ See [relocating project data](../../guides/relocating_project_data.md) when movi
 
 For related tasks, see [Project workflows](../../guides/project_workflows.md),
 or browse the [command reference](../../reference/index.md).
-The [2017 source and figures](https://github.com/hael/SIMPLE/tree/master/doc/simple_tutorials)
+The [2017 source and figures](https://github.com/hael/SIMPLE/tree/master/docs/media/simple_tutorials)
 remain available for historical context.

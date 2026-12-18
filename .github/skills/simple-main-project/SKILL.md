@@ -10,7 +10,7 @@ description: Use when working in SIMPLE's src/main/project subsystem, including 
 their I/O, the part-document merge and the `out` registry; companions own one-maker state
 (`simple_eo_partition`, `simple_state_weight_set`, `simple_ptcl_layout`, `simple_project_superset`).
 When the file is written is the caller's decision: one owner per file, workers write part files
-(`doc/policies/layering_and_project_ownership_policy.md` section 5). Format: `simple_binoris.f90`.
+(`AI_notes/policies/layering_and_project_ownership_policy.md` section 5). Format: `simple_binoris.f90`.
 
 ## Rules
 
@@ -79,5 +79,5 @@ layout. See item 8 in the [solve stage guide](../simple-main-solve/references/so
 
 ## See also
 
-`doc/policies/project_stack_indexing_policy.md`, `doc/policies/3D/solve3D_addon_policy.md`
+`AI_notes/policies/project_stack_indexing_policy.md`, `AI_notes/policies/3D/solve3D_addon_policy.md`
 (superset); skills `simple-main-ori` (records), `simple-main-builder`, `simple-main-sigma2`.

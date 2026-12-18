@@ -15,25 +15,31 @@ gate fails on an edit made here.
 A policy states the contract the code keeps, this file states how work is done, and a skill is the summary
 for a kind of task. Where a skill differs from the other two, they hold, and the difference is a defect to
 fix first. Where a document differs from the code, find out which is wrong before you change either.
+
+The documentation has two areas, one per reader (`scripts/house/documentation_policy.md`). `AI_notes/` is the
+record the agents keep for each other and the maintainer: `policies/` (the contracts, indexed in its `README.md`),
+`specification/` (the code as built: `architecture_principles.md`, the register of the rules the three share; the
+glossary; the generated code map), `notes/` (one note per piece of work, in `planned/`, `completed/` or `rejected/`)
+and `guides/` (how work is done here). Work that needs a design before code gets one living note with the contract,
+the plan, the review findings and the validation criteria. `docs/` holds the pages for people who use the code,
+review its method or start to contribute; they carry no dates, status or paths into the record. A change users can
+see is written for both: in full in the record, in `docs/` as a user needs it.
 <!-- house:end -->
 
-- `doc/architecture_principles.md`: the register of the house rules SIMPLE shares with XEMA and mlx-fortran:
-  what was adopted, adapted or rejected, why, and what is still open.
-- `doc/policies/`: the contracts, with an index in its `README.md`. `doc/` is often more current than code
-  comments: check the policies and `doc/refactoring_notes/` before a refactoring.
-- `doc/implementation_notes/` and `doc/refactoring_notes/`, each with `planned/`, `completed/` and `rejected/`:
-  the plans and what became of them. Work that needs a design before code gets one living note with the contract,
-  the plan, the review findings and the validation criteria; no parallel specification and plan documents
+- `AI_notes/README.md`: the map of the record. `AI_notes/specification/architecture_principles.md` says what was
+  adopted, adapted or rejected of the shared rules, why, and what is still open.
+- `AI_notes/policies/` and `AI_notes/notes/` are often more current than code comments: check them before a
+  refactoring. `AI_notes/notes/README.md` indexes the open work; no parallel specification and plan documents
   unless the maintainer asks for them.
-- `doc/how2s/how2write_agent_plans.md`: how a plan for an agent is written: pinned base, numbered quantified
+- `AI_notes/guides/how2write_agent_plans.md`: how a plan for an agent is written: pinned base, numbered quantified
   decisions, an exit per phase, floors tagged by origin and frozen before the run they judge, a file table,
   stop conditions.
-- `docs/`: the published MkDocs site (algorithm chapters, guides, command reference, tutorials), moved out of
-  `doc/` on 2026-12-03 (skill `simple-docs-site`).
-- `doc/code_overview/`: the generated map, `code_base_map.md`, and the indexes of modules, procedures and symbols
+- `docs/`: the published MkDocs site (algorithm chapters, guides, command reference, tutorials; skill
+  `simple-docs-site`). `docs/media/` holds the sources of figures and slides, off the site.
+- `AI_notes/specification/`: the generated map, `code_base_map.md`, and the indexes of modules, procedures and symbols
   in `fortran-indexes/`. After a relevant change run
-  `perl scripts/generate_codeoverview.pl --root . --out doc/code_overview/code_base_map.md` and
-  `perl scripts/tools/gen_fortran_indexes.pl --root src --out doc/code_overview/fortran-indexes`. A map is no
+  `perl scripts/generate_codeoverview.pl --root . --out AI_notes/specification/code_base_map.md` and
+  `perl scripts/tools/gen_fortran_indexes.pl --root src --out AI_notes/specification/fortran-indexes`. A map is no
   authority: verify an important claim in the source, the production caller and the Git history.
 
 ## Before editing
@@ -78,9 +84,9 @@ Routing:
   fractional-update / nonuniform skill if the task touches those contracts.
 - 2D workflow or class-average restoration → `simple-solve2d`.
 - Streaming particle sieving / sieve rejection → read `simple-main-stream` and
-  `doc/policies/sieving_and_rejection/ptcl_sieve_policy.md` before changing sieve lifecycle or particle-state
+  `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md` before changing sieve lifecycle or particle-state
   cleanup.
-- Other stream pipeline changes → read `simple-main-stream` and the matching policy in `doc/policies/stream/`
+- Other stream pipeline changes → read `simple-main-stream` and the matching policy in `AI_notes/policies/stream/`
   (reference generation, 3D ingestion, pool 2D, IPC, restart) before changing that contract.
 - `model_cavgs_rejection` / class-average quality backend → `simple-cluster-cavgs-quality`.
 - Calling code dead, unused or test-only, or making it private, deleting or renaming it → `simple-dead-code`.
@@ -122,7 +128,7 @@ code and living docs and leave the old ones in dated history docs.
   checks, the Fortran policy and the common passages of this file. SIMPLE has the master copy; a change there is
   stamped and copied to the other two (`scripts/house/check.py --stamp`, `--copy-to`; skill
   `simple-architecture`).
-- `doc/`: architecture, policy, and refactoring notes; `docs/`: the published site.
+- `AI_notes/`: the record (policies, specification, notes, guides for agents); `docs/`: the published site.
 - `nice/`: optional web/UI layer.
 
 ## Working rules
@@ -149,7 +155,7 @@ code and living docs and leave the old ones in dated history docs.
 
 ### Layering and project I/O
 
-`doc/policies/layering_and_project_ownership_policy.md` is the rule set; read it before adding or changing a
+`AI_notes/policies/layering_and_project_ownership_policy.md` is the rule set; read it before adding or changing a
 commander, a strategy routine, a worker step or any code that reads or writes an `sp_project`. Its section 8
 lists where the code does not follow it yet; do not add to that list.
 

@@ -35,8 +35,8 @@ imposed by inserting every symmetry-related orientation of each particle.
 
 ## Accumulation
 
-SIMPLE has one 3D reconstruction, preconditioned conjugate gradients (PCG);
-the gridding reconstruction was removed on 2026-12-02. The particle loop runs
+SIMPLE has one 3D reconstruction, preconditioned conjugate gradients (PCG).
+The particle loop runs
 once, to build two accumulators per state and half:
 
 $$
@@ -57,8 +57,7 @@ half of the lattice is stored; Friedel symmetry supplies the rest.
 Planes enter the accumulators in batches (`accumulate_batch`). Under the
 probabilistic modes' weighted insertion (`topk` > 1) a particle's extra poses
 are further weighted entries from the same observation (`rec_extra_entries`). The batch walk gives the
-same accumulators byte for byte at every team size, range count and chunk size; the policy
-is `doc/policies/3D/reconstruct3D_policy.md`, and
+same accumulators byte for byte at every team size, range count and chunk size, and
 `simple_test_exec test=rec3D_accum_bench` times it.
 
 ## Solve
@@ -242,5 +241,3 @@ is exact.
 - Half-map diagnostics (FSC, cFAR): `src/main/volume/simple_halfmap_diagnostics.f90`.
 - PCG operator and solver: `src/main/volume/simple_reconstructor.f90`;
   orchestration in `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
-- Policies: `doc/policies/KB_Interpolation_Policy.md`,
-  `doc/policies/3D/reconstruct3D_policy.md`.

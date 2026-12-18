@@ -11,7 +11,7 @@
 
 This folder is the same, byte for byte, in the three repositories (check house_copy). SIMPLE holds the master
 copy: change it there, stamp it and copy it. It also holds the formatter of declarations, align_fortran_decls.py, and
-the texts the three share: fortran_policy.md, declaration_layout.md and agents_blocks.md; after a change to the last
+the texts the three share: fortran_policy.md, declaration_layout.md, documentation_policy.md and agents_blocks.md; after a change to the last
 run `check.py instructions --write` in each repository. What differs between the repositories is in two files of their
 own:
   scripts/house_profile.py   the folders, the import tiers, what is test code, the checks of the repository alone
@@ -35,7 +35,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.dirname(HERE)
 # the shared checks in the order they run; a repository cannot leave one out
 SHARED = ['house_copy', 'instructions', 'descr', 'guide_imports', 'omp_allocatable', 'submodule_linkage',
-          'import_tiers', 'comment_refs', 'optional_last', 'code_forms', 'use_only', 'visibility', 'decl_layout']
+          'import_tiers', 'comment_refs', 'optional_last', 'code_forms', 'use_only', 'visibility', 'decl_layout',
+          'doc_layout', 'human_docs']
 LEDGER = os.path.join('scripts', 'house_ledger.txt')
 PROFILE = os.path.join('scripts', 'house_profile.py')
 

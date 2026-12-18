@@ -76,5 +76,4 @@ write of `ptcl2D` and `ptcl3D`.
 
 The keys are existing ones with this program's defaults: `nsample`, `ncls`, `lp`, `lpstop`, `shift_sigma`.
 `nparts` runs both refine2D runs distributed. The workflow test is `center_ptcls`
-(`doc/policies/test_environment_policy.md`); the design and the measurements are in
-`doc/implementation_notes/completed/center_ptcls.md`.
+(`simple_test_exec test=center_ptcls`).

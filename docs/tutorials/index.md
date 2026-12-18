@@ -17,5 +17,5 @@ The tutorial includes dataset settings, command lines, example images, and
 guidance for inspecting the results.
 
 For individual tasks, browse the [Guides](../guides/index.md). The
-[2017 tutorial](https://github.com/hael/SIMPLE/blob/master/doc/simple_tutorials/Tutorials.tex)
+[2017 tutorial](https://github.com/hael/SIMPLE/blob/master/docs/media/simple_tutorials/Tutorials.tex)
 is preserved in the repository for historical reference.

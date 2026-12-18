@@ -66,8 +66,8 @@ the band's unit weighted norm. The teacher, the calculator and the model's
 before. Where the cap is not below `pftsz`, as on the medium assembly (128
 pixels at 3 Å, 160 angles, cap 164), nothing changes.
 
-Measured on 2026-11-11 against six base seeds, three seeds per cap, at 24
-threads on the Dell:
+Measured against six seeds of the uncapped network, three seeds per cap, at 24
+threads on one Linux workstation:
 - bgal at twice π k_max (140 angles): within 6° 0.876 against the base's
   0.869 (range 0.853 to 0.880), truth in the cone 0.959 against 0.957, seeded
   0.426 against 0.417. The designs train in 15.8 s against 32.8 s, and
@@ -76,8 +76,7 @@ threads on the Dell:
   falls to the edge of its range (0.216 against 0.215 to 0.272).
 - 1 time (bgal 70, T1000 82): the student loses on both sets (T1000 within
   6° 0.756 against 0.784, seeded 0.191 against 0.242). This is the loss the
-  low-pass crop of `box_crop` showed (`doc/implementation_notes/rejected/pose_student_working_grid.md`),
-  so it came from the angles.
+  low-pass crop of `box_crop` showed, so it came from the angles.
 
 **The original network is HHCNN, the Harmonic Hermitian convolutional neural
 network**: Hermitian because every layer commutes with conjugation on the half
@@ -179,9 +178,7 @@ targets must equal it within the rounding bound of the single-precision losses
 temperature or beyond the bound (`<fname>_rows_header.txt` records the audit).
 The physical teacher replaced the search's tempered rows (`prob_beta` times T):
 with the alignment over the cone, its unseen maps were as good on every set
-measured and finer on one (streptavidin), the maps being the judge
-(`doc/implementation_notes/completed/pose_student_physical_raw_picks.md`,
-Phase 3).
+measured and finer on one (streptavidin), the maps being the judge.
 
 **The loss** is the cross-entropy against those soft rows, minimised with Adam
 (rate 1e-3, decoupled weight decay 1e-5) on mini-batches of at most 256, every
@@ -251,7 +248,7 @@ reflection `mirror_ref_bank` applies; the HHCNN tester pins it at 0, 75 and
 at $\mathrm{e3}=0$, where its training starts. The network does not estimate the
 shift: it is trained to tolerate it.
 
-**The centring policy** (Hans, 2026-11-18): centring comes from the solve2D
+**The centring policy:** centring comes from the solve2D
 run prior to solve3D, on the particles the student is trained on and on the
 particles it predicts; shift refinement enters only after the prediction, over
 the cone, against the reference obtained from the training set (the teacher's
@@ -259,9 +256,7 @@ map). This mirrors the class student and is what the stream needs: there the
 unseen particles' 2D shifts come from the class student's own alignment after
 its prediction. Predicting on raw picks (no 2D shift) was measured and not
 adopted: its unseen map was coarser than the centred route's on streptavidin,
-while the policy's was as good or finer on every set
-(`doc/implementation_notes/completed/pose_student_physical_raw_picks.md`,
-Phase 4).
+while the policy's was as good or finer on every set.
 
 **The alignment after prediction.** Given the map (`vol1`), `predict_poses`
 takes every particle at its stored (2D) shift, its shift not yet refined, and
@@ -276,9 +271,7 @@ alignment is committed: its direction, its in-plane angle and the stored
 shift plus its increment, with the dynamic centring's state of the next
 search (`shsig`, `shincr`). Aligning over the mode's mirror pair alone (S1)
 costs a fiftieth to a seventieth as much but agrees with the reference far less
-often, on every set measured
-(`doc/implementation_notes/completed/pose_student_physical_raw_picks.md`,
-Phase 2); it was removed. The particles are prepared as the search
+often, on every set measured, and is not offered. The particles are prepared as the search
 prepares one whose shift is not yet refined (the box's mask). The map is never re-centred
 (`center=no`, learn's setting: re-centring would move every particle's
 shift by the map's offset). The table holds the committed pose and shift
@@ -322,8 +315,8 @@ a particle with a cone, every reference within the cone about the stored
 direction and every reference within the same cone about its mirror (`euler_mirror`), finds
 the in-plane rotation and the shift as it does for any neighbourhood, and
 takes the better pose as it takes any; a particle without a cone runs the base
-`geom` search, the directions within `athres_cont` of its stored direction
-(the coarse cell until 2026-11-09), so a project without student records runs
+`geom` search, the directions within `athres_cont` of its stored direction,
+so a project without student records runs
 the base code path byte for byte.
 
 ## What the reads found
@@ -407,9 +400,7 @@ designs, the calibration, the teacher and the alignment, the validation's settin
 strategy routines on the caller's `(params, build)` with thin private
 commanders. Learning uses `lp` for the band, `nspace` for the grid and `fname` for the output model.
 Prediction reads the model named by `infile`. The per-particle cone of the neighbourhood search lives
-in `simple_eul_prob_tab_neigh`. The design, the rulings that shaped it and
-every measurement are in
-`doc/implementation_notes/completed/learned_pose_state_assignment.md`.
+in `simple_eul_prob_tab_neigh`.
 
 ## Validation and benchmarks
 
@@ -509,7 +500,7 @@ region), reduction with the Adam steps and the held-out evaluation, with the
 steps, the samples per second, the held-out prediction and the design choice.
 **`POSE_STUDENT_PREDICT`** splits predict_poses into its phases and the
 per-particle steps in thread-seconds (features, forward pass, cone, the
-reference error, ruling R2's shift check, the alignment) with the team's
+reference error, the shift check, the alignment) with the team's
 utilisation and load balance. **`test=pose_student_bench`** (simple_test_exec, no CTest entry) times
 the HHCNN kernels on synthetic tensors per ring count and width: the forward
 pass split into the blocks and the readout, the backward pass, a training step

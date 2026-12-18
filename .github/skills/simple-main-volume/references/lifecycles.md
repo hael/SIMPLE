@@ -41,7 +41,7 @@ At a particle final (`final_halfmaps=yes`, `solve_final_pairs`) the base reducti
 snapshot; the full-box pair is solved from it, `final_measurement` makes `M` and the four curves, and
 the base and regularised pairs are solved from the same snapshot on `M` (the sphere without a usable
 mask or under `automsk=no` without a `mskfile`), the prior `c` only when the operator's window is `M`
-(`doc/policies/3D/final_delivery_policy.md`).
+(`AI_notes/policies/3D/final_delivery_policy.md`).
 
 Raw artifact (`SIMPLE_REC_RAW05`, version 5, sums without shell weights): magic, state, half, part, nparts, nptcls, applied mass, weight-set id,
 box, boxpd, padf, lattice, smpd, provenance (`rec_raw_provenance`: pgrp, objfun, iteration, boxes,
@@ -74,7 +74,7 @@ None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_ou
 
 - Wave model: `simple_wave_projector` (projection, first Born, Rytov, multislice on `rec_lattice`,
   native sampling; its own parallel regions, stops inside another) and `simple_wave_multislice`
-  (one thread's sweep). Contract: `doc/policies/3D/wave_model_policy.md`.
+  (one thread's sweep). Contract: `AI_notes/policies/3D/wave_model_policy.md`.
 - PCG atomicity prior: `simple_rec_atomic_prior` (`atm_prior=yes`, shared by both halves and owned by the caller).
 - `nonuniform_filter_state` writes the `_nu_filt` references. With `automsk=density` it tapers the cutoff using the density window. Under `automsk=nu` it writes the evidence
   envelope and tapers the local cutoff before composition. PCG owns the density window and all reference support.

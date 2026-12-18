@@ -11,7 +11,7 @@ simple_exec prg=list
   select 2D classes, and determine 3D maps from particles or class averages.
 - [Relocating project data](relocating_project_data.md) — update project paths
   after moving dataset files.
-- [SINGLE–Nanotation tracking handoff](https://github.com/hael/SIMPLE/blob/master/doc/policies/tseries_tracking_external_gui_contract.md) —
+- SINGLE–Nanotation tracking handoff —
   prepare display images and project metadata for the external
   [Nanotation GUI](https://github.com/cyrilreboul/nanotation), with the annotation
   format and current SINGLE re-entry status.

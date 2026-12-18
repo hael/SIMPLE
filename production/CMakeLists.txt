@@ -187,7 +187,7 @@ add_custom_target(audit_ui_defaults
 )
 
 # ------------------------------------------------------------------------------
-# Tests  (doc/refactoring_notes/completed/uniform_test_environment_refactoring.md)
+# Tests  (AI_notes/notes/completed/uniform_test_environment_refactoring.md)
 # ------------------------------------------------------------------------------
 # Two gates behind one front door, simple_test_exec:
 #   fast         runs on every compile_*.sh build under a 60 s budget
@@ -407,7 +407,7 @@ if(BUILD_TESTS)
   # species discovery (detect_atoms, then detect_atomic_species with a species list or the class count
   # free) on Pt, Pt/Ni and Pt/Al
   # particles rendered with the element kernels, judged against the generating models; its own entry by
-  # the plan doc/implementation_notes/completed/species_discovery_completed.md (sections 10.4 and 10.6);
+  # the plan AI_notes/notes/completed/species_discovery_completed.md (sections 10.4 and 10.6);
   # also the density model of detect_atoms on a Pt particle rendered by the model (atomic_density_model.md)
   simple_add_test(species_discovery highlevel 3600 8 PROCESSORS 8
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=species_discovery nthr=8)
@@ -426,7 +426,7 @@ if(BUILD_TESTS)
   # FLEX PCA end to end on one deterministic two-state phantom: shared memory
   # versus two real local workers. Two workers times four threads fill the
   # eight processors reserved by this serial CTest entry (D1 in
-  # doc/refactoring_notes/flex_refactoring_plan_2026_10_06.md). Then the
+  # AI_notes/notes/completed/flex_refactoring_plan_2026_10_06.md). Then the
   # per-state refinement of the shared run's truth-matched states
   # (refine3D_auto state=X with the frozen FLEX weights against the hard labels,
   # flex_on_simple plan, sections 6 and 9) on eight threads: checks added to
@@ -474,7 +474,7 @@ if(BUILD_TESTS)
   # when registered.
   # particle_sieving_2: a program of its own whose children are whole programs; no existing entry runs it
   # gtk: the GTK main loop and its window in a process of their own; USE_GTK only
-  # (doc/implementation_notes/planned/optional_gtk_build.md, decision 8)
+  # (AI_notes/notes/planned/optional_gtk_build.md, decision 8)
   set(SIMPLE_CTEST_BUDGET 47)   # 15 fast + 1 platform + 23 highlevel + 8 library
   set(_simple_expected ${SIMPLE_CTEST_BUDGET})
   if(TEST gtk)

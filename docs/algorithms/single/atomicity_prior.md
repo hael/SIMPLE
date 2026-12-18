@@ -1,8 +1,7 @@
 # Atomicity prior in PCG reconstruction
 
-Source checked 2026-12-03. This reference describes the implemented prior modes; the
-[dated methods and FePt study](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/completed/atomicity_prior_methods.md)
-preserves the original derivation and measurements. It is not evidence of a new validation run.
+This reference describes the implemented prior modes. The original derivation and the FePt measurements are
+kept in the maintainers' record in the `AI_notes` folder of the repository.
 
 ## Problem
 
@@ -51,9 +50,6 @@ Their agreement is consequently not independent resolution evidence. Keep the pr
 independent model. The strategy writes residual/model diagnostics and `_atmprior.txt`;
 the historical FePt numbers retain the scope of the original experiment.
 
-Open workflow integration and validation are tracked in
-[the integration backlog](https://github.com/hael/SIMPLE/blob/master/doc/implementation_notes/planned/single_pcg_integration_unfinished.md).
-
 ## Implementation
 
 - [Prior domain object](https://github.com/hael/SIMPLE/blob/master/src/main/volume/simple_rec_atomic_prior.f90): `new`, `build`,
@@ -61,4 +57,3 @@ Open workflow integration and validation are tracked in
 - [PCG strategy](https://github.com/hael/SIMPLE/blob/master/src/main/strategies/parallelization/simple_rec3D_exec.f90):
   `prepare_atomic_prior_on_pair`, `read_species_prior_fields`, `read_model_transfer` and
   `write_atomic_prior_products`.
-- [PCG reconstruction policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/3D/reconstruct3D_policy.md) owns the solver contract.

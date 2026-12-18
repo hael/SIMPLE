@@ -1,6 +1,6 @@
 """test_registry -- the CTest registrations, the test UI and the test routers agree.
 
-Registry consistency (doc/refactoring_notes/completed/uniform_test_environment_refactoring.md,
+Registry consistency (AI_notes/notes/completed/uniform_test_environment_refactoring.md,
 section 7, item 6). A static check of the source tree, run by the fast gate (scripts/run_fast_gate.sh)
 before its tests, so a build with tests fails on a mismatch:
 

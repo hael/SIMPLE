@@ -1,6 +1,6 @@
 # Writing a test in SIMPLE: the rules in short
 
-The rule set is `doc/policies/test_environment_policy.md`; section numbers below are its.
+The rule set is `AI_notes/policies/test_environment_policy.md`; section numbers below are its.
 
 ## What a test is (2.1-2.3)
 

@@ -70,8 +70,8 @@ Silent ones first: nothing reports these.
 
 `simple_ori.f90`, `simple_oris.f90` (interface; bodies in its submodules), `simple_sym.f90`,
 `simple_ori_utils.f90`, `simple_srchspace_map.f90` (a full search space and its
-subsampled one). Stack indexing: `doc/policies/project_stack_indexing_policy.md`. Conventions
-against RELION: the table in `doc/implementation_notes/completed/ghostbuster_operators.md` 5.2.
+subsampled one). Stack indexing: `AI_notes/policies/project_stack_indexing_policy.md`. Conventions
+against RELION: the table in `AI_notes/notes/completed/ghostbuster_operators.md` 5.2.
 
 ## Tests
 
@@ -84,5 +84,5 @@ against RELION: the table in `doc/implementation_notes/completed/ghostbuster_ope
 
 ## See also
 
-`doc/policies/importance_sampling_fractional_update_policy.md`; skills `simple-main-project`,
+`AI_notes/policies/importance_sampling_fractional_update_policy.md`; skills `simple-main-project`,
 `simple-solve3d-importance-sampling`, `simple-frac-update-trailing`, `simple-main-star`.

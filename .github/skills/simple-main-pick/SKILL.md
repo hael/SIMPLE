@@ -45,7 +45,7 @@ Silent ones first: nothing reports these.
   them; `new(accepted_bins, box)` supplies both (`THROW_HARD` if one comes alone). `pick` writes box
   files and thumbnails in the working directory, deletes from `os_mic` the micrographs with state 0,
   no picks or no box file, and writes the caller's project (a deviation listed in
-  `doc/policies/layering_and_project_ownership_policy.md` section 8: add no more project writes here).
+  `AI_notes/policies/layering_and_project_ownership_policy.md` section 8: add no more project writes here).
   Micrograph indices held across the call are stale.
 - The `*_diams` text file (`picksegdiam%write_pos_and_diams`: `x y box box diam`) is the hand-off from
   pick-preprocessing (mic keys `mic_den`, `mic_topo`, `mic_bin`, `mic_diam`) to `segdiam_bin_picker`,
@@ -60,8 +60,8 @@ Silent ones first: nothing reports these.
   stores `thumb_den` only when a picker returned one.
 - `simple_segdiam_bin_picker.f90` (header has the lifecycle); its caller
   `stream/stages/simple_stream_stage_initial_analysis.f90`.
-- `docs/algorithms/particle_picking.md` (both pickers), `doc/policies/stream/reference_generation_policy.md`,
-  `doc/policies/segdiampick_mics_policy.md` (`mini_stream`'s estimate).
+- `docs/algorithms/particle_picking.md` (both pickers), `AI_notes/policies/stream/reference_generation_policy.md`,
+  `AI_notes/policies/segdiampick_mics_policy.md` (`mini_stream`'s estimate).
 
 ## Tests
 

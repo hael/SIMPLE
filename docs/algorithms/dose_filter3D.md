@@ -178,4 +178,3 @@ of the window width.
 - Tests: `unit_numerics suite=dose_series` and `suite=dose_curve`, `unit_image suite=image`,
   `unit_motion suite=particle_extractor`, `lib_reconstruction suite=dose_filter3d`; the condition matrix
   `scripts/dose_filter3D_matrix.sh` with `scripts/make_dose_series.py`.
-- Design, equations and decisions: `doc/implementation_notes/planned/dose_filter3D.md`.

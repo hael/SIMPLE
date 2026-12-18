@@ -2,7 +2,7 @@
 
   - AGENTS.md has the headings of HEADINGS, all of them, in that order and no other at that level; it holds the
     shared passages of scripts/house/agents_blocks.md word for word, each under its heading; it names the register
-    and the policies folder of the profile; and it stays under LIMIT bytes, what Codex reads by default;
+    and the policies folder (AI_notes/, scripts/house/documentation_policy.md); and it stays under LIMIT bytes, what Codex reads by default;
   - CLAUDE.md, .github/copilot-instructions.md and the files of MIRRORED are the shared files;
   - the register has the sections of REGISTER_TOPICS in that order, others beside them;
   - the policies folder has COMMON_POLICIES, and a README.md that names every policy (a README.md or index.md of a
@@ -14,6 +14,8 @@ scripts/house/check.py instructions --write puts the shared texts in place.
 """
 import os
 import re
+
+from house.checks.doc_layout import POLICIES, REGISTER
 
 NAME = 'instructions'
 SUMMARY = 'AGENTS.md, the register and the policies have the shared layout, and the shared texts are word for word'
@@ -160,7 +162,7 @@ def run(ctx):
     blocks, files = shared_texts(ctx.read(TEXTS))
     if ctx.args == ['--write']:
         return write(ctx, blocks, files)
-    register, folder = ctx.profile.REGISTER, ctx.profile.POLICIES
+    register, folder = REGISTER, POLICIES
     skill = '.github/skills/%s-modern-fortran/SKILL.md' % ctx.profile.PREFIX
     wanted = [AGENTS, register, folder + '/README.md', skill, 'src/CLAUDE.md'] + sorted(files) + sorted(MIRRORED)
     wanted += [folder + '/' + name for name in COMMON_POLICIES]

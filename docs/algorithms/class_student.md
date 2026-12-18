@@ -75,9 +75,9 @@ Training is the core's, as for the pose student:
 Two settings matter:
 - **The shift disk is narrow** (`shift_sigma` 2 Å by default). The teacher's particles are centred. At refine2D's
   default of 10 Å the student learned almost nothing.
-- **Width 16 alone** (2026-11-14, Hans). With the choice on, width 32 was kept in 2 of 6 trpv1 learns (gains of
-  0.016 and 0.018 in held-out classes recovered; losses up to 0.048 in the others) and in none of the bgal ones,
-  at 2 to 4 times width 16's training time. On trpv1 it was about three quarters of the learn program's time.
+- **Width 16 alone.** With the choice on, width 32 was kept in 2 of 6 trpv1 learns (gains of 0.016 and 0.018 in
+  held-out classes recovered; losses up to 0.048 in the others) and in none of the bgal ones, at 2 to 4 times width
+  16's training time. On trpv1 it was about three quarters of the learn program's time.
 
 The confidence threshold is set on the held-out rows so that the teacher's class lies among the candidates of 95% of
 the particles the student would seed.
@@ -96,8 +96,7 @@ cell; a class keeps the refined pose when it beats its stored-shift score, and t
 the classic 2D search commits (`simple_class_student_align.f90`). The particle is aligned against every class of its
 candidate list (at most `KMAX_CLASS`), the best alignment kept: the network serves as a neighbourhood of classes,
 not as the answer. Aligning against the most likely class alone was measured beside it and rejected: on raw picks
-the list holds the reference's class for about nine particles in ten, the mode for one in three
-(`doc/implementation_notes/completed/class_student_raw_picks.md`). The aligned class, angle and shift are committed;
+the list holds the reference's class for about nine particles in ten, the mode for one in three. The aligned class, angle and shift are committed;
 the particle's centring state (`shsig`, `shincr`) records the move, as a 2D search leaves it.
 
 It writes:
@@ -121,16 +120,15 @@ project or the class count differ, and the consumer then runs as without it. The
 (`refine=prob_neigh`): a seeded particle scores its candidates alone and searches the shift window, not the disk.
 
 **No centring.** Unseen particles enter at their picked positions, their shifts as imported; the alignment after
-prediction centres them. `center_ptcls` (`center_ptcls.md`) stays a program of its own, no longer on this route
-(`doc/implementation_notes/completed/class_student_raw_picks.md`).
+prediction centres them. [`center_ptcls`](center_ptcls.md) stays a program of its own, no longer on this route.
 
-## What the reads found
+## What the measurements show
 
 Against reference matching (one `refine2D` pass of the new particles against the teacher's averages) on bgal and
-trpv1, see `doc/implementation_notes/completed/class_student_vs_reference_matching.md`: equal class averages, and
-per-particle costs that small sets cannot settle for data sets of millions.
+trpv1 the student gives equal class averages, at per-particle costs that small sets cannot settle for data sets of
+millions.
 
-On the Dell, Release builds, three seeds unless stated (`doc/implementation_notes/completed/class_student_2D.md`):
+The measurements below are of Release builds on one Linux workstation, three seeds unless stated:
 
 - **Held-out rows, centred by the teacher:** the teacher's class among the candidates for 94 to 98% of particles
   on bgal (50 classes) and 82% on trpv1 (100 classes); the in-plane angle within about 1°.
@@ -139,25 +137,24 @@ On the Dell, Release builds, three seeds unless stated (`doc/implementation_note
   - at converged shifts, for 0.96 and 0.89.
 
   The centring's residual (3 to 4 Å on trpv1, 6 to 8 Å on bgal) against the 2 Å training disk is the gap.
-- **Raw picks with the alignment after prediction** (2026-11-16, `completed/class_student_raw_picks.md`, eight
-  paired seeds on streptavidin, 30 classes, and bgal and trpv1, 50 each, against the route centred by
-  `center_ptcls`):
+- **Raw picks with the alignment after prediction** (eight paired seeds on streptavidin, 30 classes, and bgal and
+  trpv1, 50 each, against the route centred by `center_ptcls`):
   - on raw picks the candidate list holds the reference's class for 91 to 97% of particles, the most likely class
     is it for 23 to 34%;
   - the aligned class agrees with the reference's 2.6, 4.4 and 17.4 points more often than the centred route's
     (31, 53 and 72%), and the class averages' FRC 0.5 crossing is 0.75, 2.93 and 4.80 Å finer;
   - the route (prediction and alignment) costs 0.54, 1.16 and 0.85 ms per particle against the full search's 0.44,
-    1.27 and 0.92: above it on streptavidin, where a list of at most 16 classes covers half of the 30. Hans adopted
-    the route (2026-11-16): small sets do not decide the cost.
-- **The physical teacher** (2026-11-15, `completed/student_inplane_posterior.md`, eight paired seeds against the
-  base's teacher, the reference being the physical posterior's best class):
+    1.27 and 0.92: above it on streptavidin, where a list of at most 16 classes covers half of the 30. The route was
+    adopted all the same: small sets do not decide the cost.
+- **The physical teacher** (eight paired seeds against the earlier teacher, the reference being the physical
+  posterior's best class):
   - it shortlists 10.1 (bgal) and 5.6 (trpv1) more particles in 100, with shorter lists;
   - its shortlists hold the reference's class for 94.6% on bgal, at the 95% the threshold is calibrated for,
-    against the base's over-cautious 97.7%. On trpv1 they hold it for 98.1% against 99.1%;
+    against the earlier teacher's over-cautious 97.7%. On trpv1 they hold it for 98.1% against 99.1%;
   - it seeds more held-out rows (+0.010 on bgal, +0.044 on trpv1) and reads the angle better on bgal (0.84° against
     0.90°).
-- **The exact-class read is too strict where the classes repeat views** (bgal's D2). Hans inspected the class
-  averages of the student's assignments and judged them good enough (the plan's ruling 15).
+- **The exact-class read is too strict where the classes repeat views** (bgal's D2). Inspected by eye, the class
+  averages of the student's assignments are good.
 - **Cost:**
   - training 205 to 240 s for 10,000 particles and 100 classes;
   - prediction 0.1 to 0.3 ms per particle, and 0.35 to 0.6 ms with reading and preparation;
@@ -174,11 +171,10 @@ On the Dell, Release builds, three seeds unless stated (`doc/implementation_note
 ## Rationale
 
 - **Composition, not inheritance:** the pose and class students each hold a `polar_student`. A Fortran extension in
-  another module cannot reach its parent's private state, and one copy of the training, the features, the model
-  file and the calibration was the plan's contract.
+  another module cannot reach its parent's private state, and the training, the features, the model file and the
+  calibration exist once.
 - **Supervised, per data set:** the teacher is the probabilistic search's own posterior against frozen averages, as
-  for the pose student. Unsupervised and generative directions are in
-  `doc/implementation_notes/planned/polar_student_future_directions.md`.
+  for the pose student.
 - **No new command-line key:** the artifact's presence switches the consumer; without it every path is byte for
   byte the base's.
 
@@ -238,9 +234,7 @@ On the Dell, Release builds, three seeds unless stated (`doc/implementation_note
   the alignment the agreement, the shift's distance to the reference's (same class and all, median and 90th
   percentile) and the angle's; the picking error; the class averages' FRC 0.5 (whole shells and interpolated) and
   mean FRC to 15 Å on one common class set; the costs of the prediction and of the alignment.
-  Agreement on the most probable class is not a verdict: near-duplicate classes count as misses there (ruling 15
-  of the 2D plan).
+  Agreement on the most probable class is not a verdict: near-duplicate classes count as misses there.
 
 - The workflow test `class_student` (`simple_test_exec test=class_student`) runs it in miniature on 2,000
   simulated beta-galactosidase particles with planted shifts and gates the programs' contract.
-- The stream integration is planned in `doc/implementation_notes/planned/class_student_stream.md`.

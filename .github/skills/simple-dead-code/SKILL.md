@@ -64,7 +64,7 @@ tester (probe, run N)"; a search result is a "candidate".
 
 - Production users: leave it public.
 - Only its own tester: make it private and turn the tester into a submodule
-  (`doc/policies/test_environment_policy.md` section 4.3), except a plain module procedure: it stays
+  (`AI_notes/policies/test_environment_policy.md` section 4.3), except a plain module procedure: it stays
   public, since gfortran before 16 does not link a private one from the submodule (the Linux
   builds; the Mac's gfortran 16 links it, `scripts/simple_check.py submodule_linkage` in the gate finds it).
 - Only tests in several files: it stays public, or the tests move: say which.
@@ -74,5 +74,5 @@ tester (probe, run N)"; a search result is a "candidate".
 
 ## See also
 
-`doc/policies/test_environment_policy.md` (sections 4.1 and 4.3), `doc/policies/compile_time_policy.md`;
+`AI_notes/policies/test_environment_policy.md` (sections 4.1 and 4.3), `AI_notes/policies/compile_time_policy.md`;
 skills `simple-modern-fortran`, `simple-architecture`.

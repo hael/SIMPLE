@@ -10,7 +10,7 @@ Owns the Kaiser-Bessel kernel (`kbinterpol`), the gridding corrections that undo
 layer (`simple_cartesian_fourier`) shared by the PCG code (`volume/`), the record buffer
 (`strategies/search`) and the Cartesian calculator (`cftc/`). It evaluates kernels and single gathers;
 loops over a plane or bank live with their owners (polarizer and projector in `image/`, reconstructors
-in `volume/`, class sums in `class/`). Rule set: `doc/policies/KB_Interpolation_Policy.md` (padded
+in `volume/`, class sums in `class/`). Rule set: `AI_notes/policies/KB_Interpolation_Policy.md` (padded
 units, pf^2/pf^3 scales, gather/splat duality); read it before changing a kernel, padding or scale.
 
 ## Rules
@@ -54,7 +54,7 @@ Silent ones first: nothing reports these.
 ## Couplings
 
 - KB constants: every user above, `KB_BETA_KB15_A2`, the polynomial coefficients, the kbinterpol
-  tester's closed-form values and `doc/policies/KB_Interpolation_Policy.md`.
+  tester's closed-form values and `AI_notes/policies/KB_Interpolation_Policy.md`.
 - Gather signatures: `volume/simple_rec_lattice.f90`, `volume/simple_reconstructor.f90`,
   `cftc/simple_cartft_calc.f90`, `builder/simple_matcher_ptcl_io.f90`
   (`extract_native_fourier_plane`).
@@ -71,5 +71,5 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/implementation_notes/completed/drop_legacy_box_division.md` (the deapodization envelope);
+`AI_notes/notes/completed/drop_legacy_box_division.md` (the deapodization envelope);
 skills `simple-main-image`, `simple-main-volume`, `simple-main-cftc`.

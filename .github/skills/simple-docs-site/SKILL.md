@@ -1,33 +1,38 @@
 ---
 name: simple-docs-site
-description: Use when writing, moving or editing SIMPLE's published documentation under docs/ (the MkDocs site at hael.github.io/SIMPLE - algorithm chapters, guides, command reference, tutorials, release notes, installation), when a code change renames or removes something a docs/ page names, when linking between docs/ and doc/, src/ or a skill, or when merging upstream edits made at the pre-2026-12-03 paths doc/algorithms, doc/user_guide or doc/release_notes.
+description: Use when writing, moving or editing SIMPLE's published documentation under docs/ (the MkDocs site at hael.github.io/SIMPLE - algorithm chapters, guides, command reference, tutorials, release notes, installation), when a code change renames or removes something a docs/ page names, when linking between docs/ and AI_notes/, src/ or a skill, or when merging upstream edits made at the old paths under doc/ (moved to docs/ on 2026-12-03 and to AI_notes/ on 2026-12-17).
 ---
 
 # `docs/`: the published documentation site
 
-Since 2026-12-03 (`6c794fca8`) the reader-facing documentation lives in `docs/`. MkDocs Material builds it
+`docs/` holds the pages for people: users, reviewers and contributors. MkDocs Material builds it
 (`mkdocs.yml`, `docs_dir: docs`) and `.github/workflows/docs_build_and_deploy.yml` deploys it to
-https://hael.github.io/SIMPLE/ on every push to `master` that touches `docs/**` or `mkdocs.yml`. `doc/`
-stays the developer tree (policies, implementation and refactoring notes, how2s, code overview, glossary,
-developer onboarding) and is not published.
+https://hael.github.io/SIMPLE/ on every push to `master` that touches `docs/**` or `mkdocs.yml`. The record
+of the agents and the maintainer (policies, notes, the register, the generated code map, guides for agents) is
+`AI_notes/` and is not published. `scripts/house/documentation_policy.md`, shared with XEMA and mlx-fortran,
+says which reader each area serves and how a page for people is written; `docs/CLAUDE.md` imports it and this
+skill.
 
 ## Where a page goes
 
 | Content | Location (landing page) |
 | --- | --- |
 | Algorithm chapters: estimators, models, rationale | `docs/algorithms/` (`README.md`); heterogeneity in `heterogeneity_analysis/` |
-| Task-oriented guides | `docs/guides/` (`index.md`) |
+| Task-oriented guides: using SIMPLE, and developing it (debugging, git, cluster setup, Claude Code) | `docs/guides/` (`index.md`) |
 | One page per command: inputs, options, outputs, limitations | `docs/reference/` (`index.md`) |
 | Dataset walk-throughs | `docs/tutorials/<dataset>/index.md`, images in `images/` |
 | Release notes, installation, home page | `docs/release_notes/`, `docs/installation.md`, `docs/index.md` |
 | Logo, CSS, MathJax setup | `docs/assets/images/`, `docs/stylesheets/extra.css`, `docs/javascripts/mathjax.js` |
+| Sources of figures and slides, Word guides, the 2017 LaTeX tutorials | `docs/media/` (not published: `exclude_docs`) |
 
 Moved on 2026-12-03: `doc/algorithms/**` to `docs/algorithms/**`; `doc/user_guide/user_guide.md` to
 `docs/guides/project_workflows.md`; `doc/user_guide/simulated_workflows.md` and
 `doc/relocating_project_data.md` to `docs/guides/`; the six command pages of `doc/user_guide/`
 (`reconstruct3D_wave`, `reproject`, `simulate_movie`, `simulate_particles`, `simulate_scattering`,
 `update_project`) to `docs/reference/`; `doc/release_notes/` to `docs/release_notes/`; `doc/index.md` and
-`doc/installation.md` rewritten as `docs/index.md` and `docs/installation.md`. Nothing is left at the old paths.
+`doc/installation.md` rewritten as `docs/index.md` and `docs/installation.md`. Moved on 2026-12-17: the how-tos a
+person follows from `doc/how2s/` to `docs/guides/` (without the `how2` prefix), the developer media to
+`docs/media/`, and the rest of `doc/` to `AI_notes/`. There is no `doc/` any more (check `doc_layout`).
 
 `mkdocs.yml` has no `nav:`: the sidebar is the directory tree, a section's landing page is its `index.md`
 (`README.md` in `algorithms/`), and `use_directory_urls: false` serves `page.md` as `page.html`. A new page is
@@ -37,18 +42,24 @@ also listed, with one line, on its section's landing page (`docs/algorithms/READ
 
 Silent ones first.
 
-- Every `.md` under `docs/` is published. Never put a `CLAUDE.md`, `AGENTS.md`, plan, scratch note or
-  agent file there; plans go to `doc/implementation_notes/planned/` (`doc/how2s/how2write_agent_plans.md`).
-- A link from `docs/` to anything outside it (`src/`, `doc/`, `LICENSE`, `cmake/`) is an absolute URL:
+- Every `.md` under `docs/` is published, except `docs/CLAUDE.md` and `docs/media/` (`exclude_docs` in
+  `mkdocs.yml`). Never put an `AGENTS.md`, plan, scratch note or other agent file there; plans go to
+  `AI_notes/notes/planned/` (`AI_notes/guides/how2write_agent_plans.md`).
+- A page carries none of the record's labels: no dates (release notes aside), section signs, verification
+  banners, `TODO`, or paths and names of the record (`AI_notes/...`, `notes/completed`). Where a page needs the
+  record, one sentence says that the maintainers' record is in the `AI_notes` folder. A decision log, a measurement
+  campaign or a ruling goes into the note; the page states the result and its reason. `human_docs` enforces it.
+- A link from `docs/` to anything outside it (`src/`, `scripts/`, `LICENSE`, `cmake/`) is an absolute URL:
   `https://github.com/hael/SIMPLE/blob/master/<path>` for a file, `.../tree/master/<path>` for a folder.
   A relative link out of `docs/` breaks on the site. Nothing checks an absolute URL, and files are renamed
-  (2026-12: `reconstruct3D_pcg_policy.md` became `reconstruct3D_policy.md`, `simple_rec3D_pcg_strategy.f90`
-  became `simple_rec3D_exec.f90`), so run `scripts/check_docs_site.py` (below) after any rename.
+  (`simple_rec3D_pcg_strategy.f90` became `simple_rec3D_exec.f90`), so run `scripts/check_docs_site.py` (below)
+  after any rename.
 - Links inside `docs/` are relative (`[reconstruction](reconstruction.md)`, `../guides/index.md`).
 - Source pointers that are not links, as in a chapter's Implementation section, are repo-relative code spans:
-  `src/main/volume/simple_reconstructor.f90`, `doc/policies/3D/refine3D_policy.md`.
-- From `doc/` into `docs/`, link relatively so GitHub browsing works (`../../docs/installation.md` from
-  `doc/how2s/`). Skills, `CLAUDE.md` and source comments name the page as a code span, `docs/algorithms/<page>.md`.
+  `src/main/volume/simple_reconstructor.f90`. They name code, never the record.
+- From `AI_notes/` into `docs/`, link relatively so GitHub browsing works (`../../docs/installation.md` from
+  `AI_notes/guides/`). Skills, `CLAUDE.md` and source comments name the page as a code span,
+  `docs/algorithms/<page>.md`.
 - Math is MathJax through `pymdownx.arithmatex` (generic). Formulas and typeset symbols (Greek letters,
   sub- and superscripts, fractions, norms) are `$...$` inline and `$$` display, the `$$` on lines of their own.
   Multi-line equations use `\begin{aligned}...\end{aligned}` with `&=` and `\\`. Write `\mathrm{FSC}`,
@@ -63,24 +74,25 @@ Silent ones first.
   that removes or renames a parameter, backend, program or file named on a page updates the page in the same
   change: `rg -n '<old name>' docs`. Captured output in a tutorial is a record of a run; refresh or date it,
   never edit its numbers by hand.
-- References to the old paths: living documents (skills, `CLAUDE.md`, policies, planned notes, source comments)
-  point at `docs/...`; dated records (`doc/implementation_notes/{completed,rejected}/`,
-  `doc/refactoring_notes/completed/`) keep the path they were written with.
+- References to the old paths: living documents (skills, `CLAUDE.md`, policies, planned notes) point at the
+  new ones; dated records (`AI_notes/notes/{completed,rejected}/`) keep the path they were written with.
 
 ## Merging edits made at the old paths
 
-Upstream commits written before the move edit `doc/algorithms/...` and `doc/user_guide/...`. `git pull`
+Upstream commits written before the moves edit `doc/algorithms/...`, `doc/user_guide/...` or other paths under `doc/`. `git pull`
 follows the rename for most files; on a conflict, upstream's wording wins (it tracks the code) and the
 conflicting hunk gets this page's style: math, GitHub URLs, and the link targets as they are named in
 upstream's tree. Text that merged cleanly in a conflicted file may still carry backtick math; restyle it in a
-separate change. After the merge, run the checks below: a chapter upstream added at an old path shows up as a
-problem and moves with `git mv` plus a line on the landing page.
+separate change. After the merge, run the checks below: a page upstream added under `doc/` shows up as a
+`doc_layout` problem and moves with `mv` (to `docs/` or `AI_notes/`, by its reader) plus a line on its landing
+page.
 
 ## Check
 
 - `python3 .github/skills/simple-docs-site/scripts/check_docs_site.py` from the repo root: GitHub links
-  whose target is missing from the tree, unbalanced `$$` fences, agent files inside `docs/`, pages recreated
-  at the old paths. Standard library only; exits 1 on a problem.
+  whose target is missing from the tree, unbalanced `$$` fences, agent files inside `docs/`, a `CLAUDE.md` or
+  `media/` that `mkdocs.yml` does not exclude. Standard library only; exits 1 on a problem. The static gate's
+  `human_docs` and `doc_layout` (`scripts/house/`) check the labels, the relative links and the folders.
 - `mkdocs build --strict -d /tmp/simple-site` from the repo root, after
   `pip install mkdocs-material pymdown-extensions` (what CI installs). `--strict` fails on a relative link to a
   missing page or out of `docs/`. CI deploys with `mkdocs gh-deploy --force`, which is not strict, so a

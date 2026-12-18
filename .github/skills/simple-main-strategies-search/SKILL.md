@@ -87,5 +87,5 @@ Silent ones first.
 
 ## See also
 
-`doc/policies/particle_read_path_policy.md`, `doc/policies/3D/refine3D_policy.md` sections 6-8,
-`doc/policies/importance_sampling_fractional_update_policy.md`; skills `simple-main-pftc`, `simple-main-class`.
+`AI_notes/policies/particle_read_path_policy.md`, `AI_notes/policies/3D/refine3D_policy.md` sections 6-8,
+`AI_notes/policies/importance_sampling_fractional_update_policy.md`; skills `simple-main-pftc`, `simple-main-class`.

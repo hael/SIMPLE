@@ -1,7 +1,7 @@
 # NU filter: algorithm and masks
 
 Reference for `src/main/nu_filt`; the rules are in the guide (`../SKILL.md`). The design and its
-rationale are `doc/policies/NU/nonuniform_filtering_policy.md` §8-9 and 12; the assembly order and
+rationale are `AI_notes/policies/NU/nonuniform_filtering_policy.md` §8-9 and 12; the assembly order and
 the ML coupling are skill `simple-nonuniform-regularization`.
 
 ## Bank (`setup_nu_dmats`, `init_nu_filter`)
@@ -41,7 +41,7 @@ candidates, using the corresponding stashed half when one candidate is ML.
 
 The filter composes half pairs only. No display goes through it: `postprocess`, the iterations and a
 particle final write the classical `_pproc` (`volume/simple_vol_pproc_policy.f90`,
-`doc/policies/3D/final_delivery_policy.md`), and a particle final runs no NU filter at all.
+`AI_notes/policies/3D/final_delivery_policy.md`), and a particle final runs no NU filter at all.
 
 ## Masks
 

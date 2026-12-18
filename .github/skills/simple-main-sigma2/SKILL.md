@@ -42,7 +42,7 @@ Silent ones first.
   shells that still hold the bootstrap: two to three orders of magnitude where the residual is signal (high-SNR
   particles, class averages, an early model). A per-voxel division cancels the step; an iterative solve does not,
   so the PCG reconstruction and `reconstruct3D_wave`'s loss take no spectrum
-  (`doc/policies/3D/reconstruct3D_policy.md` section 8). Never hand the stored spectra to a solve as weights.
+  (`AI_notes/policies/3D/reconstruct3D_policy.md` section 8). Never hand the stored spectra to a solve as weights.
   Its path is relative to the project's directory (`update_projinfo`).
 - A follow-up pass opens no transaction: `read_pending_records` starts from the discrete pass's record file,
   so a particle the follow-up leaves keeps its residual, and `write_sigma2` replaces the file atomically.
@@ -66,7 +66,7 @@ Silent ones first.
   bumps `spectra_gen`; a Cartesian batch takes it by `set_cart_sigma2` (residuals stay measured: the calculator
   un-whitens with the spectra it whitened with). `sigma2_weight` is set per iteration by `exec_refine2D` /
   `exec_refine3D` from `sigma2_stage_weight` and the internal bounds `sigma2_weight_start|end` (stage tables:
-  `doc/policies/2D/solve2D_policy.md`, `doc/policies/3D/refine3D_policy.md` section 5.1), and goes to workers on the
+  `AI_notes/policies/2D/solve2D_policy.md`, `AI_notes/policies/3D/refine3D_policy.md` section 5.1), and goes to workers on the
   job line. Code that only asks whether annealing is on tests `sigma2_anneal /= 'no'`.
 - Halves: `sigma2_half(eo) = eo + 1`; an eo outside 0..1 stops, in a worker and in the commit.
   `cc_emit_sigma=yes` (cc scoring that writes residuals; an `internal:` key, ruled to be retired) needs a
@@ -91,6 +91,6 @@ Silent ones first.
 
 ## See also
 
-`doc/policies/3D/refine3D_policy.md` (the sigma2 bootstrap rule), `doc/policies/3D/solve3D_addon_policy.md`,
-`doc/policies/layering_and_project_ownership_policy.md` section 5.7, `doc/policies/2D/solve2D_policy.md`
-(scoring-noise annealing), `doc/implementation_notes/completed/sigma2_anchor_anneal_2D.md`; skill `simple-main-pftc`.
+`AI_notes/policies/3D/refine3D_policy.md` (the sigma2 bootstrap rule), `AI_notes/policies/3D/solve3D_addon_policy.md`,
+`AI_notes/policies/layering_and_project_ownership_policy.md` section 5.7, `AI_notes/policies/2D/solve2D_policy.md`
+(scoring-noise annealing), `AI_notes/notes/completed/sigma2_anchor_anneal_2D.md`; skill `simple-main-pftc`.

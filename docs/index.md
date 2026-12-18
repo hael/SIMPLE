@@ -48,7 +48,7 @@ data acquisition.
     Explore the source code and find contributor onboarding, architecture,
     and design documentation.
 
-    [Read developer documentation](https://github.com/hael/SIMPLE/blob/master/doc/for_developers/index.md)
+    [Read developer guides](guides/index.md#developing-simple)
     · [Browse source](https://github.com/hael/SIMPLE/tree/master/src)
 
 </div>

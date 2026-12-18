@@ -86,7 +86,7 @@ Silent ones first.
 
 ## See also
 
-`doc/policies/3D/refine3D_policy.md` section 8, `doc/policies/2D/solve2D_policy.md`,
-`doc/policies/importance_sampling_fractional_update_policy.md`,
-`doc/implementation_notes/completed/prob_align_batch_pipeline.md` (the pipeline and the key schema, sections 3-6) and
+`AI_notes/policies/3D/refine3D_policy.md` section 8, `AI_notes/policies/2D/solve2D_policy.md`,
+`AI_notes/policies/importance_sampling_fractional_update_policy.md`,
+`AI_notes/notes/completed/prob_align_batch_pipeline.md` (the pipeline and the key schema, sections 3-6) and
 its `_report.md`; skills `simple-main-strategies-search`, `simple-solve3d-importance-sampling`, `simple-main-pftc`.

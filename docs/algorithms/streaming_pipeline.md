@@ -134,9 +134,8 @@ their poses and states, which are mapped back to the particles. Local continuous
 `refine3D` updates particle poses with the assigned states fixed and reconstructs
 the state maps. The reference state volumes remain fixed for the session.
 
-The [3D ingestion policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/stream/stream_3D_ingestion_policy.md)
-describes the reference-building retries, fallback, publication validation,
-and restart behavior.
+The reference building retries, falls back, validates what it publishes and
+restarts; the details are kept in the maintainers' record.
 
 ## Rationale
 
@@ -164,4 +163,3 @@ and restart behavior.
 - Multistate 3D: `src/main/stream/stages/simple_stream_stage_solve3D.f90`, with
   shared assignment methods in `src/main/solve/simple_state_assignment.f90`.
 - Diameter consensus: `src/main/stream/simple_mini_stream_utils.f90`.
-- Policies: `doc/policies/stream/` and `doc/policies/sieving_and_rejection/`.

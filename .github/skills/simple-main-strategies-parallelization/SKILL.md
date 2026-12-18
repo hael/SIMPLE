@@ -90,6 +90,6 @@ Silent ones first.
 
 ## See also
 
-`doc/policies/layering_and_project_ownership_policy.md` (sections 3-5, 8), `doc/policies/3D/refine3D_policy.md`
-sections 3-4, `doc/policies/2D/solve2D_policy.md` section 3; skills `simple-main-sigma2`, `simple-main-class`,
+`AI_notes/policies/layering_and_project_ownership_policy.md` (sections 3-5, 8), `AI_notes/policies/3D/refine3D_policy.md`
+sections 3-4, `AI_notes/policies/2D/solve2D_policy.md` section 3; skills `simple-main-sigma2`, `simple-main-class`,
 `simple-frac-update-trailing`.

@@ -229,10 +229,9 @@ lets `reextract` weight the movie fractions by it.
 ## Where the rest lives
 
 The series says nothing about lifecycle, ownership, execution routing, or
-file formats. Those are in `doc/policies` (the rules a subsystem must
-preserve), `doc/implementation_notes` (design and validation records for
-individual features), `doc/refactoring_notes` (records of structural
-changes), and `doc/code_overview` (a map of the source tree).
+file formats. Those are kept, with the design and validation record of each
+feature, in the maintainers' record in the `AI_notes` folder at the top of the
+repository.
 
 
 ## SINGLE: atomic models of nanoparticles

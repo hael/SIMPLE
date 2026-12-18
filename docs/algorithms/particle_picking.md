@@ -220,12 +220,10 @@ references that do not match the data or a micrograph without particles.
 - Diameter bins and box size: `src/main/pick/simple_segdiam_bin_picker.f90`;
   the streaming preprocessing pass in `src/main/stream/simple_mini_stream_utils.f90`.
 - Streaming references from a 3D map:
-  `src/main/stream/stages/simple_stream_stage_initial_analysis.f90`; policy in
-  `doc/policies/stream/reference_generation_policy.md`.
+  `src/main/stream/stages/simple_stream_stage_initial_analysis.f90`.
 - Reference bank and coordinate selection: `src/main/pick/simple_pickref.f90`,
   `src/main/strategies/parallelization/simple_pick_strategy.f90`.
 - Batched Pearson evaluation: `src/main/pick/simple_pickref_corr_batch.f90`;
   the SGEMM wrapper `gemm_tn` in `src/utils/math/simple_linalg.f90`.
 - Workflow and extraction: `src/main/pick/simple_picker_utils.f90`,
   `src/main/preprocess/simple_particle_extractor.f90`.
-- Design note: `doc/implementation_notes/completed/reference_picker_flcf_plan.md`.

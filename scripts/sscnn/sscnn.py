@@ -10,7 +10,7 @@ training with cross-validation, prediction on your class averages, and a summary
   python3 sscnn.py all     --set SET_DIR --simple SIMPLE_BUILD --model-dir MODEL_DIR [--stk cavgs.mrc [--cls doc] ...]
 
 Part of SIMPLE (scripts/sscnn/; installed with SIMPLE into $SIMPLE_PATH/scripts/sscnn/). Guide:
-doc/how2s/how2train_cavg_cnn.md; the model: CNN.md beside this script.
+docs/guides/train_cavg_cnn.md; the model: CNN.md beside this script.
 
 Steps:
   setup    a virtual environment with numpy and PyTorch (--venv, or $SSCNN_VENV, default

@@ -8,7 +8,7 @@ description: Use when working in SIMPLE's src/main/resources subsystem: the node
 One owner of every number about cores, threads, memory shares and devices for `refine3D` and the `refine3D`
 stages of `solve3D`, which are the template: the layout keys mean the same in every program that runs parts. The
 other programs take the route and the threads through the queue layer and estimate no part count until each has
-its estimator here, one at a time. `doc/policies/resources_policy.md` is the contract.
+its estimator here, one at a time. `AI_notes/policies/resources_policy.md` is the contract.
 
 ## The layout keys
 

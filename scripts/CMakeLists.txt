@@ -4,18 +4,18 @@ find_package(Perl REQUIRED)
 # Two generated records, rebuilt whenever their inputs change and not committed (.gitignore):
 # the code map (scripts/generate_codeoverview.pl) and the test inventory
 # (scripts/test_review_dossier.py, from the sources and the hand-written, committed review record
-# doc/refactoring_notes/completed/test_review_record.md, the closed record of the test review).
-#  - Each is written in the build tree and copied into doc/ only when its content differs, so an
+# AI_notes/notes/completed/test_review_record.md, the closed record of the test review).
+#  - Each is written in the build tree and copied into AI_notes/specification/ only when its content differs, so an
 #    unchanged record keeps its timestamp and nothing downstream reruns; a stamp in the build tree
 #    marks the run.
 #  - Each is also made at configure time when it is missing (a fresh clone): the inventory's inputs
-#    are a CONFIGURE_DEPENDS glob over doc/, and a file that first appears there during the build
+#    are a CONFIGURE_DEPENDS glob over AI_notes/, and a file that first appears there during the build
 #    makes the next make (the install after the fast gate) report a GLOB mismatch, reconfigure and
 #    rescan the whole tree.
 #  - The inventory reads the documentation, the code map among it, so it waits for the map.
-set(SIMPLE_CODE_MAP       "${CMAKE_SOURCE_DIR}/doc/code_overview/code_base_map.md")
-set(SIMPLE_TEST_INVENTORY "${CMAKE_SOURCE_DIR}/doc/code_overview/test_inventory.md")
-set(SIMPLE_TEST_RECORD    "${CMAKE_SOURCE_DIR}/doc/refactoring_notes/completed/test_review_record.md")
+set(SIMPLE_CODE_MAP       "${CMAKE_SOURCE_DIR}/AI_notes/specification/code_base_map.md")
+set(SIMPLE_TEST_INVENTORY "${CMAKE_SOURCE_DIR}/AI_notes/specification/test_inventory.md")
+set(SIMPLE_TEST_RECORD    "${CMAKE_SOURCE_DIR}/AI_notes/notes/completed/test_review_record.md")
 set(SIMPLE_CODE_MAP_CMD "${PERL_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/generate_codeoverview.pl"
   --quiet --root "${CMAKE_SOURCE_DIR}" --out)
 set(SIMPLE_TEST_INVENTORY_CMD "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/test_review_dossier.py"
@@ -61,8 +61,10 @@ file(GLOB_RECURSE SIMPLE_TEST_INVENTORY_INPUTS CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/scripts/*.py"
   "${CMAKE_SOURCE_DIR}/scripts/*.pl"
   "${CMAKE_SOURCE_DIR}/scripts/*.sh"
-  "${CMAKE_SOURCE_DIR}/doc/*.md"
-  "${CMAKE_SOURCE_DIR}/doc/*.txt"
+  "${CMAKE_SOURCE_DIR}/AI_notes/*.md"
+  "${CMAKE_SOURCE_DIR}/AI_notes/*.txt"
+  "${CMAKE_SOURCE_DIR}/docs/*.md"
+  "${CMAKE_SOURCE_DIR}/docs/*.txt"
   "${CMAKE_SOURCE_DIR}/.github/*.yml"
   "${CMAKE_SOURCE_DIR}/.github/*.yaml"
   "${CMAKE_SOURCE_DIR}/.github/*.md"

@@ -2,7 +2,7 @@
 
 A comment says what the reader of the code needs and cites nothing (the house's
 Fortran skill). Reported is every comment of a source that names
-  path      a doc/ or docs/ path, or a how2 note
+  path      an AI_notes/, doc/ or docs/ path, or a how2 note
   md        a *.md name
   decision  a numbered decision ("decision 7", "decisions 3 and 4", "decision D9")
   ruling    a ruling
@@ -36,7 +36,7 @@ LEDGER_RULES = ['comment_refs']
 # policy as a word for what code does, in the parenthesis a citation would use
 ORDINARY_POLICY = 'runtime'
 RULES = [(name, re.compile(pattern, re.I)) for name, pattern in (
-    ('path', r'(?<![\w/.])docs?/\w|\bhow2\w'),
+    ('path', r'(?<![\w/.])(?:docs?|AI_notes)/\w|\bhow2\w'),
     ('md', r'\w\.md\b'),
     ('decision', r'\bdecisions?\s+[a-z]?\d'),
     ('ruling', r'\brulings?\b'),
@@ -108,6 +108,7 @@ def hits_in(comments, code_names):
 PLANTS = [
     ('path', '! the contract: doc/policies/layering_and_project_ownership_policy.txt'),
     ('path', 'x = 1 ! see docs/guides/streaming'),
+    ('path', '! as AI_notes/notes/planned/x says'),
     ('path', '! as how2write_agent_plans says'),
     ('md', '!! the readout (pose_student.md)'),
     ('md', '!< the bound of CLAUDE.md'),

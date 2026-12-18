@@ -1,0 +1,614 @@
+# Nonuniform Filtering Policy
+
+The NU filter produces matching references, the local cutoff map and the
+matching bandwidth handoff. The density envelope (`automsk=density`) or the evidence envelope
+(`automsk=nu`) softens the selected cutoff field before half-map composition. PCG
+supplies the reconstruction support. The same density window serves
+`automsk=density` and `automsk=nu`. The iteration FSC uses prior-free halves
+solved on the sphere; with `envfsc=yes` it is corrected by phase randomization in the iteration's mask, under
+`automsk=nu` the previous iteration's evidence envelope. See the [automasking policy](../3D/automasking_policy.md).
+
+This document records the current nonuniform-filtering contract. It focuses on
+active code paths and should stay aligned with what the implementation does
+today.
+
+## 1. Scope
+
+Nonuniform filtering is a volume-domain regularization feature. It selects a
+local low-pass limit inside spherical `mskdiam` support and writes NU-filtered
+derived references (`simple_nu_state_filter`, run by the PCG master). Given the spherical iteration pair's FSC=0.143 resolution
+(corrected under `envfsc=yes`) its candidate bank is cut at `fsc/1.5` (section 8). The finest member of the bank,
+not the finest selected label, is the matching bandwidth handed to later
+iterations (section 12).
+
+The reconstruction's `filt_mode` selects how its matching references are
+filtered. `postprocess` and the automatic `reconstruct3D` postprocessing step
+produce the global FSC/B-factor display and its no-B companion; no display is
+filtered nonuniformly (section 8).
+
+## 2. User Controls
+
+The public filter selector is `filt_mode`.
+
+Supported values:
+
+- `none`
+- `uniform`
+- `fsc`
+- `nonuniform`
+- `nonuniform_lpset`
+
+`filt_mode=nonuniform` enables NU-filtered volume products. After the first
+iteration, the finest member of the NU bank supplies the matching
+bandwidth while the matcher retains independent half-map topology.
+
+`filt_mode=nonuniform_lpset` enables the same NU filter and promotes the
+selected NU bandwidth into an LP-set matching run. LP-set matching uses merged
+registration-reference topology.
+
+Both NU modes run the post-hoc NU competition inside the PCG master
+(2026-09-06): the unregularized `_unfil` pair seeds the candidate bank, the
+`P_tau`-regularized pair is the finest member of the competition
+(`ml_reg=yes`), and the `_nu_filt`/`_nu_locres` products and the matching-lp
+handoff are written. The former in-solve `Q_NU` replay precision and its
+controllers were removed.
+
+The competition input is the unregularized (base) pair.
+Two alternatives were tried and retired on 2026-09-09 (`nu_input=gridding|ml`,
+records 2026-09-08b-g and 2026-09-09 in
+`AI_notes/notes/completed/pcg_priors_history.md`): the gridding half of the PCG
+accumulation became moot once the like-for-like selection removed the
+footprint artifact, and the ML-regularized pair cannot seed the competition
+because `P_tau` is a global per-shell shrinkage driven by the global FSC: it
+removes exactly the local content beyond the global FSC that the competition
+must find to advance the band, and the under-converged replay compounds the
+shrinkage across iterations (PfCRT: labels drifted coarser every iteration,
+the sampler settled on the smooth reference, early stopping fired, three runs
+pinned at 8.4-9.1 A).
+
+There is one NU competition (2026-09-16): the former `nu_refine` control
+and the high-resolution shell walk it enabled are retired (section 10). The
+bank is the static ladder plus the optional auxiliary pair (section 8).
+
+`mskdiam` controls the spherical NU support mask. `automsk` does not enter the
+competition of the matching references.
+`ml_reg` provides the regularized even/odd pair, the finest member of the
+competition.
+
+Refinement automasking is independent of the filter mode (2026-09-14):
+`automsk=density` puts the PCG solve on the conservative density envelope in
+every `filt_mode`. Until 2026-12-09 it also multiplied the matching references
+by that envelope, at assembly on the `_nu_filt` products in NU modes and in the
+matcher otherwise; no reference is masked any more
+(`automasking_policy.md`). `automsk=tight` is rejected with nonuniform
+filtering and is not offered by the 3D refinement programs.
+
+Global reconstruction uses the density envelope under `automsk=density`.
+In particle refinement the FSC=0.143 resolution of the spherical PCG halves (corrected in the iteration's
+mask under `envfsc=yes`) sets the NU bank cap and the auxiliary member's admission. The envelope smoothing scale
+is `envmsklp` (default 20 A).
+
+In either NU filter mode, `automsk=density` tapers the optimised field with
+the saved density envelope and `automsk=nu` uses its separate evidence envelope. With an envelope weight $w$
+and winning rung $j$, the applied bank coordinate is $1+w(j-1)$. The two
+neighbouring bank members contribute in proportion to the fractional part.
+The ML candidate participates like the other bank members when admitted.
+`_nu_locres` records the corresponding interpolation in Å and gives the
+actual coarsest bank cutoff everywhere outside the soft boundary. Label
+population diagnostics describe the winners of the spherical competition.
+The global matching bandwidth remains the finest admitted bank member.
+
+## 3. Ownership
+
+`simple_vol_pproc_policy.f90` owns per-state automask regeneration/reuse
+decisions. NU support is fixed by the `simple_nu_filter` API.
+
+Volume assembly (the PCG master `rec3D_master_exec` in
+`simple_rec3D_exec.f90`, run by the distributed `refine3D` master on
+its own builder and by `reconstruct3D`) owns execution: solving half maps,
+planning postprocessing, running automask generation,
+running NU filtering, writing derived products, and recording NU matching
+bandwidth metadata.
+
+`simple_nu_filter` owns the filter algorithm and its module-level working
+state: candidate-bank setup, objective generation, ordered-label smoothing,
+output synthesis, diagnostics, and cleanup.
+
+`simple_matcher_refvol_utils.f90` owns matcher reference loading. It decides
+whether to use NU-filtered even/odd references, a merged NU reference, or a
+regular fallback reference.
+
+`simple_matcher_smpl_and_lplims.f90` and
+`simple_refine3D_strategy.f90` own the selected-LP handoff into matching.
+
+The standalone `nu_filt3D` program also uses `simple_nu_filter`, but it is an
+explicit filtering command rather than a workflow policy layer.
+
+## 4. Volume Assembly Contract
+
+Workflow NU filtering runs in the PCG master after the state half-maps and
+merged map have been solved and after provisional FSC/resolution metadata for
+the state has been calculated.
+
+For each state, the PCG master then:
+
+1. calculates radial FSC and cFAR from the prior-free spherical halves for particle iterations and, under
+   `envfsc=yes`, corrects the FSC in the iteration's mask before the halves are released
+2. writes the merged/base state volumes
+3. writes the installed density window as `automask3D_stateNN.mrc` when present.
+   A spherical bootstrap running NU with `automsk=density` derives the cutoff
+   window from the prior-free average if the solve supplied none
+4. configures spherical NU support from `mskdiam`
+5. configures the full static NU candidate bank
+6. optimizes the local filter map and tapers the cutoffs using the density envelope under `automsk=density` or the saved evidence envelope under `automsk=nu`
+7. writes NU-filtered even, odd, merged, and local-resolution products, with
+   no mask applied
+8. records the finest NU bank member as the matching low-pass handoff
+
+A per-iteration FSC=0.143 clamp on the matching band was tried in
+`set_bp_range3D` and **reverted** (2026-10-16, `65bee3073`; reverted the same
+day after it degraded PfCRT). Do not reintroduce it there. Two reasons:
+
+- In solve3D the band is the controller's stage ladder, not an FSC estimate:
+  `simple_solve3D_controller` sets `lp` on every refine3D command line
+  (`emit_refine3D_stage_cfg`), and `l_lpset` is `cline%defined('lp')`
+  (`simple_parameters_phases.f90:597`). Clamping in `set_bp_range3D` therefore
+  clamps the ladder, whose purpose is to run ahead of achieved resolution so
+  the map can climb into the band. `l_incrreslim` is switched off whenever
+  `lp` is set, for exactly this reason. The clamp fired on 14-29% of
+  iterations across ten PfCRT restarts.
+
+  Not established: whether an `lp` on the command line makes the routes in the
+  `else` branch -- the NU handoff, `lplim_crit`, the project `lp` field --
+  unreachable in solve3D. An earlier revision of this paragraph asserted that;
+  the `latest6` logs contradict it, carrying eight
+  `>>> NU filter promoted matching low-pass to command line` lines, which
+  execute only inside that branch (the enclosing
+  `>>> NU filter matching low-pass limit` line appears once, so distributed
+  log aggregation is involved and the control flow was not traced further).
+  Confirm against a build before relying on either reading.
+- `get_find_at_crit` returns the FIRST shell scanning outward below the
+  criterion. PfCRT's FSC is non-monotonic (a dip near 5.97 A recovering by
+  5.17 A), so a single noisy shell collapses the band.
+
+The band is already bounded at the controller, by the stage ladder's `lp_cap`
+and `lpstop_eff`. A FSC=0.143 ceiling belongs there if it is wanted at all:
+with headroom, on the converged rather than the current crossing, and robust
+to a single dipping shell.
+
+The `fsc/1.5` bank cap below stays as it is. Admitting candidates finer than
+the global FSC is right for the FILTER, because local resolution exceeds the
+global average.
+
+Low-resolution even/odd insertion is a registration-reference preparation
+trick. It must not feed the assembly's FSC calculation, automasking, NU
+filtering, ordinary half-map handoff, or on-disk half-map products.
+
+When trailing reconstruction is active, the trailing blend is applied to the
+accumulators of the solved half maps used by automasking and to the NU base/auxiliary inputs
+before NU filtering.
+
+## 5. Inputs
+
+The NU filter consumes:
+
+- the current unfiltered even volume
+- the current unfiltered odd volume
+- a spherical support diameter in Angstrom
+- optionally, an auxiliary even/odd pair (the regularized pair), the finest
+  member of the bank
+- optionally, the auxiliary pair's effective resolution in Angstrom
+- optionally, the base pair's FSC=0.143 resolution (as reported: corrected under `envfsc=yes`), which caps
+  the ladder rungs (section 8)
+
+When `ml_reg=yes`, the PCG master uses the `_unfil` even/odd pair as the base NU
+input and passes the ML-regularized even/odd pair as the auxiliary member.
+The auxiliary resolution is the state FSC(0.143) resolution `res0143s(state)`
+in every workflow; `setup_nu_dmats` admits the pair to the bank only once that
+resolution is at or beyond the ladder's finest rung at the box (section 8,
+2026-09-19).
+
+The base input is the unregularized solve pair.
+
+The input halves are deapodized and carry the soft spherical support at
+`msk_crop` exactly once (2026-09-09): the PCG solve support. The NU machinery builds its own logical sphere from
+`mskdiam` and does not mask the inputs again.
+
+## 6. Spherical Support Contract
+
+All NU entry paths use a spherical support mask derived from `mskdiam`.
+`setup_nu_dmats` constructs that mask internally; callers cannot supply an
+arbitrary logical envelope. This prevents density- or correlation-conditioned
+masks from changing the normalized objective domain.
+
+The cost is memory: persistent objective storage scales as
+`n_support_voxels * n_candidates`. Any future proposal to reduce support with a
+dilated envelope must include temporal recovery guards and a measured memory
+justification. It must not silently weaken this API invariant.
+
+Envelope generation and compatibility remain separate from NU support.
+Standalone `nu_filt3D` uses `mskdiam` for NU support. With `automsk=nu` it also writes the applied envelope beside the merged output as `*_nu_envmask.mrc`.
+
+The candidate cost is the plain squared cross-half prediction error,
+`C_c(v) = (r1^2 + r2^2) / 2`, with both residuals divided by ONE global noise
+level `sigma_0` (`image::nu_objective_noise_scale`: the Gaussian-scaled MAD of
+the raw even-odd difference over the observed voxels of the sphere, exact
+zero/zero pairs excluded). The level drops out of the per-voxel competition,
+which therefore needs no local noise estimate: a level estimated locally from
+`E - O` is inflated wherever the halves disagree over density, which is
+exactly the disagreement the filter is meant to find. Noise that is higher in
+some region makes the finer candidates costlier there, which is the correct
+response for that map. The trade-off against a spatially varying level is
+recorded in the refactoring note `nu_euclidean_loss.md`. `>>> NU NOISE LEVEL`
+reports `sigma_0` at every setup under `NU_DEV_OUTPUT`.
+
+Mask ownership is strict:
+
+- spherical `mskdiam` support defines the NU objective domain
+- `automask3D_stateNN.mrc` is the density window of the PCG reference solve,
+  written by the PCG master when automasking is active; it neither sets a
+  background of the competition nor multiplies the `_nu_filt` references, and
+  the NU state filter neither builds nor writes it (2026-12-09)
+- PCG uses the lagged density envelope under `automsk=density` and bootstraps
+  on the sphere when no density source exists
+- the density envelope does not replace the spherical NU objective support
+
+## 7. Outputs
+
+Workflow filtering writes derived products beside the primary reconstruction
+outputs:
+
+- `vol_state_even_nu_filt.mrc`
+- `vol_state_odd_nu_filt.mrc`
+- `vol_state_nu_filt.mrc`
+- `vol_state_nu_locres.mrc`
+
+Actual names append `NUFILT_SUFFIX`, currently `_nu_filt`, to the even, odd,
+and merged state volume names. The local-resolution map appends
+`NULOCRES_SUFFIX`, currently `_nu_locres`, to the merged state volume name.
+
+The `_nu_locres` map stores the effective cutoff in Å. Outside the NU sphere
+it records the coarsest cutoff for tapered fields and zero for untapered fields.
+
+Under `automsk=nu` the step also writes the evidence envelope it tapered with, `nu_envmask3D_stateNN.mrc`
+(`refine3D_nu_envmask_fname`), recorded in the reference set of the state's volume. Beyond the taper it is,
+never as a window, the next iteration's FSC mask under `envfsc=yes` and, kept as
+`final_nu_envmask3D_stateNN.mrc`, a particle final's FSC mask; `clean_solve3D_dirs.sh` keeps it.
+
+Base even/odd and merged volumes remain the primary reconstruction outputs.
+NU-filtered products are derived references and diagnostics. A particle final
+writes none of them and removes the last iteration's ([final delivery policy](../3D/final_delivery_policy.md)).
+
+## 8. Filter Algorithm
+
+The current filter performs these steps:
+
+1. build a retained low-pass bank from the base even/odd pair
+2. optionally append an auxiliary pair as the last (finest) bank member
+3. filter each retained candidate pair from the Fourier transforms of the
+   edge-tapered input halves and compute its mask-packed unary objective
+   cost at once (no candidate volume is kept or written)
+4. compute the auxiliary pair's cost from the pair itself
+5. smooth each candidate objective over a mask-normalized local support
+6. select the label per in-mask voxel coarse to fine: a finer candidate
+   replaces the incumbent only if it wins at its own smoothing scale with
+   both smoothed alike (2026-09-08; see section 9)
+7. apply ordered-label Potts smoothing to the candidate map, which never
+   promotes a voxel beyond the label it entered with
+8. synthesize filtered even/odd outputs from the selected labels: each half
+   of the source pair is filtered again per label, with the same taper,
+   transform and Butterworth filter as in step 3, so the composed voxels are
+   the candidates' exactly at integer labels. A tapered fractional label blends adjacent candidates
+9. write the merged `_nu_filt` output as the even/odd average
+10. write the same-grid `_nu_locres` map
+
+There are no scratch files: the candidate pairs of earlier builds were
+written to disk in step 3 and read back in steps 4 and 8. Filtering again in
+the composition costs two inverse transforms per candidate, which was
+measured not slower than the reads (`nu_filt3D` on a box-300 pair, 9.9 s
+against 10.5 s, 2026-10-17); the caller keeps the source pair alive until the
+composition (`nonuniform_filter_state` releases the base pair after it).
+
+The bank is the static ladder `[20, 15, 12, 10, 8, 6, 5, 4]` A (the
+NU machinery of the ed36eb4c build used by solve3D, the only NU mechanism since
+2026-09-18; the generated dense ladder of 2026-09-16 and the shell walk of
+section 10 are both gone). Given the pair's FSC=0.143 resolution the bank
+is capped (2026-09-08): only candidates coarser than `fsc/1.5`
+(`NU_BANK_FSC_HEADROOM`, about two ladder labels finer than the FSC) are
+retained, never fewer than two. The unary prices a finer candidate by the
+noise it admits from the other half, which held for the former gridding pair
+but does not for a spectrally regularized one: on PfCRT a PCG base pair populated
+the finest label at a 6 A FSC and pinned the matching band there. The July
+gridding runs populated one to three labels beyond the FSC (4.7/1.8/0.6% of
+the sphere at 6.3 A), which the cap admits. With `ml_reg=yes` the
+ML-regularized pair is appended as one more member of the bank BESIDE the
+finest retained rung (2026-09-18; until then it took that rung's place):
+the two compete voxel by voxel under the same unary, smoothing and prior,
+and the auxiliary shares the finest rung's Potts coordinate, so replacing
+a finest-rung voxel by the regularized pair costs the prior nothing -- the
+unary alone decides, and the regularized pair is included exactly where it
+wins. Its resolution is the pair's FSC=0.143, and it joins the bank the
+moment that resolution is at or beyond the ladder's finest rung at the box
+(2026-09-19, one rule for every workflow: with the ladder cut at `fsc/1.5`
+a rung between `fsc/1.5` and `fsc` is always retained, so within the ladder
+the rungs compete alone and the finest retained rung is the finest member;
+beyond the ladder the regularized pair is the finest member and competes
+with the 4 A rung). The finest member of the bank, appended pair or finest
+retained rung, is the matching low-pass handoff (section 12). The master
+logs one `NU BANK` line and one `NU AUX MEMBER` line
+per state (admitted, or "within the ladder ... the rungs compete alone").
+Absent an FSC (the standalone `nu_filt3D` program) the bank is uncapped.
+
+The display of a state is the classical one alone (maintainer, 2026-12-09):
+the NU display (`_pproc_nu`), its display-only label field and the solvent
+clamp it used are removed from the library. This paragraph and the next are
+the iterations' displays and standalone `postprocess` on a working map; a
+particle final's displays, and their replay, follow the
+[final delivery policy](../3D/final_delivery_policy.md).
+`postprocess` displays the shipped map. The state's registered FSC
+supplies the weighting and the 0.143 cutoff. An absent row, missing file, or
+incompatible box or shell count triggers an FSC from Fourier copies of the
+selected state's `_even_unfil` and `_odd_unfil` halves. The map receives
+one B-factor with sharpening gain capped at the cutoff, `sqrt(2FSC/(1+FSC))`
+weighting unless it already carries ML shrinkage, and a Butterworth low-pass at
+the cutoff. An explicit `bfac=` takes precedence.
+Below 5 Å the automatic Guinier fit windows a copy of the prior-free half-pair
+average with its own density envelope. If the envelope has no usable soft rim for
+background estimation, the fit reports that condition and uses B=0. At 5 Å or
+coarser the automatic B-factor is zero.
+
+In refinement, every iteration with `postprocess=yes` writes `_iterNNN_pproc` as
+the state's one display, with or without NU filtering. The live
+bank optimizes the matching labels and supplies the NU references, the
+`_nu_locres` field and the bandwidth handoff; it takes no part in the display.
+
+A current reference set must list the support sidecar so
+a display replay can tell where its source is: the prior-free pair when the
+reference was solved on the sphere, the recorded `recvol_stateNN_sphere.mrc`
+when it was solved on a density or explicit window. The set also carries the
+settings used to build the fit envelope. The display takes no mask in
+postprocessing (maintainer, 2026-12-09): its source is the prior-free average
+PCG solved on the sphere, so it carries one window and never a density mask
+([automasking policy](../3D/automasking_policy.md), "Four roles, one window
+each"). Earlier iteration displays are read as written.
+
+A particle final solves on its density support and runs no NU filter; under `automsk=nu` it measures its FSC
+in the last iteration's evidence envelope ([final delivery policy](../3D/final_delivery_policy.md)). See the
+[automasking policy](../3D/automasking_policy.md).
+
+The auxiliary pair, if supplied and at or beyond the ladder's finest rung,
+is appended as the last member of the bank at that rung's Potts coordinate
+(section 8); it never takes a rung's place, and within the ladder it is left
+out, so the last label is always the finest member of the bank.
+
+Persistent unary costs are mask-packed. Full-volume objective arrays are
+temporary work buffers; values outside the NU mask must not influence in-mask
+objective smoothing or label selection.
+
+Like-for-like selection (2026-09-08). Each candidate's smoothed unary uses
+its own radius (1.5 x LP, capped at 30 A), so an argmin over `dmats_mask`
+compares differently smoothed fields: two candidates with near-identical raw
+unaries do not tie, the smaller radius wins at local minima of the unary
+field, the larger at maxima, an intermediate one almost never. An honest
+gridding pair (the former reconstruction) never exposed this (adjacent fine
+candidates differ by the admitted noise band); a regularized pair does, and the populated fine label
+then follows the radius table (PfCRT record 2026-09-08d in
+`AI_notes/notes/completed/pcg_priors_history.md`). The selection is therefore
+sequential, coarse to fine: at each level the incumbent and the candidate
+are both smoothed at the candidate's radius from the raw unaries kept in
+`raw_dmats_mask`, and the candidate wins only with a strictly lower cost.
+The candidate at its own radius is the setup's `dmats_mask` column, and the
+smoothing norm of that radius is the setup's, kept mask-packed
+(`norms_mask`): each level smooths only the labels below it (28 smoothings
+for eight labels, not 42), with the same values bit for bit.
+Identical unaries tie exactly and the coarser label keeps. `dmats_mask`
+(own-radius smoothing) remains the input of the Potts prior and the beta
+estimate, and the Potts sweeps
+may only move a voxel to a coarser label than the one it entered with. A
+uniform 10% tie margin was tried first and rejected: the natural cost
+differences are below 1% between the coarse labels and about 12% at the
+fine end, so it collapsed honest pairs to the coarsest label.
+
+## 9. Objective and Label Smoothing
+
+Candidate objective maps are smoothed before voxelwise selection with a
+normalized tent kernel over the NU mask. The support radius is candidate-scale:
+
+```text
+radius_A = 0.5 * AWF * LP(A)
+AWF = 3.0
+maximum radius = 30 A
+```
+
+The NU filter always applies ordered-label Potts smoothing after the initial
+voxelwise selector. This is part of the algorithm, not a workflow switch.
+
+The ordered-label prior:
+
+- uses the 26-neighbor 3D voxel neighborhood
+- updates with an 8-color schedule
+- evaluates penalties on the ladder label index (integer coordinates of
+  the static bank; the log-resolution reference-ladder coordinate of
+  2026-09-16 went with the generated ladder); the auxiliary member shares
+  the finest retained rung's coordinate, so a boundary between the two is
+  free (2026-09-18)
+- tolerates jumps of up to one ladder step
+- penalizes larger jumps with a linear-quadratic hinge
+- normalizes neighbor penalties by the number of in-mask neighbors
+- preserves the current label on ties within a small tolerance
+
+Degenerate implementation exits, such as a single label or numerical-zero
+beta, may skip smoothing. Users do not select a no-smoothing mode.
+
+Each colour pass walks the support voxels of its colour from a list packed
+once (same-colour voxels are not neighbours, so the result does not depend
+on the order). The tent smoothing (`simple_tent_smooth.f90`) writes an
+all-zero row, plane or slab as zeros and filters the Y and Z columns a plane
+at a time, each column keeping the operation sequence of the one-column
+filter; its unit check compares it bit for bit with the column-by-column
+filter. The smoothing beta comes from a real-valued OpenMP reduction, so the
+label field is reproducible at a fixed thread count, not across thread
+counts. The NU timings (`simple_nu_state_filter`) split the label
+optimisation into the level smoothings and the Potts sweeps.
+
+## 10. High-Resolution Extension (removed)
+
+The sequential shell walk (`nu_refine=yes`: one Fourier-shell challenge at a
+time beyond the finest rung, frontier bookkeeping, majority-z acceptance,
+thinned retention, walked-label cleanup, walk depth persisted for restarts)
+was retired on 2026-09-16 together with the `nu_refine` control, and the
+generated dense ladder that replaced it was withdrawn on 2026-09-18 after
+the PfCRT regressions (`latest3`/`latest4`: solve3D climb stalls,
+refine3D_auto 4.03/4.50 A against 3.93/4.14 A on 2026-09-11 from the same
+particles). The static ladder plus the auxiliary pair of section 8 -- the
+solve3D NU machinery of the ed36eb4c build, which produced the best PfCRT
+maps -- is the only NU mechanism in solve3D and refine3D_auto.
+Records: `AI_notes/notes/completed/pcg_decision_log.md`
+(2026-09-16 to 2026-09-18).
+
+## 11. Matching References
+
+Matcher reference loading first looks for NU products.
+
+Plain `nonuniform` prefers independent `_nu_filt` even/odd references. If they
+do not exist yet, it falls back to regular even/odd references, then to the
+merged state volume if half-map references are unavailable.
+
+`nonuniform_lpset` with active LP-set matching uses the merged registration
+reference and prefers the merged `_nu_filt` product when it exists.
+
+State count alone must not force merged-reference matching. The selected NU LP
+does not choose reference topology; LP-set mode does.
+
+The ordinary low-pass filter is not applied on top of either NU reference
+path.
+Reference preparation treats NU filtering, like ML regularization, as filtering
+already done during assembly.
+
+Reference preparation applies no mask, and assembly multiplies no NU product
+by the density envelope: the references carry the support of their PCG solve
+(maintainer, 2026-12-09).
+
+## 12. Half-Map FSC and Matching-Bandwidth Handoff
+
+During particle refinement, the radial FSC comes directly from the spherical cold solve before NU filtering;
+under `envfsc=yes` it is corrected in the iteration's mask first, so the bank cap, the auxiliary admission
+and the handoff below follow the corrected curve.
+
+The iteration writes `fsc_stateNN.bin` with its `.sphere` provenance (`sphere_pcg_v3`, naming the mask the
+curve was corrected in, `none` under `envfsc=no`) and a text resolution report.
+
+FSC estimation and NU filtering have separate bandwidth roles. The FSC
+enters the bank as its cap (`fsc/1.5`, section 8) and as the auxiliary
+member's resolution (its `P_tau` shrinkage and its label resolution). The
+NU filter chooses the candidate applied at each volume voxel from its
+retained bank. The handoff (`record_nu_alignment_lowpass_limit`) is the
+finest member of the bank (2026-09-19, one rule for every workflow): the
+finest rung retained under the `fsc/1.5` cut, or the regularized pair once
+its FSC=0.143 is at or beyond the ladder's finest rung (section 8). Which
+labels won voxels decides the filter, never the band. The line
+`NU HANDOFF` carries two population statistics
+as diagnostics only: the finest label whose cumulative population reaches
+`NU_ALIGN_LP_MIN_POPULATED_PCT` (1%) of the voxels of the NU sphere (until
+2026-12-09 of the signal voxels, the sphere minus the solvent/background
+clamp; that statistic was the handoff from 2026-09-13 to
+2026-09-19), and the raw finest label. Record of the retired population
+rules: the 5% whole-mask gate of 2026-08-30 capped the PfCRT band at 5-6 A
+against a 4.1 A map (the background clamp is a large share of the mask);
+the raw finest label (2026-09-02 to 09-13) let 54 voxels of 412k set the
+band at 3.37 A against a 3.62 A map; the 1% floor landed on the regularized
+pair at its own FSC=0.143 and handed the band back to the FSC.
+
+Why the band leads the FSC by a bounded factor, from the PfCRT log sets:
+with the band at the previous FSC=0.143 crossing (`current_broken` 2026-09-16, `latest5`
+2026-09-18) the crossing sat at the band in 41-42% of stage-6 iterations,
+advanced at most about one shell per iteration, and the orientation
+assignment froze or crawled: 0/4 and 1/9 restarts converged. The alignment
+is starved of the shells beyond FSC=0.143 where the merged reference still
+carries signal, an underfitting of the data rather than an overfitting
+(the sigma2-weighted objective, the stochastic assignment and the
+evidence-limited NU reference protect against the latter). With the
+regularized pair placed at `fsc/1.5` (2026-09-16, `Sep16_10of10`) the band
+was never pinned, the FSC gained +0.47 A per stage-6 iteration against
++0.19 A, and 10/10 restarts converged; the uncapped July 2026 ladder led by
+1.55x (median, up to 1.9x) and froze 2 of 10. The cut at `fsc/1.5` bounds
+the lead of the finest retained rung at 1.5x from above (apart from the
+two-rung floor); below that the lead depends on where the FSC falls between
+rungs and shrinks toward 1x at the 4 A end of the ladder. There is no
+constant floor: the 4.5 A floor of the 2026-09-16 fix held stages 7-8 below their
+crop Nyquist (4.14/3.88 A) and band-limited the finals at 4.44-4.50 A.
+Independent halves (`nonuniform`) use the same rule; the
+refine3D_auto of 2026-09-11, whose regularized pair was ignored within the
+ladder and whose rungs handed off up to the cap, produced the reference
+PfCRT map.
+
+`incrreslim` retains its classical matcher meaning: on an FSC-driven matching
+path it permits ten shells beyond the selected FSC criterion. The NU-selected
+matching path takes precedence and does not repurpose `incrreslim` as a volume
+filter control.
+
+In multi-state runs, the populated state with the finest valid NU-selected
+limit determines the single project-level matching bandwidth, matching the
+classical global-bandwidth policy.
+
+Staged `solve3D` passes an `lpstop` ceiling only in its non-NU stages:
+the per-stage `lpstages` limit, or the FSC=0.5 stage-boundary promotion of it
+(bounded by the ladder's hard fine bound `LPSTOP_BOUNDS(1)`, 4.5 A). In the
+NU stages (`NU_FILTER_STAGE` onwards, `nonuniform_lpset`)
+the controller passes no `lpstop` unless the user set one (2026-09-08, the
+July policy restored): the handoff is the finest member of the bank (section 8:
+the finest rung under the `fsc/1.5` cut), and a ceiling on top of it only pins the map -- with
+the 4.5 A bound in place the PfCRT handoff asked for 4.14/3.98 A, matching
+was clamped to 4.5 A and the FSC sat at exactly 4.50 A for 30 iterations. An
+NU-selected project limit in those stages may therefore promote matching
+beyond the stage plan and beyond 4.5 A. A user `lpstop` remains an explicit
+ceiling in every stage (the coarser of it and any stage ceiling applies).
+None of this changes the evidence-driven update policy of `refine3D_auto`.
+
+That project `lp` is consumed as follows:
+
+- every nonuniform mode may use it in later non-fresh iterations
+- `nonuniform_lpset` also promotes it to command-line `lp`
+- fresh stage starts do not consume it unless the run is continuing or the
+  `_nu_filt` references the handoff was derived from are on disk (the
+  `refine3D_auto` startup bootstrap)
+- explicit user `lp` remains a hard override
+- `lpstop` still caps promoted matching bandwidth
+
+In `nonuniform_lpset`, promotion also activates LP-set topology. Plain
+`nonuniform` updates bandwidth while preserving gold-standard half-map
+matching.
+
+## 13. Workflow Defaults
+
+`refine3D_auto` defaults to:
+
+- `filt_mode=nonuniform`
+- `automsk=density`
+- `ml_reg=yes`
+
+With `automsk=density` the PCG solve takes the density envelope; the local
+filter field is the same as under `automsk=no`.
+
+`refine3D` exposes `filt_mode`, `automsk`, and `ml_reg` through the ordinary
+UI/CLI definitions.
+
+Staged `solve3D` defaults to `filt_mode=nonuniform` at the public interface,
+but the controller enables NU filtering only from `NU_FILTER_STAGE`.
+Before the gold-standard start stage, it promotes NU modes to
+`nonuniform_lpset` and keeps scheduled stage `lp`, including the existing
+FSC=0.5 boundary advance. Single-state particle stages from stage 6 by default
+(`gold_std_stage=0`), or the positive `gold_std_stage` override, use plain
+`nonuniform` and omit scheduled `lp` so NU
+controls bandwidth while references remain half-specific. Stage omission,
+fractional updates and trailing reconstruction are unchanged. No new planned
+stage ceiling is imposed; explicit user `lpstop` still applies.
+
+`solve3D` defaults to spherical support throughout. A requested automask takes
+effect from stage 7, and the final reconstruction inherits the last stage’s mode (under `automsk=nu` its FSC
+mask is the last stage's evidence envelope)
+([final delivery policy](../3D/final_delivery_policy.md)). Default multi-state runs stop at
+stage 5, their first NU stage; extending them preserves LP-set matching.
+The manifest records the gold-standard start-stage override for add-on replay.
+
+The solve3D cavgs route disables NU filtering and automasking.

@@ -177,7 +177,7 @@ class StreamJob(Job):
 
         master_update is sent whole in every heartbeat answer: the stream
         master forwards to each stage only what changed (the contract is
-        doc/policies/stream/ipc_policy.md, sections 5 and 6, in SIMPLE).
+        AI_notes/policies/stream/ipc_policy.md, sections 5 and 6, in SIMPLE).
 
         ctfres         — CTF resolution threshold (Angstroms)
         astigmatism    — astigmatism threshold

@@ -46,7 +46,7 @@ without modifying the project (`quality_mode=analyze`, `evaluate`).
 - A standing rule: every change to code the contexts share (the logistic core, the learner, the table
   and model readers), and any `nano` work, leaves the cryo-EM `learn`, `evaluate` and `analyze` outputs
   byte-identical. No test checks this: compare the outputs before and after by hand.
-- Do not extend the `nano` context here: `doc/implementation_notes/planned/trajectory_cavgs_rejection.md`
+- Do not extend the `nano` context here: `AI_notes/notes/planned/trajectory_cavgs_rejection.md`
   moves it into its own program.
 
 ## Key Files
@@ -67,13 +67,13 @@ without modifying the project (`quality_mode=analyze`, `evaluate`).
 - `src/main/cavg_quality/simple_cavg_quality_lattice.f90`: the `nano` context's lattice bank (Fourier spot
   measurements of a class average) and the lattice grade `LAT_PEAK_MIN`, the preset's threshold and `spot_count`'s bar;
   `LAT_PEAK_MIN_RAW` (0.52, class averages of raw frames) and the model gate (`model_gate_states`, `K_MODEL`) of
-  `trajectory_solve3D`. `doc/implementation_notes/planned/trajectory_cavgs_rejection.md` plans to move the `nano`
+  `trajectory_solve3D`. `AI_notes/notes/planned/trajectory_cavgs_rejection.md` plans to move the `nano`
   context out of `model_cavgs_rejection` into its own program.
 - `src/main/cavg_quality/simple_cavg_cnn_input.f90`, `simple_cavg_cnn_predict.f90`: not part of `model_cavgs_rejection` but the
   read-only program `cavg_cnn_predict` (the class-average CNN of `scripts/sscnn`; network `src/main/learn/simple_cavg_cnn.f90`,
-  guide `doc/how2s/how2train_cavg_cnn.md`). Its tests: `unit_numerics suite=cavg_cnn`, `cavg_cnn_input`.
-- `doc/policies/sieving_and_rejection/model_cavgs_rejection.md`: current modes, contexts, hard gates, feature bank, built-ins, learning and promotion.
-- `doc/policies/sieving_and_rejection/ptcl_sieve_policy.md`: how the stream particle sieve calls this backend.
+  guide `docs/guides/train_cavg_cnn.md`). Its tests: `unit_numerics suite=cavg_cnn`, `cavg_cnn_input`.
+- `AI_notes/policies/sieving_and_rejection/model_cavgs_rejection.md`: current modes, contexts, hard gates, feature bank, built-ins, learning and promotion.
+- `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md`: how the stream particle sieve calls this backend.
 
 ## Parameters
 
@@ -110,7 +110,7 @@ The library callers score through `score_project_cavgs` and keep their own polic
   `sieve` preset when `use_model` is on, else the `sieve` hard gates only;
   then its coarse/fine `class_compatibility` models. Preserve the sieve chunk
   lifecycle and sentinels described in
-  `doc/policies/sieving_and_rejection/ptcl_sieve_policy.md` and the skill
+  `AI_notes/policies/sieving_and_rejection/ptcl_sieve_policy.md` and the skill
   `simple-main-sieve`;
 - the stream's initial analysis: the `chunk100mics` preset;
 - `score_cavgs_with_model` in `src/main/solve/simple_state_assignment.f90`,

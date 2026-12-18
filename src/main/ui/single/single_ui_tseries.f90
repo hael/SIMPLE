@@ -228,7 +228,7 @@ contains
             &'tseries_prep4tracking', &
             &'Prepare time-series images and metadata for Nanotation', &
             &'Prepare FLEX-denoised display images for Nanotation and track_fname metadata for the return handoff '//&
-            &'(https://github.com/cyrilreboul/nanotation). See doc/policies/tseries_tracking_external_gui_contract.md '//&
+            &'(https://github.com/cyrilreboul/nanotation). See AI_notes/policies/tseries_tracking_external_gui_contract.md '//&
             &'for the handoff and current SINGLE re-entry status.', &
             &'single_exec', .true., visibility=UI_VIS_DEVELOPER, &
             &display_name='Prepare Time Series for Tracking')

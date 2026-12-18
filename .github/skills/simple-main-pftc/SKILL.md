@@ -129,7 +129,7 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/policies/3D/refine3D_policy.md` (shift search of the tables, continuous in-plane),
-`doc/policies/mlx_backend_policy.md` (the seam; section 10, the view cost's GPU route),
-`doc/policies/2D/solve2D_policy.md`, `doc/refactoring_notes/completed/polar_shift_search_performance_refactoring.md`;
+`AI_notes/policies/3D/refine3D_policy.md` (shift search of the tables, continuous in-plane),
+`AI_notes/policies/mlx_backend_policy.md` (the seam; section 10, the view cost's GPU route),
+`AI_notes/policies/2D/solve2D_policy.md`, `AI_notes/notes/completed/polar_shift_search_performance_refactoring.md`;
 skills `simple-refine3d`, `simple-solve2d`.

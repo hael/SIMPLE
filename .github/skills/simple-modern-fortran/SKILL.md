@@ -45,7 +45,7 @@ SIMPLE's own, under the same headings, and each folder's guide (`simple-main-*`)
 
 ## Comments
 
-- Long comments have been found to rot: `doc/refactoring_notes/completed/comment_novel_inventory_2026-09-30.md`.
+- Long comments have been found to rot: `AI_notes/notes/completed/comment_novel_inventory_2026-09-30.md`.
 - Never call continuous pose refinement "polish"/"polishing" (names, comments,
   help, docs): in cryo-EM polishing is per-particle motion correction. Say
   continuous refinement, or continuous follow-up for the `pose_cont=yes` pass.
@@ -84,7 +84,7 @@ SIMPLE's own, under the same headings, and each folder's guide (`simple-main-*`)
 
 ## Compile Time
 
-The rule set is `doc/policies/compile_time_policy.md`. gfortran expands the
+The rule set is `AI_notes/policies/compile_time_policy.md`. gfortran expands the
 initialization, copy and clean-up of every plain (non-allocatable) component tree
 inline, at each declaration and assignment, so large inline types cost compile time
 everywhere they are declared.
@@ -117,7 +117,7 @@ everywhere they are declared.
   (`add_suite`). Nothing reports a tester that no table calls; the fast gate's
   `scripts/simple_check.py test_registry` checks only that the tables, the test UI's
   `suite=` help, the routers and CTest agree. Rules:
-  `doc/policies/test_environment_policy.md`.
+  `AI_notes/policies/test_environment_policy.md`.
 - No entity is public only for its tester: a tester that needs private entities
   is a submodule of the module it tests, and fixtures several tests share are
   `simple_test_<x>_fixture` modules in `src/main/commanders/test/` (policy 4.3).
@@ -132,10 +132,10 @@ The Release build has no fast maths, so gfortran needs help to vectorise a hot l
   body may be, but is not always. Check the object (`nm`, `objdump -d`) before claiming a call is gone.
 - Float32 partial sums added in double pay where a kernel is arithmetic-bound and its consumer tolerates
   last-bit noise, not where an optimiser was tuned for a double cost
-  (`doc/implementation_notes/completed/float32_kernels_and_pcg_precond_report.md`).
+  (`AI_notes/notes/completed/float32_kernels_and_pcg_precond_report.md`).
 - A float32 pass that normalises by float32-rounded scale factors carries a coherent relative error of up to a
   few 1e-8; correct its sums in double for the exact scale ratio when a tangential or ill-conditioned matrix
-  follows. Any precision change: `doc/policies/precision_validation_policy.md`.
+  follows. Any precision change: `AI_notes/policies/precision_validation_policy.md`.
 - `params%new` reseeds the process: a test fixture built by it takes its seed afterwards.
 
 ## Debugging And Build Notes
@@ -143,5 +143,5 @@ The Release build has no fast maths, so gfortran needs help to vectorise a hot l
 - Debug build: `./compile_debug.sh` (runtime checks including bounds; `--traps`
   for floating-point traps); `./compile_clean.sh` for Release. Both run the
   fast gate unless `--exclude-tests`.
-- Helpful notes: `doc/how2s/how2debug_fortran.md`
+- Helpful notes: `docs/guides/debug_fortran.md`
 - Many objects expose derived-type state through type-bound methods; prefer following those paths before adding temporary print code.

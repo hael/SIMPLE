@@ -60,7 +60,7 @@ Silent ones first: nothing reports these.
   optimum.
 - Precision references: `pose_normal_terms_dp` shares the float32 location and gather, so it is not an oracle;
   the tester's `oracle_objective` is (double, no shared intermediate). A precision change follows
-  `doc/policies/precision_validation_policy.md`.
+  `AI_notes/policies/precision_validation_policy.md`.
 - Both pose solves stop at `CARTFT_LM_RELATIVE_TOL` (3e-5 of |f|, `simple_defs_cartft`), not the library's
   1e-6: below it float32 objectives move the LM's acceptance ratio by more than a tenth of its threshold.
   `test_sp_kernels_lm_decision` asserts that margin; lowering the floor fails it.
@@ -94,6 +94,6 @@ Silent ones first: nothing reports these.
 
 ## See also
 
-`doc/refactoring_notes/completed/pose_cont_refactoring.md` (the C*/O* contract items cited in comments),
-`doc/implementation_notes/completed/cont_lm_acceleration.md`; skills `simple-main-pftc`,
+`AI_notes/notes/completed/pose_cont_refactoring.md` (the C*/O* contract items cited in comments),
+`AI_notes/notes/completed/cont_lm_acceleration.md`; skills `simple-main-pftc`,
 `simple-main-interp`, `simple-refine3d`.

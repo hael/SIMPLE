@@ -124,4 +124,3 @@ propagating the noise of independent patch fits.
 - Spectrum, search, patch fit, diagnostics: `src/main/ctf/simple_ctf_estimate_fit.f90`.
 - Per-micrograph driver: `src/main/ctf/simple_ctf_estimate_iter.f90`.
 - Differential evolution: `src/main/opt/simple_opt_de.f90`.
-- Policy: `doc/policies/phase_shift_ctf_policy.md`.

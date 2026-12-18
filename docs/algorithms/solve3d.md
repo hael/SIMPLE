@@ -238,4 +238,3 @@ postprocessed: they keep `_stageNN_lp`. See [Map postprocessing](postprocessing.
 - Symmetry axis search: `src/main/volume/simple_volpft_symsrch.f90`,
   `src/main/volume/simple_symanalyzer.f90`.
 - Base estimator: `src/main/commanders/simple/simple_commanders_refine3D.f90`.
-- Policy: `doc/policies/3D/solve3D_policy.md`.

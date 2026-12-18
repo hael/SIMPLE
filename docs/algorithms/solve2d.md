@@ -50,8 +50,7 @@ climbing with sampled in-plane and class choices (`snhc_smpl`), which visits
 only a random fraction of classes per particle and accepts random improvements.
 From stage 3 the search switches to the probabilistic mode: each particle's
 row of class likelihoods is filled in the matcher's batch and its class is one
-draw from its own tempered posterior ([sampling](sampling_and_fractional_updates.md);
-the class-balanced assignment was deleted on 2026-10-24).
+draw from its own tempered posterior ([sampling](sampling_and_fractional_updates.md)).
 In `prob_neigh` (2D's `prob_neigh_mode=snhc`), the intermediate stages keep that table sparse (only a
 neighborhood of classes is scored per particle) and the last stage densifies it
 so every particle's previous class is an explicit candidate and class-overlap
@@ -136,4 +135,3 @@ class products, and the per-particle assignments, scores, and noise spectra.
 - Orchestration: `src/main/commanders/simple/simple_commanders_solve2D.f90`.
 - Iteration execution: `src/main/strategies/parallelization/simple_refine2D_strategy.f90`.
 - Class-likelihood rows and their draw: `src/main/strategies/search/probabilistic/simple_eul_prob_tab2D.f90`, inside the matcher's batch pipeline (`src/main/strategies/search/simple_strategy2D_matcher.f90`).
-- Policy: `doc/policies/2D/solve2D_policy.md`.

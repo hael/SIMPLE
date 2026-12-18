@@ -36,7 +36,7 @@ Silent ones first: nothing reports these.
   spectrum, under `objfun=euclid` too: unit shell weights and the state weights only
   (`accumulate_rec_state_half`). The solve is not invariant to a per-shell factor, and the stored spectra step
   by orders of magnitude at the ends of the matching band: with them two iterations left the band unsolved
-  (`doc/policies/3D/reconstruct3D_policy.md` section 8). `prep_particles(inv_sig2=)` takes one spectrum per
+  (`AI_notes/policies/3D/reconstruct3D_policy.md` section 8). `prep_particles(inv_sig2=)` takes one spectrum per
   call and only tests pass it; bringing one back needs a spectrum without steps and `simulated_workflow`
   `suite=6vxx` and `suite=refinement_loop` on several seeds (`seed_offset=`).
   CTF at `smpd_crop`, shifts in `box_crop` pixels, planes padded by `OSMPL_PAD_FAC`.
@@ -54,7 +54,7 @@ Silent ones first: nothing reports these.
   prior-free average PCG solved on the sphere (`sphere_avg` in the master; `<vol>_sphere.mrc` beside a
   reference on another window) and `write_classical_display` applies no mask: never add one, never display a
   map solved on a density window. The one window applied outside PCG is the final display's sphere
-  (`write_final_displays`), on a pair solved on the full box (`doc/policies/3D/automasking_policy.md`,
+  (`write_final_displays`), on a pair solved on the full box (`AI_notes/policies/3D/automasking_policy.md`,
   "Four roles, one window each").
 - A volume and its `_support.txt` sidecar are one artifact (`copy/rename/remove_support_provenance`):
   postprocess takes its display source by the recorded support (the prior-free pair on the sphere, the
@@ -95,5 +95,5 @@ Call orders (callers `accumulate_rec_state_half`, `prepare_distributed_half_job`
 
 ## See also
 
-`doc/policies/3D/reconstruct3D_policy.md`, `wave_model_policy.md`, `solve3D_addon_policy.md`;
+`AI_notes/policies/3D/reconstruct3D_policy.md`, `wave_model_policy.md`, `solve3D_addon_policy.md`;
 skills `simple-main-nu-filt`, `simple-frac-update-trailing`, `simple-nonuniform-regularization`.

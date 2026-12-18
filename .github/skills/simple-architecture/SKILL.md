@@ -16,8 +16,9 @@ SIMPLE is a scientific application platform, not a narrow library.
 - `src/main/` groups application and domain sources by owner. The `solve/` and `refine3D/`
   folders hold their workflow controllers.
 - `src/fileio/`, `src/utils/`, and `src/defs/` provide shared infrastructure.
-- `doc/` contains architecture and policy notes that are often more useful than comments in code.
-- `doc/glossary.md` names the recurring concepts and their code names (even/odd half, state 0, `box_crop`,
+- `AI_notes/` is the record (policies, notes, the register, the generated code map) and is often more useful
+  than comments in code; `docs/` is the published site for people.
+- `AI_notes/specification/glossary.md` names the recurring concepts and their code names (even/odd half, state 0, `box_crop`,
   `kfromto`, segments, `sampled`/`updatecnt`, `_8`, `l_`, ...); new code uses its terms.
 - `nice/` is the optional web/UI layer.
 
@@ -38,7 +39,7 @@ The common pattern is:
 `executable -> API aggregator -> UI/CLI lookup -> exec router -> commander -> strategy/domain objects -> file/project/image/reconstruction objects`
 
 Rules for the layers, for where each kind of step lives (program, master step, worker
-step) and for project reads and writes: `doc/policies/layering_and_project_ownership_policy.md`.
+step) and for project reads and writes: `AI_notes/policies/layering_and_project_ownership_policy.md`.
 
 Import tiers, bottom to top: foundation, primitives, run state, methods, workflows, programs. Modules of one
 tier use each other freely; none imports from a tier above its own. File a module by what it needs, not by its
@@ -53,8 +54,8 @@ the sigma2 commit are strategy routines in `src/main/strategies/parallelization/
 run on the master's `(params, build)`; their commanders are thin `execute(cline)`
 wrappers for command-line and worker callers. `refine=prob*` is a batch pipeline
 inside `refine3D_exec`/`refine2D_exec`, the same body in shared memory and in every
-part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
-`doc/policies/2D/solve2D_policy.md`.
+part. See `AI_notes/policies/3D/refine3D_policy.md` (sections 4 and 8) and
+`AI_notes/policies/2D/solve2D_policy.md`.
 
 ## Build And Docs
 
@@ -72,13 +73,13 @@ part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
   `house.fsrc`; the CMake-run generators (`default_audit.py`, `simple_args_generator.pl`, `insert_git_commit_hash.pl`,
   `generate_codeoverview.pl`, `test_review_dossier.py`) keep their names; `scripts/tools/` holds the
   user-facing utilities (file lists, plots, parsers), installed flat into `<prefix>/scripts` (already on `PATH`).
-- Generated at build time (never edit): `simple_args.f90` (accepted keys, from `simple_parameters.f90`), `simple_ui_default_values.f90` (`scripts/default_audit.py`), the git hash, and the untracked `doc/code_overview/code_base_map.md` / `test_inventory.md`.
-- Repo overview: `README.md`, `doc/code_overview/code_base_map.md`, `doc/code_overview/fortran-indexes/module_index.md`
-- Policy docs worth checking before refactors: `doc/policies/**/*.md` (including `compile_time_policy.md`, `test_environment_policy.md`, `ui_layer_policy.md`), `doc/refactoring_notes/{planned,completed}/`
+- Generated at build time (never edit): `simple_args.f90` (accepted keys, from `simple_parameters.f90`), `simple_ui_default_values.f90` (`scripts/default_audit.py`), the git hash, and the untracked `AI_notes/specification/code_base_map.md` / `test_inventory.md`.
+- Repo overview: `README.md`, `AI_notes/specification/code_base_map.md`, `AI_notes/specification/fortran-indexes/module_index.md`
+- Policy docs worth checking before refactors: `AI_notes/policies/**/*.md` (including `compile_time_policy.md`, `test_environment_policy.md`, `ui_layer_policy.md`), `AI_notes/notes/{planned,completed}/`
 
 ## Tests
 
-- Read `doc/policies/test_environment_policy.md` before adding, moving or
+- Read `AI_notes/policies/test_environment_policy.md` before adding, moving or
   deleting a test.
 - `simple_test_exec` is the only test executable (`BUILD_TESTS=ON`, the
   `compile_*.sh` default; `--exclude-tests` turns it off). Every test is a

@@ -253,4 +253,3 @@ merged.
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`,
   `src/main/volume/simple_halfmap_diagnostics.f90`, `src/utils/filter/simple_fsc.f90`.
 - Convergence: `src/main/strategies/parallelization/simple_convergence.f90`.
-- Policy: `doc/policies/3D/refine3D_policy.md`.

@@ -26,8 +26,7 @@ volume's transform, deapodised, and the image formed on a grid twice as fine. Th
 section of the transform on the native Nyquist disk; multislice gathers the particle's rotated cube from the
 same lattice (its native spectrum on the Nyquist sphere), slices it along the beam, and runs the recursion on the
 fine grid, so its rotation is the exact transpose of the reconstruction's and needs no real-space resampling.
-Particle shifts and phase shifts apply to every model. The conventions, with their comparison against specter,
-are in `doc/policies/3D/wave_model_policy.md`; [reconstruct3D_wave](reconstruct3D_wave.md) reconstructs from such
+Particle shifts and phase shifts apply to every model. [reconstruct3D_wave](reconstruct3D_wave.md) reconstructs from such
 images with the same models.
 
 After the specimen the wave passes the objective lens of SIMPLE's CTF: the phase of `defocus`, the
