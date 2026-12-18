@@ -120,9 +120,11 @@ function beside its allocation, and remeasure; never raise S instead.
   matching and the gridding in the parts), so each has every core of the allowance; the master's memory stays
   charged while the parts run.
 - A GPU lane's device share (the device over the lanes, less the runtime's reserve) must hold its charged device
-  demand and its MLX cache limit (one more working set of its device demand); on shared memory both are charged
-  to the host as well. Where the device or the headroom does not hold them, the plan has fewer lanes with larger
-  teams.
+  demand and its MLX cache limit (`gpu_cache_cap`: one more working set of its device demand); on shared memory both
+  are charged to the host as well. The device demand is the reference bank in both forms and the work a match puts
+  in flight with every chunk of the screen in flight (`match_work_bytes`, from the parameters, through the size
+  functions the matching device sizes itself by), never the work share's cap. Where the device or the headroom does
+  not hold them, the plan has fewer lanes with larger teams.
 - The part count is one per lane admitted at the start, fixed for the run (a `solve3D` stage is one run). More
   parts than lanes, handed out as lanes free, wait for lanes that stay resident
   (`AI_notes/notes/completed/qsys_resident_lanes.md`).

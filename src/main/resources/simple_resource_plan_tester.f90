@@ -193,6 +193,9 @@ contains
         params%smpd_crop  = 1.940625
         params%pftsz      = 132
         params%kfromto    = [2,78]
+        params%msk_crop    = 41.2
+        params%trs         = 8.
+        params%shift_sigma = 3.
         params%fromp      = 1
         params%top        = params%nptcls
         params%pgrp       = 'c1'

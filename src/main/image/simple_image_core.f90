@@ -12,7 +12,8 @@ contains
     ! fft_measure: plans by measurement (FFTW_MEASURE under FFTW_MEASURE_TIME_LIMIT) instead of the
     ! estimate heuristic; for large, repeated transforms. The trial transforms clobber the buffer,
     ! which is zeroed again after planning, and the plan's wisdom serves every later plan of the
-    ! same problem (size, threads, alignment) in this process
+    ! same problem (size, threads, alignment) in this process. fft_nthreads: the team of a volume's
+    ! transforms, the threads of a 2D image's plan
     module subroutine new( self, ldim, smpd, wthreads, fft_nthreads, fft_measure )
         class(image),      intent(inout) :: self
         integer,           intent(in)    :: ldim(3)
@@ -20,8 +21,8 @@ contains
         logical, optional, intent(in)    :: wthreads
         integer, optional, intent(in)    :: fft_nthreads
         logical, optional, intent(in)    :: fft_measure
-        integer(kind=c_int) :: rc, planner_flags
-        integer             :: i, plan_nthreads
+        integer(kind=c_int) :: planner_flags
+        integer             :: i, plan_nthreads, nthr_plan2d
         logical             :: do_allocate, l_measure
         ! we need to be clever about allocation (because it is costly)
         if( self%existence )then
@@ -31,8 +32,7 @@ contains
             else
                 do_allocate = .false.
                 !$omp critical
-                call fftwf_destroy_plan(self%plan_fwd)
-                call fftwf_destroy_plan(self%plan_bwd)
+                call destroy_plans(self)
                 !$omp end critical
             endif
         else
@@ -47,6 +47,10 @@ contains
         self%wthreads = .true.
         if( present(wthreads) ) self%wthreads = wthreads
         self%wthreads = self%wthreads .and. plan_nthreads > 1
+        self%fft_nthr = 1
+        if( self%wthreads ) self%fft_nthr = plan_nthreads
+        nthr_plan2d = 1
+        if( self%wthreads .and. any(ldim >= 200) ) nthr_plan2d = plan_nthreads
         self%ldim = ldim
         self%smpd = smpd
         ! Make Fourier iterator
@@ -71,24 +75,9 @@ contains
         self%rmat = 0.
         self%ft   = .false.
         !$omp critical
-        ! make fftw plans
-        if( self%wthreads .and. (any(ldim >= 200) .or. ldim(3) >= 100) )then
-            rc = fftwf_init_threads()
-            call fftwf_plan_with_nthreads(plan_nthreads)
-        endif
         if( l_measure ) call fftwf_set_timelimit(FFTW_MEASURE_TIME_LIMIT)
-        if(self%ldim(3) > 1)then
-            self%plan_fwd = fftwf_plan_dft_r2c_3d(self%ldim(3), self%ldim(2), self%ldim(1), self%rmat, self%cmat, planner_flags)
-            self%plan_bwd = fftwf_plan_dft_c2r_3d(self%ldim(3), self%ldim(2), self%ldim(1), self%cmat, self%rmat, planner_flags)
-        else
-            self%plan_fwd = fftwf_plan_dft_r2c_2d(self%ldim(2), self%ldim(1), self%rmat, self%cmat, planner_flags)
-            self%plan_bwd = fftwf_plan_dft_c2r_2d(self%ldim(2), self%ldim(1), self%cmat, self%rmat, planner_flags)
-        endif
+        call make_plans(self, planner_flags, nthr_plan2d)
         if( l_measure ) call fftwf_set_timelimit(FFTW_NO_TIME_LIMIT)
-        if( self%wthreads .and. (any(ldim >= 200) .or. ldim(3) >= 100) )then
-            ! disable threads for subsequent plans
-            call fftwf_plan_with_nthreads(1)
-        endif
         !$omp end critical
         ! a measured plan ran trial transforms on the buffer
         if( l_measure ) self%rmat = 0.
@@ -104,34 +93,67 @@ contains
         self%existence = .true.
     end subroutine new
 
+    ! a volume's plans are single-threaded whatever its team, so only a 2D image is planned again
     module subroutine set_wthreads( self, wthreads )
         class(image), intent(inout) :: self
         logical,      intent(in)    :: wthreads
-        integer(kind=c_int) :: rc
         if( self%wthreads .eqv. wthreads ) return
         self%wthreads = wthreads
         self%wthreads = self%wthreads .and. nthr_glob > 1
+        self%fft_nthr = 1
+        if( self%wthreads ) self%fft_nthr = nthr_glob
+        if( self%ldim(3) > 1 ) return
         !$omp critical
-        call fftwf_destroy_plan(self%plan_fwd)
-        call fftwf_destroy_plan(self%plan_bwd)
-        ! make fftw plans
-        if( self%wthreads )then
-            rc = fftwf_init_threads()
-            call fftwf_plan_with_nthreads(nthr_glob)
-        endif
-        if( self%ldim(3) > 1 )then
-            self%plan_fwd = fftwf_plan_dft_r2c_3d(self%ldim(3), self%ldim(2), self%ldim(1), self%rmat, self%cmat, FFTW_ESTIMATE)
-            self%plan_bwd = fftwf_plan_dft_c2r_3d(self%ldim(3), self%ldim(2), self%ldim(1), self%cmat, self%rmat, FFTW_ESTIMATE)
-        else
-            self%plan_fwd = fftwf_plan_dft_r2c_2d(self%ldim(2), self%ldim(1), self%rmat, self%cmat, FFTW_ESTIMATE)
-            self%plan_bwd = fftwf_plan_dft_c2r_2d(self%ldim(2), self%ldim(1), self%cmat, self%rmat, FFTW_ESTIMATE)
-        endif
-        if( self%wthreads )then
-            ! disable threads for subsequent plans
-            call fftwf_plan_with_nthreads(1)
-        endif
+        call destroy_plans(self)
+        call make_plans(self, FFTW_ESTIMATE, self%fft_nthr)
         !$omp end critical
     end subroutine set_wthreads
+
+    ! The plans, made inside the caller's critical section. A volume's are a plane's 2D transform and the 1D
+    ! transforms of one row's z-lines, single-threaded and unaligned so that any plane and any row may run them: the
+    ! team runs them on disjoint planes and rows, and the bits do not depend on its size. A 2D image's is one plan on
+    ! nthr2d threads
+    subroutine make_plans( self, planner_flags, nthr2d )
+        class(image),        intent(inout) :: self
+        integer(kind=c_int), intent(in)    :: planner_flags
+        integer,             intent(in)    :: nthr2d
+        complex(kind=c_float_complex), pointer :: cview(:,:,:)
+        type(fftwf_iodim)   :: zline(1), row(1)
+        integer(kind=c_int) :: rc, flags, nplane
+        if( self%ldim(3) > 1 )then
+            flags  = ior(planner_flags, FFTW_UNALIGNED)
+            nplane = int(self%array_shape(1) * self%array_shape(2), c_int)
+            self%plan_fwd = fftwf_plan_dft_r2c_2d(self%ldim(2), self%ldim(1), self%rmat, self%cmat, flags)
+            self%plan_bwd = fftwf_plan_dft_c2r_2d(self%ldim(2), self%ldim(1), self%cmat, self%rmat, flags)
+            zline(1) = fftwf_iodim(int(self%ldim(3), c_int), nplane, nplane)
+            row(1)   = fftwf_iodim(int(self%array_shape(1), c_int), 1_c_int, 1_c_int)
+            cview => self%cmat
+            self%plan_fwd_line = fftwf_plan_guru_dft(1_c_int, zline, 1_c_int, row, self%cmat, cview, FFTW_FORWARD,  flags)
+            self%plan_bwd_line = fftwf_plan_guru_dft(1_c_int, zline, 1_c_int, row, self%cmat, cview, FFTW_BACKWARD, flags)
+        else
+            if( nthr2d > 1 )then
+                rc = fftwf_init_threads()
+                call fftwf_plan_with_nthreads(nthr2d)
+            endif
+            self%plan_fwd = fftwf_plan_dft_r2c_2d(self%ldim(2), self%ldim(1), self%rmat, self%cmat, planner_flags)
+            self%plan_bwd = fftwf_plan_dft_c2r_2d(self%ldim(2), self%ldim(1), self%cmat, self%rmat, planner_flags)
+            ! later plans are single-threaded
+            if( nthr2d > 1 ) call fftwf_plan_with_nthreads(1)
+        endif
+    end subroutine make_plans
+
+    ! inside the caller's critical section
+    subroutine destroy_plans( self )
+        class(image), intent(inout) :: self
+        call fftwf_destroy_plan(self%plan_fwd)
+        call fftwf_destroy_plan(self%plan_bwd)
+        if( self%ldim(3) > 1 )then
+            call fftwf_destroy_plan(self%plan_fwd_line)
+            call fftwf_destroy_plan(self%plan_bwd_line)
+            self%plan_fwd_line = c_null_ptr
+            self%plan_bwd_line = c_null_ptr
+        endif
+    end subroutine destroy_plans
 
     module subroutine kill( self )
         class(image), intent(inout) :: self
@@ -140,8 +162,7 @@ contains
             self%rmat=>null()
             self%cmat=>null()
             !$omp critical
-            call fftwf_destroy_plan(self%plan_fwd)
-            call fftwf_destroy_plan(self%plan_bwd)
+            call destroy_plans(self)
             !$omp end critical
             call self%fit%reset
             self%existence = .false.

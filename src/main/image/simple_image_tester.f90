@@ -5,6 +5,7 @@
 module simple_image_tester
 use, intrinsic :: ieee_exceptions, only: ieee_get_flag, ieee_set_flag, ieee_divide_by_zero
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_is_nan
+use, intrinsic :: iso_c_binding,   only: c_ptr, c_f_pointer, c_size_t, c_float, c_float_complex
 use simple_test_utils
 use simple_test_image_fixture, only: draw_square
 use simple_defs
@@ -17,6 +18,9 @@ use simple_projector,      only: projector
 use simple_ori,            only: ori
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
 use simple_cmdline,        only: cmdline
+use simple_math_ft,        only: fdim
+use simple_fftw3,          only: fftwf_alloc_complex, fftwf_free, fftwf_plan_dft_r2c_3d, fftwf_execute_dft_r2c,&
+    &fftwf_destroy_plan, FFTW_ESTIMATE
 implicit none
 private
 public :: run_all_image_tests
@@ -51,6 +55,7 @@ contains
         call test_copy_and_inplace_threading()
         call test_checkups_and_stats()
         call test_fft_roundtrip_and_nyquist()
+        call test_volume_transform_teams()
         call test_keyed_image_phase()
         call test_bandpass()
         call test_apply_filter()
@@ -415,6 +420,84 @@ contains
         call img%kill
         call odd%kill
     end subroutine test_fft_roundtrip_and_nyquist
+
+    ! A volume's transforms run as its planes' and z-lines' plans on its team: the same bits on teams of one to three,
+    ! forward and back, and the forward one FFTW's transform of the whole volume to float rounding. Boxes whose rows of
+    ! the half transform are odd (24, 25) and even (26) in length, the odd box forward only, as ifft takes even boxes;
+    ! and a box of 150 on sixteen threads, where FFTW's estimated threaded plan of the whole volume changes the bits
+    subroutine test_volume_transform_teams()
+        !$ use omp_lib, only: omp_get_dynamic, omp_set_dynamic
+        integer,                       parameter   :: NBOX = 4, BOXES(NBOX) = [24, 26, 25, 150], NTEAM = 3
+        complex(kind=c_float_complex), pointer     :: cref(:,:,:)
+        real(kind=c_float),            pointer     :: rref(:,:,:)
+        real,                          allocatable :: input(:,:,:), back(:,:,:), back1(:,:,:)
+        complex,                       allocatable :: ft(:,:,:), ft1(:,:,:)
+        type(image) :: vol
+        type(c_ptr) :: buf, plan
+        real        :: scale
+        integer     :: ib, n, iteam, nthr_team, i, j, k
+        logical     :: previous_dynamic
+        write(*,'(A)') 'test_volume_transform_teams'
+        previous_dynamic = .false.
+        !$ previous_dynamic = omp_get_dynamic()
+        !$ call omp_set_dynamic(.false.)
+        do ib = 1, NBOX
+            n = BOXES(ib)
+            allocate(input(n,n,n))
+            do k = 1, n
+                do j = 1, n
+                    do i = 1, n
+                        input(i,j,k) = sin(0.37 * real(i) + 0.11 * real(j * j)) + cos(0.23 * real(k * i)) + 0.01 * real(j - k)
+                    end do
+                end do
+            end do
+            do iteam = 1, NTEAM
+                if( n > 100 .and. iteam == 2 ) cycle
+                nthr_team = iteam
+                if( n > 100 .and. iteam > 1 ) nthr_team = 16
+                call vol%new([n,n,n], SMPD, wthreads=nthr_team > 1, fft_nthreads=nthr_team)
+                call vol%set_rmat(input, .false.)
+                call vol%fft_noshift
+                ft = vol%get_cmat()
+                if( iteam == 1 )then
+                    ft1 = ft
+                else
+                    call assert_true(all(ft == ft1), 'box '//int2str(n)//': the forward transform''s bits on a team of '//&
+                        &int2str(nthr_team)//' are those of one thread')
+                endif
+                if( mod(n, 2) == 0 )then
+                    call vol%set_rmat(input, .false.)
+                    call vol%fft
+                    call vol%ifft
+                    back = vol%get_rmat()
+                    if( iteam == 1 )then
+                        back1 = back
+                        call assert_true(maxval(abs(back1 - input)) < 1.e-5 * maxval(abs(input)), &
+                            &'box '//int2str(n)//': fft followed by ifft returns the volume')
+                    else
+                        call assert_true(all(back == back1), 'box '//int2str(n)//': the round trip''s bits on a team of '//&
+                            &int2str(nthr_team)//' are those of one thread')
+                    endif
+                endif
+                call vol%kill
+            end do
+            ! FFTW's plan of the whole volume, the reference
+            buf = fftwf_alloc_complex(int(fdim(n) * n * n, c_size_t))
+            call c_f_pointer(buf, cref, [fdim(n), n, n])
+            call c_f_pointer(buf, rref, [2 * fdim(n), n, n])
+            rref = 0.
+            rref(1:n,:,:) = input
+            plan = fftwf_plan_dft_r2c_3d(n, n, n, rref, cref, FFTW_ESTIMATE)
+            call fftwf_execute_dft_r2c(plan, rref, cref)
+            scale = real(n)**3
+            call assert_true(maxval(abs(cref / scale - ft1)) <= 1.e-5 * maxval(abs(cref / scale)), &
+                &'box '//int2str(n)//': the forward transform is FFTW''s of the whole volume')
+            call fftwf_destroy_plan(plan)
+            call fftwf_free(buf)
+            deallocate(input)
+        end do
+        !$ call omp_set_dynamic(previous_dynamic)
+    end subroutine test_volume_transform_teams
 
     !---------------- band-pass ----------------
 

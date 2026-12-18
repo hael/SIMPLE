@@ -197,6 +197,7 @@ contains
         self%ft       = self2set%ft
         self%rmat     = self2set%rmat
         self%wthreads = self2set%wthreads
+        self%fft_nthr = self2set%fft_nthr
     end subroutine set_img
 
     module subroutine set_rmat( self, rmat, ft )

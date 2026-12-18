@@ -3772,9 +3772,11 @@ digraph module_graph {
   "simple_image_slab" -> "simple_image";
   "simple_image_tester" -> "ieee_arithmetic";
   "simple_image_tester" -> "ieee_exceptions";
+  "simple_image_tester" -> "iso_c_binding";
   "simple_image_tester" -> "simple_cmdline";
   "simple_image_tester" -> "simple_ctf";
   "simple_image_tester" -> "simple_defs";
+  "simple_image_tester" -> "simple_fftw3";
   "simple_image_tester" -> "simple_forked_process";
   "simple_image_tester" -> "simple_image";
   "simple_image_tester" -> "simple_linalg";
@@ -4540,6 +4542,9 @@ digraph module_graph {
   "simple_pftc_api" -> "simple_imgarr_utils";
   "simple_pftc_api" -> "simple_parameters";
   "simple_pftc_api" -> "simple_sp_project";
+  "simple_pftc_device" -> "iso_fortran_env";
+  "simple_pftc_device" -> "simple_defs";
+  "simple_pftc_device" -> "simple_defs_pftc";
   "simple_pftc_device" -> "simple_gpu_array_device";
   "simple_pftc_device_factory" -> "simple_gpu_budget";
   "simple_pftc_device_factory" -> "simple_gpu_traffic";
@@ -4835,8 +4840,10 @@ digraph module_graph {
   "simple_polarft_mlx_tester" -> "simple_gpu_traffic";
   "simple_polarft_mlx_tester" -> "simple_pftc_device";
   "simple_polarft_mlx_tester" -> "simple_pftc_device_factory";
+  "simple_polarft_mlx_tester" -> "simple_polarft_calc";
   "simple_polarft_mlx_tester" -> "simple_rnd";
   "simple_polarft_mlx_tester" -> "simple_string";
+  "simple_polarft_mlx_tester" -> "simple_string_utils";
   "simple_polarft_mlx_tester" -> "simple_test_pftc_match_fixture";
   "simple_polarft_mlx_tester" -> "simple_test_pftc_ref_fixture";
   "simple_polarft_mlx_tester" -> "simple_test_utils";
@@ -5611,9 +5618,10 @@ digraph module_graph {
   "simple_refine3D_demand" -> "simple_defs";
   "simple_refine3D_demand" -> "simple_defs_resources";
   "simple_refine3D_demand" -> "simple_defs_volume";
-  "simple_refine3D_demand" -> "simple_gpu_budget";
+  "simple_refine3D_demand" -> "simple_eul_prob_tab_utils";
   "simple_refine3D_demand" -> "simple_matcher_memory";
   "simple_refine3D_demand" -> "simple_matcher_ptcl_io";
+  "simple_refine3D_demand" -> "simple_math_ft";
   "simple_refine3D_demand" -> "simple_node";
   "simple_refine3D_demand" -> "simple_parameters";
   "simple_refine3D_demand" -> "simple_pcg_solver";

@@ -15,7 +15,7 @@ contains
         integer :: k
         if( self%ft ) return
         call self%shift_phorig
-        call fftwf_execute_dft_r2c(self%plan_fwd,self%rmat,self%cmat)
+        call execute_r2c(self)
         ! now scale the values so that a ifft() of the output yields the
         ! original image back following FFTW
         rn = real(product(self%ldim))
@@ -35,7 +35,7 @@ contains
     module subroutine bwd_ft( self )
         class(image), intent(inout) :: self
         if( self%ft )then
-            call fftwf_execute_dft_c2r(self%plan_bwd,self%cmat,self%rmat)
+            call execute_c2r(self)
             self%ft = .false.
             call self%zero_padding
             call self%shift_phorig
@@ -45,7 +45,7 @@ contains
     module subroutine fft_noshift( self )
         class(image), intent(inout) :: self
         if( self%ft ) return
-        call fftwf_execute_dft_r2c(self%plan_fwd,self%rmat,self%cmat)
+        call execute_r2c(self)
         self%cmat = self%cmat/real(product(self%ldim))
         self%ft = .true.
     end subroutine fft_noshift
@@ -228,7 +228,7 @@ contains
         ! For 2D images the plan should be an r2c 2D plan (n3o should be 1).
         ! For 3D images the plan should be an r2c 3D plan.
         ! ============================================================
-        call fftwf_execute_dft_r2c(self_out%plan_fwd, self_out%rmat, self_out%cmat)
+        call execute_r2c(self_out)
         scale_cmat = 1.0_c_float / real(n1o * n2o * n3o, c_float)
         self_out%cmat = self_out%cmat * scale_cmat
         self_out%ft   = .true.
@@ -301,7 +301,7 @@ contains
             end do
         end if
         ! ---- FFT + scale ----
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -482,7 +482,7 @@ contains
         ! ============================================================
         ! 4) FFT (FFTW r2c) + scale with reciprocal (OUTPUT size)
         ! ============================================================
-        call fftwf_execute_dft_r2c(self_out%plan_fwd, self_out%rmat, self_out%cmat)
+        call execute_r2c(self_out)
         scale_cmat    = 1.0_c_float / real(n1o*n2o, c_float)
         self_out%cmat = self_out%cmat * scale_cmat
         self_out%ft   = .true.
@@ -573,7 +573,7 @@ contains
         ! ============================================================
         ! FFT (FFTW r2c) + scale with reciprocal
         ! ============================================================
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -714,7 +714,7 @@ contains
         ! ============================================================
         ! FFT (FFTW r2c) + scale with reciprocal
         ! ============================================================
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -810,7 +810,7 @@ contains
             end do
         end do
         ! FFT (FFTW r2c) + scale with reciprocal
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -891,7 +891,7 @@ contains
             end do
         end do
         ! FFT (FFTW r2c) + scale with reciprocal
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -1072,7 +1072,7 @@ contains
         ! ============================================================
         ! 3) FFT (r2c) + scale (same as norm_noise_fft)
         ! ============================================================
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -1135,7 +1135,7 @@ contains
         ! ============================================================
         ! FFT (FFTW r2c) + scale with reciprocal
         ! ============================================================
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -1317,7 +1317,7 @@ contains
         ! ============================================================
         ! 4) FFT (FFTW r2c) + scale with reciprocal (OUTPUT size)
         ! ============================================================
-        call fftwf_execute_dft_r2c(self_out%plan_fwd, self_out%rmat, self_out%cmat)
+        call execute_r2c(self_out)
         scale_cmat     = 1.0_c_float / real(n1o*n2o, c_float)
         self_out%cmat  = self_out%cmat * scale_cmat
         self_out%ft    = .true.
@@ -1340,7 +1340,7 @@ contains
         ! ============================================================
         ! IFFT
         ! ============================================================
-        call fftwf_execute_dft_c2r(self%plan_bwd, self%cmat, self%rmat)
+        call execute_c2r(self)
         self%ft = .false.
         ! ============================================================
         ! SHIFT TO PHASE ORIGIN (fftshift)
@@ -1408,7 +1408,7 @@ contains
         ! ============================================================
         ! FFT (FFTW r2c) + scale with reciprocal
         ! ============================================================
-        call fftwf_execute_dft_r2c(self%plan_fwd, self%rmat, self%cmat)
+        call execute_r2c(self)
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
@@ -1454,7 +1454,7 @@ contains
         ! ============================================================
         ! 1) IFFT
         ! ============================================================
-        call fftwf_execute_dft_c2r(self%plan_bwd, self%cmat, self%rmat)
+        call execute_c2r(self)
         self%ft = .false.
         call self%zero_padding ! self stays in real space
         ! ============================================================
@@ -1608,7 +1608,7 @@ contains
         ! ============================================================
         ! 6) FFT (FFTW r2c) + scale with reciprocal (OUTPUT size)
         ! ============================================================
-        call fftwf_execute_dft_r2c(self_out%plan_fwd, self_out%rmat, self_out%cmat)
+        call execute_r2c(self_out)
         scale_cmat     = 1.0_c_float / real(n1o*n2o, c_float)
         self_out%cmat  = self_out%cmat * scale_cmat
         self_out%ft    = .true.
@@ -1630,5 +1630,67 @@ contains
             end do
         end do
     end function expand_ft
+
+    ! The forward transform. A volume's: every plane's 2D transform, then every row's z-lines, each plan run by the
+    ! image's team on disjoint planes and rows of flat views of the buffer; inside a parallel region the team is the
+    ! calling thread
+    subroutine execute_r2c( img )
+        class(image), intent(inout) :: img
+        real(kind=c_float),            pointer, contiguous :: rflat(:)
+        complex(kind=c_float_complex), pointer, contiguous :: cflat(:), cview(:)
+        integer :: k, j, lo, nplane, nline
+        if( img%ldim(3) == 1 )then
+            call fftwf_execute_dft_r2c(img%plan_fwd, img%rmat, img%cmat)
+            return
+        endif
+        call c_f_pointer(img%p, rflat, [2 * img%nc])
+        call c_f_pointer(img%p, cflat, [img%nc])
+        call c_f_pointer(img%p, cview, [img%nc])
+        nplane = img%array_shape(1) * img%array_shape(2)
+        nline  = (img%ldim(3) - 1) * nplane + img%array_shape(1)
+        !$omp parallel do default(shared) private(k) schedule(static) proc_bind(close)&
+        !$omp num_threads(img%fft_nthr) if(img%fft_nthr > 1)
+        do k = 1, img%ldim(3)
+            call fftwf_execute_dft_r2c(img%plan_fwd, rflat(2*(k-1)*nplane+1:2*k*nplane), cflat((k-1)*nplane+1:k*nplane))
+        end do
+        !$omp end parallel do
+        !$omp parallel do default(shared) private(j,lo) schedule(static) proc_bind(close)&
+        !$omp num_threads(img%fft_nthr) if(img%fft_nthr > 1)
+        do j = 1, img%ldim(2)
+            lo = (j - 1) * img%array_shape(1) + 1
+            call fftwf_execute_dft(img%plan_fwd_line, cflat(lo:lo+nline-1), cview(lo:lo+nline-1))
+        end do
+        !$omp end parallel do
+    end subroutine execute_r2c
+
+    ! the backward transform, a volume's in the reverse order of execute_r2c
+    subroutine execute_c2r( img )
+        class(image), intent(inout) :: img
+        real(kind=c_float),            pointer, contiguous :: rflat(:)
+        complex(kind=c_float_complex), pointer, contiguous :: cflat(:), cview(:)
+        integer :: k, j, lo, nplane, nline
+        if( img%ldim(3) == 1 )then
+            call fftwf_execute_dft_c2r(img%plan_bwd, img%cmat, img%rmat)
+            return
+        endif
+        call c_f_pointer(img%p, rflat, [2 * img%nc])
+        call c_f_pointer(img%p, cflat, [img%nc])
+        call c_f_pointer(img%p, cview, [img%nc])
+        nplane = img%array_shape(1) * img%array_shape(2)
+        nline  = (img%ldim(3) - 1) * nplane + img%array_shape(1)
+        !$omp parallel do default(shared) private(j,lo) schedule(static) proc_bind(close)&
+        !$omp num_threads(img%fft_nthr) if(img%fft_nthr > 1)
+        do j = 1, img%ldim(2)
+            lo = (j - 1) * img%array_shape(1) + 1
+            call fftwf_execute_dft(img%plan_bwd_line, cflat(lo:lo+nline-1), cview(lo:lo+nline-1))
+        end do
+        !$omp end parallel do
+        !$omp parallel do default(shared) private(k) schedule(static) proc_bind(close)&
+        !$omp num_threads(img%fft_nthr) if(img%fft_nthr > 1)
+        do k = 1, img%ldim(3)
+            call fftwf_execute_dft_c2r(img%plan_bwd, cflat((k-1)*nplane+1:k*nplane), rflat(2*(k-1)*nplane+1:2*k*nplane))
+        end do
+        !$omp end parallel do
+    end subroutine execute_c2r
 
 end submodule simple_image_fft

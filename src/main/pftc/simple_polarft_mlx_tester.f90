@@ -3,19 +3,23 @@
 ! tester builds without MLX, where the GPU's tests report that they were skipped.
 module simple_polarft_mlx_tester
 use, intrinsic :: iso_fortran_env,  only: int64
-use simple_defs,                    only: dp
-use simple_defs_pftc,               only: PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_MAP_CENTRED, PFTC_MAP_CENTRING, PFTC_PAIR_REF
+use simple_defs,                    only: dp, GIB
+use simple_defs_pftc,               only: PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_MAP_CENTRED, PFTC_MAP_CENTRING, PFTC_PAIR_REF,&
+    &PFTC_NMAPS
 use simple_cmdline,                 only: cmdline
 use simple_compute_route,           only: gpu_route_built
 use simple_forked_process,          only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
-use simple_gpu_budget,              only: gpu_budget
+use simple_gpu_budget,              only: gpu_budget, gpu_runtime_reserve
 use simple_gpu_device,              only: gpu_device
 use simple_gpu_traffic,             only: gpu_traffic
 use simple_gpu_array_device,        only: gpu_array
-use simple_pftc_device,             only: pftc_match_device, pftc_shift_lattice
+use simple_pftc_device,             only: pftc_match_device, pftc_shift_lattice, pftc_match_setup, pftc_match_rim,&
+    &pftc_match_work_bytes
+use simple_polarft_calc,            only: match_work_bytes
 use simple_pftc_device_factory,     only: make_pftc_match_device
 use simple_rnd,                     only: rnd_key, rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
 use simple_string,                  only: string
+use simple_string_utils,            only: int2str
 use simple_test_pftc_match_fixture, only: pftc_match_device_host, match_record, match_agreement, compare_match_records,&
     &pftc_match_device_plant, MATCH_PLANT_NONE, MATCH_PLANT_CUTOFF, MATCH_PLANT_SPACING, MATCH_PLANT_SHIFT_SCALE
 use simple_test_pftc_ref_fixture,   only: pftc_planted, pftc_planted_spec, PFTC_REF_PLANT_NONE,&
@@ -247,7 +251,94 @@ contains
         call test_gpu_residuals(match_spec(36., 80, 96, 2, 'yes '), 'cropped, two states')
         call test_gpu_residuals(match_spec(36., 80, 80, 1, 'flip'), 'uncropped, one state')
         call test_gpu_match_held(match_spec(36., 80, 96, 2, 'yes '), 'cropped, two states')
+        call test_gpu_match_work(match_spec(36., 80, 96, 1, 'yes '), 'box 96 cropped to 80, one state')
+        spec = match_spec(52., 112, 128, 2, 'yes ')
+        spec%kfromto = [2, 40]
+        call test_gpu_match_work(spec, 'box 128 cropped to 112, two states')
     end subroutine run_all_polarft_match_device_tests
+
+    ! The port's work in flight is the device's own: a work share of exactly that many bytes holds every chunk of the
+    ! screen in flight, one byte less holds one chunk fewer. The planner's estimate from the parameters is the same
+    ! count with the centring lattice taken as the disk's and every direction a refined pair
+    subroutine test_gpu_match_work( spec, label )
+        type(pftc_planted_spec), intent(in) :: spec
+        character(len=*),        intent(in) :: label
+        integer,                  parameter           :: PROJS_NS      = 4
+        character(len=*),         parameter           :: INFLIGHT(0:1) = [' 3 chunk(s) in flight', ' 2 chunk(s) in flight']
+        class(pftc_planted),      allocatable, target :: fx
+        class(pftc_match_device), allocatable         :: device
+        type(pftc_match_setup) :: setup, planned
+        type(gpu_device)       :: gpu
+        type(gpu_budget),  target      :: budget
+        type(gpu_traffic), target      :: traffic
+        character(len=:),  allocatable :: message, line
+        integer(int64) :: work
+        integer        :: status, i, imap, ishort, nrefs, nper
+        real           :: sigma_px, radius_disk
+        write(*,'(A)') 'test_gpu_match_work: '//label
+        call traffic%new
+        if( .not. gpu_here(gpu, 'the matching device''s work') ) return
+        allocate(fx)
+        call fx%new(spec, 1)
+        call fx%calc%set_rnd_scope(rnd_scope_key(20261218_int64, RND_PROG_REFINE3D, RND_PASS_ALIGN, 1))
+        nrefs = spec%nspace * spec%nstates
+        nper  = PROJS_NS
+        if( spec%nstates > 1 ) nper = min(spec%nspace, (PROJS_NS + spec%nstates - 1) / spec%nstates)
+        sigma_px    = fx%p%shift_sigma / fx%p%smpd
+        radius_disk = min(3. * sigma_px, 0.5 * real(spec%box) - 1.)
+        ! the pass's set-up as the calculator makes it, its lattices from a load on the stand-in
+        allocate(pftc_match_device_host :: device)
+        select type( d => device )
+            type is( pftc_match_device_host )
+                call d%new(fx%calc, .false.)
+        end select
+        call fx%calc%adopt_matcher(device)
+        call fx%calc%load_matcher(nrefs, [(i, i=1,nrefs)], spec%nspace, spec%nstates, nper, PROJS_NS, sigma_px, radius_disk,&
+            &status, message)
+        call assert_int(0, status, 'the stand-in takes the pass; '//label)
+        allocate(setup%maps(PFTC_NMAPS))
+        do imap = 1, PFTC_NMAPS
+            setup%maps(imap) = fx%calc%match_lattice(imap)
+        enddo
+        call fx%calc%drop_matcher
+        setup%pftsz    = fx%calc%get_pftsz()
+        setup%kfromto  = fx%calc%get_kfromto()
+        setup%box      = spec%box
+        setup%nspace   = spec%nspace
+        setup%nstates  = spec%nstates
+        setup%nper     = nper
+        setup%projs_ns = PROJS_NS
+        setup%rim      = pftc_match_rim(fx%p%msk_crop, spec%box_crop, spec%box)
+        work = pftc_match_work_bytes(setup)
+        write(*,'(A,I0,A)') '    work in flight ', work, ' bytes'
+        call assert_true(work > GIB / 16 .and. work < 4 * GIB, 'the work lies between the work share''s floor and cap; '//label)
+        do ishort = 0, 1
+            call budget%new(2_int64 * (work - ishort) + gpu_runtime_reserve(gpu%shares_host_memory()), gpu%largest_buffer_bytes(),&
+                &1, gpu%shares_host_memory())
+            call make_pftc_match_device(budget, traffic, device, status, message)
+            call assert_int(0, status, 'the GPU matching device is made; '//label)
+            call fx%calc%adopt_matcher(device)
+            call fx%calc%load_matcher(nrefs, [(i, i=1,nrefs)], spec%nspace, spec%nstates, nper, PROJS_NS, sigma_px,&
+                &radius_disk, status, message)
+            call assert_int(0, status, 'the GPU matching device takes the pass; '//label)
+            line = fx%calc%describe_matcher()
+            write(*,'(A)') '    '//line
+            call assert_true(index(line, INFLIGHT(ishort)) > 0, 'a work share of the work less '//int2str(ishort)//&
+                &' byte(s) holds'//INFLIGHT(ishort)//'; '//label)
+            call fx%calc%drop_matcher
+            call budget%kill
+        enddo
+        planned = setup
+        planned%maps(PFTC_MAP_CENTRING) = setup%maps(PFTC_MAP_DISK)
+        planned%nper = spec%nspace
+        call assert_true(match_work_bytes(setup%pftsz, setup%kfromto, spec%box, spec%box_crop, fx%p%msk_crop, fx%p%trs,&
+            &radius_disk, spec%nspace, spec%nstates) == pftc_match_work_bytes(planned),&
+            &'the planner''s estimate from the parameters is the count of the pass''s set-up; '//label)
+        call assert_true(pftc_match_work_bytes(planned) >= work, 'and no less than the pass''s work; '//label)
+        call gpu%kill
+        call fx%kill
+        deallocate(fx)
+    end subroutine test_gpu_match_work
 
     ! cropped and not, one to three states, the three transfer-function modes, and the rotation counts the kernels
     ! hold, one of them no multiple of eight

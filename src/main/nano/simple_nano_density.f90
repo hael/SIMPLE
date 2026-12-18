@@ -50,8 +50,6 @@ real,     parameter :: TAB_R_MAX        = 16.     ! radial extent of the kernel 
 integer,  parameter :: NTAB_B           = 161     ! widths of the kernel table, log-spaced over [BFAC_MIN, BFAC_MAX]
 real,     parameter :: TAB_DS_INT       = 0.002   ! step of the radial transform's integral, 1/A
 real,     parameter :: REACH_FRAC       = 1.e-4   ! a halo is rendered from the table while |K_T| is above this of its peak
-integer,  parameter :: FFT_NTHR_MAX     = 16      ! threads of the halo's transforms: the system FFTW of the run machine
-! is many times slower above 16 threads
 ! the gauge of the measured transfer: the map fixes the model I exp(-B s**2/4) T(s) only up to T -> T / (c exp(g s**2)),
 ! I -> c I, B -> B - 4 g; T is held at one, in scale and in Gaussian tilt, over this band, where the pooled transfer of
 ! the 66 real Pt maps is unity
@@ -1624,7 +1622,7 @@ contains
         if( self%tk%is_plain() )then
             self%halo = 0.
         else
-            call img%new(self%ldim, self%smpd, fft_nthreads=min(nthr_glob, FFT_NTHR_MAX))
+            call img%new(self%ldim, self%smpd)
             call img%set_rmat(self%smod, .false.)
             call img%fft()
             call img%mul_cmat(self%tfilt)

@@ -9,7 +9,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: GIB
 implicit none
 
-public :: gpu_budget, gpu_runtime_reserve, GPU_WORK_CAP
+public :: gpu_budget, gpu_runtime_reserve, gpu_cache_cap
 private
 
 ! what a part's runtime takes of the device beside MLX's arrays: of memory the device shares with the host, and of a
@@ -53,6 +53,14 @@ contains
         logical, intent(in) :: shares_host
         gpu_runtime_reserve = merge(RUNTIME_RESERVE_HOST, RUNTIME_RESERVE_OWN, shares_host)
     end function gpu_runtime_reserve
+
+    ! the cap of a planned part's MLX cache, which the part's budget takes as its cap: one more working set of its device
+    ! demand (what stays resident and the work in flight), so that a pass reuses what the last one freed; never below
+    ! the cache's floor
+    pure integer(int64) function gpu_cache_cap( demand_bytes )
+        integer(int64), intent(in) :: demand_bytes
+        gpu_cache_cap = max(CACHE_FLOOR, demand_bytes)
+    end function gpu_cache_cap
 
     ! the share of one of nparts parts on a device of device_bytes whose largest buffer is largest_bytes (either
     ! -1 when the device does not say), and the cache's cap with nothing resident. shares_host: the device's memory

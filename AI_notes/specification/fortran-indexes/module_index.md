@@ -11122,6 +11122,7 @@ Uses:
 
 Public symbols:
 - `gpu_budget` — type
+- `gpu_cache_cap` — function
 - `gpu_runtime_reserve` — function
 
 Private symbols:
@@ -12969,6 +12970,7 @@ Private symbols:
 - `dead_hot_positions` — function
 - `density_inoutside` — subroutine
 - `density_inoutside` — subroutine
+- `destroy_plans` — subroutine
 - `disc_img` — subroutine
 - `disc_img` — subroutine
 - `disc_lmsk` — subroutine
@@ -13004,6 +13006,8 @@ Private symbols:
 - `euclid_norm` — function
 - `even_dims` — function
 - `even_dims` — function
+- `execute_c2r` — subroutine
+- `execute_r2c` — subroutine
 - `exists` — function
 - `exists` — function
 - `expand_ft` — function
@@ -13172,6 +13176,7 @@ Private symbols:
 - `loop_lims` — function
 - `lp_background` — subroutine
 - `lp_background` — subroutine
+- `make_plans` — subroutine
 - `mask2D_hard` — subroutine
 - `mask2D_hard` — subroutine
 - `mask2D_soft` — subroutine
@@ -13741,9 +13746,11 @@ Files:
 Uses:
 - `ieee_arithmetic`
 - `ieee_exceptions`
+- `iso_c_binding`
 - `simple_cmdline`
 - `simple_ctf`
 - `simple_defs`
+- `simple_fftw3`
 - `simple_forked_process`
 - `simple_image`
 - `simple_linalg`
@@ -13802,6 +13809,7 @@ Private symbols:
 - `test_rmat_ptr_is_box` — subroutine
 - `test_rotations_and_roavg` — subroutine
 - `test_shifts` — subroutine
+- `test_volume_transform_teams` — subroutine
 - `test_win2arr_rad` — subroutine
 
 Local symbols (enclosing procedure scope):
@@ -18829,12 +18837,24 @@ Files:
 - `main/pftc/simple_pftc_device.f90`
 
 Uses:
+- `iso_fortran_env`
+- `simple_defs`
+- `simple_defs_pftc`
 - `simple_gpu_array_device`
 
 Public symbols:
+- `pftc_chunk_blocks` — function
+- `pftc_fold_rows` — function
+- `pftc_match_chunk_bytes` — function
 - `pftc_match_device` — type
+- `pftc_match_domain` — subroutine
+- `pftc_match_flight_bytes` — function
+- `pftc_match_rim` — function
+- `pftc_match_rows_bytes` — function
 - `pftc_match_setup` — type
 - `pftc_match_source` — type
+- `pftc_match_work_bytes` — function
+- `pftc_round_up` — function
 - `pftc_shift_lattice` — type
 
 Private symbols:
@@ -18849,6 +18869,9 @@ Private symbols:
 - `source_labels_port` — subroutine
 - `source_take_pairs_port` — subroutine
 - `source_take_rows_port` — subroutine
+
+Local symbols (enclosing procedure scope):
+- `pftc_match_domain::top_order` — function
 
 ---
 ## Module: simple_pftc_device_factory
@@ -18968,7 +18991,6 @@ Public symbols:
 
 Private symbols:
 - `describe` — function
-- `domain` — subroutine
 - `drop` — subroutine
 - `failed` — function
 - `fold_table` — subroutine
@@ -18983,12 +19005,10 @@ Private symbols:
 - `new` — subroutine
 - `new_kernels` — subroutine
 - `new_map` — subroutine
-- `pad` — function
 - `pad_blk` — function
 - `padded_offsets` — function
 - `residuals` — subroutine
 - `screen` — subroutine
-- `top_order` — function
 
 Local symbols (enclosing procedure scope):
 - `match::collect` — subroutine
@@ -19121,6 +19141,7 @@ Private symbols:
 - `load_held_none` — subroutine
 - `load_ptcls_port` — subroutine
 - `load_refs_port` — subroutine
+- `solve_none` — subroutine
 
 ---
 ## Module: simple_pftc_view_device_factory
@@ -19164,6 +19185,7 @@ Private symbols:
 - `drop_ptcls` — subroutine
 - `drop_refs` — subroutine
 - `eval` — subroutine
+- `eval_tile` — subroutine
 - `hold` — subroutine
 - `kill` — subroutine
 - `load_held` — subroutine
@@ -19171,6 +19193,8 @@ Private symbols:
 - `load_refs` — subroutine
 - `loaded_batch` — subroutine
 - `new` — subroutine
+- `solve` — subroutine
+- `solve_tiles` — subroutine
 - `trial` — subroutine
 
 ---
@@ -19192,9 +19216,11 @@ Private symbols:
 - `get_entry` — subroutine
 - `get_seed` — subroutine
 - `get_solution` — subroutine
+- `get_start` — subroutine
 - `has_solve` — function
 - `is_live` — function
 - `supply` — subroutine
+- `take_solution` — subroutine
 
 ---
 ## Module: simple_pick_positions_window
@@ -19872,6 +19898,8 @@ Public symbols:
 - `match_screen_shell` — function
 - `match_shift_lattices` — subroutine
 - `match_shift_lattices` — subroutine
+- `match_work_bytes` — function
+- `match_work_bytes` — function
 - `polarft_calc` — type
 - `polarft_refs_bytes` — function
 - `polarft_refs_bytes` — function
@@ -20377,6 +20405,7 @@ Private symbols:
 - `set_truth_particle` — subroutine
 - `set_view_ref` — subroutine
 - `sigma_contrib` — subroutine
+- `solve_many` — subroutine
 - `test_fractional_view_seed` — subroutine
 - `test_section_accuracy` — subroutine
 - `test_threads` — subroutine
@@ -20391,7 +20420,10 @@ Private symbols:
 - `write_phantom` — subroutine
 
 Local symbols (enclosing procedure scope):
+- `test_view_device::host_view_solves` — subroutine
+- `test_view_device::test_many_solves` — subroutine
 - `test_view_device::test_view_residuals` — subroutine
+- `test_view_device::test_view_solves` — subroutine
 - `test_view_pipeline::check_nonmodal_commit` — subroutine
 - `test_view_pipeline::reset_particles` — subroutine
 - `test_view_pipeline::run_pipeline` — subroutine
@@ -20484,8 +20516,10 @@ Uses:
 - `simple_gpu_traffic`
 - `simple_pftc_device`
 - `simple_pftc_device_factory`
+- `simple_polarft_calc`
 - `simple_rnd`
 - `simple_string`
+- `simple_string_utils`
 - `simple_test_pftc_match_fixture`
 - `simple_test_pftc_ref_fixture`
 - `simple_test_utils`
@@ -20509,6 +20543,7 @@ Private symbols:
 - `test_gpu_match_held` — subroutine
 - `test_gpu_match_plants` — subroutine
 - `test_gpu_match_ring_refusal` — subroutine
+- `test_gpu_match_work` — subroutine
 - `test_gpu_residuals` — subroutine
 - `test_host_lifecycle` — subroutine
 - `test_host_refusal` — subroutine
@@ -23838,9 +23873,10 @@ Uses:
 - `simple_defs`
 - `simple_defs_resources`
 - `simple_defs_volume`
-- `simple_gpu_budget`
+- `simple_eul_prob_tab_utils`
 - `simple_matcher_memory`
 - `simple_matcher_ptcl_io`
+- `simple_math_ft`
 - `simple_node`
 - `simple_parameters`
 - `simple_pcg_solver`
@@ -30880,6 +30916,7 @@ Private symbols:
 - `describe` — function
 - `describe_plant` — function
 - `get_nloads` — function
+- `get_setup` — function
 - `kill` — subroutine
 - `kill_plant` — subroutine
 - `load` — subroutine

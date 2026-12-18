@@ -35,20 +35,23 @@ integer, allocatable :: mem_pspec_shell(:,:), mem_pspec_counts(:)
 
 type :: image
     private
-    logical                                :: ft      = .false.     ! Fourier transformed or not
-    integer                                :: ldim(3) = [1,1,1]     ! logical image dimensions
-    integer                                :: nc                    ! number of F-comps
-    real                                   :: smpd                  ! sampling distance
-    type(ftiter)                           :: fit                   ! Fourier iterator object
-    type(c_ptr)                            :: p                     ! c pointer for fftw allocation
-    real(kind=c_float),            pointer :: rmat(:,:,:) => null() ! image pixels/voxels (in data)
-    complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() ! Fourier components
-    real                                   :: shconst(3)            ! shift constant
-    type(c_ptr)                            :: plan_fwd              ! fftw plan for the image (fwd)
-    type(c_ptr)                            :: plan_bwd              ! fftw plan for the image (bwd)
-    integer                                :: array_shape(3)        ! shape of complex array
-    logical                                :: wthreads  = .false.   ! with threads flag
-    logical                                :: existence = .false.   ! indicates existence
+    logical                                :: ft      = .false.          ! Fourier transformed or not
+    integer                                :: ldim(3) = [1,1,1]          ! logical image dimensions
+    integer                                :: nc                         ! number of F-comps
+    real                                   :: smpd                       ! sampling distance
+    type(ftiter)                           :: fit                        ! Fourier iterator object
+    type(c_ptr)                            :: p                          ! c pointer for fftw allocation
+    real(kind=c_float),            pointer :: rmat(:,:,:) => null()      ! image pixels/voxels (in data)
+    complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null()      ! Fourier components
+    real                                   :: shconst(3)                 ! shift constant
+    type(c_ptr)                            :: plan_fwd                   ! fftw plan of the image, of a volume's plane (fwd)
+    type(c_ptr)                            :: plan_bwd                   ! fftw plan of the image, of a volume's plane (bwd)
+    type(c_ptr)                            :: plan_fwd_line = c_null_ptr ! of a volume's z-lines of one row (fwd)
+    type(c_ptr)                            :: plan_bwd_line = c_null_ptr ! of a volume's z-lines of one row (bwd)
+    integer                                :: array_shape(3)             ! shape of complex array
+    integer                                :: fft_nthr  = 1              ! the team of a volume's plane and line transforms
+    logical                                :: wthreads  = .false.        ! with threads flag
+    logical                                :: existence = .false.        ! indicates existence
   contains
     ! CONSTRUCTORS / LIFECYCLE, file: simple_image_core.f90
     procedure          :: new

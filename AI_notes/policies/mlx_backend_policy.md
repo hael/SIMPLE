@@ -177,7 +177,8 @@ The MLX code is apart from the CPU code, by objects:
 a device folder imported only inside it and by its class's factory; a device file importing only intrinsic modules,
 mlx-fortran, its class's port, the general GPU classes, its own folder, the array holder's folder
 (`src/main/mlx/mlx/`, which any class's device file may import and no host file, port or factory), kinds and the
-error routine, and its own class's constants. A port may import intrinsic modules or use an `only` list from `simple_defs` or another checked port.
+error routine, and its own class's constants. A port may import intrinsic modules or use an `only` list from
+`simple_defs`, its own class's constants (`simple_defs_<class>`) or another checked port.
 Host sources, ports and the node probe may neither use names ending in `_mlx` nor be named `*_mlx.f90`.
 Device code imports `mlxf` with an `only` list that excludes the library's matrix products. In a build with MLX
 the fast gate also runs mlx-fortran's checker of handle lifetimes (`share/mlxf/check_consumer.py`) on the device files.
@@ -200,7 +201,9 @@ of 32 references, and counts every array alive while it is screened; a lattice o
 the tile's. Up to three chunks are in flight (`eval` is asynchronous and nothing waits a tile); the load lowers
 that number until two tiles' rows and the chunks fit the work share, and refuses the pass by a status when one
 chunk does not. The memory rule (MLX's peak less the resident bytes within the work share) is asserted by the
-device tests and read from the records of every GPU run.
+device tests and read from the records of every GPU run. These sizes are the port's (`pftc_match_work_bytes` and
+the functions under it, in `simple_pftc_device.f90`): the device sizes itself by them, and the resource plan charges
+a part the work at three chunks in flight from the parameters (`match_work_bytes`).
 
 A kernel's on-chip memory is fixed (32 KiB a threadgroup), so the transforms' kernels are made by the ring: to
 508 rotations 16 columns a group, to 1,020 eight, and to 2,040 eight with the spectra in two passes, the screen's

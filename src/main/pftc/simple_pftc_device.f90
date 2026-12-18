@@ -2,10 +2,16 @@
 ! The calculator holds one allocatable of the device's type; allocated, the dense fill matches there. Plain arrays of
 ! default kinds and references as labels: no name of the calculator and none of a GPU library appears here.
 module simple_pftc_device
-use simple_gpu_array_device, only: gpu_array
+use, intrinsic :: iso_fortran_env, only: int64
+use simple_defs,                   only: COSMSKHALFWIDTH
+use simple_defs_pftc,              only: PFTC_MATCH_TILE, PFTC_ORDER_TAIL, PFTC_MATCH_NPB, PFTC_MATCH_QCAP, PFTC_MATCH_RN,&
+    &PFTC_MATCH_NFLIGHT, PFTC_MATCH_CHUNK_CUT
+use simple_gpu_array_device,       only: gpu_array
 implicit none
 
 public :: pftc_shift_lattice, pftc_match_setup, pftc_match_source, pftc_match_device
+public :: pftc_round_up, pftc_match_rim, pftc_match_domain, pftc_fold_rows, pftc_chunk_blocks, pftc_match_rows_bytes,&
+    &pftc_match_chunk_bytes, pftc_match_flight_bytes, pftc_match_work_bytes
 public :: PFTC_POOL_STATE_CAP
 private
 
@@ -192,5 +198,126 @@ contains
         message = 'this device takes no residuals'
         resid   = 0.
     end subroutine match_residuals_none
+
+    ! n rounded up to a multiple of m
+    pure integer function pftc_round_up( n, m )
+        integer, intent(in) :: n, m
+        pftc_round_up = m * ((n + m - 1) / m)
+    end function pftc_round_up
+
+    ! the references' outer radius in pixels of the box the shifts are measured in: the mask's soft edge on the cropped
+    ! box
+    pure real function pftc_match_rim( msk_crop, box_crop, box )
+        real,    intent(in) :: msk_crop
+        integer, intent(in) :: box_crop, box
+        pftc_match_rim = min(0.5, (msk_crop + COSMSKHALFWIDTH) / real(box_crop)) * real(box)
+    end function pftc_match_rim
+
+    ! The truncated domain of the nkb shells from kfrom, under the rim of a ring of pftsz in a box of half-width box2:
+    ! each bin's first shell (from 0) and its entries' start
+    pure subroutine pftc_match_domain( pftsz, rim, box2, kfrom, nkb, nb, koff, kmin )
+        integer,              intent(in)  :: pftsz, kfrom, nkb
+        real,                 intent(in)  :: rim, box2
+        integer,              intent(out) :: nb
+        integer, allocatable, intent(out) :: koff(:), kmin(:)
+        integer :: b, k, n
+        nb = top_order(kfrom + nkb - 1) + 1
+        allocate(koff(nb+1), kmin(nb))
+        koff(1) = 0
+        do b = 0, nb - 1
+            n         = 0
+            kmin(b+1) = nkb
+            do k = 0, nkb - 1
+                if( b <= top_order(kfrom + k) )then
+                    if( n == 0 ) kmin(b+1) = k
+                    n = n + 1
+                endif
+            enddo
+            koff(b+2) = koff(b+1) + n
+        enddo
+
+    contains
+
+        ! the highest angular order kept on shell kshell: a density within the rim has the orders up to its rim's phase
+        ! there, and past them falls off as an Airy function
+        pure integer function top_order( kshell )
+            integer, intent(in) :: kshell
+            real :: x
+            x         = acos(-1.) * real(kshell) * rim / box2
+            top_order = min(pftsz, int(x + PFTC_ORDER_TAIL * (0.5*x)**(1./3.)) + 1)
+        end function top_order
+
+    end subroutine pftc_match_domain
+
+    ! the rows of a fold table over nb bins: padded to 8, and to 16 where it is not weighted
+    pure integer function pftc_fold_rows( nb, weighted )
+        integer, intent(in) :: nb
+        logical, intent(in) :: weighted
+        pftc_fold_rows = pftc_round_up((nb + 1) / 2, 8)
+        if( .not. weighted ) pftc_fold_rows = pftc_round_up(pftc_fold_rows, 16)
+    end function pftc_fold_rows
+
+    ! the blocks of a chunk of the screen on s shifts and nms fold rows, cut to PFTC_MATCH_CHUNK_CUT of its rows: a
+    ! whole pool of all r references always fits
+    pure integer function pftc_chunk_blocks( r, s, nms )
+        integer, intent(in) :: r, s, nms
+        pftc_chunk_blocks = max(r / PFTC_MATCH_RN, min(512, int(PFTC_MATCH_CHUNK_CUT / (16_int64 * int(s, int64) *&
+            &int(PFTC_MATCH_RN, int64) * int(nms, int64)))))
+    end function pftc_chunk_blocks
+
+    ! the bytes of a tile's rows: its particles' transforms, their entries and power terms, the sums against the r
+    ! references in nm fold rows, and the rows
+    pure integer(int64) function pftc_match_rows_bytes( pftsz, nk, ne, nm, r )
+        integer, intent(in) :: pftsz, nk, ne, nm, r
+        pftc_match_rows_bytes = int(PFTC_MATCH_TILE, int64) * (12_int64 * int(pftsz, int64) * int(nk, int64) +&
+            &8_int64 * int(ne, int64) + 8_int64 * int(nk * PFTC_MATCH_NPB, int64) + 16_int64 * int(r, int64) * int(nm, int64) +&
+            &28_int64 * int(r, int64))
+    end function pftc_match_rows_bytes
+
+    ! the bytes of a chunk of the screen on a lattice of s shifts whose band has ne entries, in nblk blocks of nms fold
+    ! rows, with npair refined pairs a particle
+    pure integer(int64) function pftc_match_chunk_bytes( s, ne, nblk, nms, npair )
+        integer, intent(in) :: s, ne, nblk, nms, npair
+        pftc_match_chunk_bytes = 8_int64 * int(s, int64) * int(PFTC_MATCH_QCAP, int64) * int(ne, int64) +&
+            &16_int64 * int(s, int64) * int(nblk * PFTC_MATCH_RN, int64) * int(nms, int64) +&
+            &int(nblk * PFTC_MATCH_RN, int64) * int(8 * PFTC_MATCH_NPB + 32, int64) +&
+            &32_int64 * int(max(1, npair), int64) * int(PFTC_MATCH_QCAP, int64)
+    end function pftc_match_chunk_bytes
+
+    ! the work in flight: two tiles' rows and nflight chunks of the screen alive at once
+    pure integer(int64) function pftc_match_flight_bytes( rows_bytes, chunk_bytes, nflight )
+        integer(int64), intent(in) :: rows_bytes, chunk_bytes
+        integer,        intent(in) :: nflight
+        pftc_match_flight_bytes = 2_int64 * rows_bytes + int(nflight, int64) * chunk_bytes
+    end function pftc_match_flight_bytes
+
+    ! The work in flight of setup's pass with every chunk of the screen in flight, on its largest lattice: the most the
+    ! device's load counts against its budget's work share
+    pure integer(int64) function pftc_match_work_bytes( setup ) result( nbytes )
+        type(pftc_match_setup), intent(in) :: setup
+        integer, allocatable :: koff(:), kmin(:)
+        integer(int64) :: chunk
+        integer        :: nk, nb, ne, r, imap, nbm, s, nms
+        real           :: box2
+        box2 = real(setup%box / 2)
+        nk   = setup%kfromto(2) - setup%kfromto(1) + 1
+        r    = pftc_round_up(setup%nspace * setup%nstates, PFTC_MATCH_RN)
+        call pftc_match_domain(setup%pftsz, setup%rim, box2, setup%kfromto(1), nk, nb, koff, kmin)
+        ne    = koff(nb+1)
+        chunk = 0_int64
+        if( allocated(setup%maps) )then
+            do imap = 1, size(setup%maps)
+                if( setup%maps(imap)%nsh < 1 ) cycle
+                call pftc_match_domain(setup%pftsz, setup%rim, box2, setup%kfromto(1),&
+                    &setup%maps(imap)%kstop - setup%kfromto(1) + 1, nbm, koff, kmin)
+                s     = pftc_round_up(setup%maps(imap)%nsh, 16)
+                nms   = pftc_fold_rows(nbm, .true.)
+                chunk = max(chunk, pftc_match_chunk_bytes(s, koff(nbm+1), pftc_chunk_blocks(r, s, nms), nms,&
+                    &setup%nper * setup%nstates))
+            enddo
+        endif
+        nbytes = pftc_match_flight_bytes(pftc_match_rows_bytes(setup%pftsz, nk, ne, pftc_fold_rows(nb, .true.), r), chunk,&
+            &PFTC_MATCH_NFLIGHT)
+    end function pftc_match_work_bytes
 
 end module simple_pftc_device

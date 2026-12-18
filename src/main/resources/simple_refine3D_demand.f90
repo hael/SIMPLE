@@ -231,9 +231,10 @@ contains
     ! a part's demand on a CPU lane and on a GPU lane (the CPU lane's again where the run has no GPU, l_gpu false) at
     ! nptcls_part particles and team threads, and the master's, for the plan
     subroutine planned_demands( params, nptcls_part, team, l_gpu, held, part_cpu, part_gpu, master )
-        use simple_defs,         only: BATCHTHRSZ
-        use simple_polarft_calc, only: polarft_refs_bytes
-        use simple_gpu_budget,   only: GPU_WORK_CAP
+        use simple_defs,               only: BATCHTHRSZ
+        use simple_math_ft,            only: fdim
+        use simple_polarft_calc,       only: polarft_refs_bytes, match_work_bytes
+        use simple_eul_prob_tab_utils, only: disk_radius_px
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: nptcls_part, team
         logical,           intent(in)    :: l_gpu
@@ -250,10 +251,13 @@ contains
         call refine3D_part_demand(params, nptcls_part, batch, nbatches, team, .not. l_neigh, .not. l_neigh, &
             &params%box_crop < params%box, resident, work, 0_int64, 0_int64, .false., part_cpu)
         if( l_gpu )then
-            ! the device holds the reference bank in both of its forms and a match's work in flight, at its cap
+            ! the device holds the reference bank in both of its forms and a match's work in flight, both on the band
+            ! the bank is made for
             resident = 2_int64 * polarft_refs_bytes(params%pftsz, max(1, params%kfromto(1)), params%box_crop, &
                 &params%nspace * params%nstates)
-            work     = GPU_WORK_CAP
+            work     = match_work_bytes(params%pftsz, [max(1, params%kfromto(1)), fdim(params%box_crop) - 1], params%box,&
+                &params%box_crop, params%msk_crop, params%trs, disk_radius_px(params%shift_sigma, params%smpd, params%box),&
+                &params%nspace, params%nstates)
         endif
         ! a GPU part prepares and inserts on the card: no records on the host
         call refine3D_part_demand(params, nptcls_part, batch, nbatches, team, .not. l_neigh, .not. l_neigh, &

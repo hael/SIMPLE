@@ -101,7 +101,7 @@ contains
     subroutine new( self, allowed, nlanes, part_cpu, part_gpu, master, s_part, s_master, nptcls_part, l_gpu_route, team )
         use simple_defs_resources, only: RES_PARTS_PER_LANE
         use simple_defs,           only: BATCHTHRSZ
-        use simple_gpu_budget,     only: gpu_runtime_reserve
+        use simple_gpu_budget,     only: gpu_runtime_reserve, gpu_cache_cap
         use simple_string_utils,   only: int2str
         class(resource_plan), intent(inout) :: self
         class(allowance),     intent(in)    :: allowed
@@ -147,8 +147,7 @@ contains
         charged          = self%charged_cpu
         if( l_gpu )then
             dev_part = part_gpu%device_bytes(self%batch)
-            ! a GPU lane's MLX cache limit: one more working set of its device demand
-            self%cache_limit    = dev_part
+            self%cache_limit    = gpu_cache_cap(dev_part)
             self%charged_device = charge(s_part, dev_part) + self%cache_limit
             self%device_total   = allowed%device_bytes()
             self%charged_gpu    = charge(s_part, part_gpu%host_bytes(self%batch, self%team))

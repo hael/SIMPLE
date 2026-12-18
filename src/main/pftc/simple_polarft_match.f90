@@ -3,12 +3,11 @@
 ! the band, the box the shifts are measured in, the pass's shift range and the radius of the prior's disk.
 submodule (simple_polarft_calc) simple_polarft_match
 use omp_lib,                   only: omp_get_level, omp_get_ancestor_thread_num
-use simple_defs,               only: COSMSKHALFWIDTH
 use simple_defs_pftc,          only: PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_MAP_CENTRED, PFTC_MAP_CENTRING, PFTC_SCREEN_SPACING,&
     &PFTC_SCREEN_MAX_SHIFTS, PFTC_SCREEN_MIN_SHIFTS, PFTC_FIT_MAX_FIVES, PFTC_NSCALARS, PFTC_SC_ROWS_NORM, PFTC_SC_TEMP,&
     &PFTC_SC_FIT_NORM, PFTC_SC_BAND, PFTC_SC_CENTRING
 use simple_eul_prob_tab_utils, only: posterior_temperature
-use simple_pftc_device,        only: pftc_match_setup
+use simple_pftc_device,        only: pftc_match_setup, pftc_match_rim, pftc_match_work_bytes
 use simple_rnd,                only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
 #include "simple_local_flags.inc"
 implicit none
@@ -112,8 +111,7 @@ contains
         setup%nstates  = nstates
         setup%nper     = nper
         setup%projs_ns = projs_ns
-        ! the references' rim: the mask's soft edge on the cropped box, in pixels of the shifts' box
-        setup%rim = min(0.5, (self%p_ptr%msk_crop + COSMSKHALFWIDTH) / real(self%p_ptr%box_crop)) * real(self%ldim(1))
+        setup%rim = pftc_match_rim(self%p_ptr%msk_crop, self%p_ptr%box_crop, self%ldim(1))
         allocate(ang(2,self%pftsz,self%nk), refs(self%pftsz,self%nk,nrefs,2))
         do k = 1, self%nk
             ang(1,:,k) = real(self%argtransf(:self%pftsz,   self%kfromto(1)+k-1), sp)
@@ -431,6 +429,29 @@ contains
     ! The pass's hexagonal lattices. The window of radius trs on its own band; the disk of the prior on half the
     ! band; the window again for a particle centred first, whose fitted shift may lie anywhere in the disk. The
     ! centring lattice is left empty: it is the host's, which the load takes from the calculator's maps
+    ! The work in flight that a pass of nspace directions by nstates states puts on the matching device, from its
+    ! parameters, as load_matcher sets it up: the lattices of the shift range and of the prior's disk, the centring
+    ! lattice counted as the disk's (it is coarser, on a narrower band), every direction a refined pair
+    pure module function match_work_bytes( pftsz, kfromto, box, box_crop, msk_crop, trs, radius_disk, nspace, nstates )&
+        &result( nbytes )
+        integer, intent(in) :: pftsz, kfromto(2), box, box_crop, nspace, nstates
+        real,    intent(in) :: msk_crop, trs, radius_disk
+        integer(int64)         :: nbytes
+        type(pftc_match_setup) :: setup
+        allocate(setup%maps(PFTC_NMAPS))
+        call match_shift_lattices(kfromto, box, box_crop, pftsz, trs, radius_disk, setup%maps)
+        setup%maps(PFTC_MAP_CENTRING) = setup%maps(PFTC_MAP_DISK)
+        setup%pftsz    = pftsz
+        setup%kfromto  = kfromto
+        setup%box      = box
+        setup%nspace   = nspace
+        setup%nstates  = nstates
+        setup%nper     = nspace
+        setup%projs_ns = nspace * nstates
+        setup%rim      = pftc_match_rim(msk_crop, box_crop, box)
+        nbytes = pftc_match_work_bytes(setup)
+    end function match_work_bytes
+
     pure module subroutine match_shift_lattices( kfromto, box, box_crop, pftsz, trs, radius_disk, maps )
         integer,                  intent(in)  :: kfromto(2), box, box_crop, pftsz
         real,                     intent(in)  :: trs, radius_disk

@@ -34,6 +34,7 @@ type, extends(pftc_match_device) :: pftc_match_device_host
     procedure :: describe
     procedure :: kill
     procedure :: get_nloads
+    procedure :: get_setup
     procedure :: set_ref_plant
 end type pftc_match_device_host
 
@@ -532,6 +533,13 @@ contains
         class(pftc_match_device_host), intent(in) :: self
         get_nloads = self%nloads
     end function get_nloads
+
+    ! the set-up of the pass last loaded
+    function get_setup( self ) result( setup )
+        class(pftc_match_device_host), intent(in) :: self
+        type(pftc_match_setup) :: setup
+        setup = self%setup
+    end function get_setup
 
     subroutine kill( self )
         class(pftc_match_device_host), intent(inout) :: self

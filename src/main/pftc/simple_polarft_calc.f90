@@ -11,7 +11,7 @@ implicit none
 public :: polarft_calc
 public :: vol_pad2ref_pfts_opt
 public :: shift_ptcl2ref, shift_ref2ptcl, shiftmap_work_bytes, polarft_refs_bytes
-public :: match_screen_shell, hex_shift_count, hex_shift_lattice, match_shift_lattices
+public :: match_screen_shell, hex_shift_count, hex_shift_lattice, match_shift_lattices, match_work_bytes
 public :: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS
 public :: PFTC_BLOCK_NB, PFTC_BLOCK_NR
 public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_polarft_shiftrows_tests
@@ -1490,6 +1490,13 @@ interface
         real,                     intent(in)  :: trs, radius_disk
         type(pftc_shift_lattice), intent(out) :: maps(PFTC_NMAPS)
     end subroutine match_shift_lattices
+
+    pure module function match_work_bytes( pftsz, kfromto, box, box_crop, msk_crop, trs, radius_disk, nspace, nstates )&
+        &result( nbytes )
+        integer, intent(in) :: pftsz, kfromto(2), box, box_crop, nspace, nstates
+        real,    intent(in) :: msk_crop, trs, radius_disk
+        integer(int64) :: nbytes
+    end function match_work_bytes
 
 end interface
 

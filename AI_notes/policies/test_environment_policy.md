@@ -779,7 +779,7 @@ Before asking for a build:
   (`AI_notes/policies/mlx_backend_policy.md`, section 4): `USE_MLX` tested only in factories and in the look at the
   node, `use mlxf` only in device folders and the look, a device folder imported only inside it and by its
   class's factory, and a device file importing no host class or matrix product of the library. Ports may use
-  intrinsic modules and named imports from `simple_defs` or other checked ports. Host sources, ports and the
+  intrinsic modules and named imports from `simple_defs`, their own class's constants or other checked ports. Host sources, ports and the
   node probe may neither use names ending in `_mlx` nor be named `*_mlx.f90`. The fast gate runs this check
   on every build after verifying that it catches its own planted cases.
 - `python3 scripts/simple_check.py comment_refs` — no comment of a Fortran source refers to another document

@@ -19,7 +19,8 @@ The rules:
      (src/main/mlx), the modules of its own folder, the kinds and the error routine (simple_defs, simple_error)
      and its class's constants (simple_defs_<class>, never another class's); it is a submodule only of a module
      of its own folder
-  5  a port imports intrinsic modules, or uses an only-list from simple_defs or another checked port
+  5  a port imports intrinsic modules, or uses an only-list from simple_defs, its class's constants (simple_defs_<class>,
+     never another class's) or another checked port
   6  no name in a host file, a port or the look ends in _mlx, and none of them is named *_mlx.f90
   7  a device file imports mlxf with an only-list that names none of the library's procedures built on MLX's
      matrix product (MATRIX_PRODUCTS): on a GPU with matrix units those are not full float32 unless the
@@ -151,7 +152,7 @@ def check(root):
                     bad.append((4, f, n, "a device file imports a host module: " + text))
             if kind == "port":
                 port_import = owner is not None and kinds[owner][0] == "port"
-                if not (mod in INTRINSIC or (only and (mod == "simple_defs" or port_import))):
+                if not (mod in INTRINSIC or (only and (mod in ("simple_defs", "simple_defs_" + cls) or port_import))):
                     bad.append((5, f, n, "import outside the port interface: " + text))
         if kind == "device":
             for n, names, text in mlxf_imports(code):
@@ -203,7 +204,8 @@ def selftest():
     """a small tree that holds, then one plant a rule; every plant must be reported under its rule"""
     base = {
         "src/main/pftc/simple_pftc_device.f90":
-            "module simple_pftc_device\nuse, intrinsic :: iso_fortran_env, only: int64\nend module simple_pftc_device\n",
+            "module simple_pftc_device\nuse, intrinsic :: iso_fortran_env, only: int64\n"
+            "use simple_defs_pftc, only: PFTC_MATCH_TILE\nend module simple_pftc_device\n",
         "src/main/pftc/simple_pftc_device_factory.f90":
             "module simple_pftc_device_factory\nuse simple_pftc_device, only: pftc_match_device\n#ifdef USE_MLX\n"
             "use simple_pftc_match_device_mlx, only: pftc_match_device_mlx\n#else\n#endif\nend module simple_pftc_device_factory\n",
@@ -289,6 +291,11 @@ def selftest():
           "module simple_pftc_device\nuse simple_parameters, only: parameters\nend module simple_pftc_device\n"}),
         (5, "a port importing another port without an only-list",
          {"src/main/volume/simple_rec_device.f90": "module simple_rec_device\nuse simple_pcg_workspace\nend module simple_rec_device\n"}),
+        (5, "a port importing another class's constants",
+         {"src/main/pftc/simple_pftc_device.f90":
+          "module simple_pftc_device\nuse simple_defs_stream, only: STREAM_NTHR\nend module simple_pftc_device\n"}),
+        (5, "a port importing all of its class's constants",
+         {"src/main/pftc/simple_pftc_device.f90": "module simple_pftc_device\nuse simple_defs_pftc\nend module simple_pftc_device\n"}),
         (5, "a port importing all of simple_defs",
          {"src/main/pftc/simple_pftc_device.f90": "module simple_pftc_device\nuse simple_defs\nend module simple_pftc_device\n"}),
         (6, "a name ending in _mlx in a host file", {host: base[host].replace("end module", "logical :: route_mlx\nend module")}),

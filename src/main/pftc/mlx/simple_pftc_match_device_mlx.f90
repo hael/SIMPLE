@@ -12,7 +12,8 @@ use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custo
     &mlx_active_memory, mlx_cache_memory, mlx_reset_peak_memory, mlx_synchronize, MLX_DTYPES, MLX_DEVICES
 use simple_defs_pftc,              only: PFTC_MATCH_TILE, PFTC_TILE_HALF, PFTC_TILE_MAP, PFTC_TILE_CENTRING, PFTC_TILE_COUNT,&
     &PFTC_NSCALARS, PFTC_NPAIR, PFTC_PAIR_NODE_BASE, PFTC_NMAPS, PFTC_SCREEN_ROT_STRIDE, PFTC_FIT_NODE_STEP, PFTC_FIT_QUAD_REACH,&
-    &PFTC_FIT_STEP_REACH, PFTC_FIT_NPASS, PFTC_ORDER_TAIL
+    &PFTC_FIT_STEP_REACH, PFTC_FIT_NPASS, NPB => PFTC_MATCH_NPB, QCAP => PFTC_MATCH_QCAP, RN => PFTC_MATCH_RN,&
+    &NFLIGHT_MAX => PFTC_MATCH_NFLIGHT
 use simple_gpu_array_device,       only: gpu_array
 use simple_gpu_array_mlx,          only: hold_array, held_array
 use simple_gpu_budget,             only: gpu_budget
@@ -20,7 +21,8 @@ use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PT
     &GPU_FETCHED_DENSE, GPU_FETCHED_JOINT_INPL_SCREEN, GPU_START_DEVICE, GPU_START_REFS, GPU_SENT_POSES,&
     &GPU_FETCHED_RESIDUALS
 use simple_pftc_device,            only: pftc_match_device, pftc_match_setup, pftc_match_source, pftc_shift_lattice,&
-    &PFTC_POOL_STATE_CAP
+    &PFTC_POOL_STATE_CAP, pad => pftc_round_up, pftc_match_domain, pftc_fold_rows, pftc_chunk_blocks, pftc_match_rows_bytes,&
+    &pftc_match_chunk_bytes, pftc_match_flight_bytes
 implicit none
 
 public :: pftc_match_device_mlx
@@ -138,20 +140,14 @@ character(len=*), parameter :: HDR = &
     &'  }'//NL// &
     &'}'//NL// &
     &'#endif'//NL
-integer,          parameter :: TM = 32                                   ! particles a block of the rows' sums
-integer,          parameter :: RN = 32                                   ! references a block of any sums
+integer,          parameter :: TM = 32                                  ! particles a block of the rows' sums
 ! by the rotations a ring holds: the columns a group of the transforms, and the parts each is made in
 integer,          parameter :: NROTS_TIER(3) = [508, 1020, 2040], NC_TIER(3) = [16, 8, 8], NPART_TIER(3) = [1, 1, 2]
-integer,          parameter :: TILE             = PFTC_MATCH_TILE        ! particles a tile
-integer,          parameter :: NPB              = 9                      ! even orders of the power term: 0, 2 .. 16
-integer,          parameter :: POOL_CHUNKS_MAX  = 16                     ! chunks of a state's row in the pools' sort at most
-integer,          parameter :: QCAP             = 32                     ! particles a chunk of the screen at most
-integer,          parameter :: NQ               = PFTC_NSCALARS          ! numbers a particle
-integer,          parameter :: JS               = PFTC_SCREEN_ROT_STRIDE ! the screen's rotations: every JS-th one
-integer,          parameter :: NFLIGHT_MAX      = 3                      ! chunks of the screen in flight at most
-integer,          parameter :: NRING            = 8                      ! chunks the ring of those in flight holds
-! the bytes of a chunk's rows the blocks of a chunk are cut to
-integer(int64),   parameter :: CHUNK_SPEC_BYTES = 64000000_int64
+integer,          parameter :: TILE            = PFTC_MATCH_TILE        ! particles a tile
+integer,          parameter :: POOL_CHUNKS_MAX = 16                     ! chunks of a state's row in the pools' sort at most
+integer,          parameter :: NQ              = PFTC_NSCALARS          ! numbers a particle
+integer,          parameter :: JS              = PFTC_SCREEN_ROT_STRIDE ! the screen's rotations: every JS-th one
+integer,          parameter :: NRING           = 8                      ! chunks the ring of those in flight holds
 
 ! ---------------------------------------------------------------- spectra over the truncated domain
 ! x (2, pf, nk, N) polar transforms, N a multiple of 16: out[entry][n] = conj-or-not FT over the full ring, bins' shells from kmin
@@ -1010,8 +1006,6 @@ type, extends(pftc_match_device) :: pftc_match_device_mlx
     procedure          :: hold
     procedure          :: residuals
     procedure, private :: drop
-    procedure, private :: domain
-    procedure, private :: top_order
     procedure, private :: new_kernels
     procedure, private :: load_refs
     procedure, private :: new_map
@@ -1048,11 +1042,6 @@ contains
         call traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
     end subroutine new
 
-    integer function pad( n, m )
-        integer, intent(in) :: n, m
-        pad = m * ((n + m - 1) / m)
-    end function pad
-
     ! whether a call of the library failed; then status and message say which
     logical function failed( st, what, status, message )
         integer,                       intent(in)    :: st
@@ -1065,39 +1054,6 @@ contains
             message = what//': '//mlx_last_error()
         endif
     end function failed
-
-    ! the highest angular order kept on shell k: a density within the rim has the orders up to its rim's phase
-    ! there, and past them falls off as an Airy function
-    pure integer function top_order( self, k )
-        class(pftc_match_device_mlx), intent(in) :: self
-        integer,                      intent(in) :: k
-        real :: x
-        x         = acos(-1.) * real(k) * self%rim / self%box2
-        top_order = min(self%pftsz, int(x + PFTC_ORDER_TAIL * (0.5*x)**(1./3.)) + 1)
-    end function top_order
-
-    ! the truncated domain of the first nkb shells: each bin's first shell (from 0) and its entries' start
-    subroutine domain( self, nkb, nb, koff, kmin )
-        class(pftc_match_device_mlx), intent(in)  :: self
-        integer,                      intent(in)  :: nkb
-        integer,                      intent(out) :: nb
-        integer, allocatable,         intent(out) :: koff(:), kmin(:)
-        integer :: b, k, n
-        nb = self%top_order(self%kfrom + nkb - 1) + 1
-        allocate(koff(nb+1), kmin(nb))
-        koff(1) = 0
-        do b = 0, nb - 1
-            n         = 0
-            kmin(b+1) = nkb
-            do k = 0, nkb - 1
-                if( b <= self%top_order(self%kfrom + k) )then
-                    if( n == 0 ) kmin(b+1) = k
-                    n = n + 1
-                endif
-            enddo
-            koff(b+2) = koff(b+1) + n
-        enddo
-    end subroutine domain
 
     ! The pass replaces what the device holds: its kernels are shaped by the set-up, its references' spectra are
     ! made on the device, and every lattice gets its tables and kernels. A refusal leaves the device empty
@@ -1203,14 +1159,13 @@ contains
             return
         endif
         ! two tiles' rows and the chunks in flight are alive at once: fewer chunks where the budget's work share is small
-        self%rows_bytes = int(TILE, int64) * (12_int64 * int(self%pftsz, int64) * int(self%nk, int64) + 8_int64 * int(self%ne, int64) +&
-            &8_int64 * int(self%nk * NPB, int64) + 16_int64 * int(self%r, int64) * int(self%nm, int64) + 28_int64 * int(self%r, int64))
+        self%rows_bytes = pftc_match_rows_bytes(self%pftsz, self%nk, self%ne, self%nm, self%r)
         self%nflight = NFLIGHT_MAX
-        do while( self%nflight > 1 .and. 2_int64 * self%rows_bytes + int(self%nflight, int64) * self%chunk_bytes > self%budget%work_bytes() )
+        do while( self%nflight > 1 .and. pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, self%nflight) > self%budget%work_bytes() )
             self%nflight = self%nflight - 1
         enddo
-        if( 2_int64 * self%rows_bytes + int(self%nflight, int64) * self%chunk_bytes > self%budget%work_bytes() )then
-            write(need,'(I0)') 2_int64 * self%rows_bytes + self%chunk_bytes
+        if( pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, self%nflight) > self%budget%work_bytes() )then
+            write(need,'(I0)') pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, 1)
             write(room,'(I0)') self%budget%work_bytes()
             status  = 1
             message = 'two tiles of rows and one chunk of the screen take '//trim(need)//' bytes, the budget''s work share is '//trim(room)
@@ -1234,7 +1189,7 @@ contains
         real(real64) :: th
         real(real64), parameter :: PI = acos(-1.d0)
         ncalls = 0
-        call self%domain(self%nk, self%nb, self%koff, self%kmin)
+        call pftc_match_domain(self%pftsz, self%rim, self%box2, self%kfrom, self%nk, self%nb, self%koff, self%kmin)
         self%ne    = self%koff(self%nb+1)
         self%mkmin = mlx_from(self%kmin)
         call fold_table(self%nrots, self%nb, 1, 16*self%npart**2, .false., self%nmc, tab)
@@ -1257,7 +1212,7 @@ contains
         self%plus  = mlx_from([1., 0., 0., 0., 0., 0., 0., 0.])
         self%minus = mlx_from([-1., 0., 0., 0., 0., 0., 0., 0.])
         ! the references' copy for the screen: the cross entries of the first nkh shells bin by bin, then the power entries
-        call self%domain(self%nkh, nbh, kh, km)
+        call pftc_match_domain(self%pftsz, self%rim, self%box2, self%kfrom, self%nkh, nbh, kh, km)
         self%eh1 = kh(nbh+1)
         self%eh  = self%eh1 + NPB * self%nkh
         allocate(hm(self%eh), self%gs(nbh))
@@ -1512,7 +1467,7 @@ contains
                 message = 'a lattice''s band or count is outside what the device holds'
                 return
             endif
-            call self%domain(m%nkb, m%nb, koff, kmin)
+            call pftc_match_domain(self%pftsz, self%rim, self%box2, self%kfrom, m%nkb, m%nb, koff, kmin)
             m%ne   = koff(m%nb+1)
             m%kmin = mlx_from(kmin)
             call fold_table(self%nrots, m%nb, 1, 16*self%npart**2, .false., m%nmc, tab)
@@ -1532,10 +1487,8 @@ contains
             m%shm = mlx_from(shm)
             deallocate(shm)
             ! the blocks of a chunk: a whole pool of all references always fits
-            m%nblk = max(self%r/RN, min(512, int(CHUNK_SPEC_BYTES / (16_int64 * int(m%s, int64) * int(RN, int64) * int(m%nms, int64)))))
-            self%chunk_bytes = max(self%chunk_bytes, 8_int64 * int(m%s, int64) * int(QCAP, int64) * int(m%ne, int64) +&
-                &16_int64 * int(m%s, int64) * int(m%nblk * RN, int64) * int(m%nms, int64) + int(m%nblk * RN, int64) * int(8 * NPB + 32, int64) +&
-                &32_int64 * int(max(1,self%npair), int64) * int(QCAP, int64))
+            m%nblk = pftc_chunk_blocks(self%r, m%s, m%nms)
+            self%chunk_bytes = max(self%chunk_bytes, pftc_match_chunk_bytes(m%s, m%ne, m%nblk, m%nms, self%npair))
             iq     = merge(8, 4, lat%centre_max >= 0.)
             m%dims = mlx_from([m%s, self%pftsz, self%nk, m%nkb, m%nb, m%nmc, self%eh, self%eh1, self%r, m%nblk, TILE, self%nkh,&
                 &self%nrots/(4*JS) + 1, m%nms, self%nrots/JS, iq, max(1,self%npair), max(1,self%nper), self%nstates, 0])
@@ -2049,8 +2002,7 @@ contains
         integer      :: njp, j, m, b, c, nq
         nq  = nrots / (4*js)
         njp = pad(nq + 1, mult)
-        nm  = pad((nb + 1)/2, 8)
-        if( .not. weighted ) nm = pad(nm, 16)
+        nm  = pftc_fold_rows(nb, weighted)
         allocate(tab(nm,njp,4), source=0.)
         do c = 1, 4
             do j = 0, nq
