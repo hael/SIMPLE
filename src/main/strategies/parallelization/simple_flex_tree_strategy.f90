@@ -27,7 +27,9 @@ type, abstract :: flex_tree_strategy
     class(commander_base), pointer     :: flex_runner => null(), refine_runner => null(), rec_runner => null()
     logical,               allocatable :: entry_rows(:)
     integer                            :: nrows = 0, part_nthr = 0, node_np = 0, ncores = 0, maxthr = 0, memcap = 0, node_mem = 0
-    integer                            :: minpop       = 3000    ! the tree's own default (the global one is cls_expansion's)
+    integer                            :: minpop = 3000          ! the tree's own default (the global one is cls_expansion's)
+    real                               :: lp_a = 15., lp_b = 10. ! refinement lp of stA0/stage A and of stage B (A)
+    integer                            :: box_a = 64, box_b = 88 ! their working boxes
     logical                            :: initialized  = .false.
     logical                            :: completed    = .false.
     logical                            :: l_controller = .false. ! the distributed controller: its delivery runs as queue jobs
@@ -127,9 +129,26 @@ contains
         call self%tree%new(nroots=1)
         call self%initialize_root(params)
         if( cline%defined('minpop') ) self%minpop = params%minpop
+        ! stage B refines at the user's lp, stA0/stage A at 1.5x, each on a box from its lp; no lp keeps 15/10 A at 64/88
+        if( cline%defined('lp') )then
+            self%lp_b  = cline%get_rarg('lp')
+            self%lp_a  = 1.5 * self%lp_b
+            self%box_a = stage_box(params, self%lp_a)
+            self%box_b = stage_box(params, self%lp_b)
+        endif
         self%initialized = .true.
         self%completed   = .false.
     end subroutine tree_init
+
+    integer function stage_box( params, lp ) result( box_crop )
+        use simple_magic_boxes, only: autoscale
+        use simple_defs,        only: LP2SMPDFAC
+        type(parameters), intent(in) :: params
+        real,             intent(in) :: lp
+        real :: smpd_crop, scale
+        call autoscale(params%box, params%smpd, lp * LP2SMPDFAC, box_crop, smpd_crop, scale, minbox=64)
+        box_crop = min(box_crop, params%box)
+    end function stage_box
 
     subroutine inmem_initialize( self, params, build, cline )
         class(flex_tree_inmem_strategy), intent(inout) :: self
@@ -634,8 +653,8 @@ contains
             call flex_cline%set('vol1', mean)
             call flex_cline%set('rec_states', 'yes')
             if( ROOT_MASK_GROUPS .and. .not. l_focused ) call flex_cline%set('rec_states', 'no')
-            ! a focused fit's (a child's, the root's fflex) state maps feed only stA0, at box 64
-            if( l_focused ) call flex_cline%set('rec_states_box', 64)
+            ! a focused fit's (a child's, the root's fflex) state maps feed only stA0, at its box
+            if( l_focused ) call flex_cline%set('rec_states_box', self%box_a)
             ! a node with parts keeps the parts' threads: its step job already holds the wide master, and flex gives each part its nthr
             if( self%nrows >= FLEX_WIDE_PTCLS .and. self%node_np <= 1 ) &
                 &call flex_cline%set('nthr', min(params%nthr, max(1, self%maxthr)))
@@ -663,11 +682,12 @@ contains
         l_seeded = .false.
         fit = node%models(1)%project_file
         ! stA0 only relabels the rows: no maps (volrec=no), so a state it empties cannot stop the reconstruction
-        call self%refine_stage(params, cline, inode, node, 'stA0', 15., 64, 2500, 1, l_done, npeaks=2, volrec='no')
+        call self%refine_stage(params, cline, inode, node, 'stA0', self%lp_a, self%box_a, 2500, 1, l_done, &
+            &npeaks=2, volrec='no')
         if( l_done ) return
         call self%rec_stage(params, inode, node, 'recB0', 0)
         call tail_seeds(best, labels)
-        call self%rec_stage(params, inode, node, 'seeds', 64, best)
+        call self%rec_stage(params, inode, node, 'seeds', self%box_a, best)
         sdir = get_fpath(node%project_file)//'all.simple'
         call write_tree_labels(node, labels, sdir, self%entry_rows)
         call register_tree_maps(sdir, 2)
@@ -704,7 +724,7 @@ contains
 
     end subroutine seed_node
 
-    ! the node's split refinement from its two seed maps and poses: stage A 15 A box 64, then stage B 10 A box 88
+    ! the node's split refinement from its two seed maps and poses: stage A at lp_a/box_a, then stage B at lp_b/box_b
     subroutine refine_node( self, params, cline, inode, node )
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
@@ -712,11 +732,11 @@ contains
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical :: l_done
-        call self%refine_stage(params, cline, inode, node, 'stageA', 15., 64, 2500, 3, l_done)
+        call self%refine_stage(params, cline, inode, node, 'stageA', self%lp_a, self%box_a, 2500, 3, l_done)
         if( l_done ) return
         ! stage B starts from the stage-A states reconstructed from all their rows at its box (recB)
-        call self%rec_stage(params, inode, node, 'recB', 88)
-        call self%refine_stage(params, cline, inode, node, 'stageB', 10., 88, 5000, 3, l_done)
+        call self%rec_stage(params, inode, node, 'recB', self%box_b)
+        call self%refine_stage(params, cline, inode, node, 'stageB', self%lp_b, self%box_b, 5000, 3, l_done)
     end subroutine refine_node
 
     ! One ordinary hard-label multistate refine3D stage from the node's state maps and poses; the node moves to its project.
