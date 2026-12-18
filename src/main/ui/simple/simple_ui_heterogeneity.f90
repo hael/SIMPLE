@@ -140,7 +140,8 @@ contains
             &.false., 0., visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_FILT, 'mskfile', 'file', 'PCG support-constraint mask volume', &
             &'Real-space [0,1] mask volume at the project box installed as the hard support of every PCG solve &
-        &(state maps and basis); spherical mskdiam support when absent', &
+        &(state maps and basis); spherical mskdiam support when absent; with mode=tree it also multiplies the variance &
+        &mask of every node', &
             &'e.g. automask3D_state01.mrc', .false., '', group="mask", visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_COMP, nparts, required_override=.false., &
             group="compute", visibility=UI_VIS_ADVANCED)

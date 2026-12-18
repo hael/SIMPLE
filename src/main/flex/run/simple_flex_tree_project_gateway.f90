@@ -319,13 +319,13 @@ contains
         call project%kill
     end subroutine collect_tree_fit
 
-    subroutine write_tree_mask( project_file, mskdiam, fname, nmaps, rows )
+    subroutine write_tree_mask( project_file, mskdiam, support, fname, nmaps, rows )
         use simple_defs,            only: dp
         use simple_syslib,          only: file_exists
         use simple_fileio,          only: get_fpath
         use simple_refine3D_fnames, only: refine3D_state_halfvol_fname
         use simple_variance_mask,   only: write_variance_mask
-        type(string),      intent(in)  :: project_file, fname
+        type(string),      intent(in)  :: project_file, support, fname
         real,              intent(in)  :: mskdiam
         integer,           intent(out) :: nmaps
         logical, optional, intent(in)  :: rows(:)
@@ -352,7 +352,7 @@ contains
             w     = [w, real(count(labels == state), dp)]
         enddo
         nmaps = size(w)
-        if( nmaps >= 2 ) call write_variance_mask(evens, odds, w, mskdiam, fname%to_char())
+        if( nmaps >= 2 ) call write_variance_mask(evens, odds, w, mskdiam, support, fname%to_char())
     end subroutine write_tree_mask
 
     function tree_node_rows( node ) result( rows )

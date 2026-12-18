@@ -596,8 +596,8 @@ contains
             ! a child's mask: the parent's recB0 maps (its seeding states, full box) of the states its rows occupy
             parent = self%jparent
             mask   = get_fpath(directory)//'variance_mask.mrc'
-            call write_tree_mask(get_fpath(parent%project_file)//'../recB0/rec.simple', params%mskdiam, mask, nmaps, &
-                &tree_node_rows(node))
+            call write_tree_mask(get_fpath(parent%project_file)//'../recB0/rec.simple', params%mskdiam, params%mskfile, &
+                &mask, nmaps, tree_node_rows(node))
             if( nmaps < 2 )then
                 mask = parent%mask_file
                 write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX TREE node ', inode, ' occupies ', nmaps, &
@@ -623,9 +623,9 @@ contains
                     call self%execute_stage(self%rec_runner, rec_cline, gdir)
                     call rec_cline%kill
                 endif
-                call write_tree_mask(gproj, params%mskdiam, mask, nmaps)
+                call write_tree_mask(gproj, params%mskdiam, params%mskfile, mask, nmaps)
             else
-                call write_tree_mask(project, params%mskdiam, mask, nmaps)
+                call write_tree_mask(project, params%mskdiam, params%mskfile, mask, nmaps)
             endif
             if( nmaps < 2 ) THROW_HARD('The root variance mask needs at least two populated state maps')
             directory = self%stage_directory(inode, 'fflex', l_done)

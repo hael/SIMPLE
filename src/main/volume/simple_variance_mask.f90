@@ -14,17 +14,22 @@ real,    parameter :: VARMASK_FRAC    = 0.2, VARMASK_SUPPORT = 0.1, VARMASK_DIL 
 
 contains
 
-    subroutine write_variance_mask( evens, odds, w, mskdiam, fname )
-        type(string),     intent(in) :: evens(:), odds(:)
+    subroutine write_variance_mask( evens, odds, w, mskdiam, support, fname )
+        type(string),     intent(in) :: evens(:), odds(:), support
         real(dp),         intent(in) :: w(:)
         real,             intent(in) :: mskdiam
         character(len=*), intent(in) :: fname
-        real,    allocatable :: vs(:,:,:), m(:,:,:)
+        real,    allocatable :: vs(:,:,:), m(:,:,:), sw(:,:,:)
         logical, allocatable :: sph(:,:,:), sup(:,:,:), core(:,:,:)
         type(image) :: img
         integer     :: n
         real        :: smpd
         call half_variance(evens, odds, w, mskdiam, n, smpd, sph, sup, vs)
+        ! a non-blank support (the tree's mskfile) bounds the variance before the core is cut, and the mask after
+        if( .not. support%is_blank() )then
+            sw = read_support(support, n, smpd)
+            vs = vs * sw
+        endif
         core = vs > VARMASK_FRAC * maxval(vs)
         if( .not. any(core) )then
             m = merge(1., 0., sph)
@@ -34,6 +39,10 @@ contains
             m    = dist_vox(core, n, smpd)
             m    = exp(-m**2 / (2. * VARMASK_FALL**2))
             where( .not. sph ) m = 0.
+        endif
+        if( allocated(sw) )then
+            m = m * sw
+            write(logfhandle,'(A)') '>>> VARIANCE MASK '//fname//' bounded by the support '//support%to_char()
         endif
         call img%new([n,n,n], smpd)
         call img%set_rmat(m, .false.)
@@ -222,6 +231,21 @@ contains
         d = vol%get_rmat() / smpd
         call vol%kill
     end function dist_vox
+
+    function read_support( fname, n, smpd ) result( x )
+        type(string), intent(in) :: fname
+        integer,      intent(in) :: n
+        real,         intent(in) :: smpd
+        real, allocatable :: x(:,:,:)
+        type(image) :: vol
+        integer     :: ldim(3), ifoo
+        call find_ldim_nptcls(fname, ldim, ifoo)
+        if( any(ldim /= n) ) THROW_HARD('the mskfile support is not on the box of the variance mask')
+        call vol%new([n,n,n], smpd)
+        call vol%read(fname)
+        x = min(1., max(0., vol%get_rmat()))
+        call vol%kill
+    end function read_support
 
     function sphere( n, rad ) result( sph )
         integer, intent(in) :: n
