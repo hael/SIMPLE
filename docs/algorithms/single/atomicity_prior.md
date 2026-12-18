@@ -52,8 +52,8 @@ the historical FePt numbers retain the scope of the original experiment.
 
 ## Implementation
 
-- [Prior domain object](https://github.com/hael/SIMPLE/blob/master/src/main/volume/simple_rec_atomic_prior.f90): `new`, `build`,
+- [Prior domain object](https://github.com/hael/SIMPLE-Cryo/blob/master/src/main/volume/simple_rec_atomic_prior.f90): `new`, `build`,
   `project`, `apply`, `solve_gram` and `estimate_lambda`.
-- [PCG strategy](https://github.com/hael/SIMPLE/blob/master/src/main/strategies/parallelization/simple_rec3D_exec.f90):
+- [PCG strategy](https://github.com/hael/SIMPLE-Cryo/blob/master/src/main/strategies/parallelization/simple_rec3D_exec.f90):
   `prepare_atomic_prior_on_pair`, `read_species_prior_fields`, `read_model_transfer` and
   `write_atomic_prior_products`.

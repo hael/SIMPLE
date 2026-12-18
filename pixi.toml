@@ -1,0 +1,88 @@
+# The Pixi workspace of SIMPLE: the compilers and libraries that build it, all from conda-forge, and the tasks that
+# build it. `pixi run build` configures, compiles, runs the fast gate and installs into build/; then
+# `source build/add2.bashrc` puts the programs on PATH. docs/installation.md is the guide.
+[workspace]
+name = "simple-cryo"
+description = "SIMPLE: single-particle cryo-EM and nanoparticle electron microscopy, from movies to maps"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64", "osx-64", "linux-aarch64"]
+# the Pixi that wrote pixi.lock (lock format 7)
+requires-pixi = ">=0.87"
+
+[dependencies]
+gcc = "15.*"
+gxx = "15.*"
+gfortran = "15.*"
+cmake = ">=3.25"
+make = "*"
+perl = "*"
+git = "*"
+pkg-config = "*"
+fftw = { version = "*", build = "nompi*" }
+libtiff = "*"
+libjpeg-turbo = "*"
+zlib = "*"
+# what CMake links beside libtiff when it finds them; from here, never from the system
+liblzma-devel = "*"
+jbig = "*"
+libcurl = "*"
+gtk3 = "*"
+# glibconfig.h, which GTK 3's pkg-config flags name; libglib alone lacks it
+glib = "*"
+python = "3.12.*"
+
+# ar, ld, nm and ranlib under their plain names, which CMake looks for; conda-forge's compilers bring them prefixed
+[target.linux.dependencies]
+binutils = "*"
+
+# The steps of docs/installation.md's standard build, with the environment's compilers, libraries and Python named
+# explicitly so that nothing outside the environment is picked up.
+[tasks.configure]
+description = "Configure a Release build with tests in build/"
+cmd = """cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DFORTLS=OFF -DNICE=OFF \
+  -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_C_COMPILER=$CONDA_PREFIX/bin/gcc -DCMAKE_CXX_COMPILER=$CONDA_PREFIX/bin/g++ \
+  -DCMAKE_Fortran_COMPILER=$CONDA_PREFIX/bin/gfortran -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3"""
+
+[tasks.compile]
+description = "Compile build/ on every core, or CMAKE_BUILD_PARALLEL_LEVEL jobs"
+cmd = '''bash -c 'source scripts/simple_build_jobs.sh && cmake --build build --parallel "$(simple_build_jobs)"' '''
+depends-on = ["configure"]
+
+[tasks.gate]
+description = "Run the fast gate (the static checks and the fast test suites) on build/"
+cmd = "scripts/run_fast_gate.sh build"
+depends-on = ["compile"]
+
+[tasks.install]
+description = "Install into build/ (bin/, scripts/, add2.bashrc) once the gate has passed"
+cmd = "cmake --install build"
+depends-on = ["gate"]
+
+[tasks.build]
+description = "Configure, compile, test and install SIMPLE: the one command"
+depends-on = ["install"]
+
+# NICE, the web interface: the same build with NICE=ON. Its Python packages come from PyPI during the build.
+[feature.nice.tasks.configure-nice]
+description = "Turn NICE on in build/"
+cmd = "cmake -S . -B build -DNICE=ON"
+depends-on = ["configure"]
+
+[feature.nice.tasks.build-nice]
+description = "Configure, compile, test and install SIMPLE with NICE"
+depends-on = ["configure-nice", "install"]
+
+# The GPU route on Linux: MLX with CUDA, which SIMPLE's build compiles once on a host with an NVIDIA driver. CUDA 13.0
+# is the release SIMPLE's MLX build accepts with GCC 15 (scripts/mlx_cuda_preflight.py, which also checks the driver).
+[feature.cuda]
+platforms = ["linux-64"]
+
+[feature.cuda.dependencies]
+cuda-version = "13.0.*"
+cuda-nvcc = "*"
+cuda-libraries-dev = "*"
+cudnn = "9.*"
+
+[environments]
+default = ["nice"]
+cuda = ["cuda", "nice"]

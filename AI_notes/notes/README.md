@@ -210,6 +210,7 @@ this index does not establish a new passing test result.
 | Microscope metadata | [Multi-microscope parameters](planned/need2basis/multi_microscope_parameters.md) | Deferred in `need2basis/`; retain the delivered first phase and remaining CTF/merge/policy questions until work is reopened. |
 | MRC naming | [Stack/volume suffixes](planned/need2basis/mrc_stack_volume_output_suffix_refactoring.md) | Decision/basis needed before migration. |
 | Deferred architecture | [Domain-driven design](planned/next_release/staged_domain_driven_design_refactor.md), [execution-layer adoption](planned/next_release/x_execution_layer_adoption.md) | Next-release proposals. |
+| Name, installation and site | [Plan](planned/simple_cryo_site_and_pixi.md), [report](planned/simple_cryo_site_and_pixi_report.md) | Unattended run `simple_cryo_site` on dell, 2026-12-18, uncommitted for the maintainer's read: the repository and the site are named SIMPLE-Cryo, SIMPLE installs through the Pixi workspace `pixi.toml` (built and gated on Linux from a fresh copy; macOS and the CUDA environment solved, not built), Conda and release 3 are gone from the pages, and the MkDocs site has a `nav:`, top tabs, the logo's palette and image placeholders. Next: the GitHub rename and the steps the report lists. |
 
 ## Completed refactors and reviews
 

@@ -12,6 +12,19 @@ TEST_CODE = [r'_tester\.f90$', r'(^|/)simple_test_[^/]*$', r'/test/', r'/simple_
 PUBLIC_BY_DEFAULT = ['src/defs', 'src/main/apis']
 # entries at the top of docs/ beside those of the documentation policy: what MkDocs needs
 DOCS_EXTRA = ['installation.md', 'assets', 'javascripts', 'stylesheets']
+# what a page for people does not say, (name, expression): human_docs reads docs/, and the docs site's checker
+# (.github/skills/simple-docs-site/scripts/check_docs_site.py) README.md. SIMPLE is installed from master, so release
+# 3's version is not offered; Pixi installs from conda-forge, so no page sends a reader to Conda or Mamba; the
+# repository is hael/SIMPLE-Cryo, and the old name in a link or a clone breaks when GitHub stops redirecting it; the
+# preprint on SIMPLE as a methods environment (SSRN 6234381) was never published and is neither linked nor cited;
+# coarrays are not offered to users, so no page names them.
+HUMAN_LABELS = [
+    ('release3', r'\bv3\.0\b|\b3\.0\.0\b|\bv3b\d+\b'),
+    ('conda', r'(?i)\b(?:ana|mini)?conda\b(?!-forge)|\b(?:micro)?mamba\b'),
+    ('old-name', r'\bhael(?:/|\.github\.io/)SIMPLE(?![\w-])'),
+    ('unpublished', r'(?i)ssrn\.?6234381|\b6234381\b'),
+    ('coarray', r'(?i)\bco-?arrays?\b'),
+]
 # the prefix of the skill names, the documents whose `simple-...` must be skills, and names that look like one
 PREFIX = 'simple'
 ROUTING = ['CLAUDE.md', 'AGENTS.md', '.github']

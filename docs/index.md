@@ -1,67 +1,165 @@
-# SIMPLE
+# SIMPLE-Cryo
 
-**Computational environment for electron microscopy methods development.**
+<div class="home-logo" markdown>
+![SIMPLE](assets/images/SIMPLE_logo.png){ width="640" }
+</div>
 
-SIMPLE is an open-source computational environment for
-[electron microscopy methods development](https://doi.org/10.2139/ssrn.6234381),
-spanning biological single-particle cryo-EM and nanoparticle imaging. Its shared
-Fortran core provides reusable tools for image processing, simulation,
-reconstruction, and structural analysis.
+<p class="home-tagline">From the microscope's movies to 3D maps and atomic models: single-particle cryo-EM and
+nanoparticle electron microscopy in one open-source program.</p>
 
-For cryo-EM, SIMPLE combines movie motion correction, CTF estimation, particle
-picking, and reference-free 2D classification with
-[probabilistic *ab initio* 3D reconstruction](https://doi.org/10.1107/S2059798325005686),
-structural-state separation, and high-resolution refinement. Companion SINGLE
-workflows support nanoparticle time-series processing, 3D reconstruction, and
-atomic-structure analysis. CPU-based batch and
-[streaming workflows](https://doi.org/10.1016/j.yjsbx.2020.100040) run on
-workstations and HPC clusters, including automated processing during microscope
-data acquisition.
+<figure class="figure-placeholder" style="--figure-width: 720px; --figure-ratio: 21 / 9" markdown>
+<div class="figure-placeholder__box" markdown>:material-image-outline:</div>
+<figcaption>Suggested image: a beta-galactosidase map determined by solve3D and rendered in ChimeraX, beside a strip
+of the 2D class averages it was determined from; the tutorial's recorded run has both.</figcaption>
+</figure>
 
-## Start here
+These pages are for people who process electron microscopy data with SIMPLE, who review its methods, or who start to
+contribute to it. SIMPLE is a computational environment for electron microscopy methods development whose shared
+Fortran core does the image processing, the simulation, the reconstruction and the structural analysis of biological
+single-particle cryo-EM and of nanoparticle imaging.
+
+---
+
+## Why SIMPLE?
 
 <div class="grid cards" markdown>
 
--   **Learn with a dataset**
+-   :material-cube-outline:{ .lg .middle } **Maps without a reference**
 
-    Follow the beta-galactosidase dataset from movies to a 3D map, with routes
-    through particles and class averages.
+    `solve2D` and `solve3D` determine class averages and 3D maps from the particles alone, by
+    [probabilistic *ab initio* reconstruction](https://doi.org/10.1107/S2059798325005686) that goes from coarse to
+    fine.
 
-    [Explore tutorials](tutorials/index.md)
+    [:octicons-arrow-right-24: Solve3D](algorithms/solve3d.md)
 
--   **Work with your project**
+-   :material-timer-sand:{ .lg .middle } **Processing during collection**
 
-    Create and inspect projects, select particle subsets, relocate data, and
-    run simulated validation workflows.
+    The [streaming workflows](https://doi.org/10.1016/j.yjsbx.2020.100040) correct, pick and classify while the
+    microscope collects, so that a problem with the sample shows while there is time to act on it.
 
-    [Browse guides](guides/index.md)
+    [:octicons-arrow-right-24: Streaming](algorithms/streaming_pipeline.md)
 
--   **Find a command**
+-   :material-layers-triple-outline:{ .lg .middle } **States and flexibility**
 
-    Look up inputs, options, outputs, and limitations for simulation,
-    reconstruction, and project-management commands.
+    State refinement, reference-guided classification and flex PCA separate the discrete states and the continuous
+    motions of a molecule that one map cannot describe.
 
-    [Open command reference](reference/index.md)
+    [:octicons-arrow-right-24: Heterogeneity analysis](algorithms/heterogeneity_analysis/README.md)
 
--   **Develop methods**
+-   :material-atom:{ .lg .middle } **Nanoparticles, atom by atom**
 
-    Explore the source code and find contributor onboarding, architecture,
-    and design documentation.
+    The companion [SINGLE](https://doi.org/10.1126/sciadv.abe6679) workflows reconstruct individual nanoparticles
+    in solution from time series recorded in a graphene liquid cell, and build their atomic models.
 
-    [Read developer guides](guides/index.md#developing-simple)
-    · [Browse source](https://github.com/hael/SIMPLE/tree/master/src)
+    [:octicons-arrow-right-24: SINGLE](algorithms/single/README.md)
 
 </div>
 
-## Project resources
+<figure class="figure-placeholder" style="--figure-width: 640px; --figure-ratio: 2 / 1" markdown>
+<div class="figure-placeholder__box" markdown>:material-image-outline:</div>
+<figcaption>Suggested image: a screenshot of the streaming interface in NICE during a session, with the micrographs
+coming in, their CTF fits and the growing set of 2D class averages.</figcaption>
+</figure>
 
-- [Releases](https://github.com/hael/SIMPLE/releases) — published software releases.
-- [Public unit tests](https://zenodo.org/records/18789533) — archived test resources on Zenodo.
-- [Release notes](release_notes/index.md) — historical release announcements.
+The workflows run in batch on a workstation or an HPC cluster, from the command line or from NICE, SIMPLE's web
+interface.
+
+---
+
+## Get started
+
+<div class="grid cards" markdown>
+
+-   :material-download:{ .lg .middle } **Installation**
+
+    Build SIMPLE with one command, `pixi run build`, which brings its own compilers and libraries, or with those
+    of your system.
+
+    [:octicons-arrow-right-24: Install](installation.md)
+
+-   :material-rocket-launch-outline:{ .lg .middle } **Quickstart**
+
+    Take the tutorial's dataset from its movies to its first 2D class averages, and see where to go from there.
+
+    [:octicons-arrow-right-24: Quickstart](guides/quickstart.md)
+
+-   :material-school-outline:{ .lg .middle } **Tutorial**
+
+    Follow beta-galactosidase from movies to a 3D map, through particles or through class averages.
+
+    [:octicons-arrow-right-24: The tutorial](tutorials/betagal/index.md)
+
+-   :material-source-branch:{ .lg .middle } **How SIMPLE is developed**
+
+    Why the installation follows `master`, and the checks every change passes before it reaches you.
+
+    [:octicons-arrow-right-24: The development model](guides/development_model.md)
+
+</div>
+
+---
+
+## Go further
+
+<div class="grid cards" markdown>
+
+-   :material-book-open-variant:{ .lg .middle } **Guides**
+
+    Work with projects and their data, separate heterogeneous data sets, estimate memory, and run on a cluster.
+
+    [:octicons-arrow-right-24: User guide](guides/index.md)
+
+-   :material-function-variant:{ .lg .middle } **Algorithms**
+
+    The estimators behind every step, from motion correction to 3D refinement, for a reader who knows the field.
+
+    [:octicons-arrow-right-24: Algorithms](algorithms/README.md)
+
+-   :material-console:{ .lg .middle } **Command reference**
+
+    The inputs, options, outputs and limits of the simulation, reconstruction and project commands.
+
+    [:octicons-arrow-right-24: Reference](reference/index.md)
+
+-   :material-code-braces:{ .lg .middle } **Develop SIMPLE**
+
+    Set up a machine, debug Fortran, work with Git, and find your way into the source.
+
+    [:octicons-arrow-right-24: Develop](guides/set_up_claude_code.md)
+    · [:octicons-mark-github-16: Source](https://github.com/hael/SIMPLE-Cryo/tree/master/src)
+
+</div>
+
+---
+
+## How SIMPLE is developed
+
+SIMPLE is developed in `master` by continuous integration and delivery: every change is built and tested
+automatically, and `master` is the version to install and to update by pulling it. [How SIMPLE is
+developed](guides/development_model.md) describes the checks a change passes.
+
+## Getting help
+
+Every program describes its inputs with `simple_exec prg=<program> usage=yes`, and the
+[command reference](reference/index.md), the [guides](guides/index.md) and the
+[tutorial](tutorials/betagal/index.md) cover the common tasks. Questions about SIMPLE go to its developers through
+the [repository on GitHub](https://github.com/hael/SIMPLE-Cryo). SIMPLE is developed by the Elmlund lab at the
+National Institutes of Health with Susan Lea's lab at St. Jude Children's Research Hospital, and supported by the
+Anthropic AI for Science program.
 
 ## License
 
 SIMPLE is distributed under the
-[GNU General Public License, version 3 or later](https://github.com/hael/SIMPLE/blob/master/LICENSE),
-without any warranty, including the implied warranties of merchantability or
-fitness for a particular purpose.
+[GNU General Public License, version 3 or later](https://github.com/hael/SIMPLE-Cryo/blob/master/LICENSE),
+without any warranty, including the implied warranties of merchantability or fitness for a particular purpose. The
+public unit tests are archived on [Zenodo](https://zenodo.org/records/18789533), and the
+[release notes](release_notes/index.md) keep the announcements of the earlier releases.
+
+## References
+
+- Probabilistic *ab initio* 3D reconstruction:
+  [doi:10.1107/S2059798325005686](https://doi.org/10.1107/S2059798325005686)
+- Streaming workflows during data acquisition:
+  [doi:10.1016/j.yjsbx.2020.100040](https://doi.org/10.1016/j.yjsbx.2020.100040)
+- SINGLE, atomic-resolution structures of individual nanocrystals by graphene liquid cell EM:
+  [doi:10.1126/sciadv.abe6679](https://doi.org/10.1126/sciadv.abe6679)

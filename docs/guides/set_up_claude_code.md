@@ -99,7 +99,7 @@ export TMPDIR=$HOME/tmp
 # SIMPLE (the build installs into build/)
 export SIMPLE_EMAIL="my.name@uni.edu"
 export SIMPLE_QSYS="local"
-export SIMPLE_PATH=$HOME/src/SIMPLE/build
+export SIMPLE_PATH=$HOME/src/SIMPLE-Cryo/build
 export PATH=${SIMPLE_PATH}/scripts:${SIMPLE_PATH}/bin:${PATH}
 ```
 
@@ -122,15 +122,15 @@ echo "$TMPDIR"
 
 ```bash
 mkdir -p ~/src && cd ~/src
-git clone https://github.com/hael/SIMPLE.git
-cd SIMPLE
+git clone https://github.com/hael/SIMPLE-Cryo.git
+cd SIMPLE-Cryo
 ls .claude/skills/ | head        # the link to .github/skills resolves
 python3 scripts/simple_check.py guide_imports
 ```
 
 Put the checkout and its build on a disk with room. A Release build tree is
 about 1.5 GB, and test and benchmark runs need far more. Start Claude Code
-from the checkout root (`cd ~/src/SIMPLE && claude`, or open the folder in VS
+from the checkout root (`cd ~/src/SIMPLE-Cryo && claude`, or open the folder in VS
 Code) so that it loads `CLAUDE.md` and the skills.
 
 ## Step 5. The first build (the session)

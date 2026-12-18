@@ -4,6 +4,10 @@ These guides each take you through one task, from start to finish.
 
 ## Using SIMPLE
 
+- [Quickstart](quickstart.md) — take the tutorial's dataset from its movies to its first 2D class
+  averages.
+- [How SIMPLE is developed](development_model.md) — why the installation follows `master`, and the
+  checks every change passes.
 - [Project workflows](project_workflows.md) — create and inspect projects,
   process images, select subsets, and exchange particle metadata with RELION.
 - [Relocating project data](relocating_project_data.md) — update project paths

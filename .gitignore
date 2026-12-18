@@ -54,6 +54,8 @@ __pycache__
 /.vscode
 /.deps/
 /site/
+# Pixi's environments (pixi.toml); pixi.lock is committed
+/.pixi/
 # Codex agent notes are local by default; force-add only deliberately shared files.
 /.codex
 /codex_logs

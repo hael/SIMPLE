@@ -1,10 +1,158 @@
 # Installation
 
-These instructions follow the current `master` branch. Build requirements and
-commands can differ for older releases. Run commands from the repository root
-unless a section says otherwise.
+This page is for anyone who installs SIMPLE on a Linux workstation, an HPC cluster or a Mac. SIMPLE is built from
+source, from `master`, the branch it is developed in ([how SIMPLE is developed](guides/development_model.md)), and
+every build runs its own tests before it installs.
 
-## System requirements
+There are two routes. The recommended one uses [Pixi](https://pixi.prefix.dev/latest/), a package manager that puts
+the compilers and libraries SIMPLE needs into a folder of the checkout, from the conda-forge channel. It needs no
+administrator rights and leaves the rest of the system alone. The other route builds with compilers and libraries
+you install yourself, from your system's package manager or your cluster's modules; it is described under
+[Build without Pixi](#build-without-pixi). Run the commands on this page from the root of the checkout unless a
+section says otherwise.
+
+## Install with Pixi
+
+### Requirements
+
+=== "Linux"
+
+    - Linux on x86-64 or ARM64 with glibc 2.28 or newer: Ubuntu 20.04, Debian 10, RHEL 8 or Rocky Linux 8, and
+      their successors.
+    - Git and curl.
+    - About 5 GB of disk for the environment, the build, SIMPLE's caches and Pixi's package cache.
+    - A network connection for the first build: it downloads the environment from conda-forge, and SIMPLE's pinned
+      OpenBLAS and gtk-fortran from GitHub.
+
+=== "macOS"
+
+    - macOS on Apple silicon or Intel, with Apple's Command Line Tools: `xcode-select --install` if they are not
+      installed yet.
+    - Git and curl, which the Command Line Tools provide.
+    - About 5 GB of disk for the environment, the build, SIMPLE's caches and Pixi's package cache.
+    - A network connection for the first build: it downloads the environment from conda-forge, and SIMPLE's pinned
+      OpenBLAS and gtk-fortran from GitHub.
+    - On Apple silicon, [Homebrew](https://brew.sh)'s `mlx` and `mlx-c`: the build includes the GPU route there by
+      default and stops without them, unless you turn the route off (see [The GPU route](#the-gpu-route-mlx)).
+
+### Install Pixi
+
+```shell
+curl -fsSL https://pixi.sh/install.sh | bash
+```
+
+The installer puts `pixi` into `~/.pixi/bin` and adds that folder to `PATH` in your shell's start-up file. Open a new
+terminal afterwards. [Pixi's documentation](https://pixi.prefix.dev/latest/) describes the other ways to install it.
+If a later step says that the workspace needs a newer Pixi, run `pixi self-update`.
+
+### Get the source
+
+```shell
+git clone https://github.com/hael/SIMPLE-Cryo.git
+cd SIMPLE-Cryo
+```
+
+### Build and install
+
+```shell
+pixi run build
+```
+
+The first time, this command creates the environment, with exactly the package versions recorded in `pixi.lock`.
+Then it runs four steps, each of which is also a task of its own: `configure` sets up a Release build with its tests
+in `build/`, `compile` compiles it, `gate` runs the fast gate (the static checks and the fast test suites), and
+`install` installs into `build/`, only after the gate has passed. `pixi task list` lists the tasks.
+
+The first build takes a few minutes on a multicore workstation; most of it is compiling, SIMPLE's own OpenBLAS
+included. Later builds compile only what changed. The compiler runs as many jobs as the machine has cores;
+`CMAKE_BUILD_PARALLEL_LEVEL=8 pixi run build` runs eight.
+
+<figure class="figure-placeholder" style="--figure-width: 640px; --figure-ratio: 16 / 7" markdown>
+<div class="figure-placeholder__box" markdown>:material-image-outline:</div>
+<figcaption>Suggested image: a terminal at the end of a first <code>pixi run build</code>: the fast gate's
+summary with every suite passed, then the installation into <code>build/</code>.</figcaption>
+</figure>
+
+### Load SIMPLE in your shell
+
+```shell
+source build/add2.bashrc
+```
+
+The file sets `SIMPLE_PATH` to the installation, `build/`, puts its `bin/` and `scripts/` folders on `PATH` and sets
+`SIMPLE_QSYS=local`. To have SIMPLE in every new terminal, add the same line with the file's absolute path to
+`~/.bashrc` or `~/.zshrc`, from the checkout:
+
+```shell
+echo "source $PWD/build/add2.bashrc" >> ~/.bashrc
+```
+
+Set `SIMPLE_EMAIL` to your own address after that line. In tcsh, source `build/add2.tcshrc` instead. You do not need
+to enter the Pixi environment to run SIMPLE: its programs find the environment's libraries by themselves, in a
+terminal and in a batch job alike.
+
+### Check the installation
+
+```shell
+simple_exec prg=info_machine
+simple_exec prg=list
+```
+
+`info_machine` describes the node as SIMPLE sees it: its cores, its memory and whether a GPU can be used. `list`
+prints the programs.
+
+!!! warning "Keep the `.pixi` folder"
+    The installed programs load their libraries from the `.pixi/` folder of the checkout. Deleting it, or running
+    `pixi clean`, breaks the installation until the next `pixi run build`.
+
+### Update
+
+```shell
+git pull --ff-only
+pixi run build
+```
+
+When an update changes `pixi.lock`, Pixi updates the environment first. The build then compiles what changed, runs the
+gate and installs.
+
+### Options with Pixi
+
+Pass a CMake option to the `configure` task once. CMake keeps it in `build/`, and every later `pixi run build` uses it:
+
+```shell
+pixi run configure -DUSE_GTK=OFF
+pixi run build
+```
+
+The options are listed under [Build options](#build-options). The Pixi tasks turn off `FORTLS`, the Fortran
+language server for editors; `pixi run configure -DFORTLS=ON` turns it on. `pixi run build-nice` builds SIMPLE with
+the [NICE web interface](#nice-the-web-interface), and `pixi run -e cuda build` builds it in a second environment
+with NVIDIA's CUDA compiler and libraries, for [the GPU route](#the-gpu-route-mlx) on Linux.
+
+!!! note "One route per build folder"
+    CMake records the compilers a build folder was set up with, and the two routes use different ones. To change a
+    `build/` from one route to the other, delete it first.
+
+### Where Pixi keeps its files
+
+The environment is in `.pixi/`, the build and the installation in `build/`, and the archives SIMPLE downloads and the
+libraries it builds once (OpenBLAS, gtk-fortran and mlx-fortran) in `.deps/`. Pixi keeps the packages it downloads in a
+cache in your home folder, shared by all checkouts; `pixi info` shows where.
+
+To use the environment's compilers, CMake or Python 3.12 by hand, open a shell in it with `pixi shell`, or run one
+command with `pixi run`, for example `pixi run ctest --test-dir build -L fast`. A batch script that needs the
+environment activates it with
+
+```shell
+eval "$(pixi shell-hook --manifest-path /absolute/path/to/SIMPLE-Cryo/pixi.toml)"
+```
+
+## Build without Pixi
+
+This route suits a cluster whose modules provide the compilers, or a machine whose packages already meet the
+requirements below.
+
+### Requirements
 
 | Component | Requirement |
 | --- | --- |
@@ -20,296 +168,175 @@ unless a section says otherwise.
 | GPU route (MLX) | When `USE_MLX=ON` (the default on Apple silicon and on Linux with an NVIDIA driver): Homebrew's `mlx` and `mlx-c` on macOS; the CUDA toolkit (12.8, 12.9 or 13.0) and cuDNN 9 on Linux |
 | NICE web interface | Python 3.10–3.13 with `sqlite3` and `venv`; Python 3.12 is the build helper's first choice |
 
-Use a matching GNU C/C++/Fortran toolchain where possible. CMake selects an
-available GNU toolchain automatically; explicit compiler paths are described
-under [Custom compilers and library paths](#custom-compilers-and-library-paths).
+Use a matching GNU C, C++ and Fortran toolchain where possible. CMake selects an available GNU toolchain
+automatically; explicit compiler paths are described under
+[Custom compilers and library paths](#custom-compilers-and-library-paths).
 
-SIMPLE builds its pinned OpenBLAS for BLAS/LAPACK and, when the desktop viewer
-is enabled, its pinned gtk-fortran with the selected compiler. Install GTK 3
-itself through the system package manager. MPI, CUDA, and system BLAS/LAPACK
-packages are not required for the standard CPU build.
+SIMPLE builds its pinned OpenBLAS for BLAS and LAPACK and, when the desktop viewer is enabled, its pinned gtk-fortran
+with the selected compiler. GTK 3 itself comes from the system's package manager. MPI, CUDA, and system BLAS or
+LAPACK packages are not required for the standard CPU build. The authoritative configuration is in
+[CMakeLists.txt](https://github.com/hael/SIMPLE-Cryo/blob/master/CMakeLists.txt),
+[CompilerConfig.cmake](https://github.com/hael/SIMPLE-Cryo/blob/master/cmake/CompilerConfig.cmake),
+and [Dependencies.cmake](https://github.com/hael/SIMPLE-Cryo/blob/master/cmake/Dependencies.cmake).
 
-The authoritative configuration is in
-[CMakeLists.txt](https://github.com/hael/SIMPLE/blob/master/CMakeLists.txt),
-[CompilerConfig.cmake](https://github.com/hael/SIMPLE/blob/master/cmake/CompilerConfig.cmake),
-and [Dependencies.cmake](https://github.com/hael/SIMPLE/blob/master/cmake/Dependencies.cmake).
+### Install the dependencies
 
-## Install dependencies
+=== "Linux"
 
-### Linux: Ubuntu 26.04 example
+    Ubuntu 26.04 provides a [GNU Fortran 15 toolchain](https://packages.ubuntu.com/resolute/gfortran). Install the
+    core dependencies and those of the desktop viewer with:
 
-Ubuntu 26.04 provides a
-[GNU Fortran 15 toolchain](https://packages.ubuntu.com/resolute/gfortran).
-Install the core dependencies and GTK viewer dependencies with:
+    ```shell
+    sudo apt-get update
+    sudo apt-get install gcc g++ gfortran cmake make git perl python3 python3-venv \
+      libfftw3-dev libtiff-dev libjpeg-dev zlib1g-dev libcurl4-openssl-dev \
+      libgtk-3-dev pkg-config
+    ```
 
-```bash
-sudo apt-get update
-sudo apt-get install gcc g++ gfortran cmake make git perl python3 python3-venv \
-  libfftw3-dev libtiff-dev libjpeg-dev zlib1g-dev libcurl4-openssl-dev \
-  libgtk-3-dev pkg-config
+    On another Linux release, check that the compiler and CMake meet the requirements above: a distribution's default
+    compiler may be older. On a cluster, load the compiler, CMake and library modules your site supplies. GTK can be
+    left out for a [build without GTK](#building-without-gtk-hpc-clusters).
+
+    NICE needs a separate Python if the distribution's `python3` is outside 3.10–3.13; select it explicitly as
+    shown under [NICE](#nice-the-web-interface).
+
+=== "macOS"
+
+    Install Apple's Command Line Tools if they are not installed yet:
+
+    ```shell
+    xcode-select --install
+    ```
+
+    With [Homebrew](https://brew.sh) installed and on `PATH`, install:
+
+    ```shell
+    brew install gcc cmake make git fftw libtiff jpeg-turbo zlib curl pkgconf gtk+3 python@3.12
+    ```
+
+    The [Homebrew GCC package](https://formulae.brew.sh/formula/gcc) includes `gfortran`. The
+    [FFTW package](https://formulae.brew.sh/formula/fftw) supplies the precision and threading variants, so a separate
+    FFTW build is normally unnecessary. `pkgconf` supplies the `pkg-config` command that finds GTK 3.
+
+    Use `brew --prefix` to find Homebrew's prefix instead of assuming `/usr/local` or `/opt/homebrew`. For a
+    dependency outside CMake's search paths, see
+    [Custom compilers and library paths](#custom-compilers-and-library-paths).
+
+### Get the source
+
+```shell
+git clone https://github.com/hael/SIMPLE-Cryo.git
+cd SIMPLE-Cryo
 ```
 
-On another Linux release, check that the compiler and CMake meet the requirements
-above; the distribution's default compiler may be older. On clusters, load the
-compiler, CMake, and library modules supplied by your site. GTK can be omitted
-for a [headless build](#building-without-gtk-hpc-clusters).
+### Configure, build, test and install
 
-NICE needs a separate compatible Python installation if the distribution's
-`python3` is outside the 3.10–3.13 range. Select that interpreter explicitly as
-shown in [NICE](#gui-build-with-nice-new-interface-for-cryoem).
+From the checkout:
 
-### macOS: Homebrew example
-
-Install Apple's Command Line Tools if they are not already available:
-
-```bash
-xcode-select --install
-```
-
-With Homebrew installed and on `PATH`, install:
-
-```bash
-brew install gcc cmake make git fftw libtiff jpeg-turbo zlib curl pkgconf gtk+3 python@3.12
-```
-
-The [Homebrew GCC package](https://formulae.brew.sh/formula/gcc) includes
-`gfortran`. The [FFTW package](https://formulae.brew.sh/formula/fftw) supplies the
-precision and threading variants; a separate FFTW source build is normally
-unnecessary. `pkgconf` supplies the `pkg-config` command used to find GTK 3.
-
-Use `brew --prefix` to find your installation prefix instead of assuming
-`/usr/local` or `/opt/homebrew`. If a dependency is installed outside CMake's
-search paths, see [Custom compilers and library paths](#custom-compilers-and-library-paths).
-
-## Obtain the source
-
-Clone the current development version:
-
-```bash
-git clone https://github.com/hael/SIMPLE.git
-cd SIMPLE
-```
-
-For a specific published release, obtain its source from
-[GitHub Releases](https://github.com/hael/SIMPLE/releases) and use the instructions
-shipped with that release.
-
-## Standard build
-
-Configure, build, check, and install:
-
-```bash
+```shell
 cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DFORTLS=OFF
 cmake --build build --parallel 8
 scripts/run_fast_gate.sh build
 cmake --install build
 ```
 
-Run each step only after the previous one succeeds. Adjust `8` to the CPU and
-memory resources available. The install prefix defaults to the build directory,
-so the executables are in `build/bin/` and installed helper scripts in
+Run each step only after the previous one succeeds, and adjust `8` to the cores and memory you have. The installation
+prefix is the build folder unless you choose another, so the programs land in `build/bin/` and the helper scripts in
 `build/scripts/`.
 
-Tests are built by default. A manual CMake build does not run the fast gate
-until you invoke `scripts/run_fast_gate.sh build` (or build the `check` target).
-The gate runs static source/registration checks and the fast CTest suites;
-failed checks return a nonzero exit status. Longer workflow tests are separate.
+The tests are built by default. A manual build runs the fast gate only when you call `scripts/run_fast_gate.sh build`
+(or build the `check` target). The gate runs the static checks of the sources and registrations and the fast test
+suites, and returns a nonzero status when a check fails; the longer workflow tests are separate. `FORTLS=OFF` skips
+the optional Fortran language server and its editor plug-in; its default is `ON`, which suits a development
+installation that wants them.
 
-`FORTLS=OFF` skips the optional Fortran language server and editor-plugin setup.
-Its CMake default is `ON`; leave it enabled for a development installation
-that needs those tools.
+For a clean Release build in one command, the repository also provides:
 
-For a fresh release build, the repository also provides:
-
-```bash
+```shell
 ./compile_clean.sh --jobs 8
 ```
 
-This helper recreates `build/`, builds the tests, runs the fast gate, and installs
-only after it passes. Use the incremental commands above to keep an existing
-build directory. `CMAKE_BUILD_PARALLEL_LEVEL` controls parallelism for the other
-build helpers, for example `CMAKE_BUILD_PARALLEL_LEVEL=8 ./compile_debug.sh`.
+It recreates `build/`, builds the tests, runs the fast gate and installs only after the gate passes. Use the commands
+above to keep an existing build folder. `CMAKE_BUILD_PARALLEL_LEVEL` sets the parallel jobs of the other build
+scripts, for example `CMAKE_BUILD_PARALLEL_LEVEL=8 ./compile_debug.sh`.
 
-## Environment setup
+### Load the environment
 
-### Bash and zsh
+In Bash or zsh, load the generated environment from the checkout:
 
-For the default install prefix, load the generated environment from the
-repository root:
-
-```bash
+```shell
 source build/add2.bashrc
 ```
 
-To load it in future terminals, add a line using the file's absolute path to
-`~/.bashrc` or `~/.zshrc`:
+To load it in future terminals, add a line with the file's absolute path to `~/.bashrc` or `~/.zshrc`:
 
-```bash
-source /absolute/path/to/SIMPLE/build/add2.bashrc
+```shell
+source /absolute/path/to/SIMPLE-Cryo/build/add2.bashrc
 ```
 
-Set `SIMPLE_EMAIL` to your own address. The generated file sets `SIMPLE_QSYS=local`
-and places the installation's `bin/` and `scripts/` on `PATH`.
-
-### C shell and tcsh
-
-Source the corresponding generated file from your shell configuration:
+Set `SIMPLE_EMAIL` to your own address. The file sets `SIMPLE_QSYS=local` and puts the installation's `bin/` and
+`scripts/` on `PATH`. In the C shell or tcsh, source the corresponding file from your shell's configuration:
 
 ```csh
-source /absolute/path/to/SIMPLE/build/add2.tcshrc
+source /absolute/path/to/SIMPLE-Cryo/build/add2.tcshrc
 ```
 
-### Manual configuration
+The same settings by hand, for Bash or zsh:
 
-For Bash or zsh, the equivalent setup is:
-
-```bash
-export SIMPLE_PATH="/absolute/path/to/SIMPLE/build"
+```shell
+export SIMPLE_PATH="/absolute/path/to/SIMPLE-Cryo/build"
 export PATH="$SIMPLE_PATH/bin:$SIMPLE_PATH/scripts:$PATH"
 export SIMPLE_QSYS="local"
 export SIMPLE_EMAIL="you@example.org"
 ```
 
-`SIMPLE_PATH` is the **installation prefix**, which is `build/` by default.
-With a custom install prefix, use that prefix and its installed `add2.bashrc`
-or `add2.tcshrc` instead.
+`SIMPLE_PATH` is the **installation prefix**, `build/` by default. With another prefix, use that prefix and the
+`add2.bashrc` or `add2.tcshrc` installed there.
 
-## Testing the build
+### Check the build
 
-Check that the installed commands can be found and inspect their help:
+Check that the installed commands are found, and read their help:
 
-```bash
+```shell
 command -v simple_exec
 command -v simple_test_exec
 simple_exec prg=list
 simple_exec prg=solve3D usage=yes
 ```
 
-Rerun the build's fast gate from the repository root when needed:
+To run the build's fast gate again, from the checkout:
 
-```bash
+```shell
 scripts/run_fast_gate.sh build
 ```
 
-Its log and per-suite timing report are written under `build/test_runs/`.
-The `simple_test_exec test=units` command also runs the fast unit suites in
-one process; the build gate runs the area suites separately and additionally
-performs the static checks. `simple_test_exec test=list` lists the library and high-level workflow tests.
+Its log and the timing of each suite are written under `build/test_runs/`. `simple_test_exec test=units` runs the
+fast unit suites in one process; the gate runs the area suites one by one and adds the static checks.
+`simple_test_exec test=list` lists the library and high-level workflow tests.
 
-## Building without GTK (HPC clusters)
+### Update a build without Pixi
 
-GTK is required by the desktop `simple_viewer`, including its `select2D` and
-`pick_positions` windows. For a host without a desktop viewer:
+Commit or set aside your own edits first. Then, from the checkout:
 
-```bash
-cmake -S . -B build -DUSE_GTK=OFF -DFORTLS=OFF
-cmake --build build --parallel 8
-scripts/run_fast_gate.sh build
-cmake --install build
-```
-
-This skips GTK 3, pkg-config's GTK lookup, gtk-fortran, and `simple_viewer`.
-The command-line processing workflows remain available. NICE is a separate
-option and can be enabled in a build without GTK.
-
-The clean-build equivalent is `./compile_clean.sh --exclude-gtk --jobs 8`.
-For binaries intended for a different CPU, review `USE_ARCHOPT`: setting it to
-`OFF` disables SIMPLE's native architecture flags. The compiler and external
-libraries must also be appropriate for the machines that will run the build.
-
-## The GPU route (MLX)
-
-With `USE_MLX=ON` (the default on Apple silicon and on Linux where the loader finds
-NVIDIA's driver) the build fetches [mlx-fortran](https://github.com/hael/mlx-fortran),
-builds it with SIMPLE's compilers into `.deps/mlx/` and links it. A build with MLX
-changes no result and no route by itself: every program runs on the CPU unless asked.
-`simple_exec prg=info_machine` reports whether this process can use the node's GPU,
-with the custom kernels the GPU route needs.
-
-The route is chosen at run time by `refine3D` and `solve3D`'s key `mlx`, for every
-part of a run alike:
-
-| `mlx=` | What a part does |
-| --- | --- |
-| `no` (default) | the CPU route |
-| `yes` | the GPU route for the dense probability table of `refine=prob` (its rows and its joint in-plane screen); a part that cannot use the GPU stops with the reason; refused in a build without MLX |
-| `auto` | the GPU route where the part's node has a usable GPU with custom kernels, the CPU route otherwise, and says which in its log |
-
-On an NVIDIA card every process compiles the GPU route's kernels before it uses
-them, a second or more a kernel. SIMPLE keeps the compiled kernels in `mlx_kernels`
-under the installation (`SIMPLE_PATH`; the build folder of a default build), so a
-later process loads them instead. The directory is made at the first run on a GPU,
-for the user who runs it; `info_machine` shows it as `kernel cache`, or `none` with
-the reason. It is used only by the user who owns it and only while no other user
-can write to it: on an installation that several users share, or one you cannot
-write to, set `MLX_PTX_CACHE_DIR` to a directory of your own to have a cache. The
-same variable moves the cache, for example to a node's local disk. Deleting the
-directory is safe: the next run fills it again. Apple silicon keeps no such cache.
-
-The number of parts and the threads of each part are used as you give them
-(`nparts`, `nthr`), or estimated. With `nparts=0`, `refine3D` and `solve3D` estimate
-the number of parts from the node's memory, on the route `mlx` names: as many parts
-as the host's memory holds, and under `mlx=yes` or `mlx=auto` as the GPU's memory
-holds too. Leave `nthr` out and the cores are divided evenly over the parts; cores
-the division leaves over stay unused, so that every part runs at the same speed.
-`ncpus` caps the CPU threads of the whole run and `ngpus` the GPUs;
-`simple_exec prg=info_machine ncpus=8 ngpus=0` prints what a run would be allowed.
-
-The GPU route has been measured on Apple silicon only; it is not validated on
-NVIDIA cards, where `mlx=auto` is not recommended yet. To build without it, pass
-`--exclude-mlx` to the build helpers or `-DUSE_MLX=OFF` to CMake: nothing of the
-library is then fetched, compiled or linked. To build a local checkout of
-mlx-fortran as it is, set `-DSIMPLE_MLXF_SOURCE_DIR=<checkout>` once on the build
-tree. The contract, the tests and the measurements are kept in the maintainers' record in
-the `AI_notes` folder of the repository.
-
-## GUI build with NICE (New Interface for CryoEM)
-
-NICE is the optional web interface; it is separate from the GTK desktop viewer.
-Use CMake 3.26 or newer: NICE's asset preparation uses a copy command introduced
-in [CMake 3.26](https://cmake.org/cmake/help/v3.26/release/3.26.html).
-Install Python 3.10–3.13 with `sqlite3` and `venv` support. The build pins
-NumPy 2.2.6 and currently rejects Python 3.14 or newer for NICE.
-
-Enable NICE in the build tree with an explicitly selected interpreter:
-
-```bash
-cmake -S . -B build -DNICE=ON -DFORTLS=OFF \
-  -DPython3_EXECUTABLE="$(command -v python3.12)"
+```shell
+git status --short
+git pull --ff-only
+cmake -S . -B build
 cmake --build build --parallel 8
 scripts/run_fast_gate.sh build
 cmake --install build
 source build/add2.bashrc
-nice_local
 ```
 
-On Homebrew, use `-DPython3_EXECUTABLE="$(brew --prefix python@3.12)/bin/python3.12"`
-if `python3.12` is not on `PATH`.
+Configuring again keeps the cached options, such as `NICE`, `USE_GTK`, the Python interpreter and a custom
+installation prefix; with a custom prefix, source the environment file installed there. Keep the toolchain the same
+for an incremental update, and use a new build folder when you change compilers.
 
-The build creates a Python virtual environment and prepares NICE under
-`build/nice/`; its launcher is `build/bin/nice_local`. Keep that build tree
-available. The launcher opens `http://localhost:8000` and prints the local login
-details in the terminal. Stop it with Ctrl+C.
+### Custom installation prefix
 
-For a fresh GUI build, `compile_gui.sh` selects a compatible Python, preferring
-3.12. It recreates `build/`, runs the fast gate, and installs. Override its
-interpreter and parallelism with:
+To install the command-line programs outside the build folder:
 
-```bash
-NICE_PYTHON3=/absolute/path/to/python3.12 CMAKE_BUILD_PARALLEL_LEVEL=8 ./compile_gui.sh
-```
-
-NICE's runtime and launcher are prepared in the build tree even when a custom
-native install prefix is selected; the default build-tree installation is the
-straightforward layout for NICE.
-
-## Custom installation
-
-### Custom install prefix
-
-For command-line tools installed outside the build directory:
-
-```bash
+```shell
 cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$HOME/.local/simple" -DFORTLS=OFF
 cmake --build build --parallel 8
 scripts/run_fast_gate.sh build
@@ -321,9 +348,9 @@ Choose a prefix you can write to, or use your site's installation procedure.
 
 ### Custom compilers and library paths
 
-Select compilers explicitly when configuring a new build directory:
+Select the compilers explicitly when you configure a new build folder:
 
-```bash
+```shell
 cmake -S . -B build-custom -G "Unix Makefiles" \
   -DCMAKE_Fortran_COMPILER=/path/to/gfortran \
   -DCMAKE_C_COMPILER=/path/to/gcc \
@@ -333,82 +360,24 @@ cmake -S . -B build-custom -G "Unix Makefiles" \
   -DFORTLS=OFF
 ```
 
-Then build, check, and install `build-custom` in place of `build`. CMake caches
-the compiler selection, so use a new build directory when changing toolchains.
-`CMAKE_PREFIX_PATH` helps find headers and all FFTW library variants;
-`FFTW_ROOT` identifies the base FFTW installation. The `FFTW_DIR` environment
-variable is also recognized by SIMPLE's finder.
+Then build, check and install `build-custom` in place of `build`. CMake caches the compilers, so use a new build
+folder when you change toolchains. `CMAKE_PREFIX_PATH` helps CMake find the headers and every FFTW library variant;
+`FFTW_ROOT` names the base FFTW installation, and SIMPLE's finder also reads the `FFTW_DIR` environment variable.
 
-For Homebrew libraries outside the default search paths, an example is:
+For Homebrew libraries outside the default search paths, for example:
 
-```bash
+```shell
 cmake -S . -B build \
   -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix curl);$(brew --prefix zlib)"
 ```
 
-### Build options
+### FFTW from source
 
-| Option | Default | Purpose |
-| --- | --- | --- |
-| `CMAKE_BUILD_TYPE` | `Release` | Use `Debug` for runtime checks and debugging symbols |
-| `BUILD_TESTS` | `ON` | Build `simple_test_exec` and test suites |
-| `USE_GTK` | `ON` | Build the desktop viewer and bundled gtk-fortran |
-| `USE_MLX` | `ON` on Apple silicon and on Linux with an NVIDIA driver, otherwise `OFF` | Fetch and build mlx-fortran for the GPU route; `simple_exec prg=info_machine` reports the GPU |
-| `NICE` | `OFF` | Prepare the NICE web interface and its Python environment |
-| `FORTLS` | `ON` | Set up the optional Fortran language server/editor plugin |
-| `USE_ARCHOPT` | `ON` | Enable architecture-specific compiler tuning |
+Prefer your package manager's FFTW development package. If you need a source build, download an FFTW 3 release from
+the [official download page](https://www.fftw.org/download.html). This example builds FFTW 3.3.11 into a prefix of
+your own:
 
-Build helpers accept `--exclude-tests` to omit tests and the fast gate, and
-`--exclude-gtk` to omit the desktop viewer and `--exclude-mlx` to build without
-mlx-fortran. With manual CMake, set
-`-DBUILD_TESTS=OFF` to omit tests and skip the fast-gate step. For an incremental
-debug build, configure `-DCMAKE_BUILD_TYPE=Debug` in the existing tree;
-`./compile_debug.sh` instead recreates `build/`.
-
-## Dependency caches and offline builds
-
-The first configuration downloads SHA-256-pinned OpenBLAS and, with GTK enabled,
-gtk-fortran source archives into `.deps/downloads/`. Their installed libraries
-persist outside `build/` in `.deps/numerics/` and `.deps/gtk/`, keyed to the
-platform and toolchain; with `USE_MLX=ON` mlx-fortran's clone, build and install are
-in `.deps/mlx/`. Clean build helpers reuse compatible cached libraries.
-
-For an offline core build, prepare the required system dependencies and matching
-source archives on a connected machine, then copy the archives into the same
-`.deps/downloads/` paths. Keep `FORTLS=OFF` to skip its package download. NICE
-additionally needs its Python packages and web-asset tooling available; the
-source-archive cache alone does not provide an offline NICE installation.
-
-The numerical-provider details and threading limits are kept in the maintainers'
-record in the `AI_notes` folder of the repository.
-
-## Updating an existing checkout
-
-Save or commit local edits before updating. From the repository root:
-
-```bash
-git status --short
-git pull --ff-only
-cmake -S . -B build
-cmake --build build --parallel 8
-scripts/run_fast_gate.sh build
-cmake --install build
-source build/add2.bashrc
-```
-
-Reconfiguration preserves cached options such as `NICE`, `USE_GTK`, the Python
-interpreter, and a custom install prefix. With a custom prefix, source its
-installed environment file instead. Keep the compiler toolchain stable for
-incremental updates; use a new build directory when switching compilers.
-
-## FFTW installation
-
-Prefer your package manager's FFTW development package. If a source build is
-needed, download an FFTW 3 release from the
-[official download page](https://www.fftw.org/download.html). The following
-example uses FFTW 3.3.11 and installs into a user-owned prefix:
-
-```bash
+```shell
 curl -fLO https://www.fftw.org/fftw-3.3.11.tar.gz
 tar -xzf fftw-3.3.11.tar.gz
 cd fftw-3.3.11
@@ -425,8 +394,179 @@ make check
 make install
 ```
 
-The first pass builds double precision; the second builds single precision and
-its threading library. Use `-DCMAKE_PREFIX_PATH="$HOME/.local/fftw"` and
-`-DFFTW_ROOT="$HOME/.local/fftw"` when configuring SIMPLE. For OpenMP-threaded
-FFTW, the upstream option is `--enable-openmp`; see the
+The first pass builds double precision, the second single precision with its threading library. Pass
+`-DCMAKE_PREFIX_PATH="$HOME/.local/fftw"` and `-DFFTW_ROOT="$HOME/.local/fftw"` when you configure SIMPLE. For
+OpenMP-threaded FFTW the upstream option is `--enable-openmp`; see the
 [FFTW installation manual](https://www.fftw.org/fftw3_doc/Installation-on-Unix.html).
+
+## Build options
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `CMAKE_BUILD_TYPE` | `Release` | `Debug` adds run-time checks and debugging symbols |
+| `BUILD_TESTS` | `ON` | Build `simple_test_exec` and the test suites |
+| `USE_GTK` | `ON` | Build the desktop viewer and the bundled gtk-fortran |
+| `USE_MLX` | `ON` on Apple silicon and on Linux with an NVIDIA driver, otherwise `OFF` | Fetch and build mlx-fortran for the GPU route; `simple_exec prg=info_machine` reports the GPU |
+| `NICE` | `OFF` | Prepare the NICE web interface and its Python environment |
+| `FORTLS` | `ON` (`OFF` in the Pixi tasks) | Set up the optional Fortran language server and its editor plug-in |
+| `USE_ARCHOPT` | `ON` | Tune the code for the processor that builds it |
+
+With Pixi, pass an option to `pixi run configure`, as under [Options with Pixi](#options-with-pixi); without it, to
+`cmake -S . -B build`. The build scripts accept `--exclude-tests` to leave out the tests and the fast gate,
+`--exclude-gtk` to leave out the desktop viewer and `--exclude-mlx` to build without mlx-fortran. With CMake,
+`-DBUILD_TESTS=OFF` leaves out the tests; then skip the `scripts/run_fast_gate.sh` step, which needs them. For an
+incremental debug build, set `-DCMAKE_BUILD_TYPE=Debug` in the existing build folder; `./compile_debug.sh` instead
+recreates `build/`.
+
+## Building without GTK (HPC clusters)
+
+GTK is needed by the desktop `simple_viewer`, including its `select2D` and `pick_positions` windows. For a host
+without a desktop, build without it. With Pixi:
+
+```shell
+pixi run configure -DUSE_GTK=OFF
+pixi run build
+```
+
+Without Pixi:
+
+```shell
+cmake -S . -B build -DUSE_GTK=OFF -DFORTLS=OFF
+cmake --build build --parallel 8
+scripts/run_fast_gate.sh build
+cmake --install build
+```
+
+This skips GTK 3, pkg-config's GTK lookup, gtk-fortran and `simple_viewer`; the command-line workflows remain. NICE
+is a separate option and can be enabled in a build without GTK. The clean-build equivalent is
+`./compile_clean.sh --exclude-gtk --jobs 8`.
+
+For programs meant for a different processor, review `USE_ARCHOPT`: `OFF` turns off SIMPLE's native architecture
+flags. The compiler and the external libraries must also suit the machines that will run the build.
+
+## The GPU route (MLX)
+
+With `USE_MLX=ON` (the default on Apple silicon and on Linux where the loader finds NVIDIA's driver) the build fetches
+[mlx-fortran](https://github.com/hael/mlx-fortran), builds it with SIMPLE's compilers into `.deps/mlx/` and links it.
+A build with MLX changes no result and no route by itself: every program runs on the CPU unless asked.
+`simple_exec prg=info_machine` reports whether this process can use the node's GPU, with the custom kernels the GPU
+route needs.
+
+=== "Linux"
+
+    The GPU route needs NVIDIA's driver, the CUDA toolkit (12.8, 12.9 or 13.0) and cuDNN 9. With Pixi, the `cuda`
+    environment supplies CUDA 13.0 and cuDNN 9 from conda-forge; on a node with the driver, build there:
+
+    ```shell
+    pixi run -e cuda build
+    ```
+
+    The `cuda` environment is a download of about 2 GB. Without Pixi, load the toolkit and cuDNN from your site's
+    modules or install them from NVIDIA; the build checks that the toolkit, cuDNN, the host compiler and the driver
+    fit together before it compiles MLX.
+
+=== "macOS"
+
+    On Apple silicon, MLX and its C interface come from Homebrew, on both routes:
+
+    ```shell
+    brew install mlx mlx-c
+    ```
+
+    Install them before the first build: on Apple silicon the build stops if it does not find them. To build without
+    the GPU route instead, run `pixi run configure -DUSE_MLX=OFF` before `pixi run build`, or pass `-DUSE_MLX=OFF` to
+    CMake.
+
+The route is chosen at run time by the key `mlx` of `refine3D` and `solve3D`, for every part of a run alike:
+
+| `mlx=` | What a part does |
+| --- | --- |
+| `no` (default) | the CPU route |
+| `yes` | the GPU route for the dense probability table of `refine=prob` (its rows and its joint in-plane screen); a part that cannot use the GPU stops with the reason; refused in a build without MLX |
+| `auto` | the GPU route where the part's node has a usable GPU with custom kernels, the CPU route otherwise, and says which in its log |
+
+On an NVIDIA card every process compiles the GPU route's kernels before it uses them, a second or more for each.
+SIMPLE keeps the compiled kernels in `mlx_kernels` under the installation (`SIMPLE_PATH`; the build folder of a
+default build), so that a later process loads them instead. The folder is made at the first run on a GPU, for the
+user who runs it; `info_machine` shows it as `kernel cache`, or `none` with the reason. It is used only by the user who
+owns it and only while no other user can write to it: on an installation that several users share, or one you cannot
+write to, set `MLX_PTX_CACHE_DIR` to a folder of your own to have a cache. The same variable moves the cache, for
+example to a node's local disk. Deleting the folder is safe: the next run fills it again. Apple silicon keeps no such
+cache.
+
+The number of parts and the threads of each part are used as you give them (`nparts`, `nthr`), or estimated. With
+`nparts=0`, `refine3D` and `solve3D` estimate the number of parts from the node's memory, on the route `mlx` names: as
+many parts as the host's memory holds, and under `mlx=yes` or `mlx=auto` as the GPU's memory holds too. Leave `nthr`
+out and the cores are divided evenly over the parts; cores the division leaves over stay unused, so that every part
+runs at the same speed. `ncpus` caps the CPU threads of the whole run and `ngpus` the GPUs;
+`simple_exec prg=info_machine ncpus=8 ngpus=0` prints what a run would be allowed.
+
+The GPU route has been measured on Apple silicon only; it is not validated on NVIDIA cards, where `mlx=auto` is not
+recommended yet. To build without it, pass `--exclude-mlx` to the build scripts or `-DUSE_MLX=OFF` to CMake (with
+Pixi, to `pixi run configure`): nothing of the library is then fetched, compiled or linked. To build a local checkout
+of mlx-fortran as it is, set `-DSIMPLE_MLXF_SOURCE_DIR=<checkout>` once on the build folder. The contract, the tests
+and the measurements are kept in the maintainers' record in the `AI_notes` folder of the repository.
+
+## NICE, the web interface
+
+NICE (New Interface for CryoEM) is SIMPLE's optional web interface; it is separate from the GTK desktop viewer. The
+build creates a Python virtual environment for it, with packages it downloads from PyPI, and prepares NICE under
+`build/nice/`. Its launcher is `build/bin/nice_local`: it opens `http://localhost:8000` and prints the local login
+details in the terminal. Stop it with Ctrl+C, and keep the build folder: NICE runs from it.
+
+=== "With Pixi"
+
+    ```shell
+    pixi run build-nice
+    source build/add2.bashrc
+    nice_local
+    ```
+
+    `build-nice` builds, tests and installs SIMPLE with NICE, with the environment's Python 3.12. A later
+    `pixi run build` builds without NICE again.
+
+=== "Without Pixi"
+
+    NICE needs CMake 3.26 or newer, because its asset preparation uses a copy command introduced in
+    [CMake 3.26](https://cmake.org/cmake/help/v3.26/release/3.26.html), and Python 3.10–3.13 with `sqlite3` and
+    `venv`. The build pins NumPy 2.2.6 and rejects Python 3.14 or newer for NICE. Enable NICE with an explicitly
+    selected interpreter:
+
+    ```shell
+    cmake -S . -B build -DNICE=ON -DFORTLS=OFF \
+      -DPython3_EXECUTABLE="$(command -v python3.12)"
+    cmake --build build --parallel 8
+    scripts/run_fast_gate.sh build
+    cmake --install build
+    source build/add2.bashrc
+    nice_local
+    ```
+
+    With Homebrew, use `-DPython3_EXECUTABLE="$(brew --prefix python@3.12)/bin/python3.12"` if `python3.12` is not
+    on `PATH`.
+
+    For a fresh build with NICE, `compile_gui.sh` selects a compatible Python, preferring 3.12; it recreates `build/`,
+    runs the fast gate and installs. Choose its interpreter and parallelism with:
+
+    ```shell
+    NICE_PYTHON3=/absolute/path/to/python3.12 CMAKE_BUILD_PARALLEL_LEVEL=8 ./compile_gui.sh
+    ```
+
+    NICE's run-time files and launcher are prepared in the build folder even with a custom installation prefix; the
+    default installation into the build folder is the simple layout for NICE.
+
+## Dependency caches and offline builds
+
+The first configuration downloads SHA-256-pinned OpenBLAS and, with GTK enabled, gtk-fortran source archives into
+`.deps/downloads/`. Their built libraries persist outside `build/` in `.deps/numerics/` and `.deps/gtk/`, keyed to the
+platform and the toolchain; with `USE_MLX=ON`, mlx-fortran's clone, build and installation are in `.deps/mlx/`. Clean
+builds reuse compatible cached libraries.
+
+For an offline core build without Pixi, install the system dependencies and copy the matching source archives from a
+connected machine into the same `.deps/downloads/` paths. Keep `FORTLS=OFF` to skip its package download. NICE also
+needs its Python packages and its web-asset tooling, so the archive cache alone does not give an offline NICE
+installation. With Pixi, the environment comes from conda-forge, and Pixi needs the network whenever it installs or
+updates an environment that its cache does not hold.
+
+The details of the numerical provider and its threading limits are kept in the maintainers' record in the `AI_notes`
+folder of the repository.

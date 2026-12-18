@@ -12,7 +12,7 @@ include(AutoDetectGCC)
 project(SIMPLE
     VERSION 4.0.0
     DESCRIPTION "SIMPLE cryo-EM image processing"
-    HOMEPAGE_URL "https://github.com/hael/SIMPLE"
+    HOMEPAGE_URL "https://github.com/hael/SIMPLE-Cryo"
     LANGUAGES Fortran C CXX)
 
 # Export compile_commands.json for tooling

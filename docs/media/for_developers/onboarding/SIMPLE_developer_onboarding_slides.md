@@ -67,7 +67,7 @@ May 21, 2026
 - This checkout requires CMake 3.25+ and GCC/GFortran 14+ in the active CMake path.
 - Required dependencies include FFTW3, TIFF/JPEG/ZLIB, libcurl; NICE work also needs the Python/Django web stack.
 - Defaults: `USE_OPENMP=ON`, `BUILD_TESTS=ON` (also the `compile_*.sh` default; `--exclude-tests` passes `OFF`), `NICE=OFF`, local install prefix under `build/`.
-- Optional paths: `NICE=ON`, `USE_COARRAYS`, `USE_MPI`; `USE_MLX` (mlx-fortran, the GPU route) is on by default on Apple silicon and on Linux with NVIDIA's driver.
+- Optional paths: `NICE=ON`, `USE_MPI`; `USE_MLX` (mlx-fortran, the GPU route) is on by default on Apple silicon and on Linux with NVIDIA's driver.
 
 ```bash
 mkdir build
@@ -82,15 +82,15 @@ cmake --install .
 - `compile_clean.sh`: clean release-style build.
 - `compile_debug.sh`: debug build.
 - `compile_gui.sh`: NICE-enabled build.
-- `compile_conda.sh`: conda-provisioned GCC/GFortran, FFTW, TIFF, JPEG, Python, and CMake environment.
+- `pixi.toml` (`pixi run build`): a Pixi workspace that takes GCC/GFortran, FFTW, TIFF, JPEG, GTK, Python, and CMake from conda-forge, then builds, tests, and installs.
 - `compile_csbclust.sh`: module-based HPC build.
 - Every `compile_*.sh` builds the test code (`simple_test_exec` and the `*_tester` modules) and runs the fast test gate before installing (`AI_notes/policies/test_environment_policy.md`); `--exclude-tests` skips both.
 - After install: source `build/add2.bashrc`, or add `build/bin`, `build/scripts`, and `SIMPLE_PATH` manually.
 
 # Wiki, CI, and Team Workflow
 
-- Repo: <https://github.com/hael/SIMPLE>
-- Wiki: <https://github.com/hael/SIMPLE/wiki>
+- Repo: <https://github.com/hael/SIMPLE-Cryo>
+- Wiki: <https://github.com/hael/SIMPLE-Cryo/wiki>
 - CI: GitHub Actions build/test workflow is linked from `README.md`.
 - Use local `/doc` for implementation-level guidance; use the wiki for project-level orientation.
 - Before changing scientific behavior, read the nearest policy or refactoring note.

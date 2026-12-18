@@ -234,12 +234,12 @@ model fitted at the earlier sites gives 0.899, so the gain is the model's rather
 
 ## Implementation
 
-- [The density model](https://github.com/hael/SIMPLE/blob/master/src/main/nano/simple_nano_density.f90): `nano_density` (`sweep`, `fit_one`,
+- [The density model](https://github.com/hael/SIMPLE-Cryo/blob/master/src/main/nano/simple_nano_density.f90): `nano_density` (`sweep`, `fit_one`,
   `measure_transfer`, `fit_transfer_rounds`, `fit_profiles`, `noise_from_region`, `noise_from_residual`,
   `render_fit`), `transfer_kernels` (the `K_T` table), `fit_atom`, `regress_profile`, `read_transfer_tsv`.
-- [Detection and the products](https://github.com/hael/SIMPLE/blob/master/src/main/nano/simple_nanoparticle.f90): `identify_atomic_pos`,
+- [Detection and the products](https://github.com/hael/SIMPLE-Cryo/blob/master/src/main/nano/simple_nanoparticle.f90): `identify_atomic_pos`,
   `fit_density_model` (recovery, rounds, `_FIT.mrc`, `_RES.mrc`, `_atoms.csv`, `_model.txt`, `_transfer.tsv`).
-- [The atomicity prior](https://github.com/hael/SIMPLE/blob/master/src/main/volume/simple_rec_atomic_prior.f90): the kernels through the transfer.
-- [The loop](https://github.com/hael/SIMPLE/blob/master/src/main/commanders/single/single_commanders_nano3D.f90): `autorefine3D_nano`.
+- [The atomicity prior](https://github.com/hael/SIMPLE-Cryo/blob/master/src/main/volume/simple_rec_atomic_prior.f90): the kernels through the transfer.
+- [The loop](https://github.com/hael/SIMPLE-Cryo/blob/master/src/main/commanders/single/single_commanders_nano3D.f90): `autorefine3D_nano`.
 - Tests: `simple_test_exec test=unit_single suite=density`, `test=lib_single suite=density_particles`,
   `test=species_discovery`, `test=unit_reconstruction suite=atomic_prior`.

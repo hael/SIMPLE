@@ -122,7 +122,7 @@ both operating modes.
 | `qsys_qos=NAME` | Scheduler quality-of-service or priority |
 | `qsys_reservation=NAME` | Scheduler reservation name |
 | `job_memory_per_task=MB` | Memory in MB per distributed part or computing node |
-| `qsys_name=NAME` | Queue system: `local`, `coarray`, `slurm`, `pbs`, `lsf`, or `sge` |
+| `qsys_name=NAME` | Queue system: `local`, `slurm`, `pbs`, `lsf`, or `sge` |
 | `walltime=SECONDS` | Maximum scheduler execution time |
 
 ## MATCHING AND VALIDATION

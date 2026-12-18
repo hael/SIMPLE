@@ -159,7 +159,7 @@ logs show what fails on those runners and on macOS.
 Standing (Hans, 2026-11-01):
 
 1. The run reads the CI logs and test reports itself with `gh` (logged in on
-   the machine; read access to `hael/SIMPLE` is enough).
+   the machine; read access to `hael/SIMPLE-Cryo` is enough).
 2. A production fix that makes a failing entry pass is applied in the working
    tree, verified, and listed apart from the test fixes in the report.
 3. `.github/workflows/ci_test.yml` and `ci_push.yml` may be changed in the
@@ -340,7 +340,7 @@ every result-changing production repair.
    (`state/launch_status.txt`) in section 1, then the reference, compiler,
    CMake cache (build type, flags), machine, load and disks.
 2. CI history of every `ci_test.yml` run since 2026-11-02: `gh run list -R
-   hael/SIMPLE -w ci_test.yml`, for each run `gh run view <id> --log` and,
+   hael/SIMPLE-Cryo -w ci_test.yml`, for each run `gh run view <id> --log` and,
    while it exists, `gh run download <id>` into the scratch (the 11-08 reports
    are already saved, Known 5). Per night, platform and group: the build step's
    result and, for a failed fast gate, the failing check; each entry's verdict

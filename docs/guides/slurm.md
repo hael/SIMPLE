@@ -49,7 +49,7 @@ echo "Started: $(date)"
 echo "Working directory: ${SLURM_SUBMIT_DIR:-$PWD}"
 
 # module load <software>/<version>
-# conda activate <environment>
+# eval "$(pixi shell-hook --manifest-path <checkout>/pixi.toml)"
 
 srun hostname
 echo "Finished: $(date)"

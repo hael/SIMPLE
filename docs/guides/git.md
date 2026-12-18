@@ -7,7 +7,7 @@ git checkout -b elbrus
 ```
 Then, push it
 ```shell
-git push git@github.com:hael/SIMPLE.git elbrus
+git push git@github.com:hael/SIMPLE-Cryo.git elbrus
 ```
 Remove the local branch with
 ```shell

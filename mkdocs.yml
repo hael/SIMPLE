@@ -1,8 +1,8 @@
-site_name: SIMPLE
+site_name: SIMPLE-Cryo
 site_description: Documentation for the SIMPLE cryo-EM image processing and reconstruction platform.
-site_url: https://hael.github.io/SIMPLE/
-repo_url: https://github.com/hael/SIMPLE
-repo_name: hael/SIMPLE
+site_url: https://hael.github.io/SIMPLE-Cryo/
+repo_url: https://github.com/hael/SIMPLE-Cryo
+repo_name: hael/SIMPLE-Cryo
 docs_dir: docs
 use_directory_urls: false
 # the agents' file and the sources of figures and slides stay off the site
@@ -12,10 +12,25 @@ exclude_docs: |
 
 theme:
   name: material
-  logo: assets/images/SIMPLE_logo.png
+  # the logo for a dark ground, shown on the blue band at the top of the menu on narrow screens
+  logo: assets/images/SIMPLE_logo_on_dark.png
   favicon: assets/images/SIMPLE_favicon.png
   icon:
     repo: fontawesome/brands/github
+  # one light scheme on white, as SIMPLE's pages have always been; the colours are the logo's (stylesheets/extra.css)
+  palette:
+    scheme: default
+    primary: custom
+    accent: custom
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
 
 extra_css:
   - stylesheets/extra.css
@@ -32,8 +47,90 @@ markdown_extensions:
   - md_in_html
   - pymdownx.arithmatex:
       generic: true
+  - pymdownx.blocks.caption
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.highlight
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - tables
+  # no permalink mark beside the headings: the table of contents links every heading
   - toc:
-      permalink: true
+      permalink: false
+
+# a page that the nav leaves out is a warning, so `mkdocs build --strict` fails on it
+validation:
+  nav:
+    omitted_files: warn
+
+# Every page is listed here and, with one line, on its section's landing page.
+nav:
+  - Home: index.md
+  - Get started:
+      - Installation: installation.md
+      - Quickstart: guides/quickstart.md
+      - How SIMPLE is developed: guides/development_model.md
+      - Tutorials:
+          - tutorials/index.md
+          - "Beta-galactosidase: movies to map": tutorials/betagal/index.md
+  - User guide:
+      - guides/index.md
+      - Project workflows: guides/project_workflows.md
+      - Relocating project data: guides/relocating_project_data.md
+      - Heterogeneous data sets: guides/process_heterogeneous_datasets.md
+      - Sorting class averages with the CNN: guides/train_cavg_cnn.md
+      - Memory estimator: guides/memory_estimator.md
+      - Simulated validation workflows: guides/simulated_workflows.md
+      - SLURM for beginners: guides/slurm.md
+      - SLURM job arrays: guides/slurm_job_arrays.md
+  - Algorithms:
+      - algorithms/README.md
+      - Motion correction: algorithms/motion_correction.md
+      - CTF estimation: algorithms/ctf_estimation.md
+      - Particle picking: algorithms/particle_picking.md
+      - Refine2D and class averaging: algorithms/refine2d_class_averaging.md
+      - Solve2D: algorithms/solve2d.md
+      - Sampling and fractional updates: algorithms/sampling_and_fractional_updates.md
+      - Solve3D: algorithms/solve3d.md
+      - Refine3D: algorithms/refine3d.md
+      - Local 3D refinement: algorithms/refine3d_local.md
+      - 3D reconstruction: algorithms/reconstruction.md
+      - Nonuniform filtering: algorithms/nonuniform_filtering.md
+      - Automasking: algorithms/automasking.md
+      - Map postprocessing: algorithms/postprocessing.md
+      - Heterogeneity analysis:
+          - algorithms/heterogeneity_analysis/README.md
+          - State refinement: algorithms/heterogeneity_analysis/refine3d_states.md
+          - State refinement from class averages: algorithms/heterogeneity_analysis/refine3d_states_cavgs.md
+          - Reference-guided classification: algorithms/heterogeneity_analysis/classify3d_refs.md
+          - Flex PCA: algorithms/heterogeneity_analysis/flex_pca.md
+      - Streaming: algorithms/streaming_pipeline.md
+      - The pose student: algorithms/pose_student.md
+      - Centring particles at scale: algorithms/center_ptcls.md
+      - The class student: algorithms/class_student.md
+      - Continuous in-plane refinement: algorithms/continuous_inplane_refinement_solve2D.md
+      - Gain-reference flip detection: algorithms/automatic_gain_flip.md
+      - Dose-series accumulation: algorithms/dose_filter3D.md
+      - Fractionate model: algorithms/fractionate_model.md
+      - SINGLE:
+          - algorithms/single/README.md
+          - The atomic density model: algorithms/single/atomic_density_model.md
+          - The atomicity prior: algorithms/single/atomicity_prior.md
+  - Reference:
+      - reference/index.md
+      - reconstruct3D_wave: reference/reconstruct3D_wave.md
+      - reproject: reference/reproject.md
+      - simulate_movie: reference/simulate_movie.md
+      - simulate_particles: reference/simulate_particles.md
+      - simulate_scattering: reference/simulate_scattering.md
+      - update_project: reference/update_project.md
+      - Release notes: release_notes/index.md
+  - Develop:
+      - Setting up a machine with Claude Code: guides/set_up_claude_code.md
+      - Debugging Fortran: guides/debug_fortran.md
+      - Useful GDB commands: guides/gdb.md
+      - Useful Git commands: guides/git.md
+      - The batch GUI: guides/gui_onboarding.md

@@ -8,7 +8,7 @@
 
 It is trained only on simulated data. EMDB maps are run through SIMPLE's own particle simulation and `solve2D`, so the truth of every class is known. One script, `scripts/sscnn/sscnn.py`, does everything: the Python environment, the training set, training with cross-validation, prediction on your class averages, and a summary report.
 
-The model and its validation are described in [scripts/sscnn/CNN.md](../../scripts/sscnn/CNN.md), and the simulation in [scripts/sscnn/README.md](../../scripts/sscnn/README.md).
+The model and its validation are described in [scripts/sscnn/CNN.md](https://github.com/hael/SIMPLE-Cryo/blob/master/scripts/sscnn/CNN.md), and the simulation in [scripts/sscnn/README.md](https://github.com/hael/SIMPLE-Cryo/blob/master/scripts/sscnn/README.md).
 
 **How well it works:** on held-out proteins, protein against junk is near perfect (AUC 0.995) and secondary structure against likely protein reaches AUC 0.96. Protein-against-junk selections looked good on two real datasets; whether the secondary-structure output carries over to real class averages is still open.
 
@@ -61,7 +61,7 @@ A model trained with the same-object head (the default of `train`) adds this to 
 - **`--same-prior`** (after `--` with `sscnn.py predict`; default 0.5) is the prior probability that two kept classes are one object. Most datasets hold one object, so a value above 0.5 is defensible; it gives fewer objects.
 - **`--min-group`** (2) is the number of classes a group needs to count as an object.
 
-How it works, and what the cross-validation reports about it, is in [scripts/sscnn/CNN.md](../../scripts/sscnn/CNN.md#same-object). Three things to know before relying on it:
+How it works, and what the cross-validation reports about it, is in [scripts/sscnn/CNN.md](https://github.com/hael/SIMPLE-Cryo/blob/master/scripts/sscnn/CNN.md#same-object). Three things to know before relying on it:
 
 - **It errs towards too many objects.** In cross-validation (model v4) it found one object in 85% of the selections that hold one and two or more in the rest; with 2, 3 and 4 objects the number was right in 67%, 51% and 45%. Read a second object as a question, and try `--same-prior` above 0.5.
 - **A missing part is seen less than half the time.** 41% of the pairs of a complex and the same complex without some chains are called one object, against 6% of the pairs of unrelated proteins.
