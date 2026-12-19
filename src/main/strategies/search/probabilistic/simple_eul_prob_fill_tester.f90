@@ -147,8 +147,9 @@ contains
                 &'the candidates that differ between the devices are within the changed-draw rule''s cap; '//trim(label))
             call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the devices refine the same pairs; '//trim(label))
             call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL, 'the devices assign the same poses; '//trim(label))
-            call assert_true(max(close%dist, close%assign, close%extras_weight) <= CLOSE_TOL,&
-                &'distances, assignments and extras'' weights agree within 2e-6; '//trim(label))
+            call assert_true(max(close%dist, close%assign) <= CLOSE_TOL, 'distances and assignments agree within 2e-6; '//trim(label))
+            call assert_true(close%extras_weight <= extras_weight_tol(host),&
+                &'extras'' weights agree within the largest temperature times float32''s epsilon; '//trim(label))
             call assert_true(max(close%shift, close%extras_shift) <= SHIFT_TOL .and. close%width <= WIDTH_TOL,&
                 &'refined shifts and extras'' shifts within 2e-5 pixels and widths within 3e-3; '//trim(label))
             call kill_fill_result(one)
@@ -306,8 +307,9 @@ contains
         call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL,&
             &'the devices assign the same reference and in-plane index, but for a draw at a boundary')
         call assert_true(close%nextras_id <= CHANGED_SMALL, 'the devices'' extras are the same poses, but for a draw at a boundary')
-        call assert_true(max(close%dist, close%assign, close%extras_weight) <= CLOSE_TOL,&
-            &'distances, assignments and extras'' weights of the same pose agree within 2e-6')
+        call assert_true(max(close%dist, close%assign) <= CLOSE_TOL, 'distances and assignments of the same pose agree within 2e-6')
+        call assert_true(close%extras_weight <= extras_weight_tol(host),&
+            &'extras'' weights of the same pose agree within the largest temperature times float32''s epsilon')
         call assert_true(max(close%shift, close%extras_shift) <= SHIFT_TOL,&
             &'refined shifts of the same pair and extras'' shifts of the same pose agree within 2e-5 pixels')
         call assert_true(close%width <= WIDTH_TOL, 'the assignments'' shift widths of the same pose agree within 3e-3 pixels')
@@ -318,5 +320,12 @@ contains
         call bench%kill
         deallocate(bench)
     end subroutine test_flow_fill_gpu
+
+    ! An extra's weight is exp(-temp (dist - dist_min)): its error is the temperature times the error of the gap,
+    ! which float32 rounds at its epsilon
+    double precision function extras_weight_tol( res ) result( tol )
+        type(pmb_fill_result), intent(in) :: res
+        tol = dble(epsilon(1.)) * max(0.d0, dble(maxval(res%temps)))
+    end function extras_weight_tol
 
 end module simple_eul_prob_fill_tester
