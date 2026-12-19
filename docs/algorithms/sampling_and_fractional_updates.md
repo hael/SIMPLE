@@ -31,13 +31,13 @@ been updated, and `sampled`, the last sampling round that selected it. The
 
 - **random**: uniform without replacement. The first stage of `solve2D` draws
   its subset this way once and keeps it for all of the stage's iterations.
-- **count-tiered** (`balance=none`, the default of `refine3D` and of the
-  later `solve2D` stages): take every particle at the lowest `updatecnt`,
+- **count-tiered** (`balance=none`, the default of `solve3D`, `refine3D` and
+  of the later `solve2D` stages): take every particle at the lowest `updatecnt`,
   then the next tier, until the budget is filled; within the tier at the
   cutoff, draw uniformly. This is lowest-count-first rather than a weighted
   draw, so coverage of the dataset is as even as possible.
 - **class units** (`balance=class` or `balance=cavg`; `class` is the default
-  of `solve3D`, `refine3D_states`, and `classify3D_refs`): share the budget
+  of `refine3D_states` and `classify3D_refs`): share the budget
   over sampling units built from the selected 2D classes. Each unit is one
   selected class, with its active particles in index order.
 
@@ -71,8 +71,8 @@ been updated, and `sampled`, the last sampling round that selected it. The
   stage's set from its first iteration (solve3D stages 2-4 keep stage 1's).
   Later iterations reproduce it and advance its counters, so that state labels
   and poses converge on one set. `solve3D` draws its set with
-  `sticky_sampling=best`: the same quotas, but each unit's particles with the
-  best 2D objective values (`ptcl2D` `corr`), whatever their update counts; the
+  `sticky_sampling=best`: the particles with the best 2D objective values
+  (under `class` or `cavg`, the same quotas, each unit's best) (`ptcl2D` `corr`), whatever their update counts; the
   free draws from stage 5 use no score. Every single-state fractional
   `solve3D` run holds this set from its first stage through stage 4 and trails
   from stage 5; multi-state runs hold none.

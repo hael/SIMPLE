@@ -242,10 +242,10 @@ scores from 3D sampling for one state as well on 2026-11-11). The outer particle
   and the log says so. Only the single-state `solve3D` sticky subset uses it;
   its rescoring and every later free draw use no score
 
-`class` is the default wherever balanced sampling is the workflow default
-(`solve3D`, `refine3D_states`, `classify3D_refs`);
-`refine3D`, `refine3D_auto` and external-reference pose initialization use
-`none`. `refine3D_states` and `classify3D_refs` fall back to `none` when the
+`class` is the default of `refine3D_states` and `classify3D_refs`; `solve3D`
+(since 2026-12-18, when equal class quotas drained a minority state: solve3D
+policy, section 3, sampling units), `refine3D`, `refine3D_auto` and
+external-reference pose initialization use `none`. `refine3D_states` and `classify3D_refs` fall back to `none` when the
 project carries no selected class averages. `solve3D` with input volumes
 (`vol1`) samples over the random classes it assigns and rejects `cavg`, since
 those classes have no averages.
@@ -259,8 +259,8 @@ every iteration would let that solution decide who is refined (until 2026-11-11
 single state never searched the bottom 15% of each class before the final pass).
 The one exception is the single-state `solve3D` sticky subset (`sticky_sampling=best`,
 2026-11-16): one draw at the first iteration of the run's first stage takes the
-particles with the best 2D objective values in every unit, as many as its quota,
-the subset is refined alone through stage 4, and from stage 5 every particle is
+particles with the best 2D objective values in every unit, as many as its quota
+(under `none`, the solve3D default since 2026-12-18, the best of all), the subset is refined alone through stage 4, and from stage 5 every particle is
 drawn by update count alone. It restores what `3fb0b00b` did: that build refined
 a fixed subset of each class's best particles below stage 5, and the export
 gate's map consolidated in stage 3. Multi-state runs never draw by score.

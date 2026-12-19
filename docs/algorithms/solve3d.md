@@ -124,14 +124,18 @@ gaining (`prob_beta_end=1`, the annealing tail of
 **Particle subset.** A fixed target `nsample` (default 10 000 per state)
 gives $\mathrm{update\_frac}=\mathrm{nsample}\cdot\mathrm{nstates}/N_{\mathrm{active}}$, capped at 0.9 so that
 fractional updates stay on; if `nsample` exceeds 90 percent of the active set,
-the run switches to full updates and disables trailing. The subset is drawn
-over sampling units built from the selected 2D class averages (`balance=class`
-by default; see [sampling](sampling_and_fractional_updates.md)). Each unit's
-quota is drawn from the whole class, lowest update count first; no
-per-particle 2D score enters the free draws. Single-state runs refine one
-sticky subset from their first stage through stage 4: the first stage takes
-each unit's quota of particles with the best 2D objective values, and the
-stages through 4 keep the set, so each of its particles is scanned in full once
+the run switches to full updates and disables trailing. By default
+(`balance=none`) the subset is the particles updated least often so far, over
+all selected particles. With `balance=class` or `balance=cavg` it is shared
+over sampling units built from the selected 2D class averages, so that rare
+views are sampled more often (see [sampling](sampling_and_fractional_updates.md)).
+Equal class quotas can starve a small state whose particles are spread over
+classes dominated by other states, which is why they are not the default for
+`solve3D`. No per-particle 2D score enters the free draws. Single-state runs
+refine one sticky subset from their first stage through stage 4: the first
+stage takes the particles with the best 2D objective values (under `class` or
+`cavg`, the best of each unit, as many as its quota), and the stages through 4
+keep the set, so each of its particles is scanned in full once
 by the shc neighbourhood search of stages 1-2 and the subset's map consolidates
 before new particles arrive. A run entering at stage 4 (supplied volumes,
 `cavg_ini`) holds it for that stage. From stage 5 the sample is redrawn every

@@ -658,9 +658,9 @@ contains
         else
             call cline_refine3D%delete('prob_neigh_mode')
         endif
-        ! single state refines one class-balanced sticky subset from the run's first stage through
-        ! STICKY_LAST_STAGE: drawn at the first iteration of the first stage, every unit's quota by the particles'
-        ! 2D objective, best first (best), and kept by the next stages (keep), so its map consolidates before the
+        ! single state refines one sticky subset from the run's first stage through STICKY_LAST_STAGE: drawn at
+        ! the first iteration of the first stage by the particles' 2D objective, best first (best; under class or
+        ! cavg within every unit's quota), and kept by the next stages (keep), so its map consolidates before the
         ! free sampling, which uses no score; trailing starts with the free sampling (TRAILREC_STAGE_SINGLE)
         if( holds_sticky_subset(params, istage, first_stage, l_cavgs, l_full_update_stage, l_addon) )then
             if( istage > first_stage )then

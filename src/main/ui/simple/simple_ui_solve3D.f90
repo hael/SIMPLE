@@ -157,11 +157,10 @@ contains
         endif
         call prg%add_input(UI_SRCH, 'balance', 'multi', 'Fractional-update sampling units', &
             &'Units every fractional-update sample is balanced over: none draws globally from the lowest update-count '//&
-            &'particles; class shares every sample over the selected 2D classes in proportion to the square root of '//&
-            &'their populations, so rare views are sampled more often without one small class dominating; cavg first '//&
-            &'shares it the same way over groups of similar class averages, then over the classes inside a '//&
-            &'group(none|class|cavg){class}', &
-            &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
+            &'particles; class shares every sample equally over the selected 2D classes, so rare views are sampled '//&
+            &'more often; cavg first shares it equally over groups of similar class averages, then over the classes '//&
+            &'inside a group(none|class|cavg){none}', &
+            &'', .false., 'none', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
             &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
         call prg%add_input(UI_SRCH, 'nclust', 'num', 'Number of class-average groups', &
             &'Number of groups of similar class averages formed with balance=cavg, by average linkage on their aligned '//&
@@ -295,7 +294,7 @@ contains
             &'Units every fractional-update sample of the searched particles is balanced over (see solve3D); '//&
             &'default is the frozen run''s value; none needs no 2D solution in the superset project, class and cavg '//&
             &'need its 2D classes(none|class|cavg)', &
-            &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
+            &'', .false., 'none', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
             &visibility=UI_VIS_ADVANCED)
         call solve3D_addon%add_input(UI_SRCH, 'nclust', 'num', 'Number of class-average groups', &
             &'Number of groups of similar class averages formed with balance=cavg; default is the frozen run''s value', &

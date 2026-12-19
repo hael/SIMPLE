@@ -1001,8 +1001,7 @@ contains
         if( .not. cline%defined('filt_mode')   ) call cline%set('filt_mode',         'nonuniform')
         if( .not. cline%defined('gauref')      ) call cline%set('gauref',                   'yes')
         if( .not. cline%defined('sigma2_anneal')) call cline%set('sigma2_anneal',           'yes')
-        ! balance defaults once the project is read (set_balance_default):
-        ! class with a 2D solution (input volumes bring random classes), none without one
+        ! balance defaults to none once the project is read (set_balance_default)
         if( .not. cline%defined('envmsklp')    ) call cline%set('envmsklp',      ENVMSKLP_DEFAULT)
         if( cline%defined('nsample_start') .or. cline%defined('nsample_stop') )then
             THROW_HARD('solve3D does not take nsample_start/nsample_stop; set nsample instead')
@@ -2242,17 +2241,12 @@ contains
             call work_projname%kill
         end subroutine prepare_state_continue_project
 
-        ! balance default when the command line leaves it open: none without
-        ! a 2D solution, class with input volumes (random classes, no class
-        ! averages to group), cavg otherwise; an add-on replays the frozen
-        ! run's value when that run gave one, so this acts on its silence too
+        ! balance default when the command line leaves it open: none, with or without a 2D solution, since
+        ! equal class quotas can drain a minority state whose particles have no 2D class of their own; an
+        ! add-on replays the frozen run's value when that run gave one, so this acts on its silence too
         subroutine set_balance_default
             if( cline%defined('balance') ) return
-            if( l_no2D )then
-                params%balance = 'none'
-            else
-                params%balance = 'class'
-            endif
+            params%balance = 'none'
             call cline%set('balance', trim(params%balance))
         end subroutine set_balance_default
 

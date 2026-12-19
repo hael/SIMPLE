@@ -28,15 +28,15 @@ Important details:
   active sampling: the stage lines carry no `update_frac`, `nsample`
   or trailing reconstruction (`force_full_sampling_mode`).
 - On the ini3D routes the initial subset is a class-balanced draw over the class units
-  (`sample4update_class`, or `sample4update_cnt` without a 2D solution) with
+  whatever `balance` is (`sample4update_class`, or `sample4update_cnt` without a 2D solution) with
   `updatecnt` set to 1 for the drawn particles.
 
 That same command writes the sampling units to `CLASS_SAMPLING_FILE`
 (`clssmp.bin`, `make_class_samples` in `simple_view_partition_sampling`): one
 unit per selected 2D class with its `group` (0 under `balance=class`, the
 class-average group under `balance=cavg`; class units under `none`, used only
-by the initial draw), and prints the unit table with the expected visits per
-particle before the first stage. Stages only read the file. Nothing in this
+by the initial draw), and under `class` or `cavg` prints the unit table with the
+expected visits per particle before the first stage. Stages only read the file. Nothing in this
 layer uses 3D maps, poses or projection directions.
 
 ### 2. The stage controller changes search mode and sampling together
@@ -60,14 +60,17 @@ Search mode by stage:
 Sampling by stage:
 
 - every stage carries the run's `update_frac` and `balance` (plus `nclust`
-  for `cavg`)
-- no per-particle score in any free draw: each unit's quota comes from the
-  whole class, lowest `updatecnt` first
+  for `cavg`); `balance` defaults to `none` with or without a 2D solution
+  (`set_balance_default`; why: solve3D policy, section 3, sampling units)
+- no per-particle score in any free draw: under `none` the global lowest
+  `updatecnt` tiers, under `class`/`cavg` each unit's quota from the whole
+  class, lowest `updatecnt` first
 - single-state, fractional, particles, not an add-on: one sticky subset from
   the run's first stage through `STICKY_LAST_STAGE` (4; `holds_sticky_subset`,
-  whatever the entry stage), drawn at the first stage's first iteration as every
-  unit's quota of particles with the best 2D objective values
-  (`sticky_sampling=best`), and kept by the next stages through 4 (`keep`): the
+  whatever the entry stage), drawn at the first stage's first iteration as the
+  particles with the best 2D objective values (`sticky_sampling=best`; under
+  the default `none` the best of the whole set, under `class`/`cavg` the best
+  of every unit, as many as its quota), and kept by the next stages through 4 (`keep`): the
   shc neighbourhood search of stages 1-2 climbs from each particle's random
   start orientation at the first iteration (no dense first pass:
   `has_been_searched` counts the random start as a search; a policy that adds
