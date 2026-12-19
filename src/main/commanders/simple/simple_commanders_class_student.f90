@@ -111,7 +111,7 @@ contains
         type(cmdline)                       :: cline_entry, cl
         type(ran_tabu)                      :: rt
         type(string)                        :: edir, result_proj, cavgs, sigma2_abs, model_abs, fname, dense_cavgs, student_cavgs
-        real(timer_int_kind)                :: rt_ph(NPHASES), rt_all
+        real(dp)                            :: rt_ph(NPHASES), rt_all
         integer(timer_int_kind)             :: t0, t_all
         real                                :: smpd_cavgs, t_pred, t_aln
         integer                             :: nptcls, nactive, ntrain, nunseen, ncls_t, i, funit, dunit, io_stat

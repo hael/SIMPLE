@@ -1,6 +1,6 @@
 !@descr: flex_pca plane store: application-owned resident planes and disk-cache session
 ! Shared-memory runs retain prepped Fourier planes when the disk cache is in use. Fetches return
-! a held batch by copy because passes modify planes in place; rows fill 0.25*MemAvailable at most.
+! a held batch by copy because passes modify planes in place; rows fill at most a quarter of available node memory.
 ! A resident store (enable resident) holds every row, with no cache and no budget; held is readable in place.
 module simple_flex_pca_planes
 use simple_core_module_api,      only: dp, fplane_type, logfhandle, simple_exception, tic, timer_int_kind, toc
@@ -86,6 +86,7 @@ contains
     end subroutine plane_store_fill_cached_image
 
     subroutine plane_store_enable( self, nrows, resident )
+        use simple_syslib, only: get_node_mem_available_bytes
         class(flex_plane_store), intent(inout) :: self
         integer,                 intent(in)    :: nrows
         logical, optional,       intent(in)    :: resident
@@ -100,32 +101,31 @@ contains
         endif
         if( .not. self%cache_in_use() )then
             write(logfhandle,'(A)') '>>> FLEX_PCA RESIDENT PLANES OFF: planes are held only on the cropped grid &
-                &(run with cache=yes to enable)'
+                &with a disk cache (set cache_dir to enable)'
             return
         endif
-        gb_avail  = mem_available_gb()
+        gb_avail = max(0.d0, real(get_node_mem_available_bytes(), dp)) / 1.d9
         self%gb_budget = 0.25d0 * gb_avail
         if( self%gb_budget <= 0.d0 )then
-            write(logfhandle,'(A)') '>>> FLEX_PCA RESIDENT PLANES OFF (no memory budget: MemAvailable &
-                &unreadable)'
+            write(logfhandle,'(A)') '>>> FLEX_PCA RESIDENT PLANES OFF (no available memory budget)'
             return
         endif
         allocate(self%held(nrows))
         self%l_on = .true.
         write(logfhandle,'(A,I0,A,F8.1,A,F8.1,A)') '>>> FLEX_PCA RESIDENT PLANES ON: ', nrows, &
-            &' rows addressable, budget ', self%gb_budget, ' GB (MemAvailable ', gb_avail, ' GB)'
+            &' rows addressable, budget ', self%gb_budget, ' GB (available ', gb_avail, ' GB)'
         call flush(logfhandle)
     end subroutine plane_store_enable
 
     ! Fetch rows when the whole batch is resident. The read-path key prevents reuse across
     ! incompatible cached/native preparations.
     subroutine plane_store_fetch( self, rows, fpls, cached, found, sec_read )
-        class(flex_plane_store),        intent(inout) :: self
-        integer,                        intent(in)    :: rows(:)
-        type(fplane_type),              intent(inout) :: fpls(:)
-        logical,                        intent(in)    :: cached
-        logical,                        intent(out)   :: found
-        real(timer_int_kind), optional, intent(inout) :: sec_read
+        class(flex_plane_store), intent(inout) :: self
+        integer,                 intent(in)    :: rows(:)
+        type(fplane_type),       intent(inout) :: fpls(:)
+        logical,                 intent(in)    :: cached
+        logical,                 intent(out)   :: found
+        real(dp), optional,      intent(inout) :: sec_read
         integer(timer_int_kind) :: t
         integer                 :: i
         found = .false.
@@ -228,24 +228,5 @@ contains
         if( allocated(self%cache) ) call self%cache%delete
         call self%kill
     end subroutine plane_store_release
-
-    ! MemAvailable from /proc/meminfo in GB; zero when unreadable (non-Linux).
-    real(dp) function mem_available_gb()
-        character(len=256) :: line
-        integer            :: funit, ios, kb
-        mem_available_gb = 0.d0
-        open(newunit=funit, file='/proc/meminfo', status='old', action='read', iostat=ios)
-        if( ios /= 0 ) return
-        do
-            read(funit, '(A)', iostat=ios) line
-            if( ios /= 0 ) exit
-            if( index(line, 'MemAvailable:') == 1 )then
-                read(line(14:), *, iostat=ios) kb
-                if( ios == 0 ) mem_available_gb = real(kb,dp) / 1.d6
-                exit
-            endif
-        end do
-        close(funit)
-    end function mem_available_gb
 
 end module simple_flex_pca_planes

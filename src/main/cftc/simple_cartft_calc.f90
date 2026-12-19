@@ -477,7 +477,9 @@ contains
         allocate(self%sigma2_ok(kfrom:kto,2))
         do h = 1, 2
             do k = kfrom, kto
-                self%sigma2_ok(k,h) = ieee_is_finite(self%sigma2(k,h)) .and. self%sigma2(k,h) > 0.
+                self%sigma2_ok(k,h) = ieee_is_finite(self%sigma2(k,h))
+                if( .not. self%sigma2_ok(k,h) ) cycle
+                self%sigma2_ok(k,h) = self%sigma2(k,h) > 0.
                 if( self%sigma2_ok(k,h) ) self%rsqrt_sigma2(k,h) = 1./sqrt(self%sigma2(k,h))
             end do
         end do

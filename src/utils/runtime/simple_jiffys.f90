@@ -54,7 +54,7 @@ contains
 
     ! is for pretty elapsed time printing
     subroutine simple_print_timer( elapsed )
-        real(timer_int_kind), intent(in) :: elapsed
+        real(dp), intent(in) :: elapsed
         write(logfhandle,'(A,F7.1,A)') '**** Execution time: ', elapsed, ' seconds'
     end subroutine simple_print_timer
 

@@ -683,7 +683,7 @@ contains
         real                    :: ts(NBIN_THRESH)
         integer                 :: fnr, low, high, mid
         real                    :: corr, max_corr, thresh_opt
-        real(timer_int_kind)    :: rt_find_ccs, rt_find_centers, rt_gen_sim, rt_real_corr, rt_tot
+        real(dp)                :: rt_find_ccs, rt_find_centers, rt_gen_sim, rt_real_corr, rt_tot
         integer(timer_int_kind) :: t_find_ccs,  t_find_centers,  t_gen_sim,  t_real_corr,  t_tot
         ll_print = .true.
         if( present(l_print) ) ll_print = l_print
@@ -1331,7 +1331,7 @@ contains
         integer                 :: npeaks, nwells, n_held, n_gauge, round_kept
         logical                 :: l_region, l_resid, l_prof, l_measure, l_calibrated, l_rounds_capped
         integer(timer_int_kind) :: t_stage
-        real(timer_int_kind)    :: rt_prov, rt_rec, rt_full, rt_prod
+        real(dp)                :: rt_prov, rt_rec, rt_full, rt_prod
         write(logfhandle,'(A)') '>>> ATOMIC DENSITY MODEL'
         t_stage = tic()
         n1      = self%n_cc

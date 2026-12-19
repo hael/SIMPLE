@@ -83,7 +83,7 @@ cmake --install .
 - `compile_debug.sh`: debug build.
 - `compile_gui.sh`: NICE-enabled build.
 - `pixi.toml` (`pixi run build`): a Pixi workspace that takes GCC/GFortran, FFTW, TIFF, JPEG, GTK, Python, and CMake from conda-forge, then builds, tests, and installs.
-- For a headless cluster, load the site's compiler modules and run `./compile_clean.sh --exclude-gtk`.
+- For a headless cluster, load the site's compiler modules and run `./compile_clean.sh --exclude-gtk --exclude-archopt`.
 - Each script checks the source tree before compilation and runs the fast tests before installation. `--exclude-tests` keeps the source checks and omits building and running tests.
 - After install: source `build/add2.bashrc`, or add `build/bin`, `build/scripts`, and `SIMPLE_PATH` manually.
 

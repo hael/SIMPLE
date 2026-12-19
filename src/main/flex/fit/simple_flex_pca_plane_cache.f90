@@ -7,16 +7,17 @@
 ! renamed into place. The run that built it deletes it once the master has its embedding, since nothing
 ! after the embedding reads planes (with mkdir=yes no later run could adopt it).
 module simple_flex_pca_plane_cache
-!$ use omp_lib,             only: omp_get_thread_num
-use simple_core_module_api, only: del_file, dp, fclose, file_exists, filepath, fopen, fplane_type, int2str, logfhandle, &
+use, intrinsic :: iso_fortran_env, only: int64
+!$ use omp_lib,                    only: omp_get_thread_num
+use simple_core_module_api,        only: del_file, dp, fclose, file_exists, filepath, fopen, fplane_type, int2str, logfhandle, &
     &maximgbatchsz, simple_abspath, simple_exception, simple_file_stat, simple_mkdir, string, tic, timer_int_kind, toc, &
     &STDLEN, CWD_GLOB
-use simple_syslib,          only: simple_atomic_replace, fs_avail_bytes
-use simple_builder,         only: builder
-use simple_parameters,      only: parameters
-use simple_image,           only: image
-use simple_matcher_3Drec,   only: init_rec, cleanup_rec_buffers
-use simple_matcher_ptcl_io, only: ptcl_read_session, prepimgbatch
+use simple_syslib,                 only: simple_atomic_replace, fs_avail_bytes
+use simple_builder,                only: builder
+use simple_parameters,             only: parameters
+use simple_image,                  only: image
+use simple_matcher_3Drec,          only: init_rec, cleanup_rec_buffers
+use simple_matcher_ptcl_io,        only: ptcl_read_session, prepimgbatch
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -196,7 +197,7 @@ contains
         class(parameters), intent(in)  :: params
         type(string),      intent(out) :: path
         integer(8),        intent(out) :: mtime
-        integer(timer_int_kind), allocatable :: statbuf(:)
+        integer(int64), allocatable :: statbuf(:)
         integer :: stat_status
         path = simple_abspath(params%projfile)
         stat_status = 0

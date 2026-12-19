@@ -143,7 +143,7 @@ contains
         real                               :: rec_res(4,NRECS) ! per map: FSC 0.5 and 0.143 against the teacher's map, then of its halves
         real                               :: times(2)         ! the prediction's and the alignment's walls (s)
         integer                            :: rec_n(NRECS)
-        real(timer_int_kind)               :: rt(NPHASES), rt_all
+        real(dp)                           :: rt(NPHASES), rt_all
         integer(timer_int_kind)            :: t0, t_all
         real                               :: smpd_vol
         integer                            :: nptcls, navail, ntrain, nactive, nunseen, i, box_vol, funit, dunit, fnr, io_stat, ncls2D
@@ -641,11 +641,11 @@ contains
                 write(units(iu),'(a)') '*** TIMINGS (s) ***'
                 do j = 1,NPHASES
                     write(line,'(a48,a,1x,f10.2,1x,a,f6.1,a)') PHASE_NAMES(j), ':', rt(j), '(', &
-                        &100. * rt(j) / max(rt_all, real(1.e-9,timer_int_kind)), ' %)'
+                        &100. * rt(j) / max(rt_all, 1.e-9_dp), ' %)'
                     write(units(iu),'(a)') trim(line)
                 enddo
                 write(units(iu),'(a48,a,1x,f10.2)') 'total time', ':', rt_all
-                write(units(iu),'(a48,a,1x,f10.1)') '% accounted for', ':', 100. * sum(rt) / max(rt_all, real(1.e-9,timer_int_kind))
+                write(units(iu),'(a48,a,1x,f10.1)') '% accounted for', ':', 100. * sum(rt) / max(rt_all, 1.e-9_dp)
                 write(units(iu),'(a48,a,1x,f10.3)') 'training map per training particle (ms)', ':', 1000. * rt(2) / real(max(1,ntrain))
                 write(units(iu),'(a48,a,1x,f10.3)') 'training per training particle (ms)', ':', 1000. * rt(3) / real(max(1,ntrain))
                 write(units(iu),'(a)') 'phase breakdowns: learn/BENCH/POSE_STUDENT_LEARN_BENCH.txt, predict/BENCH/POSE_STUDENT_PREDICT_BENCH.txt'

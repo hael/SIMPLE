@@ -8,18 +8,16 @@
 ! new_session leads its own session and process group, which signal_group() reaches whole,
 ! the processes the child started included.
 module simple_forked_process
-use, intrinsic :: iso_c_binding,   only: c_intptr_t
+use, intrinsic :: iso_c_binding,   only: c_int, c_null_char, c_funptr, c_null_funptr, c_associated
 use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
-use unix,                          only: c_pid_t, c_int, c_long, c_null_char, &
-    c_fork, c_kill, c_exit, c_time, c_setsid, &
-    c_waitpid, c_usleep, c_perror,      &
-    SIGTERM, SIGKILL, SIGINT, SIGHUP, EXIT_SUCCESS, &
-    WNOHANG, c_signal, c_funptr, c_null_funptr
+use simple_posix,                  only: c_pid_t, c_fork, c_kill, c_exit, c_setsid, c_usleep, c_perror, c_signal, &
+    &SIGTERM, SIGKILL, SIGINT, SIGHUP, sig_ign, c_child_exited
+use simple_timer,                  only: timer_int_kind, simple_gettime
 use simple_defs,                   only: logfhandle
 use simple_error,                  only: simple_exception
 use simple_fileio,                 only: fclose
 use simple_string,                 only: string
-use simple_syslib,                 only: file_exists
+use simple_syslib,                 only: file_exists, reap_child
 use simple_cmdline,                only: cmdline
 use simple_memory_monitor,         only: mem_monitor_init, mem_monitor_finish
   
@@ -41,16 +39,16 @@ type :: forked_process
     type(string)               :: name
     type(string)               :: logfile
     integer(kind=c_pid_t)      :: pid         = -1
-    integer                    :: queuetime   = 0       ! Unix timestamp: when process was queued
-    integer                    :: starttime   = 0       ! Unix timestamp: when process last started
-    integer                    :: stoptime    = 0       ! Unix timestamp: when process stopped cleanly
-    integer                    :: failtime    = 0       ! Unix timestamp: when process last failed
+    integer(timer_int_kind)    :: queuetime   = 0       ! Unix timestamp: when process was queued
+    integer(timer_int_kind)    :: starttime   = 0       ! Unix timestamp: when process last started
+    integer(timer_int_kind)    :: stoptime    = 0       ! Unix timestamp: when process stopped cleanly
+    integer(timer_int_kind)    :: failtime    = 0       ! Unix timestamp: when process last failed
     logical                    :: running     = .false.
     logical                    :: failed      = .false.
     logical                    :: stopped     = .false.
     logical                    :: skipped     = .false.
     logical                    :: new_session = .false. ! the child leads its own session
-    integer(kind=c_int)        :: wstatus     = 0       ! wait status of the reaped child
+    integer(kind=c_int)        :: exit_code   = 0       ! exit code or minus the signal
   contains
     procedure :: execute => execute_test
     procedure :: start
@@ -132,11 +130,11 @@ contains
         else
             ! Parent process: record running state and timestamps.
             self%stoptime  = 0
-            self%starttime = int(c_time(0_c_long))
+            self%starttime = simple_gettime()
             self%running   = .true.
             self%failed    = .false.
             self%stopped   = .false.
-            if( self%queuetime == 0 ) self%queuetime = int(c_time(0_c_long))
+            if( self%queuetime == 0 ) self%queuetime = simple_gettime()
         end if
     end subroutine start
 
@@ -174,13 +172,7 @@ contains
     ! The exit status of the reaped child, or minus the signal that ended it.
     integer function get_exit_code( self )
         class(forked_process), intent(in) :: self
-        integer :: termsig
-        termsig = iand(int(self%wstatus), 127)
-        if( termsig == 0 )then
-            get_exit_code = iand(ishft(int(self%wstatus), -8), 255)
-        else
-            get_exit_code = -termsig
-        endif
+        get_exit_code = self%exit_code
     end function get_exit_code
 
     ! Mark the process as skipped, which will cause status() to return
@@ -205,7 +197,7 @@ contains
     contains
         subroutine sigterm_handler()
             call flush(logfhandle)
-            call exit(EXIT_SUCCESS)
+            call exit(0)
         end subroutine sigterm_handler
     end subroutine execute_test
 
@@ -247,64 +239,44 @@ contains
     ! child has exited. Records stop/fail timestamps.
     function status( self ) result( status_code )
         class(forked_process), intent(inout) :: self
-        integer(kind=c_int) :: options, stat_loc, rc
+        integer(kind=c_int) :: state, code, rc
         integer             :: status_code
-        options     = WNOHANG
         status_code = FORK_STATUS_RUNNING
         if( self%skipped )then
             status_code = FORK_STATUS_SKIPPED
             return
         endif
         if( self%running ) then
-            rc = c_waitpid(self%pid, stat_loc, options)
+            rc = reap_child(self%pid, 1_c_int, state, code)
             if( rc == self%pid ) then
                 self%running = .false.
-                self%wstatus = stat_loc
-                if( stat_loc == 0 ) then
+                self%exit_code = merge(-code, code, state == 2)
+                if( self%exit_code == 0 ) then
                     self%stopped = .true.
                     self%failed  = .false.
                 else
                     self%stopped  = .false.
                     self%failed   = .true.
                     ! when the failure is seen, not on every later poll
-                    self%failtime = int(c_time(0_c_long))
+                    self%failtime = simple_gettime()
                 end if
             end if
         end if
         if( self%stopped ) then
             status_code = FORK_STATUS_STOPPED
-            if( self%stoptime == 0 ) self%stoptime = int(c_time(0_c_long))
+            if( self%stoptime == 0 ) self%stoptime = simple_gettime()
         end if
         if( self%failed ) status_code = FORK_STATUS_FAILED
     end function status
 
-    ! Whether the running child has ended, without reaping it (waitid with WNOWAIT, Linux): until
+    ! Whether the running child has ended, without reaping it (waitid with WNOWAIT): until
     ! status() reaps it, its pid and process group stay its own, so they can still be signalled
-    ! without reaching a process that reused the pid. Elsewhere .false.: the owner reaps first.
+    ! without reaching a process that reused the pid.
     logical function has_exited( self )
         class(forked_process), intent(in) :: self
-#if defined(__linux__)
-        interface
-            function c_waitid( idtype, id, info, options ) bind(c, name='waitid') result( rc )
-                import :: c_int, c_pid_t
-                integer(c_int), intent(inout) :: info(32) ! siginfo_t, 128 bytes
-                integer(c_int),   value :: idtype
-                integer(c_pid_t), value :: id
-                integer(c_int),   value :: options
-                integer(c_int) :: rc
-            end function c_waitid
-        end interface
-        integer(c_int), parameter :: P_PID = 1, WEXITED = 4, WNOWAIT = int(z'01000000', c_int)
-        integer(c_int) :: info(32)
-#endif
         has_exited = .false.
         if( .not. self%running .or. self%pid <= 0 ) return
-#if defined(__linux__)
-        ! si_signo stays 0 when no child is waitable yet
-        info = 0_c_int
-        if( c_waitid(P_PID, self%pid, info, ior(WEXITED, ior(WNOWAIT, WNOHANG))) /= 0 ) return
-        has_exited = info(1) /= 0_c_int
-#endif
+        has_exited = c_child_exited(self%pid) /= 0
     end function has_exited
 
     ! Return the child's PID.
@@ -317,41 +289,34 @@ contains
     ! Return the Unix timestamp at which the process was first queued.
     function get_queuetime( self ) result( queuetime )
         class(forked_process), intent(in) :: self
-        integer :: queuetime
+        integer(timer_int_kind) :: queuetime
         queuetime = self%queuetime
     end function get_queuetime
 
     ! Return the Unix timestamp of the most recent start() call.
     function get_starttime( self ) result( starttime )
         class(forked_process), intent(in) :: self
-        integer :: starttime
+        integer(timer_int_kind) :: starttime
         starttime = self%starttime
     end function get_starttime
 
     ! Return the Unix timestamp at which the child stopped cleanly (0 if not yet).
     function get_stoptime( self ) result( stoptime )
         class(forked_process), intent(in) :: self
-        integer :: stoptime
+        integer(timer_int_kind) :: stoptime
         stoptime = self%stoptime
     end function get_stoptime
 
     ! Return the Unix timestamp of the most recent failure (0 if never failed).
     function get_failtime( self ) result( failtime )
         class(forked_process), intent(in) :: self
-        integer :: failtime
+        integer(timer_int_kind) :: failtime
         failtime = self%failtime
     end function get_failtime
 
-    ! SIG_IGN, which the unix bindings do not define: the handler value 1 on Linux and macOS.
-    function sig_ign() result( handler )
-        type(c_funptr) :: handler
-        handler = transfer(1_c_intptr_t, handler)
-    end function sig_ign
-
-    ! Whether a disposition signal() returned is SIG_IGN.
     logical function is_sig_ign( handler )
         type(c_funptr), intent(in) :: handler
-        is_sig_ign = transfer(handler, 0_c_intptr_t) == 1_c_intptr_t
+        is_sig_ign = c_associated(handler, sig_ign())
     end function is_sig_ign
 
 end module simple_forked_process

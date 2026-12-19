@@ -793,10 +793,10 @@ contains
         use simple_defs_sieve2, only: SIEVE2_REPORT
         use simple_fileio,      only: fopen, fclose, fileiochk, filepath
         use simple_syslib,      only: file_exists
-        class(ptcl_sieve2),   intent(inout) :: self
-        character(len=*),     intent(in)    :: step
-        real(timer_int_kind), intent(in)    :: wall
-        real, optional,       intent(in)    :: kept(4), refcorr
+        class(ptcl_sieve2), intent(inout) :: self
+        character(len=*),   intent(in)    :: step
+        real(dp),           intent(in)    :: wall
+        real, optional,     intent(in)    :: kept(4), refcorr
         character(len=8) :: kept_str(4), corr_str, acc_str, junk_str
         logical          :: l_labels
         integer          :: i

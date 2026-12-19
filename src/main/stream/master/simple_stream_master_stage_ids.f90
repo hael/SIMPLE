@@ -13,7 +13,8 @@
 !   Stateless: the pipes are simple_stream_state's.
 !==============================================================================
 module simple_stream_master_stage_ids
-use unix,                only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
+use simple_posix,        only: c_pipe, c_close
+use simple_syslib,       only: fd_set_nonblock
 use simple_error,        only: simple_exception
 use simple_defs_stream,  only: PREPROC_JOB_NAME, OPTICS_JOB_NAME, INITIAL_ANALYSIS_JOB_NAME, REFPICK_JOB_NAME,&
     &SIEVING_JOB_NAME, CLASS2D_JOB_NAME, MULTISTATE3D_JOB_NAME
@@ -195,15 +196,13 @@ contains
     subroutine apply( pipe, op, keep )
         integer, intent(inout) :: pipe(2)
         integer, intent(in)    :: op, keep(2)
-        integer :: rc, flags, iend
+        integer :: rc, iend
         select case(op)
             case(OP_OPEN)
                 rc = c_pipe(pipe)
                 if( rc /= 0 ) THROW_HARD('failed to create IPC pipe')
                 do iend = 1,2
-                    flags = c_fcntl(pipe(iend), F_GETFL, 0)
-                    if( flags < 0 ) THROW_HARD('failed to get IPC pipe flags')
-                    rc = c_fcntl(pipe(iend), F_SETFL, ior(flags, O_NONBLOCK))
+                    rc = fd_set_nonblock(pipe(iend), 1)
                     if( rc < 0 ) THROW_HARD('failed to make an IPC pipe end non-blocking')
                 enddo
             case(OP_CLOSE)

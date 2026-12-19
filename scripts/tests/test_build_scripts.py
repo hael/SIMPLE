@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -66,6 +67,7 @@ step() {
                                  ['static', 'configure', 'compile', 'gate', 'install'])
                 self.assertIn(option, self.commands[1])
                 self.assertIn('-DBUILD_TESTS=ON', self.commands[1])
+                self.assertNotIn('USE_ARCHOPT', self.commands[1])
                 self.assertIn('-j3', self.commands[2])
                 self.assertIn('--after-static', self.commands[3])
                 if args:
@@ -81,10 +83,10 @@ step() {
         for script in FRESH:
             with self.subTest(script=script):
                 self.assertEqual(self.build_with(script, '--exclude-tests', '--exclude-gtk',
-                                                 '--exclude-mlx', '--jobs', '2'),
+                                                 '--exclude-mlx', '--exclude-archopt', '--jobs', '2'),
                                  ['static', 'configure', 'compile', 'install'])
                 self.assertTrue(marker.exists())
-                for option in ('BUILD_TESTS', 'USE_GTK', 'USE_MLX'):
+                for option in ('BUILD_TESTS', 'USE_GTK', 'USE_MLX', 'USE_ARCHOPT'):
                     self.assertIn('-D' + option + '=OFF', self.commands[1])
                 self.assertIn('-j2', self.commands[2])
 
@@ -116,6 +118,49 @@ step() {
         self.assertEqual(self.build_with(*args), ['static', 'ctest', 'budget'])
         self.assertEqual(self.build_with(*args, '--after-static'), ['ctest', 'budget'])
         self.assertEqual(self.build_with(*args, fail='static', status=17), ['static'])
+
+    def test_missing_cmake_is_not_a_broken_rule(self):
+        # A minimal copy prevents the nested gate from running this test again.
+        scripts = self.root / 'scripts'
+        (scripts / 'house').mkdir()
+        for name in ('check_tree.sh', 'house/gate.sh'):
+            shutil.copy(ROOT / 'scripts' / name, scripts / name)
+        (scripts / 'tests').mkdir()
+        for suite in (ROOT / 'scripts/tests').glob('test_*.py'):
+            (scripts / 'tests' / suite.name).write_text(
+                "import unittest\nclass Stub(unittest.TestCase):\n    def test_pass(self): pass\n")
+        shared = scripts / 'house' / 'check.py'
+        shared.write_text("print('shared checks ran')\n")
+        path = self.cwd / 'no cmake'
+        path.mkdir()
+        for name in ('dirname', 'mktemp', 'rm', 'tail', 'cat', 'grep', 'wc', 'tr', 'head', 'sed'):
+            (path / name).symlink_to(shutil.which(name))
+        result = subprocess.run(['/bin/bash', str(scripts / 'check_tree.sh'), sys.executable],
+                                env=dict(self.env, PATH=str(path)), stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn('NOT RUN', result.stdout)
+        self.assertIn('cmake', result.stdout)
+        self.assertIn('shared checks ran', result.stdout)
+        shared.write_text("raise SystemExit(1)\n")
+        result = subprocess.run(result.args, env=dict(self.env, PATH=str(path)), stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('FAILED', result.stdout)
+
+    def test_incremental_compiler_options_and_python(self):
+        python = self.cwd / 'nice-python'
+        cache = self.build / 'CMakeCache.txt'
+        cache.write_text('BUILD_TESTS:BOOL=ON\nSIMPLE_PYTHON3:INTERNAL=' + str(python) + '\n')
+        self.build_with('recompile.sh')
+        self.assertEqual(self.commands[0], 'static ' + str(python))
+        self.assertNotIn('USE_ARCHOPT', self.commands[1])
+        self.assertEqual(self.build_with('recompile.sh', '--exclude-archopt'),
+                         ['static', 'configure', 'compile', 'gate', 'install'])
+        self.assertIn('-DUSE_ARCHOPT=OFF', self.commands[1])
+        python.unlink()
+        self.build_with('recompile.sh')
+        self.assertEqual(self.commands[0], 'static')
 
     def test_incremental_build(self):
         build = self.cwd / 'other build'

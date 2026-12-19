@@ -42,15 +42,8 @@
 #include <regex.h>
 #include <limits.h>      /* PATH_MAX */
 #include <ftw.h>
-/* By default, print all messages of severity info and above.  */
-static int global_debug = 1;
-/* Name of this program */
-static char *global_progname = "simple_posix";
 void noprint(FILE *f,...){}
 #define dgprintf noprint
-#define eprintf if (global_debug >= 0) \
-        fprintf (stderr, "%s: error: (%d) ", global_progname, __LINE__), \
-        fprintf
 #define LONGSTRLEN 1024
 #define MAKEDIR makedir_
 #define REMOVEDIR removedir_
@@ -60,7 +53,6 @@ void noprint(FILE *f,...){}
 #define GET_ABSOLUTE_PATHNAME get_absolute_pathname_
 #define SUBPROCESS subprocess_
 #define WAIT_PID wait_pid_
-#define TOUCH touch_
 #define GET_SYSINFO get_sysinfo_
 #define RMDIRECTORIES rmDirectories_
 #define REMOVE_DIRECTORY remove_directory_
@@ -207,13 +199,7 @@ int isdir(char* pathname, int* len, size_t ivf_pathname)
     struct stat ibuf;
     int i = stat(cpathname, &ibuf);
     free(cpathname);
-    if(i != 0) {
-
-        dgprintf(stderr, "DEBUG: In simple_posix.c::isdir pathname :%s: does not exist\n",  cpathname);
-        //printf("%d %s\nisdir failed to create stat struct %s\n", errno, strerror(errno), cpathname);
-        //perror("Failed : simple_posix.c::isdir ");
-        return 0;
-    }
+    if (i != 0) return 0;
     dgprintf(stderr, "DEBUG: In isdir stat mode %ud\t isdir %d\n", ibuf.st_mode, S_ISDIR(ibuf.st_mode));
     dgprintf(stderr, "DEBUG: In isdir stat mode s_ifdir %d\n" , (ibuf.st_mode & S_IFMT) == S_IFDIR);
 
@@ -590,9 +576,6 @@ int get_sysinfo(long* HWMusage, long*totalram, long* sharedram, long* bufferram,
     mib[1] = HW_MEMSIZE;
     size_t length = sizeof(int64_t);
     sysctl(mib, 2, &physical_memory, &length, NULL, 0);
-
-    struct proc_taskinfo p_info;
-    int result = proc_pidinfo( getpid(), PROC_PIDTASKINFO, 0,  & p_info, sizeof( p_info ) ) ;
 
     //Virtual Memory Currently Used by my Process
     struct task_basic_info t_info;
@@ -984,18 +967,51 @@ int simple_set_open_files_limit(int nmax)
     return setrlimit(RLIMIT_NOFILE, &rl) == 0 ? 0 : -errno;
 }
 
+/* Fortran callbacks need more than the default stack on Darwin and on Linux
+ * with an unlimited stack. In the latter case glibc can report the entire
+ * address range below the main thread's stack as its size. */
+enum { FORTRAN_STACK_DEFAULT = 8 * 1024 * 1024, FORTRAN_STACK_MAX = 64 * 1024 * 1024 };
+
+static size_t fortran_stack_size(void)
+{
+    struct rlimit limit;
+    if (getrlimit(RLIMIT_STACK, &limit) != 0 || limit.rlim_cur == RLIM_INFINITY ||
+        limit.rlim_cur > FORTRAN_STACK_MAX) return FORTRAN_STACK_DEFAULT;
+    size_t size;
 #ifdef __APPLE__
-/* Each callback can start its own top-level OpenMP team. Give the second
- * caller the same stack capacity as the first for the Fortran kernels. */
+    size = pthread_get_stacksize_np(pthread_self());
+#else
+    pthread_attr_t caller;
+    int err = pthread_getattr_np(pthread_self(), &caller);
+    if (err) return FORTRAN_STACK_DEFAULT;
+    err = pthread_attr_getstacksize(&caller, &size);
+    pthread_attr_destroy(&caller);
+    if (err) return FORTRAN_STACK_DEFAULT;
+#endif
+    return size >= FORTRAN_STACK_DEFAULT && size <= FORTRAN_STACK_MAX ? size : FORTRAN_STACK_DEFAULT;
+}
+
+static int start_fortran_thread(pthread_t *id, void *(*run)(void *), void *arg)
+{
+    pthread_attr_t attr;
+    size_t size = fortran_stack_size();
+    int rc = pthread_attr_init(&attr);
+    if (rc) return rc;
+    for (;;) {
+        rc = pthread_attr_setstacksize(&attr, size);
+        if (!rc) rc = pthread_create(id, &attr, run, arg);
+        if (!rc || size == FORTRAN_STACK_DEFAULT) break;
+        size = FORTRAN_STACK_DEFAULT;
+    }
+    pthread_attr_destroy(&attr);
+    return rc;
+}
+
+#ifdef __APPLE__
 int simple_run_thread_pair(void *(*work)(void *), void *first, void *second)
 {
     pthread_t worker;
-    pthread_attr_t attr;
-    int rc = pthread_attr_init(&attr);
-    if (rc != 0) return rc;
-    rc = pthread_attr_setstacksize(&attr, pthread_get_stacksize_np(pthread_self()));
-    if (rc == 0) rc = pthread_create(&worker, &attr, work, second);
-    pthread_attr_destroy(&attr);
+    int rc = start_fortran_thread(&worker, work, second);
     if (rc != 0) return rc;
     work(first);
     return pthread_join(worker, NULL);
@@ -1735,15 +1751,6 @@ int unlink_cb(const char *fpath, const struct stat *sb, int typeflag, struct FTW
     return rv;
 }
 
-static int rmFiles(const char *pathname, const struct stat *sbuf, int type, struct FTW *ftwb)
-{
-    if(remove(pathname) < 0) {
-        perror("ERROR: remove");
-        return -1;
-    }
-    return 0;
-}
-
 /* Empty the directory open as dfd (the descriptor is consumed) and remove its entries one by one, stopping at the
  * first failure. The walk goes through directory descriptors: each child directory is opened relative to its parent
  * with O_NOFOLLOW before it is read, so a directory swapped for a symbolic link after it was listed is never followed;
@@ -1821,13 +1828,12 @@ int remove_directory(char *path, int *len, int*count)
 
 int touch(char* path, int*len)
 {
-    char*cpath = F90to_cstring(path, *len);
-    int fd2 = open(cpath, O_RDWR | O_CREAT, 0777);
+    char *cpath = F90to_cstring(path, *len);
+    if (!cpath) return -1;
+    int fd = open(cpath, O_RDWR | O_CREAT, 0777);
     free(cpath);
-    if(fd2 != -1) {
-        // use file descriptor
-        close(fd2);
-    }
+    if (fd < 0) return -1;
+    return close(fd);
 }
 
 // POSIX regular expression
@@ -1994,6 +2000,30 @@ int simple_fd_set_cloexec(int fd)
     return 0;
 }
 
+/* Both lane programs and worker scripts start with normal signal handling,
+ * even under nohup. Only a script needs its own cancellation group. */
+static int spawn_program(pid_t *pid, char **argv, posix_spawn_file_actions_t *actions, int own_group)
+{
+    posix_spawnattr_t attr;
+    sigset_t defaults, none;
+    int rc = posix_spawnattr_init(&attr);
+    if (rc) return rc;
+    sigemptyset(&defaults);
+    sigaddset(&defaults, SIGINT);
+    sigaddset(&defaults, SIGTERM);
+    sigaddset(&defaults, SIGHUP);
+    sigaddset(&defaults, SIGPIPE);
+    sigemptyset(&none);
+    rc = posix_spawnattr_setsigdefault(&attr, &defaults);
+    if (!rc) rc = posix_spawnattr_setsigmask(&attr, &none);
+    if (!rc && own_group) rc = posix_spawnattr_setpgroup(&attr, 0);
+    if (!rc) rc = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK |
+                                                    (own_group ? POSIX_SPAWN_SETPGROUP : 0));
+    if (!rc) rc = posix_spawnp(pid, argv[0], actions, &attr, argv, environ);
+    posix_spawnattr_destroy(&attr);
+    return rc;
+}
+
 /* Starts the program of nargs NUL-separated arguments (args, args_len bytes; the first names the program,
  * looked up on PATH when it holds no slash) with fd_in and fd_out as its descriptors 3 and 4. Every other
  * descriptor that closes on exec stays behind; SIGINT, SIGTERM, SIGHUP and SIGPIPE start at their defaults
@@ -2001,8 +2031,6 @@ int simple_fd_set_cloexec(int fd)
 int simple_spawn_lane(const char *args, int args_len, int nargs, int fd_in, int fd_out)
 {
     posix_spawn_file_actions_t actions;
-    posix_spawnattr_t          attr;
-    sigset_t                   defaults, none;
     char                     **argv = NULL;
     char                      *buf  = NULL, *p;
     int                        tmp_in = -1, tmp_out = -1, rc = 0, i;
@@ -2039,26 +2067,13 @@ int simple_spawn_lane(const char *args, int args_len, int nargs, int fd_in, int 
         free(argv);
         return -rc;
     }
-    posix_spawn_file_actions_init(&actions);
-    posix_spawn_file_actions_adddup2(&actions, tmp_in,  3);
-    posix_spawn_file_actions_adddup2(&actions, tmp_out, 4);
-    posix_spawnattr_init(&attr);
-    sigemptyset(&defaults);
-    sigaddset(&defaults, SIGINT);
-    sigaddset(&defaults, SIGTERM);
-    sigaddset(&defaults, SIGHUP);
-    sigaddset(&defaults, SIGPIPE);
-    sigemptyset(&none);
-    posix_spawnattr_setsigdefault(&attr, &defaults);
-    posix_spawnattr_setsigmask(&attr, &none);
-    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
-    if (strchr(argv[0], '/') != NULL) {
-        rc = posix_spawn(&pid, argv[0], &actions, &attr, argv, environ);
-    } else {
-        rc = posix_spawnp(&pid, argv[0], &actions, &attr, argv, environ);
+    rc = posix_spawn_file_actions_init(&actions);
+    if (!rc) {
+        rc = posix_spawn_file_actions_adddup2(&actions, tmp_in, 3);
+        if (!rc) rc = posix_spawn_file_actions_adddup2(&actions, tmp_out, 4);
+        if (!rc) rc = spawn_program(&pid, argv, &actions, 0);
+        posix_spawn_file_actions_destroy(&actions);
     }
-    posix_spawn_file_actions_destroy(&actions);
-    posix_spawnattr_destroy(&attr);
     close(tmp_in);
     close(tmp_out);
     free(buf);
@@ -2223,4 +2238,435 @@ int simple_self_exe_path(char *buf, int buflen)
     (void)buf; (void)buflen;
     return -ENOSYS;
 #endif
+}
+
+/* Only the scalar interfaces cross into Fortran. The system headers own the
+ * constants, variable-argument calls, opaque objects and platform layouts. */
+#include <arpa/inet.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <poll.h>
+#include <stdatomic.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <stddef.h>
+
+/* These are the native types used by the corresponding BIND(C) interfaces. */
+_Static_assert(_Generic((pid_t)0, int: 1, default: 0), "pid_t must be C int");
+_Static_assert(sizeof(useconds_t) == 4 && sizeof(useconds_t) == sizeof(int), "useconds_t must fit c_int");
+_Static_assert(sizeof(ssize_t) == sizeof(size_t), "ssize_t must match c_size_t");
+_Static_assert(offsetof(struct pollfd, fd) == 0 && offsetof(struct pollfd, events) == sizeof(int) &&
+               offsetof(struct pollfd, revents) == sizeof(int) + sizeof(short) &&
+               sizeof(struct pollfd) == sizeof(int) + 2 * sizeof(short), "unexpected pollfd layout");
+
+int simple_sigterm = SIGTERM, simple_sigint = SIGINT, simple_sigkill = SIGKILL, simple_sighup = SIGHUP;
+int simple_eagain = EAGAIN, simple_ewouldblock = EWOULDBLOCK, simple_eintr = EINTR, simple_epipe = EPIPE;
+short simple_pollin = POLLIN, simple_pollout = POLLOUT, simple_pollerr = POLLERR,
+      simple_pollhup = POLLHUP, simple_pollnval = POLLNVAL;
+
+typedef void (*signal_handler)(int);
+signal_handler simple_sig_ign(void) { return SIG_IGN; }
+signal_handler simple_signal(int sig, signal_handler handler) { return signal(sig, handler); }
+
+int simple_child_exited(int pid)
+{
+    siginfo_t info = {0};
+    int rc;
+    do {
+        rc = waitid(P_PID, (id_t)pid, &info, WEXITED | WNOWAIT | WNOHANG);
+    } while (rc < 0 && errno == EINTR);
+    return rc == 0 && info.si_pid == pid;
+}
+
+int simple_open_log(const char *path) { return open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644); }
+/* Same-user processes for a controller. Only the numeric index of an exact
+ * marker is returned. Command arguments must never count as an environment. */
+struct process_sample {
+    int pid, sid, mark;
+    int64_t cpu_ns, rss;
+};
+
+static int marker_index(const char *entry, const char *prefix)
+{
+    size_t len = strlen(prefix);
+    if (strncmp(entry, prefix, len) != 0 || !isdigit((unsigned char)entry[len])) return 0;
+    char *end;
+    long n = strtol(entry + len, &end, 10);
+    return !*end && n > 0 && n <= INT_MAX ? (int)n : 0;
+}
+
+#ifdef __APPLE__
+#include <sys/proc.h>
+#include <mach/mach_time.h>
+
+/* KERN_PROCARGS2 gives argc, executable path, padding, argv and optionally
+ * the environment. Protected programs may expose only the arguments. */
+static int process_marker(int pid, const char *prefix, char *buf, size_t capacity)
+{
+    int mib[] = {CTL_KERN, KERN_PROCARGS2, pid}, argc;
+    size_t n = capacity;
+    if (sysctl(mib, 3, buf, &n, NULL, 0) != 0 || n <= sizeof(argc)) return 0;
+    memcpy(&argc, buf, sizeof(argc));
+    if (argc < 1) return 0;
+    char *end = buf + n, *p = memchr(buf + sizeof(argc), 0, n - sizeof(argc));
+    if (!p) return 0;
+    while (p < end && !*p) p++;
+    while (argc-- > 0) {
+        p = memchr(p, 0, end - p);
+        if (!p) return 0;
+        p++;
+    }
+    while (p < end && *p) {
+        char *next = memchr(p, 0, end - p);
+        if (!next) break;
+        int mark = marker_index(p, prefix);
+        if (mark) return mark;
+        p = next + 1;
+    }
+    return 0;
+}
+#else
+static int process_marker(int pid, const char *prefix)
+{
+    char path[64], *entry = NULL;
+    size_t size = 0;
+    snprintf(path, sizeof(path), "/proc/%d/environ", pid);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    int mark = 0;
+    while (getdelim(&entry, &size, 0, f) > 0) {
+        mark = marker_index(entry, prefix);
+        if (mark) break;
+    }
+    free(entry);
+    fclose(f);
+    return mark;
+}
+
+/* Fields 3 to 24 follow the final ')' of the possibly space-containing name.
+ * Skip the unused fields (including potentially unsigned kernel counters). */
+static int sample_proc(int pid, struct process_sample *sample, long hz, long page, unsigned long long *start)
+{
+    char path[64], line[4096];
+    snprintf(path, sizeof(path), "/proc/%d/stat", pid);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    struct stat st;
+    size_t len = 0;
+    if (fstat(fileno(f), &st) == 0 && st.st_uid == geteuid()) len = fread(line, 1, sizeof(line)-1, f);
+    fclose(f);
+    if (!len) return 0;
+    line[len] = 0;
+    char *p = strrchr(line, ')'), state;
+    long long user, sys, pages;
+    if (!p || sscanf(p + 1, " %c %*s %*s %d %*s %*s %*s %*s %*s %*s %*s %lld %lld"
+                     " %*s %*s %*s %*s %*s %*s %llu %*s %lld", &state, &sample->sid, &user, &sys, start, &pages) != 6 ||
+        state == 'Z' || state == 'X') return 0;
+    sample->pid = pid;
+    sample->cpu_ns = ((user + sys) / hz) * 1000000000LL + ((user + sys) % hz) * 1000000000LL / hz;
+    sample->rss = pages * page;
+    return 1;
+}
+#endif
+
+/* An execution cannot predate its dispatcher. Skip older processes before
+ * looking for a marker. Return more than capacity to retry, or a negative error. */
+int simple_process_samples(const char *prefix, struct process_sample *rows, int capacity)
+{
+    int n = 0;
+    pid_t self = getpid();
+    if (!prefix || !*prefix || !rows || capacity <= 0) return -EINVAL;
+#ifdef __APPLE__
+    struct proc_bsdinfo parent;
+    if (proc_pidinfo(self, PROC_PIDTBSDINFO, 0, &parent, sizeof(parent)) != sizeof(parent)) return -EIO;
+    if (capacity > INT_MAX / (int)sizeof(pid_t)) return -EOVERFLOW;
+    int bytes = capacity * (int)sizeof(pid_t);
+    mach_timebase_info_data_t base;
+    if (mach_timebase_info(&base) != KERN_SUCCESS || !base.denom) return -EIO;
+    long arg_max = sysconf(_SC_ARG_MAX);
+    if (arg_max <= 0) return -EINVAL;
+    pid_t *pids = malloc(bytes);
+    char *buf = malloc((size_t)arg_max);
+    if (!pids || !buf) { free(pids); free(buf); return -ENOMEM; }
+    int used = proc_listpids(PROC_UID_ONLY, geteuid(), pids, bytes);
+    if (used <= 0) n = -EIO;
+    else if (used == bytes) n = capacity + 1;
+    else for (int i = 0; i < used / (int)sizeof(pid_t); i++) {
+        int pid = pids[i];
+        struct proc_taskallinfo info;
+        if (pid <= 0 || pid == self || proc_pidinfo(pid, PROC_PIDTASKALLINFO, 0, &info, sizeof(info)) != sizeof(info) ||
+            info.pbsd.pbi_status == SZOMB || info.pbsd.pbi_uid != geteuid()) continue;
+        if (info.pbsd.pbi_start_tvsec < parent.pbi_start_tvsec ||
+            (info.pbsd.pbi_start_tvsec == parent.pbi_start_tvsec &&
+             info.pbsd.pbi_start_tvusec < parent.pbi_start_tvusec)) continue;
+        int sid = getsid(pid);
+        if (sid <= 0) continue;
+        rows[n].pid = pid;
+        rows[n].sid = sid;
+        /* libproc reports Mach absolute time units, including on Apple silicon. */
+        uint64_t ticks = info.ptinfo.pti_total_user + info.ptinfo.pti_total_system;
+        rows[n].cpu_ns = (ticks / base.denom) * base.numer + (ticks % base.denom) * base.numer / base.denom;
+        rows[n].rss = info.ptinfo.pti_resident_size;
+        rows[n].mark = process_marker(pid, prefix, buf, (size_t)arg_max);
+        n++;
+    }
+    free(buf);
+    free(pids);
+#else
+    long hz = sysconf(_SC_CLK_TCK), page = sysconf(_SC_PAGESIZE);
+    if (hz <= 0 || page <= 0) return -EINVAL;
+    struct process_sample parent;
+    unsigned long long first, start;
+    if (!sample_proc(self, &parent, hz, page, &first)) return -EIO;
+    DIR *dir = opendir("/proc");
+    if (!dir) return -errno;
+    struct dirent *entry;
+    while ((entry = readdir(dir))) {
+        if (!isdigit((unsigned char)entry->d_name[0])) continue;
+        char *end;
+        long pid = strtol(entry->d_name, &end, 10);
+        if (*end || pid <= 0 || pid > INT_MAX || pid == self) continue;
+        if (n == capacity) { n++; break; }
+        if (!sample_proc((int)pid, &rows[n], hz, page, &start) || start < first) continue;
+        rows[n].mark = process_marker((int)pid, prefix);
+        n++;
+    }
+    closedir(dir);
+#endif
+    return n;
+}
+
+struct simple_mutex { pthread_mutex_t *handle; };
+
+int simple_mutex_init(struct simple_mutex *mutex)
+{
+    pthread_mutex_t *p = malloc(sizeof(*p));
+    if (!p) return ENOMEM;
+    int rc = pthread_mutex_init(p, NULL);
+    if (rc) free(p);
+    else mutex->handle = p;
+    return rc;
+}
+
+int simple_mutex_destroy(struct simple_mutex *mutex)
+{
+    if (!mutex->handle) return 0;
+    int rc = pthread_mutex_destroy(mutex->handle);
+    if (!rc) {
+        free(mutex->handle);
+        mutex->handle = NULL;
+    }
+    return rc;
+}
+
+int simple_mutex_lock(const struct simple_mutex *mutex) { return mutex->handle ? pthread_mutex_lock(mutex->handle) : EINVAL; }
+int simple_mutex_unlock(const struct simple_mutex *mutex) { return mutex->handle ? pthread_mutex_unlock(mutex->handle) : EINVAL; }
+
+struct thread_data {
+    pthread_t id;
+    void (*run)(void *);
+    void *arg;
+    atomic_int finished;
+};
+struct simple_thread { struct thread_data *handle; };
+
+static void thread_finished(void *data)
+{
+    struct thread_data *thread = data;
+    atomic_store(&thread->finished, 1);
+}
+
+/* A Fortran BIND(C) subroutine returns void. pthread_create needs a function
+ * returning void *. Publish termination even when cancellation skips return. */
+static void *run_thread(void *data)
+{
+    struct thread_data *thread = data;
+    /* Only the worker script wait opts in to cancellation. */
+    int old_state;
+    pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old_state);
+    pthread_cleanup_push(thread_finished, data);
+    thread->run(thread->arg);
+    pthread_cleanup_pop(1);
+    return NULL;
+}
+
+int simple_thread_create(struct simple_thread *thread, void (*run)(void *), void *arg)
+{
+    struct thread_data *data = malloc(sizeof(*data));
+    if (!data) return ENOMEM;
+    data->run = run;
+    data->arg = arg;
+    atomic_init(&data->finished, 0);
+    int rc = start_fortran_thread(&data->id, run_thread, data);
+    if (rc) free(data);
+    else thread->handle = data;
+    return rc;
+}
+
+int simple_thread_finished(const struct simple_thread *thread)
+{
+    if (!thread->handle) return -EINVAL;
+    return atomic_load(&thread->handle->finished);
+}
+
+int simple_thread_cancel(const struct simple_thread *thread)
+{
+    if (!thread->handle) return EINVAL;
+    return pthread_cancel(thread->handle->id);
+}
+
+int simple_thread_join(struct simple_thread *thread, void **retval)
+{
+    if (!thread->handle) return EINVAL;
+    int rc = pthread_join(thread->handle->id, retval);
+    if (!rc) {
+        free(thread->handle);
+        thread->handle = NULL;
+    }
+    return rc;
+}
+
+static void cancel_script(void *arg)
+{
+    pid_t pid = *(pid_t *)arg;
+    int state, code;
+    kill(-pid, SIGKILL);
+    simple_reap_child(pid, 0, &state, &code);
+}
+
+/* The trampoline disables cancellation while in Fortran. Only waitpid can
+ * be interrupted, with the handler installed before enabling cancellation. */
+int simple_run_worker_script(char *path)
+{
+    char *argv[] = {"bash", "--", path, NULL};
+    pid_t pid;
+    int state, code, old_state, old_type, ignored;
+    int rc = spawn_program(&pid, argv, NULL, 1);
+    if (rc) return -rc;
+    pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED, &old_type);
+    pthread_cleanup_push(cancel_script, &pid);
+    pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &old_state);
+    pthread_testcancel();
+    rc = simple_reap_child(pid, 0, &state, &code);
+    pthread_setcancelstate(old_state, &ignored);
+    pthread_cleanup_pop(0);
+    pthread_setcanceltype(old_type, &ignored);
+    if (rc < 0) return rc;
+    return state == 1 ? code : 128 + code;
+}
+
+int simple_poll(struct pollfd *fds, int count, int timeout)
+{
+    return poll(fds, (nfds_t)count, timeout);
+}
+
+int simple_socket_peek(int fd)
+{
+    char byte;
+    return recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 1;
+}
+
+static int configure_socket(int fd)
+{
+#ifdef SO_NOSIGPIPE
+    int on = 1;
+    if (fd >= 0 && setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on)) < 0) {
+        int err = errno;
+        close(fd);
+        errno = err;
+        return -1;
+    }
+#endif
+    return fd;
+}
+
+int simple_tcp_socket(void) { return configure_socket(socket(AF_INET, SOCK_STREAM, 0)); }
+int simple_accept(int fd) { return configure_socket(accept(fd, NULL, NULL)); }
+
+static struct sockaddr_in tcp_address(int port)
+{
+    struct sockaddr_in addr = {0};
+#ifdef __APPLE__
+    addr.sin_len = sizeof(addr);
+#endif
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((uint16_t)port);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    return addr;
+}
+
+int simple_tcp_bind(int fd, int port)
+{
+    struct sockaddr_in addr = tcp_address(port);
+    int on = 1;
+    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) return -1;
+    return bind(fd, (struct sockaddr *)&addr, sizeof(addr));
+}
+
+int simple_tcp_connect(int fd, const char *ip, int port, int timeout_ms)
+{
+    struct sockaddr_in addr = tcp_address(port);
+    if (port < 1 || port > UINT16_MAX || inet_pton(AF_INET, ip, &addr.sin_addr) != 1) return -1;
+    if (timeout_ms > 0) {
+        int on = 1;
+        struct timeval tv = {timeout_ms / 1000, (timeout_ms % 1000) * 1000};
+        if (setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &on, sizeof(on)) < 0 ||
+            setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0 ||
+            setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0) return -1;
+    } else {
+        return connect(fd, (struct sockaddr *)&addr, sizeof(addr));
+    }
+    /* SO_SNDTIMEO alone does not bound a Darwin connect. */
+    int flags = fcntl(fd, F_GETFL);
+    if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0) return -1;
+    int64_t start = simple_monotonic_ns();
+    int err = 0;
+    if (start < 0) err = errno;
+    else if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) err = errno;
+    if (err == EINPROGRESS || err == EINTR) {
+        struct pollfd pfd = {fd, POLLOUT, 0};
+        socklen_t len = sizeof(err);
+        int64_t deadline = start + (int64_t)timeout_ms * 1000000;
+        for (;;) {
+            int64_t now = simple_monotonic_ns();
+            if (now < 0) { err = errno; break; }
+            if (now >= deadline) { err = ETIMEDOUT; break; }
+            int ready = poll(&pfd, 1, (int)((deadline - now + 999999) / 1000000));
+            if (ready < 0 && errno == EINTR) continue;
+            if (ready < 0) err = errno;
+            else if (ready == 0) err = ETIMEDOUT;
+            else if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) < 0) err = errno;
+            break;
+        }
+    }
+    if (fcntl(fd, F_SETFL, flags) < 0) return -1;
+    if (err) { errno = err; return -1; }
+    return 0;
+}
+
+/* Advertise addresses in the same family as the listener on both systems. */
+int simple_server_ips(char *buf, int capacity)
+{
+    struct ifaddrs *list;
+    int n = 0;
+    if (getifaddrs(&list) != 0) return 0;
+    for (struct ifaddrs *p = list; p; p = p->ifa_next) {
+        if (!p->ifa_addr || p->ifa_addr->sa_family != AF_INET ||
+            !(p->ifa_flags & IFF_UP) || (p->ifa_flags & IFF_LOOPBACK)) continue;
+        struct sockaddr_in *addr = (struct sockaddr_in *)p->ifa_addr;
+        char ip[INET_ADDRSTRLEN];
+        if (!inet_ntop(AF_INET, &addr->sin_addr, ip, sizeof(ip))) continue;
+        int len = (int)strlen(ip);
+        if (n + (n != 0) + len > capacity) break;
+        if (n) buf[n++] = ',';
+        memcpy(buf + n, ip, len);
+        n += len;
+    }
+    freeifaddrs(list);
+    return n;
+}
+
+ssize_t simple_send(int fd, const void *buf, size_t n)
+{
+    return send(fd, buf, n, MSG_NOSIGNAL);
 }

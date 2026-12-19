@@ -7,7 +7,7 @@
 ! and rename); what it took is listed in its folder before that (CHUNK_MICS, CONSUMED_COARSE), so
 ! a restart can redo whatever followed. Chunk ids continue past the highest folder on disk.
 module simple_ptcl_sieve
-use simple_defs,            only: logfhandle, CWD_GLOB, JPEG_DIM
+use simple_defs,            only: dp, logfhandle, CWD_GLOB, JPEG_DIM
 use simple_error,           only: simple_exception
 use simple_image,           only: image
 use simple_jpg,             only: jpg_rgb_code
@@ -2366,7 +2366,7 @@ contains
     subroutine timer_stop( t0, routine_name )
         integer(timer_int_kind), intent(in) :: t0
         type(string),            intent(in) :: routine_name
-        real(timer_int_kind) :: elapsed
+        real(dp) :: elapsed
         if( .not. DEBUG ) return
         elapsed = toc(t0)
         write(logfhandle,'(A,A,A,F8.1)') 'simple_ptcl_sieve->', routine_name%to_char(), ' execution time:', elapsed

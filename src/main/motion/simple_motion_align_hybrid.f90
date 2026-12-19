@@ -67,7 +67,7 @@ type :: motion_align_hybrid
     ! benchmarking
     logical                        :: L_BENCH          = .false.
     integer(timer_int_kind)        :: t_init,   t_coarse,  t_cont,  t_tot, t_initftexp, t, t_minimize
-    real(timer_int_kind)           :: rt_init, rt_coarse, rt_cont, rt_tot, rt_initftexp, rt_calc_shift, rt_minimize, rt_genref, rt_shift
+    real(dp)                       :: rt_init, rt_coarse, rt_cont, rt_tot, rt_initftexp, rt_calc_shift, rt_minimize, rt_genref, rt_shift
 
   contains
     ! Constructor

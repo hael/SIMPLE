@@ -3,16 +3,11 @@
 ! listener function in a pthread with a listener_args pointer; the caller initialises and destroys
 ! its mutex. kill() unblocks accept() with a localhost sentinel connection, then joins.
 module simple_ipc_tcp_socket_server
-use iso_c_binding
-use unix,                          only: c_pthread_t, c_pthread_mutex_t,                    &
-    c_pthread_create, c_pthread_join,                  &
-    c_pthread_mutex_lock, c_pthread_mutex_unlock,      &
-    c_socket, c_bind, c_listen, c_accept,             &
-    c_connect, c_send, c_setsockopt, c_close, c_read, &
-    c_usleep, c_popen, c_fgets, c_pclose,              &
-    c_htons, c_inet_addr,                              &
-    AF_INET, SOCK_STREAM, INADDR_ANY,                  &
-    SOL_SOCKET, SO_REUSEADDR, c_socklen_t
+use, intrinsic :: iso_c_binding,   only: c_int, c_ptr, c_funptr, c_null_ptr, c_char, c_null_char, c_size_t, &
+    &c_associated, c_f_pointer, c_loc
+use simple_posix,                  only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join, &
+    &c_pthread_mutex_lock, c_pthread_mutex_unlock, c_socket, c_bind, c_listen, c_accept, c_connect, &
+    &c_send, c_close, c_read, c_usleep, c_server_ips
 use simple_error,                  only: simple_exception
 use simple_core_module_api,        only: logfhandle, string
 use simple_ipc_tcp_socket_helpers, only: c_pollfd, poll_fds
@@ -23,22 +18,11 @@ integer, parameter, public :: TCP_PORT_MIN = 39000
 integer, parameter, public :: TCP_PORT_MAX = 39999
 
 public :: ipc_tcp_socket_server
-public :: tcp_sockaddr_in
 public :: listener_args
 public :: c_pollfd
 public :: recv_msg
 public :: repl_msg
 public :: poll_fds
-
-! Correct C layout for struct sockaddr_in (16 bytes on LP64 Linux/BSD).
-! unix_netdb's c_sockaddr_in uses c_signed_char for sin_family (1 byte)
-! instead of the correct uint16_t (2 bytes), corrupting the struct layout.
-type, bind(c) :: tcp_sockaddr_in
-    integer(kind=c_int16_t) :: sin_family = 0_c_int16_t
-    integer(kind=c_int16_t) :: sin_port   = 0_c_int16_t
-    integer(kind=c_int32_t) :: sin_addr   = 0_c_int32_t
-    character(kind=c_char)  :: sin_zero(8)
-end type tcp_sockaddr_in
 
 private
 #include "simple_local_flags.inc"
@@ -89,26 +73,22 @@ contains
     ! Stop listener thread and release socket/IP state.
     subroutine kill(self)
         class(ipc_tcp_socket_server), intent(inout) :: self
-        type(tcp_sockaddr_in), target :: addr
-        integer,               target :: kill_msg
-        integer(kind=c_socklen_t) :: addrlen
-        integer(kind=c_int)       :: fd, rc
+        integer, target :: kill_msg
+        integer(kind=c_int) :: fd, rc
         if( self%port < 0 ) return
         ! unblock the listener's accept() by connecting and sending the KILL sentinel
-        fd = c_socket(AF_INET, SOCK_STREAM, 0_c_int)
+        fd = c_socket()
         if( fd >= 0 ) then
-            addrlen         = int(storage_size(addr) / 8, c_socklen_t)
-            addr%sin_family = int(AF_INET, c_int16_t)
-            addr%sin_port   = c_htons(transfer(int(self%port, c_int32_t), 0_c_int16_t))
-            addr%sin_addr   = int(c_inet_addr('127.0.0.1' // c_null_char), c_int32_t)
-            rc = c_connect(fd, c_loc(addr), addrlen)
+            rc = c_connect(fd, '127.0.0.1'//c_null_char, self%port, 0_c_int)
             if( rc == 0 ) then
                 kill_msg = 1 ! sentinel value expected by listener-side dispatcher
-                rc  = int(c_send(fd, c_loc(kill_msg), int(storage_size(kill_msg)/8, c_size_t), 0_c_int))
+                rc  = int(c_send(fd, c_loc(kill_msg), int(storage_size(kill_msg)/8, c_size_t)))
             end if
-            rc = c_close(fd)
         end if
+        ! Keep the sentinel open until the listener consumes it. An early
+        ! hangup can make a newly accepted connection look stale.
         call self%join_listener()
+        if( fd >= 0 ) rc = c_close(fd)
         self%port = -1
         call self%server_ips%kill()
     end subroutine kill
@@ -133,30 +113,20 @@ contains
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(c_funptr), value,        intent(in)    :: thread_funloc
         type(c_ptr),    value,        intent(in)    :: thread_args_ptr
-        type(listener_args),   pointer :: args
-        type(tcp_sockaddr_in), target  :: addr
-        integer(kind=c_int),   target  :: optval
-        integer(kind=c_socklen_t) :: addrlen
-        integer(kind=c_int)       :: rc
-        integer                   :: i, iport
+        type(listener_args), pointer :: args
+        integer(kind=c_int) :: rc
+        integer             :: i, iport
         if( .not. c_associated(thread_args_ptr) ) return
         if( .not. c_associated(thread_funloc)   ) return
         call c_f_pointer(thread_args_ptr, args)
         ! Mutex is initialised by the owner of listener_args before calling start_listener.
         self%port = -1
-        addrlen   = int(storage_size(addr) / 8, c_socklen_t)
         do iport = TCP_PORT_MIN, TCP_PORT_MAX
             ! open the server socket
-            self%fd = c_socket(AF_INET, SOCK_STREAM, 0_c_int)
+            self%fd = c_socket()
             if( self%fd < 0 ) THROW_HARD('start_listener: c_socket failed')
             args%fd = self%fd
-            optval = 1
-            rc = c_setsockopt(self%fd, SOL_SOCKET, SO_REUSEADDR, c_loc(optval), &
-                  int(storage_size(optval)/8, c_socklen_t))
-            addr%sin_family = int(AF_INET,    c_int16_t)
-            addr%sin_port   = c_htons(transfer(int(iport, c_int32_t), 0_c_int16_t))
-            addr%sin_addr   = int(INADDR_ANY, c_int32_t)
-            rc = c_bind(self%fd, c_loc(addr), addrlen)
+            rc = c_bind(self%fd, iport)
             if( rc == 0 ) then
                 self%port = iport
                 exit
@@ -171,7 +141,7 @@ contains
         args%ready = 0
         args%fd    = self%fd
         ! spawn listener thread, passing args by pointer
-        rc = c_pthread_create(self%thread, c_null_ptr, thread_funloc, thread_args_ptr)
+        rc = c_pthread_create(self%thread, thread_funloc, thread_args_ptr)
         if( rc /= 0 ) THROW_HARD('start_listener: c_pthread_create failed')
         self%thread_started = .true.
         ! wait up to 2 s for the thread to signal it is ready
@@ -229,61 +199,13 @@ contains
         ips = self%server_ips
     end function get_server_ips
 
-    ! Run platform-specific IP discovery command (hostname -I on Linux),
-    ! collect all non-loopback tokens, and store them as a comma-separated list.
-    ! On macOS/FreeBSD, skipped since socket binds to INADDR_ANY on all interfaces.
+    ! Advertise active IPv4 interfaces to workers.
     subroutine find_server_ips( self )
         class(ipc_tcp_socket_server), intent(inout) :: self
-        character(kind=c_char, len=16) :: cmd, mode
-        character(kind=c_char)         :: buf(1024)
-        type(c_ptr)                    :: pipe, ret
-        integer(kind=c_int)            :: rc
-        integer                        :: i, token_start, buflen, tok_len
-        character(len=1024)            :: fbuf
-        character(len=64)              :: token
-        logical                        :: first
-        self%server_ips = string('')
-#if defined(__FreeBSD__)
-        return ! macOS lacks hostname -I. The server binds to INADDR_ANY.
-#endif
-        cmd  = 'hostname -I' // c_null_char
-        mode = 'r'           // c_null_char
-        pipe = c_popen(cmd, mode)
-        if( .not. c_associated(pipe) ) return
-        ret = c_fgets(buf(1), int(size(buf), c_int), pipe)
-        rc  = c_pclose(pipe)
-        if( .not. c_associated(ret) ) return
-        ! convert null-terminated C buffer to a Fortran character variable
-        fbuf   = ''
-        buflen = 0
-        do i = 1, size(buf)
-            if( buf(i) == c_null_char ) exit
-            fbuf(i:i) = buf(i)
-            buflen    = i
-        end do
-        ! tokenise on whitespace; skip loopback (127.*) addresses
-        first       = .true.
-        token_start = 1
-        do i = 1, buflen + 1
-            if( i > buflen          .or. fbuf(i:i) == ' '     &
-                                    .or. fbuf(i:i) == char(10) &
-                                    .or. fbuf(i:i) == char(13) ) then
-                tok_len = i - token_start
-                if( tok_len > 0 ) then
-                    token = fbuf(token_start : token_start + tok_len - 1)
-                    if( token(1:4) /= '127.' ) then
-                        if( first ) then
-                            self%server_ips = string(trim(token))
-                            first         = .false.
-                        else
-                            self%server_ips = string(self%server_ips%to_char() // ',' // trim(token))
-                        end if
-                    end if
-                end if
-                token_start = i + 1
-            end if
-        end do
-        write(logfhandle,'(A,A)') '>>> IPC_TCP_SOCKET host IPs: ', self%server_ips%to_char()
+        character(kind=c_char, len=512) :: ips
+        integer(c_int)                  :: n
+        n = c_server_ips(ips, len(ips))
+        self%server_ips = string(ips(:n))
     end subroutine find_server_ips
 
     ! Accept one connection on fd, read into buf, close the connection.
@@ -304,11 +226,11 @@ contains
         if( present(close_after_read) ) l_close_conn = close_after_read
         ok    = .false.
         nread = 0
-        conn_fd = c_accept(fd, c_null_ptr, int(0, c_socklen_t))
+        conn_fd = c_accept(fd)
         if( conn_fd < 0 ) return
         nr    = c_read(conn_fd, c_loc(buf), int(len(buf), c_size_t))
         if( l_close_conn ) rc = c_close(conn_fd)
-        if( nr > int(len(buf), c_size_t) ) return ! c_read error (ssize_t -1 wraps to HUGE)
+        if( nr <= 0_c_size_t ) return
         nread = int(nr)
         ok    = .true.
     end subroutine recv_msg
@@ -326,7 +248,7 @@ contains
         l_close_conn = .true.
         if( present(close_after_write) ) l_close_conn = close_after_write
         ok    = .false.
-        rc    = int(c_send(conn_fd, c_loc(buf), int(len(buf), c_size_t), 0_c_int))
+        rc    = int(c_send(conn_fd, c_loc(buf), int(len(buf), c_size_t)))
         nread = rc
         ok    = (rc >= 0)
         if( l_close_conn ) rc = c_close(conn_fd)

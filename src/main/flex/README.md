@@ -174,8 +174,10 @@ clustering). There is no `AI_notes/policies/flex_pca_policy.md`.
    and space budget shared with the particle cache; built under a temporary
    name and renamed into place); `simple_flex_pca_planes.f90` owns the
    application-owned `flex_plane_store`, which fetches and retains already
-   prepared resident planes and owns one allocatable disk-cache object. The
-   cache versions its payload against the absolute project path and
+   prepared resident planes and owns one allocatable disk-cache object.
+   With a cropped grid and disk cache, shared-memory runs budget a quarter
+   of the available node memory reported by `simple_syslib` for these planes.
+   If the survey fails, reads continue from disk. The cache versions its payload against the absolute project path and
    modification stamp, geometry and master selection. Probe, full-set fit and embed
    workers adopt it only when their partition lies within the completed cache;
    once the master has the embedding, `release` frees the resident planes and

@@ -282,10 +282,9 @@ contains
         call traffic%new
         call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1, gpu%shares_host_memory())
         call make_ptcl_prep_device(budget, traffic, prep, status, message)
-        call assert_int(0, status, 'the preparation device is made; '//label)
+        if( failed('the preparation device is made') ) return
         call make_rec_insert_device(budget, traffic, device, status, message)
-        call assert_int(0, status, 'the insertion device is made; '//label)
-        if( status /= 0 ) return
+        if( failed('the insertion device is made') ) return
         ! raw images and a preparation that only the observations are read from
         psetup%box      = box
         psetup%box_crop = nc
@@ -298,12 +297,12 @@ contains
         scalars = 0.
         scalars(PREP_SC_MSK,:) = 0.4 * real(nc)
         call prep%load(psetup, status, message)
-        call assert_int(0, status, 'the preparation device takes the pass; '//label)
+        if( failed('the preparation device takes the pass') ) return
         call prep%prepare(NP, imgs, scalars, .true., hpft, hctf, hobs, powers, status, message)
-        call assert_int(0, status, 'the observations are prepared; '//label)
+        if( failed('the observations are prepared') ) return
         allocate(planes(r+1,nc,NP), yh(0:r,-r:r,NP))
         call prep%fetch_obs(hobs, NP, planes, status, message)
-        call assert_int(0, status, 'the observations come back; '//label)
+        if( failed('the observations come back') ) return
         do i = 1, NP
             do k = -r, r - 1
                 yh(:,k,i) = planes(:,k+r+1,i)
@@ -339,27 +338,47 @@ contains
         call op%insert_poses([(i, i=1,NP)], [(i, i=1,NP)], ps, rots)
         allocate(half_held(3,n/2+1,n,n), half_host(3,n/2+1,n,n))
         call device%open(setup, status, message)
+        if( failed('the insertion device opens for held observations') ) return
         call device%add_held(hobs, nc, NP, ps, rots, status, message)
-        call assert_int(0, status, 'the device takes held observations; '//label)
+        if( failed('the device takes held observations') ) return
         call device%fetch(half_held, status, message)
+        if( failed('the held accumulation comes back') ) return
         call device%open(setup, status, message)
+        if( failed('the insertion device opens for host planes') ) return
         call device%add(NP, yh, NP, ps, rots, status, message)
+        if( failed('the device takes host planes') ) return
         call device%fetch(half_host, status, message)
+        if( failed('the host-plane accumulation comes back') ) return
         eb = sqrt(sum(real(half_held(1:2,:,:,:) - half_host(1:2,:,:,:), dp)**2) / sum(real(half_host(1:2,:,:,:), dp)**2))
         ed = sqrt(sum(real(half_held(3,:,:,:) - half_host(3,:,:,:), dp)**2) / sum(real(half_host(3,:,:,:), dp)**2))
         write(*,'(A,2(1X,ES9.2))') '    held observations against the same as host planes, sums and weights:', eb, ed
         call assert_true(eb <= HELD_TOL .and. ed <= HELD_TOL, 'held observations go in as the host''s planes of them; '//label)
-        call hpft%kill
-        call hctf%kill
-        call hobs%kill
-        call prep%kill
-        call device%kill
-        deallocate(prep, device)
-        call budget%kill
-        call traffic%kill
-        call op%kill
-        call os%kill
-        call o%kill
+        call cleanup()
+    contains
+        logical function failed( step )
+            character(len=*), intent(in) :: step
+            call assert_int(0, status, step//'; '//label)
+            failed = status /= 0
+            if( failed )then
+                if( allocated(message) ) write(*,'(A)') '    '//message
+                call cleanup()
+            endif
+        end function failed
+
+        subroutine cleanup()
+            if( allocated(hpft) ) call hpft%kill
+            if( allocated(hctf) ) call hctf%kill
+            if( allocated(hobs) ) call hobs%kill
+            if( allocated(prep) ) call prep%kill
+            if( allocated(device) ) call device%kill
+            call budget%kill
+            call traffic%kill
+            if( allocated(op) )then
+                call op%kill
+                call os%kill
+                call o%kill
+            endif
+        end subroutine cleanup
     end subroutine test_held_observations
 
     ! A sample's weighted value and its squared transfer's weight in double from a pose's numbers q: the value

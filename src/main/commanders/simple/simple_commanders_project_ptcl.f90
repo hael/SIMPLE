@@ -803,18 +803,18 @@ contains
     subroutine exec_consolidate_particles( self, cline )
         class(commander_consolidate_particles), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        character(len=*),     parameter   :: STKFBODY    = 'consolidated_particles'
-        integer(kind=8),      parameter   :: BUFBYTES    = 268435456_8        ! copy buffer cap, 256 MB
-        real(timer_int_kind), parameter   :: REPORT_SECS = 30._timer_int_kind ! seconds between progress lines
-        real(timer_int_kind), parameter   :: RATE_WEIGHT = 0.2_timer_int_kind ! weight of the latest interval in the rate
-        integer(kind=1),      allocatable :: buf(:)
+        character(len=*), parameter   :: STKFBODY    = 'consolidated_particles'
+        integer(kind=8),  parameter   :: BUFBYTES    = 268435456_8 ! copy buffer cap, 256 MB
+        real(dp),         parameter   :: REPORT_SECS = 30._dp      ! seconds between progress lines
+        real(dp),         parameter   :: RATE_WEIGHT = 0.2_dp      ! weight of the latest interval in the rate
+        integer(kind=1),  allocatable :: buf(:)
         type(parameters)        :: params
         type(sp_project)        :: spproj
         type(MrcImgHead)        :: hed_out, hed_src
         type(string)            :: stkname, stkout, cwd
         integer(kind=8)         :: imgbytes, ncopied, ncopied_rep, nbytes_tot
         integer(timer_int_kind) :: t0, t_copy
-        real(timer_int_kind)    :: t_report, rate_avg
+        real(dp)                :: t_report, rate_avg
         integer                 :: ldim_ref(3), mode_ref, nptcls, nstks, istk, iptcl, fromp, top
         integer                 :: run_row, run_ind, run_len, max_run, stkind, indstk, src_unit, out_unit, ios
         logical                 :: l_ref
@@ -864,8 +864,8 @@ contains
         ncopied_rep = 0_8
         run_row     = 0
         run_ind     = 0
-        t_report    = 0._timer_int_kind
-        rate_avg    = 0._timer_int_kind
+        t_report    = 0._dp
+        rate_avg    = 0._dp
         t_copy      = tic()
         do istk = 1, nstks
             stkname = spproj%os_stk%get_str(istk, 'stk')
@@ -951,12 +951,12 @@ contains
         ! volume, share, recent rate and time left at that rate, every REPORT_SECS seconds; the rate is
         ! a running average of the intervals, so a slowdown shows in the time left
         subroutine report_progress
-            real(timer_int_kind) :: t_now, rate
+            real(dp) :: t_now, rate
             t_now = toc(t_copy)
             if( t_now - t_report < REPORT_SECS ) return
-            rate = real(ncopied - ncopied_rep,kind=timer_int_kind) / 1.e6_timer_int_kind / (t_now - t_report)
-            if( rate_avg > 0._timer_int_kind )then
-                rate_avg = (1._timer_int_kind - RATE_WEIGHT) * rate_avg + RATE_WEIGHT * rate
+            rate = real(ncopied - ncopied_rep,kind=dp) / 1.e6_dp / (t_now - t_report)
+            if( rate_avg > 0._dp )then
+                rate_avg = (1._dp - RATE_WEIGHT) * rate_avg + RATE_WEIGHT * rate
             else
                 rate_avg = rate
             endif

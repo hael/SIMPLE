@@ -1,10 +1,9 @@
 !@descr: unit tests for simple_http_post against a loopback HTTP server (no network beyond localhost)
 ! An ipc_tcp_socket_server listener thread on 127.0.0.1 echoes a POST body with 201; a body-less
-! request (libcurl then sends a GET) gets a canned JSON document with 200. The request tests need
-! that thread, so the macOS build (__FreeBSD__) skips them.
+! request (libcurl then sends a GET) gets a canned JSON document with 200.
 module simple_http_post_tester
 use, intrinsic :: iso_c_binding,  only: c_int, c_ptr, c_char, c_size_t, c_null_ptr, c_associated, c_f_pointer, c_loc, c_funloc
-use unix,                         only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, &
+use simple_posix,                 only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, &
     c_pthread_mutex_unlock, c_read, c_close
 use simple_string,                only: string
 use simple_string_utils,          only: lowercase
@@ -17,30 +16,24 @@ public  :: run_all_http_post_tests
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: UNUSED_PORT = 65000
-#if !defined(__FreeBSD__)
-integer,          parameter :: REQ_BUF  = 4096
-integer,          parameter :: RESP_BUF = 1024
-character(len=*), parameter :: CRLF     = achar(13)//achar(10)
-character(len=*), parameter :: CANNED   = '{"id":1,"title":"loopback","userId":1}'
-character(len=*), parameter :: CTYPE    = 'application/json; charset=utf-8'
-character(len=*), parameter :: BODY1    = '{"title":"foo","body":"bar","userId":1}'
-character(len=*), parameter :: BODY2    = '{"title":"second"}'
-#endif
+integer,          parameter :: UNUSED_PORT = 65000
+integer,          parameter :: REQ_BUF     = 4096
+integer,          parameter :: RESP_BUF    = 1024
+character(len=*), parameter :: CRLF        = achar(13)//achar(10)
+character(len=*), parameter :: CANNED      = '{"id":1,"title":"loopback","userId":1}'
+character(len=*), parameter :: CTYPE       = 'application/json; charset=utf-8'
+character(len=*), parameter :: BODY1       = '{"title":"foo","body":"bar","userId":1}'
+character(len=*), parameter :: BODY2       = '{"title":"second"}'
 
 contains
 
     subroutine run_all_http_post_tests()
         write(*,'(A)') '**** running all http post tests ****'
         call test_create_and_kill()
-#if defined(__FreeBSD__)
-        write(*,'(A)') '**** skipping the loopback request tests on this platform (listener thread) ****'
-#else
         call test_request_no_body()
         call test_request_with_body()
         call test_response_reset()
         call test_request_without_listener()
-#endif
         write(*,'(A)') '**** http post tests done ****'
     end subroutine run_all_http_post_tests
 
@@ -61,14 +54,13 @@ contains
         call assert_true(.not. post%initialised(), 'post is uninitialised after kill()')
     end subroutine test_create_and_kill
 
-#if !defined(__FreeBSD__)
     subroutine init_listener_args( largs )
         type(listener_args), intent(inout) :: largs
         integer(c_int) :: rc
         largs%fd       = -1_c_int
         largs%ready    = 0_c_int
         largs%data_ptr = c_null_ptr
-        rc = c_pthread_mutex_init(largs%mutex, c_null_ptr)
+        rc = c_pthread_mutex_init(largs%mutex)
         call assert_int(0, int(rc), 'listener mutex init succeeds')
     end subroutine init_listener_args
 
@@ -133,7 +125,7 @@ contains
                 if( ntot >= REQ_BUF ) exit
                 chunk = ''
                 nr = c_read(conn_fd, c_loc(chunk), int(REQ_BUF - ntot, c_size_t))
-                if( nr == 0_c_size_t .or. nr > int(REQ_BUF, c_size_t) ) exit
+                if( nr <= 0_c_size_t ) exit
                 req(ntot+1:ntot+int(nr)) = chunk(1:int(nr))
                 ntot = ntot + int(nr)
             enddo
@@ -234,6 +226,5 @@ contains
         call assert_false(response%content%is_allocated(), 'no content without a listener')
         call post%kill()
     end subroutine test_request_without_listener
-#endif
 
 end module simple_http_post_tester

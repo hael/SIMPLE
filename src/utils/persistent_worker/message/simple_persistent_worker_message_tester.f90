@@ -2,6 +2,7 @@
 ! Pins the message-type enum values and, per message type, new/kill and the raw serialise/transfer
 ! round trip (buffer length = sizeof).
 module simple_persistent_worker_message_tester
+use simple_timer,                               only: timer_int_kind
 use simple_test_utils,                          only: assert_true, assert_int
 use simple_persistent_worker_message_types,     only: WORKER_TERMINATE_MSG, WORKER_HEARTBEAT_MSG, WORKER_TASK_MSG, WORKER_STATUS_MSG, WORKER_NEW_TASK_MSG
 use simple_persistent_worker_message_base,      only: qsys_persistent_worker_message_base
@@ -63,14 +64,14 @@ contains
         call msg%new()
         call assert_int(WORKER_HEARTBEAT_MSG, msg%msg_type, 'heartbeat new() sets msg_type')
         call assert_int(0, msg%worker_id,                'heartbeat new() resets worker_id')
-        call assert_int(0, msg%heartbeat_time,           'heartbeat new() resets heartbeat_time')
+        call assert_true(msg%heartbeat_time == 0, 'heartbeat new() resets heartbeat_time')
         call assert_int(0, msg%nthr_used,                'heartbeat new() resets nthr_used')
         call assert_int(0, msg%nthr_total,               'heartbeat new() resets nthr_total')
         call assert_int(0, msg%fd,                       'heartbeat new() resets fd')
         call assert_true(len_trim(msg%worker_uid) == 0,  'heartbeat new() resets worker_uid')
 
         msg%worker_id      = 7
-        msg%heartbeat_time = 123456789
+        msg%heartbeat_time = 2224713600_timer_int_kind
         msg%nthr_used      = 3
         msg%nthr_total     = 8
         msg%fd             = 42
@@ -80,7 +81,7 @@ contains
         decoded = transfer(buffer, decoded)
         call assert_int(WORKER_HEARTBEAT_MSG, decoded%msg_type, 'heartbeat roundtrip msg_type')
         call assert_int(7, decoded%worker_id, 'heartbeat roundtrip worker_id')
-        call assert_int(123456789, decoded%heartbeat_time, 'heartbeat roundtrip heartbeat_time')
+        call assert_true(decoded%heartbeat_time == 2224713600_timer_int_kind, 'heartbeat preserves a 2040 timestamp')
         call assert_int(3, decoded%nthr_used, 'heartbeat roundtrip nthr_used')
         call assert_int(8, decoded%nthr_total, 'heartbeat roundtrip nthr_total')
         call assert_int(42, decoded%fd, 'heartbeat roundtrip fd')
@@ -89,7 +90,7 @@ contains
         call msg%kill()
         call assert_int(0, msg%msg_type,               'heartbeat kill() resets msg_type')
         call assert_int(0, msg%worker_id,              'heartbeat kill() resets worker_id')
-        call assert_int(0, msg%heartbeat_time,         'heartbeat kill() resets heartbeat_time')
+        call assert_true(msg%heartbeat_time == 0, 'heartbeat kill() resets heartbeat_time')
         call assert_int(0, msg%nthr_used,              'heartbeat kill() resets nthr_used')
         call assert_int(0, msg%nthr_total,             'heartbeat kill() resets nthr_total')
         call assert_int(0, msg%fd,                     'heartbeat kill() resets fd')

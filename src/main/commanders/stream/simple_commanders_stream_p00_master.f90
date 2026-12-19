@@ -26,8 +26,8 @@
 !   it (send_last_heartbeat).
 !==============================================================================
 module simple_commanders_stream_p00_master
-use, intrinsic :: iso_c_binding,       only: c_ptr, c_null_ptr, c_loc, c_f_pointer, c_funloc
-use unix,                              only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join,&
+use, intrinsic :: iso_c_binding,       only: c_ptr, c_loc, c_f_pointer, c_funloc
+use simple_posix,                      only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join,&
     &c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock,&
     &c_pthread_mutex_unlock, c_usleep
 use simple_defs,                       only: logfhandle
@@ -129,8 +129,8 @@ contains
         call post%new(params%niceserver)
         call assembler%new(params%niceprocid)
         ! locks shared with the listener
-        if( c_pthread_mutex_init(shared%meta_mutex, c_null_ptr) /= 0 ) THROW_HARD('failed to initialise metadata mutex')
-        if( c_pthread_mutex_init(shared%stop_mutex, c_null_ptr) /= 0 ) THROW_HARD('failed to initialise stop mutex')
+        if( c_pthread_mutex_init(shared%meta_mutex) /= 0 ) THROW_HARD('failed to initialise metadata mutex')
+        if( c_pthread_mutex_init(shared%stop_mutex) /= 0 ) THROW_HARD('failed to initialise stop mutex')
         ! the queue environment, with the persistent worker server when the environment asks for it
         params%qsys_name = '' ! read from the environment variables
         params%ncunits   = MASTER_NCUNITS
@@ -186,7 +186,7 @@ contains
             if( .not. shared%stages(id)%is_running() ) call abort_startup('failed to fork '//shared%stages(id)%get_label())
         enddo
         ! the listener thread; the stages' first messages wait in their pipes until it reads them
-        rc = c_pthread_create(listener, c_null_ptr, c_funloc(metadata_listener), c_loc(shared))
+        rc = c_pthread_create(listener, c_funloc(metadata_listener), c_loc(shared))
         if( rc /= 0 ) call abort_startup('failed to create metadata listener thread')
         ! the handlers after the forks (a forked stage resets them anyway)
         call install_sigterm_handler(also_sigint=.true.)

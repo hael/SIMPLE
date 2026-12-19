@@ -3,13 +3,11 @@
 ! The processes of an execution are its session and every process carrying its marker
 ! SIMPLE_TEST_EXECUTION (the local queue starts workers in sessions of their own); deadlines,
 ! interrupts and the end of an execution signal all of them, and their CPU use and memory are
-! sampled from /proc. The /proc-based parts (markers, samples, the processes left) are Linux-only;
-! elsewhere the dispatcher says so and signals the session alone.
+! sampled by the native process interface.
 module simple_test_dispatch
-use, intrinsic :: iso_c_binding,   only: c_int, c_long, c_char, c_null_char, c_ptr, c_associated, c_funloc, &
-    &c_funptr, c_null_funptr, c_size_t
+use, intrinsic :: iso_c_binding,   only: c_int, c_char, c_null_char, c_funloc, c_funptr
 use, intrinsic :: iso_fortran_env, only: int64
-use unix,                          only: c_pid_t, c_usleep, c_signal, c_getpid, SIGINT, SIGTERM, SIGKILL, SIGHUP
+use simple_posix,                  only: c_usleep, c_signal, c_getpid, SIGINT, SIGTERM, SIGKILL, SIGHUP, process_sample, c_process_samples
 use simple_defs,                   only: logfhandle
 use simple_error,                  only: simple_exception
 use simple_forked_process,         only: forked_process, FORK_STATUS_RUNNING, sig_ign, is_sig_ign
@@ -17,7 +15,7 @@ use simple_cmdline,                only: cmdline
 use simple_string,                 only: string
 implicit none
 
-public :: test_dispatcher, test_execution, test_route, next_to_start, set_test_environment, proc_available
+public :: test_dispatcher, test_execution, test_route, next_to_start, set_test_environment
 public :: EXEC_QUEUED, EXEC_RUNNING, EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_NOT_RUN, EXEC_INTERRUPTED
 public :: exec_state_name
 private
@@ -28,7 +26,7 @@ integer,          parameter :: EXEC_NOT_RUN     = 5      ! never started: the di
 integer,          parameter :: EXEC_INTERRUPTED = 6      ! stopped because the dispatcher was interrupted (no verdict)
 integer,          parameter :: POLL_US          = 200000 ! poll interval of the children (microseconds)
 real,             parameter :: SAMPLE_S         = 1.     ! interval of the CPU and memory samples (seconds)
-character(len=*), parameter :: MARKER           = 'SIMPLE_TEST_EXECUTION' ! <dispatcher pid>.<execution index>
+character(len=*), parameter :: MARKER           = 'SIMPLE_TEST_EXECUTION' ! <dispatcher pid>.<run>.<execution index>
 
 abstract interface
     ! runs the test program prg under cline, in the calling process
@@ -64,7 +62,8 @@ type, extends(forked_process) :: dispatch_child
     procedure(test_route), pointer, nopass :: route       => null()
     character(len=32)                      :: prg         = ''
     character(len=1024)                    :: dir         = ''
-    character(len=32)                      :: mark        = '' ! the value of its marker
+    integer                                :: parent_pid  = 0
+    character(len=64)                      :: mark        = '' ! the value of its marker
     integer                                :: seed_offset = 0
     integer                                :: nthr        = 1
   contains
@@ -73,6 +72,7 @@ end type dispatch_child
 
 type :: test_dispatcher
     private
+    character(len=48)                 :: prefix = ''
     type(test_execution), allocatable :: execs(:)
     integer                           :: nexecs       = 0
     integer                           :: budget       = 1      ! cores
@@ -140,10 +140,9 @@ contains
     integer function processes_left( self, i )
         class(test_dispatcher), intent(in) :: self
         integer,                intent(in) :: i
-        integer,        allocatable :: pids(:), sids(:), marks(:)
-        integer(int64), allocatable :: ticks(:), rss(:)
-        call scan_proc(pids, sids, ticks, rss, marks)
-        processes_left = count(member(sids, marks, self%execs(i)%pid, i))
+        type(process_sample), allocatable :: rows(:)
+        call scan_proc(self%prefix, rows)
+        processes_left = count(member(rows%sid, rows%mark, self%execs(i)%pid, i))
     end function processes_left
 
     subroutine kill( self )
@@ -156,7 +155,7 @@ contains
     ! timed out. interrupted: SIGINT or SIGTERM stopped the dispatcher, which stopped every
     ! child group first; the executions never started are EXEC_NOT_RUN.
     subroutine run( self, route, interrupted )
-        use simple_syslib, only: simple_mkdir
+        use simple_syslib, only: simple_mkdir, monotonic_ns
         class(test_dispatcher), intent(inout) :: self
         procedure(test_route)                 :: route
         logical,                intent(out)   :: interrupted
@@ -165,7 +164,7 @@ contains
         logical,              allocatable :: queued(:), l_term(:), l_kill(:), l_deadline(:), l_stopped(:), l_reaped_kill(:)
         integer,              allocatable :: ncpus(:), prev_pid(:)
         real,                 allocatable :: mems(:), disks(:)
-        integer(int64),       allocatable :: prev_ticks(:)
+        integer(int64),       allocatable :: prev_ns(:)
         type(cmdline)  :: cline
         integer(int64) :: t_now, t_last_sample, rate
         integer        :: i, inext, nrunning, in_use, rc
@@ -195,11 +194,10 @@ contains
         ! the memory free now and the disk of the run directories: what the executions may take
         call resource_budgets(self%execs(1)%dir, mem_budget, disk_budget)
         disk_started = 0.
-        if( .not. proc_available() ) write(logfhandle,'(a)') '>>> DISPATCH: no /proc: the CPU and memory '//&
-            &'samples, the markers of processes outside the session and the processes left are not available'
+        write(self%prefix,'(i0,a,i0,a)') c_getpid(), '.', monotonic_ns(), '.'
         call system_clock(t_last_sample, rate)
-        ! the baseline every later sample of the CPU use differs from
-        call sample_sessions(SAMPLE_S)
+        ! No execution has started yet. Its first CPU sample counts from zero.
+        allocate(prev_pid(0), prev_ns(0))
         do
             ! start what fits
             if( .not. l_interrupted )then
@@ -291,7 +289,8 @@ contains
             children(iexec)%dir         = self%execs(iexec)%dir
             children(iexec)%seed_offset = self%execs(iexec)%seed_offset
             children(iexec)%nthr        = self%execs(iexec)%nthr
-            write(children(iexec)%mark,'(i0,a,i0)') c_getpid(), '.', iexec
+            children(iexec)%parent_pid = c_getpid()
+            write(children(iexec)%mark,'(a,i0)') trim(self%prefix), iexec
             write(logfhandle,'(a)') '>>> DISPATCH: start '//trim(self%execs(iexec)%label)
             call system_clock(t_start(iexec))
             call children(iexec)%start(name=string(trim(self%execs(iexec)%label)), cline=cline, new_session=.true.)
@@ -303,8 +302,7 @@ contains
             integer, intent(in) :: iexec
             integer(int64) :: t_end
             call system_clock(t_end)
-            ! nothing the child started outlives it; once the child is reaped (no non-reaping wait
-            ! outside Linux) its group may be another process's, so only its marked processes
+            ! If exit fell between waitid and waitpid, only the marker is safe after reaping.
             if( l_reaped_kill(iexec) ) call signal_execution(iexec, SIGKILL, l_group=.false.)
             self%execs(iexec)%wall      = real(t_end - t_start(iexec)) / real(rate)
             self%execs(iexec)%exit_code = children(iexec)%get_exit_code()
@@ -344,54 +342,53 @@ contains
         ! sig to every process of execution iexec, its group first (which it may still be making)
         ! unless l_group is .false.
         subroutine signal_execution( iexec, sig, l_group )
-            use unix, only: c_kill
+            use simple_posix, only: c_kill
             integer,           intent(in) :: iexec
             integer(c_int),    intent(in) :: sig
             logical, optional, intent(in) :: l_group
-            integer,        allocatable :: pids(:), sids(:), marks(:)
-            integer(int64), allocatable :: ticks(:), rss(:)
-            integer :: ip
+            type(process_sample), allocatable :: rows(:)
+            integer :: ip, leader
             logical :: l_grp
             l_grp = .true.
             if( present(l_group) ) l_grp = l_group
-            if( l_grp ) call children(iexec)%signal_group(sig)
-            call scan_proc(pids, sids, ticks, rss, marks)
-            do ip = 1, size(pids)
-                if( member(sids(ip), marks(ip), self%execs(iexec)%pid, iexec) ) rc = c_kill(int(pids(ip), c_pid_t), sig)
+            leader = 0
+            if( l_grp )then
+                call children(iexec)%signal_group(sig)
+                leader = self%execs(iexec)%pid
+            endif
+            call scan_proc(self%prefix, rows)
+            do ip = 1, size(rows)
+                if( member(rows(ip)%sid, rows(ip)%mark, leader, iexec) ) rc = c_kill(rows(ip)%pid, sig)
             enddo
         end subroutine signal_execution
 
-        ! the CPU use (cores over the last interval) and resident memory of each running execution
+        ! The CPU use (cores over the last interval) and resident memory of each running execution.
         subroutine sample_sessions( dt )
             real, intent(in) :: dt
-            integer,        allocatable :: pids(:), sids(:), marks(:)
-            integer(int64), allocatable :: ticks(:), rss(:)
-            integer(int64) :: dticks, mem
+            type(process_sample), allocatable :: rows(:)
+            integer(int64) :: cpu_ns, mem
             integer        :: iexec, ip, j
-            call scan_proc(pids, sids, ticks, rss, marks)
-            if( size(pids) == 0 ) return
+            call scan_proc(self%prefix, rows)
+            if( size(rows) == 0 ) return
             do iexec = 1, self%nexecs
                 if( self%execs(iexec)%state /= EXEC_RUNNING ) cycle
-                dticks = 0_int64
+                cpu_ns = 0_int64
                 mem    = 0_int64
-                do ip = 1, size(pids)
-                    if( .not. member(sids(ip), marks(ip), self%execs(iexec)%pid, iexec) ) cycle
-                    mem = mem + rss(ip)
-                    j = 0
-                    if( allocated(prev_pid) ) j = findloc(prev_pid, pids(ip), dim=1)
+                do ip = 1, size(rows)
+                    if( .not. member(rows(ip)%sid, rows(ip)%mark, self%execs(iexec)%pid, iexec) ) cycle
+                    mem = mem + rows(ip)%rss
+                    j = findloc(prev_pid, rows(ip)%pid, dim=1)
                     if( j > 0 )then
-                        dticks = dticks + max(0_int64, ticks(ip) - prev_ticks(j))
+                        cpu_ns = cpu_ns + max(0_int64, rows(ip)%cpu_ns - prev_ns(j))
                     else
-                        dticks = dticks + ticks(ip)
+                        cpu_ns = cpu_ns + rows(ip)%cpu_ns
                     endif
                 enddo
-                ! without a baseline (no /proc) the CPU use is not measured
-                if( allocated(prev_pid) ) self%execs(iexec)%peak_cpu = max(self%execs(iexec)%peak_cpu, &
-                    &real(dticks) / real(clock_ticks()) / dt)
+                self%execs(iexec)%peak_cpu = max(self%execs(iexec)%peak_cpu, real(cpu_ns) * 1.e-9 / dt)
                 self%execs(iexec)%peak_rss_gb = max(self%execs(iexec)%peak_rss_gb, real(mem) / 1024.**3)
             enddo
-            prev_pid   = pids
-            prev_ticks = ticks
+            prev_pid = rows%pid
+            prev_ns  = rows%cpu_ns
         end subroutine sample_sessions
 
     end subroutine run
@@ -441,31 +438,17 @@ contains
         endif
     end function next_to_start
 
-    ! what the executions may take together: 90 % of the memory available now (MemAvailable of
-    ! /proc/meminfo) and the space free on the file system of their directories (GiB); a budget
-    ! that cannot be read is unlimited
+    ! Reserve up to 90 % of available node memory and the disk space free on the run volume, in GiB.
     subroutine resource_budgets( dir, mem_budget, disk_budget )
-        use simple_syslib, only: fs_avail_bytes
+        use simple_syslib, only: fs_avail_bytes, get_node_mem_available_bytes
         character(len=*), intent(in)  :: dir
         real,             intent(out) :: mem_budget, disk_budget
-        character(len=256) :: line
-        integer(int64)     :: kib, avail
-        integer            :: funit, ios, slash
+        integer(int64) :: avail
+        integer        :: slash
         mem_budget  = huge(1.)
         disk_budget = huge(1.)
-        open(newunit=funit, file='/proc/meminfo', action='read', status='old', iostat=ios)
-        if( ios == 0 )then
-            do
-                read(funit,'(a)',iostat=ios) line
-                if( ios /= 0 ) exit
-                if( index(line, 'MemAvailable:') == 1 )then
-                    read(line(14:),*,iostat=ios) kib
-                    if( ios == 0 ) mem_budget = 0.9 * real(kib) / 1024.**2
-                    exit
-                endif
-            enddo
-            close(funit)
-        endif
+        avail = get_node_mem_available_bytes()
+        if( avail >= 0 ) mem_budget = 0.9 * real(avail) / 1024.**3
         ! the directory may not exist yet: its parent does
         slash = index(trim(dir), '/', back=.true.)
         if( slash > 1 )then
@@ -473,11 +456,6 @@ contains
             if( avail > 0_int64 ) disk_budget = real(avail) / 1024.**3
         endif
     end subroutine resource_budgets
-
-    ! whether /proc, which the markers, samples and the processes left are read from, exists
-    logical function proc_available()
-        inquire(file='/proc/self/stat', exist=proc_available)
-    end function proc_available
 
     function exec_state_name( state ) result( name )
         integer, intent(in) :: state
@@ -499,8 +477,8 @@ contains
     ! table and the log are flushed row by row), set the threads and the seed offset, run the test.
     subroutine execute_child( self, cline )
         !$ use omp_lib,        only: omp_set_num_threads
-        use unix,              only: c_open, c_dup2, c_close, O_WRONLY, O_CREAT, O_TRUNC, c_mode_t
-        use simple_syslib,     only: simple_chdir
+        use simple_posix,      only: c_open_log, c_dup2, c_close
+        use simple_syslib,     only: simple_chdir, parent_watchdog_start, parent_watchdog_stop
         use simple_test_utils, only: set_test_seed_offset, fix_test_seed
         class(dispatch_child), intent(inout) :: self
         class(cmdline),        intent(inout) :: cline
@@ -508,23 +486,10 @@ contains
         type(c_funptr)    :: prev
         integer(c_int)    :: fd, rc
         integer           :: status
-#if defined(__linux__)
-        interface
-            function c_prctl( option, arg2 ) bind(c, name='prctl') result( ierr )
-                import :: c_int, c_long
-                integer(c_int),  value :: option
-                integer(c_long), value :: arg2
-                integer(c_int) :: ierr
-            end function c_prctl
-        end interface
-        integer(c_int), parameter :: PR_SET_PDEATHSIG = 1
-        rc = c_prctl(PR_SET_PDEATHSIG, int(SIGKILL, c_long))
-#endif
         prev = c_signal(SIGTERM, c_funloc(on_child_term))
         call simple_chdir(trim(self%dir), status)
         if( status /= 0 ) error stop 'test dispatcher: cannot enter the run directory'
-        fd = c_open(trim(self%dir)//'/run.log'//c_null_char, ior(O_WRONLY, ior(O_CREAT, O_TRUNC)), &
-            &int(o'644', c_mode_t))
+        fd = c_open_log(trim(self%dir)//'/run.log'//c_null_char)
         if( fd < 0 ) error stop 'test dispatcher: cannot open run.log'
         rc = c_dup2(fd, 1_c_int)
         rc = c_dup2(fd, 2_c_int)
@@ -535,173 +500,45 @@ contains
         !$ call omp_set_num_threads(self%nthr)
         call set_test_seed_offset(self%seed_offset)
         call fix_test_seed
+        rc = parent_watchdog_start(self%parent_pid, 100_c_int, 125_c_int)
+        if( rc /= 0 ) error stop 'test dispatcher: cannot watch parent'
         call self%route(trim(self%prg), cline)
+        rc = parent_watchdog_stop()
+        if( rc /= 0 ) error stop 'test dispatcher: cannot join parent watchdog'
     end subroutine execute_child
 
-    ! every process of /proc: pid, session, CPU ticks (user and system), resident bytes, and the
-    ! execution index its marker names when this process dispatched it (0 otherwise)
-    subroutine scan_proc( pids, sids, ticks, rss, marks )
-        use unix, only: c_opendir, c_closedir, f_readdir, c_dirent
-        integer,        allocatable, intent(out) :: pids(:), sids(:), marks(:)
-        integer(int64), allocatable, intent(out) :: ticks(:), rss(:)
-        type(c_dirent), pointer :: entry
-        type(c_ptr)       :: dirp
-        character(len=32) :: dname
-        integer           :: pid, sid, ios, n, i, nmax, self_pid
-        integer(int64)    :: tck, mem
-        nmax = 4096
-        allocate(pids(nmax), sids(nmax), ticks(nmax), rss(nmax), marks(nmax))
-        n        = 0
-        self_pid = int(c_getpid())
-        dirp     = c_opendir('/proc'//c_null_char)
-        if( c_associated(dirp) )then
-            do
-                entry => f_readdir(dirp)
-                if( .not. associated(entry) ) exit
-                dname = ''
-                do i = 0, min(31, size(entry%d_name) - 1)
-                    if( entry%d_name(i) == c_null_char ) exit
-                    dname(i+1:i+1) = entry%d_name(i)
-                enddo
-                if( verify(trim(dname), '0123456789') /= 0 .or. len_trim(dname) == 0 ) cycle
-                read(dname,*,iostat=ios) pid
-                if( ios /= 0 ) cycle
-                if( .not. read_stat(pid, sid, tck, mem) ) cycle
-                if( n == nmax )then
-                    nmax  = 2 * nmax
-                    pids  = [pids,  pids]
-                    sids  = [sids,  sids]
-                    ticks = [ticks, ticks]
-                    rss   = [rss,   rss]
-                    marks = [marks, marks]
-                endif
-                n = n + 1
-                pids(n)  = pid
-                sids(n)  = sid
-                ticks(n) = tck
-                rss(n)   = mem
-                marks(n) = read_mark(pid, self_pid)
-            enddo
-            ios = c_closedir(dirp)
-        endif
-        pids  = pids(1:n)
-        sids  = sids(1:n)
-        ticks = ticks(1:n)
-        rss   = rss(1:n)
-        marks = marks(1:n)
+    ! Native snapshots return CPU nanoseconds and resident bytes on both platforms.
+    subroutine scan_proc( prefix, rows )
+        character(len=*),                  intent(in)  :: prefix
+        type(process_sample), allocatable, intent(out) :: rows(:)
+        integer :: n, capacity
+        capacity = 1024
+        do
+            allocate(rows(capacity))
+            n = c_process_samples(MARKER//'='//trim(prefix)//c_null_char, rows, capacity)
+            if( n < 0 ) THROW_HARD('test dispatcher: cannot sample processes')
+            if( n <= capacity ) exit
+            deallocate(rows)
+            capacity = 2 * capacity
+        enddo
+        rows = rows(1:n)
     end subroutine scan_proc
 
-    ! the execution index in the marker of process pid when dispatcher_pid set it, else 0; the
-    ! environment of a process is NUL-separated, and only another user's is unreadable
-    integer function read_mark( pid, dispatcher_pid )
-        use, intrinsic :: iso_c_binding, only: c_loc
-        use unix,                        only: c_open, c_read, c_close, O_RDONLY, c_mode_t
-        integer, intent(in) :: pid, dispatcher_pid
-        character(kind=c_char, len=4096), target      :: buf
-        character(len=:),                 allocatable :: env
-        character(len=48) :: fname, prefix
-        integer(c_int)    :: fd, rc
-        integer(c_size_t) :: n
-        integer           :: ios, pos, pend, idx
-        read_mark = 0
-        write(fname,'(a,i0,a)') '/proc/', pid, '/environ'
-        write(prefix,'(a,i0,a)') MARKER//'=', dispatcher_pid, '.'
-        fd = c_open(trim(fname)//c_null_char, O_RDONLY, 0_c_mode_t)
-        if( fd < 0 ) return
-        ! to its end, however long: a /proc file reports no size
-        env = ''
-        do
-            n = c_read(fd, c_loc(buf), int(len(buf), c_size_t))
-            if( n <= 0_c_size_t .or. n > int(len(buf), c_size_t) ) exit
-            env = env//buf(1:int(n))
-        enddo
-        rc = c_close(fd)
-        ! the variable starts the environment or follows a NUL
-        pos = index(achar(0)//env, achar(0)//trim(prefix))
-        if( pos == 0 ) return
-        pos  = pos + len_trim(prefix) - 1
-        pend = index(env(pos+1:), achar(0))
-        if( pend == 0 ) pend = len(env) - pos + 1
-        read(env(pos+1:pos+pend-1),*,iostat=ios) idx
-        if( ios == 0 ) read_mark = idx
-    end function read_mark
-
-    ! session, CPU ticks and resident bytes of one process, from /proc/<pid>/stat
-    logical function read_stat( pid, sid, tck, mem )
-        integer,        intent(in)  :: pid
-        integer,        intent(out) :: sid
-        integer(int64), intent(out) :: tck, mem
-        character(len=1024) :: line
-        character(len=32)   :: fname
-        character(len=1)    :: state
-        integer(int64)      :: f(21)
-        integer             :: funit, ios, pos
-        read_stat = .false.
-        sid = 0
-        tck = 0_int64
-        mem = 0_int64
-        write(fname,'(a,i0,a)') '/proc/', pid, '/stat'
-        open(newunit=funit, file=trim(fname), action='read', status='old', iostat=ios)
-        if( ios /= 0 ) return
-        read(funit,'(a)',iostat=ios) line
-        close(funit)
-        if( ios /= 0 ) return
-        ! the command name, in parentheses, may hold blanks: the fields start after its last ')'
-        pos = index(line, ')', back=.true.)
-        if( pos == 0 ) return
-        ! fields 3 to 24: state, ppid, pgrp, session, ..., utime (14), stime (15), ..., rss (24); not
-        ! further, rsslim (25) may exceed a signed 64-bit integer
-        read(line(pos+1:),*,iostat=ios) state, f
-        if( ios /= 0 ) return
-        ! a zombie has ended; it only waits to be reaped
-        if( state == 'Z' .or. state == 'X' ) return
-        sid = int(f(3))
-        tck = f(11) + f(12)
-        mem = f(21) * page_bytes()
-        read_stat = .true.
-    end function read_stat
-
-    integer(int64) function clock_ticks()
-        interface
-            function c_sysconf( name ) bind(c, name='sysconf')
-                import :: c_int, c_long
-                integer(c_int), value :: name
-                integer(c_long) :: c_sysconf
-            end function c_sysconf
-        end interface
-        integer(c_int), parameter :: SC_CLK_TCK = 2 ! Linux
-        clock_ticks = max(1_int64, int(c_sysconf(SC_CLK_TCK), int64))
-    end function clock_ticks
-
-    integer(int64) function page_bytes()
-        interface
-            function c_sysconf( name ) bind(c, name='sysconf')
-                import :: c_int, c_long
-                integer(c_int), value :: name
-                integer(c_long) :: c_sysconf
-            end function c_sysconf
-        end interface
-        integer(c_int), parameter :: SC_PAGESIZE = 30 ! Linux
-        page_bytes = max(1_int64, int(c_sysconf(SC_PAGESIZE), int64))
-    end function page_bytes
-
-    ! The environment every child and the workers it starts inherit, as CTest gives it: SIMPLE_PATH
-    ! the build this executable belongs to (the parent of its bin/, read from /proc/self/exe; else
-    ! the SIMPLE_PATH it was given), its bin/ and scripts/ first on PATH, the local queue.
+    ! Prefer the installation of the running executable, falling back to SIMPLE_PATH in a build tree.
     subroutine set_test_environment( simple_path )
+        use simple_syslib, only: self_exe_path
         character(len=:), allocatable, intent(out) :: simple_path
-        character(len=4096) :: exe, path
-        integer             :: n, status
-        logical             :: l_exists
+        character(len=4096) :: path
+        type(string)        :: exe
+        character(len=:), allocatable :: name
+        integer :: n, status
+        logical :: l_exists
         simple_path = ''
-        inquire(file='/proc/self/exe', exist=l_exists)
-        if( l_exists )then
-            n = readlink_self(exe)
-            if( n > 4 )then
-                ! .../bin/simple_test_exec
-                exe = exe(:index(exe(:n), '/', back=.true.) - 1)
-                if( exe(max(1,len_trim(exe)-3):len_trim(exe)) == '/bin' ) simple_path = exe(:len_trim(exe)-4)
-            endif
+        exe  = self_exe_path()
+        name = exe%to_char()
+        n    = index(name, '/', back=.true.)
+        if( n > 5 )then
+            if( name(n-4:n-1) == '/bin' ) simple_path = name(:n-5)
         endif
         if( len(simple_path) == 0 )then
             call get_environment_variable('SIMPLE_PATH', path, status=status)
@@ -719,27 +556,6 @@ contains
         ! share, read its environment before this point
         call put_env('GFORTRAN_UNBUFFERED_ALL', 'y')
     end subroutine set_test_environment
-
-    ! the target of /proc/self/exe in path; its length, or -1
-    integer function readlink_self( path )
-        character(len=*), intent(out) :: path
-        interface
-            function c_readlink( pathname, buf, bufsiz ) bind(c, name='readlink') result( n )
-                import :: c_char, c_long, c_size_t
-                character(kind=c_char), intent(in)  :: pathname(*)
-                character(kind=c_char), intent(out) :: buf(*)
-                integer(c_size_t), value :: bufsiz
-                integer(c_long) :: n
-            end function c_readlink
-        end interface
-        character(kind=c_char) :: buf(len(path))
-        integer                :: i
-        path = ''
-        readlink_self = int(c_readlink('/proc/self/exe'//c_null_char, buf, int(len(path), c_size_t)))
-        do i = 1, max(0, readlink_self)
-            path(i:i) = buf(i)
-        enddo
-    end function readlink_self
 
     subroutine put_env( name, val )
         character(len=*), intent(in) :: name, val

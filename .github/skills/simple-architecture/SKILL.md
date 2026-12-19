@@ -100,8 +100,10 @@ part. See `AI_notes/policies/3D/refine3D_policy.md` (sections 4 and 8) and
   `--exclude-tests`) through `scripts/run_fast_gate.sh`, after
   the static gate `scripts/check_tree.sh` (`scripts/simple_check.py --list` names its checks: test registry, `!@descr:` headers and one module
   per source, FLEX dependency DAG, guide imports, final-reconstruction cleanup, command-line chain, submodule
-  linkage, import tiers, visibility, only-lists, code forms, declaration layout), which runs under the build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy
-  section 4.5); a failed gate installs nothing. `.github/workflows/static_gate.yml` runs the static gate on every push,
+  linkage, import tiers, visibility, only-lists, code forms, declaration layout). Before configuration the static gate
+  uses `python3` if at least 3.7, otherwise the newest usable `python3.N` on PATH. `recompile.sh` prefers the
+  cached `SIMPLE_PYTHON3` when executable. The fast gate uses that cached interpreter (test policy section 4.5).
+  A failed gate installs nothing. `.github/workflows/static_gate.yml` runs the static gate on every push,
   whatever files it changes. `library` runs nightly; `highlevel` only when
   selected, or as a whole with `simple_test_exec test=nightly` (also
   `test=profile` over seeds and `test=identity` between run directories).

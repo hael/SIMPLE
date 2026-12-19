@@ -5,7 +5,7 @@
 ! resolution=0. The per-state stats, for up to MAX_STATES_SOLVE3D_MULTISTATE states, are those
 ! of the latest result and are emitted ('states') only once set_state_stats has set them.
 module simple_gui_metadata_stream_solve3D_multistate
-use unix,                     only: c_long, c_time
+use simple_timer,             only: timer_int_kind, simple_gettime
 use simple_error,             only: simple_exception
 use json_module,              only: json_core, json_value
 use simple_defs,              only: STDLEN
@@ -23,17 +23,17 @@ integer, parameter :: MAX_STATES_SOLVE3D_MULTISTATE = 20
 type, extends(gui_metadata_base) :: gui_metadata_stream_solve3D_multistate
     private
 
-    character(len=STDLEN) :: stage                                            = 'unknown'
-    integer               :: solve3D_stage                                    = 0       ! internal solve3D progress: 0=not started, 1=running, 2=complete
-    integer               :: refine_iteration                                 = 0       ! solve3D_addon passes started
-    integer               :: nstates                                          = 0       ! number of states being resolved
-    integer               :: particles_imported                               = 0       ! particles selected now
-    integer               :: particles_at_last_refine                         = 0       ! particles the latest run (solve3D, addon or final) took
-    integer               :: last_import_time                                 = 0       ! Unix timestamp of most recent import event
-    real                  :: resolution                                       = 0.0     ! overall current low-pass/resolution estimate
-    integer               :: state_populations(MAX_STATES_SOLVE3D_MULTISTATE) = 0
-    real                  :: state_resolutions(MAX_STATES_SOLVE3D_MULTISTATE) = 0.0
-    logical               :: l_states                                         = .false. ! set_state_stats has set the per-state stats
+    character(len=STDLEN)   :: stage                                            = 'unknown'
+    integer                 :: solve3D_stage                                    = 0       ! internal solve3D progress: 0=not started, 1=running, 2=complete
+    integer                 :: refine_iteration                                 = 0       ! solve3D_addon passes started
+    integer                 :: nstates                                          = 0       ! number of states being resolved
+    integer                 :: particles_imported                               = 0       ! particles selected now
+    integer                 :: particles_at_last_refine                         = 0       ! particles the latest run (solve3D, addon or final) took
+    integer(timer_int_kind) :: last_import_time                                 = 0       ! Unix timestamp of most recent import event
+    real                    :: resolution                                       = 0.0     ! overall current low-pass/resolution estimate
+    integer                 :: state_populations(MAX_STATES_SOLVE3D_MULTISTATE) = 0
+    real                    :: state_resolutions(MAX_STATES_SOLVE3D_MULTISTATE) = 0.0
+    logical                 :: l_states                                         = .false. ! set_state_stats has set the per-state stats
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -60,7 +60,7 @@ contains
         self%refine_iteration          = refine_iteration
         self%nstates                   = nstates
         if( particles_imported /= self%particles_imported ) &
-            self%last_import_time        = int(c_time(0_c_long))
+            self%last_import_time        = simple_gettime()
         self%particles_imported        = particles_imported
         self%particles_at_last_refine  = particles_at_last_refine
         self%resolution                = resolution
@@ -87,7 +87,7 @@ contains
         type(string),                                  intent(out) :: stage
         integer,                                       intent(out) :: solve3D_stage, refine_iteration, nstates
         integer,                                       intent(out) :: particles_imported, particles_at_last_refine
-        integer,                                       intent(out) :: last_import_time
+        integer(timer_int_kind),                       intent(out) :: last_import_time
         real,                                          intent(out) :: resolution
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
@@ -118,7 +118,7 @@ contains
             call json%add(json_ptr, 'nstates',                   self%nstates                   )
             call json%add(json_ptr, 'particles_imported',        self%particles_imported        )
             call json%add(json_ptr, 'particles_at_last_refine',  self%particles_at_last_refine  )
-            call json%add(json_ptr, 'last_import_time',          self%last_import_time          )
+            call json%add(json_ptr, 'last_import_time',          dble(self%last_import_time)          )
             call json%add(json_ptr, 'resolution',                dble(self%resolution)          )
             if( self%nstates > 0 .and. self%l_states ) then
                 call json%create_array(json_states_ptr, 'states')

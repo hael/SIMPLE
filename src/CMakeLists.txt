@@ -76,8 +76,6 @@ file(GLOB GNUFOR_src             "extlibs/gnufor/*.[Ff][90][08]")
 file(GLOB JSON_src               "extlibs/json/*.[Ff][90][08]")
 file(GLOB NETLIB_src             "extlibs/netlib/*.[Ff][90][08]")
 file(GLOB STARFILE_src           "extlibs/starfile/*.cpp")
-file(GLOB UNIX_src               "extlibs/unix/src/*.[Ff][90][08]")
-list(APPEND UNIX_src "extlibs/unix/src/unix_macro.c")
 file(GLOB CURL_src               "extlibs/curl/src/*.[Ff][90][08]" "extlibs/curl/src/*.c")
 file(GLOB CPLOT2D_src            "extlibs/CPlot2D/*.cpp" "extlibs/CPlot2D/*.[Ff][90][08]")
 file(GLOB_RECURSE UTILS_src      "utils/*.[Ff][90][08]")
@@ -106,7 +104,6 @@ set(SIMPLE_VENDOR_SOURCES
     ${JSON_src}
     ${NETLIB_src}
     ${STARFILE_src}
-    ${UNIX_src}
     ${CURL_src}
     ${CPLOT2D_src}
     ${JPG_src}

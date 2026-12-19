@@ -17,7 +17,7 @@ contains
         type(cmdline)           :: cline
         integer                 :: cmdstat, cmdlen, pos
         integer(timer_int_kind) :: t0
-        real(timer_int_kind)    :: rt_exec
+        real(dp)                :: rt_exec
         logical                 :: l_silent
         t0 = tic()
         call get_command_argument(1, xarg, cmdlen, cmdstat)
@@ -49,7 +49,7 @@ contains
         character(len=STDLEN)   :: prg
         type(cmdline)           :: cline
         integer(timer_int_kind) :: t0
-        real(timer_int_kind)    :: rt_exec
+        real(dp)                :: rt_exec
         logical                 :: l_silent
         t0 = tic()
         call extract_prg_from_line(job_arg_line, prg)

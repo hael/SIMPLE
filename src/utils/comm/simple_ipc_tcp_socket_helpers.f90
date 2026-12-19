@@ -1,22 +1,19 @@
 !@descr: low-level POSIX socket helpers shared by the IPC TCP client and server (poll, accept, liveness)
 module simple_ipc_tcp_socket_helpers
-use iso_c_binding
-use unix, only: c_accept, c_null_ptr, c_socklen_t
+use, intrinsic :: iso_c_binding, only: c_int, c_short
+use simple_posix,                only: c_accept
 implicit none
 
-integer, parameter, public :: TCP_MAX_MSG = 1460 ! 1500 MTU - 20 IP header - 20 TCP header
+public :: TCP_MAX_MSG, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL
+public :: c_pollfd, fd_is_healthy, poll_fds, accept_connection
+private
 
-! POSIX poll event flags
-integer(kind=c_short), parameter, public :: POLLIN   = 1_c_short
-integer(kind=c_short), parameter, public :: POLLOUT  = 4_c_short
-integer(kind=c_short), parameter, public :: POLLERR  = 8_c_short  ! Linux POLLERR
-integer(kind=c_short), parameter, public :: POLLHUP  = 16_c_short ! Linux POLLHUP
-integer(kind=c_short), parameter, public :: POLLNVAL = 32_c_short ! Linux POLLNVAL (invalid fd)
-
-public :: c_pollfd
-public :: fd_is_healthy
-public :: poll_fds
-public :: accept_connection
+integer,          parameter                                  :: TCP_MAX_MSG = 1460 ! 1500 MTU - 20 IP header - 20 TCP header
+integer(c_short), bind(c, name="simple_pollin"), protected   :: POLLIN
+integer(c_short), bind(c, name="simple_pollout"), protected  :: POLLOUT
+integer(c_short), bind(c, name="simple_pollerr"), protected  :: POLLERR
+integer(c_short), bind(c, name="simple_pollhup"), protected  :: POLLHUP
+integer(c_short), bind(c, name="simple_pollnval"), protected :: POLLNVAL
 
 ! POSIX struct pollfd — one entry per fd passed to poll(2).
 type, bind(c) :: c_pollfd
@@ -25,30 +22,21 @@ type, bind(c) :: c_pollfd
     integer(kind=c_short) :: revents = 0_c_short ! events returned by poll()
 end type c_pollfd
 
-private
-
-integer(kind=c_int), parameter :: MSG_PEEK     = 2_c_int  ! POSIX MSG_PEEK
-integer(kind=c_int), parameter :: MSG_DONTWAIT = 64_c_int ! Linux MSG_DONTWAIT
-
-! Direct C bindings for POSIX poll(2) and recv(2).
 interface
 
-    function c_poll(fds, nfds, timeout) result(rc) bind(c, name='poll')
-        import :: c_int, c_long, c_pollfd
+    function c_poll(fds, nfds, timeout) result(rc) bind(c, name='simple_poll')
+        import :: c_int, c_pollfd
         type(c_pollfd), intent(inout) :: fds(*)
-        integer(kind=c_long), value :: nfds    ! nfds_t = unsigned long on Linux
-        integer(kind=c_int),  value :: timeout ! milliseconds; -1 = block, 0 = nowait
+        integer(kind=c_int), value :: nfds
+        integer(kind=c_int), value :: timeout ! milliseconds; -1 = block, 0 = nowait
         integer(kind=c_int) :: rc
     end function c_poll
 
-    function c_recv(sockfd, buf, len, flags) result(nr) bind(c, name='recv')
-        import :: c_int, c_ptr, c_size_t
-        integer(kind=c_int),    value :: sockfd
-        type(c_ptr),            value :: buf
-        integer(kind=c_size_t), value :: len
-        integer(kind=c_int),    value :: flags
-        integer(kind=c_size_t) :: nr ! ssize_t; EOF=0, error wraps to large positive
-    end function c_recv
+    function c_socket_peek(fd) result(has_data) bind(c, name='simple_socket_peek')
+        import :: c_int
+        integer(c_int), value :: fd
+        integer(c_int) :: has_data
+    end function c_socket_peek
 
 end interface
 
@@ -63,26 +51,20 @@ contains
     ! This routine never consumes payload bytes from the socket.
     logical function fd_is_healthy( fd )
         integer(kind=c_int), intent(in) :: fd
-        character(kind=c_char), target :: peek_buf(1)
-        type(c_pollfd)         :: pfd(1)
-        integer(kind=c_int)    :: rc
-        integer(kind=c_size_t) :: nr
+        type(c_pollfd) :: pfd(1)
+        integer(c_int) :: rc
         fd_is_healthy = .false.
         if( fd < 0 ) return
         pfd(1)%fd      = fd
         pfd(1)%events  = POLLIN
         pfd(1)%revents = 0_c_short
-        rc = c_poll(pfd, 1_c_long, 0_c_int)
+        rc = c_poll(pfd, 1_c_int, 0_c_int)
         if( rc < 0 )                                       return ! poll error
         if( iand(pfd(1)%revents, POLLNVAL) /= 0_c_short )  return ! fd not open
         if( iand(pfd(1)%revents, POLLERR)  /= 0_c_short )  return ! socket error
         if( iand(pfd(1)%revents, POLLHUP)  /= 0_c_short )  return ! peer closed (RST/FIN)
         if( iand(pfd(1)%revents, POLLIN)   /= 0_c_short ) then
-            ! Readable: could be data or EOF — peek one byte to distinguish.
-            ! MSG_DONTWAIT ensures we never block; EOF gives nr==0.
-            ! Errors from c_recv (ssize_t -1) wrap into a large c_size_t value.
-            nr = c_recv(fd, c_loc(peek_buf), 1_c_size_t, ior(MSG_PEEK, MSG_DONTWAIT))
-            if( nr == 0_c_size_t .or. nr > 1_c_size_t ) return ! EOF or recv error
+            if( c_socket_peek(fd) == 0 ) return
         end if
         fd_is_healthy = .true.
     end function fd_is_healthy
@@ -109,7 +91,7 @@ contains
             fds(i)%events  = POLLIN
             fds(i)%revents = 0_c_short
         end do
-        rc     = c_poll(fds, int(n, c_long), int(timeout_ms, c_int))
+        rc     = c_poll(fds, int(n, c_int), int(timeout_ms, c_int))
         nready = int(rc)
     end subroutine poll_fds
 
@@ -118,7 +100,7 @@ contains
     function accept_connection( fd ) result( conn_fd )
         integer(kind=c_int), intent(in) :: fd
         integer(kind=c_int) :: conn_fd
-        conn_fd = c_accept(fd, c_null_ptr, int(0, c_socklen_t))
+        conn_fd = c_accept(fd)
     end function accept_connection
 
 end module simple_ipc_tcp_socket_helpers

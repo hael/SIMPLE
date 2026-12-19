@@ -20,7 +20,7 @@ contains
         type(parameters)        :: params
         type(builder)           :: build
         integer(timer_int_kind) :: t_init
-        real(timer_int_kind)    :: rt_init
+        real(dp)                :: rt_init
         rt_init = 0.
         if( L_BENCH_GLOB ) t_init = tic()
         call cline%set('oritype', 'ptcl2D')
@@ -49,18 +49,18 @@ contains
         use simple_starproject,  only: starproject
         use simple_stream_utils, only: terminate_stream
         !$ use omp_lib,          only: omp_set_num_threads
-        class(parameters),    intent(inout) :: params
-        class(builder),       intent(inout) :: build
-        class(cmdline),       intent(inout) :: cline
-        real(timer_int_kind), intent(in)    :: rt_init
-        integer,              intent(in)    :: nthr
-        logical, optional,    intent(in)    :: prev_frcs
+        class(parameters), intent(inout) :: params
+        class(builder),    intent(inout) :: build
+        class(cmdline),    intent(inout) :: cline
+        real(dp),          intent(in)    :: rt_init
+        integer,           intent(in)    :: nthr
+        logical, optional, intent(in)    :: prev_frcs
         real, allocatable :: states(:)
         type(starproject)       :: starproj
         integer                 :: iter, io_stat, fnr
         integer(timer_int_kind) :: t_tot, t_phase
-        real(timer_int_kind)    :: rt_reduce_partials, rt_classdoc, rt_write_cavgs
-        real(timer_int_kind)    :: rt_export_star, rt_project_update, rt_cleanup, rt_tot
+        real(dp)                :: rt_reduce_partials, rt_classdoc, rt_write_cavgs
+        real(dp)                :: rt_export_star, rt_project_update, rt_cleanup, rt_tot
         if( L_BENCH_GLOB )then
             rt_reduce_partials= 0.
             rt_classdoc       = 0.

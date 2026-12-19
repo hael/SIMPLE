@@ -2,7 +2,7 @@
 ! Serves both initial picking (p03) and reference picking (p04). set() derives micrographs_rejected
 ! and particles_per_mic, and stamps last_micrograph_imported (Unix time) when the import count changes.
 module simple_gui_metadata_stream_picking
-use unix,                     only: c_long, c_time
+use simple_timer,             only: timer_int_kind, simple_gettime
 use json_module,              only: json_core, json_value
 use simple_defs,              only: STDLEN
 use simple_string,            only: string
@@ -17,14 +17,14 @@ private
 
 type, extends(gui_metadata_base) :: gui_metadata_stream_picking
     private
-    character(len=STDLEN) :: stage                    = 'unknown'
-    integer               :: micrographs_imported     = 0 ! total micrographs received from import
-    integer               :: micrographs_accepted     = 0 ! micrographs passing acceptance criteria
-    integer               :: micrographs_rejected     = 0 ! micrographs_imported - micrographs_accepted
-    integer               :: particles_extracted      = 0 ! total particles picked across accepted mics
-    integer               :: particles_per_mic        = 0 ! average particles per accepted micrograph
-    integer               :: last_micrograph_imported = 0 ! Unix timestamp of most recent import event
-    integer               :: box_size                 = 0 ! particle box size in pixels
+    character(len=STDLEN)   :: stage                    = 'unknown'
+    integer                 :: micrographs_imported     = 0 ! total micrographs received from import
+    integer                 :: micrographs_accepted     = 0 ! micrographs passing acceptance criteria
+    integer                 :: micrographs_rejected     = 0 ! micrographs_imported - micrographs_accepted
+    integer                 :: particles_extracted      = 0 ! total particles picked across accepted mics
+    integer                 :: particles_per_mic        = 0 ! average particles per accepted micrograph
+    integer(timer_int_kind) :: last_micrograph_imported = 0 ! Unix timestamp of most recent import event
+    integer                 :: box_size                 = 0 ! particle box size in pixels
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -46,7 +46,7 @@ contains
         self%l_assigned           = .true.
         self%stage                = stage%to_char()
         if( micrographs_imported /= self%micrographs_imported ) &
-            self%last_micrograph_imported = int(c_time(0_c_long))
+            self%last_micrograph_imported = simple_gettime()
         self%micrographs_imported = micrographs_imported
         self%micrographs_accepted = micrographs_accepted
         self%particles_extracted  = particles_extracted
@@ -66,7 +66,8 @@ contains
         type(string),                       intent(out) :: stage
         integer,                            intent(out) :: micrographs_imported, micrographs_accepted
         integer,                            intent(out) :: micrographs_rejected, particles_extracted
-        integer,                            intent(out) :: particles_per_mic, last_micrograph_imported
+        integer,                            intent(out) :: particles_per_mic
+        integer(timer_int_kind),            intent(out) :: last_micrograph_imported
         integer,                            intent(out) :: box_size
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
@@ -96,7 +97,7 @@ contains
             call json%add(json_ptr, 'micrographs_rejected',     self%micrographs_rejected     )
             call json%add(json_ptr, 'particles_extracted',      self%particles_extracted      )
             call json%add(json_ptr, 'particles_per_mic',        self%particles_per_mic        )
-            call json%add(json_ptr, 'last_micrograph_imported', self%last_micrograph_imported )
+            call json%add(json_ptr, 'last_micrograph_imported', dble(self%last_micrograph_imported) )
             call json%add(json_ptr, 'box_size',                 self%box_size                 )
         else
             nullify(json_ptr)

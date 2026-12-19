@@ -87,14 +87,6 @@ interface
         integer(c_int) :: fsync
     end function fsync
 
-    ! For float parsing only!
-    function sscanf(str, fmt, val) bind(C, name="sscanf")
-        use iso_c_binding, only: c_int, c_char, c_float
-        character(kind=c_char,len=1), dimension(*), intent(in)  :: str, fmt
-        real(kind=c_float),                         intent(out) :: val
-        integer(kind=c_int) :: sscanf
-    end function sscanf
-
 end interface
 
 ! SIMPLE_POSIX.c commands
@@ -695,6 +687,15 @@ contains
                 avail = -1_8
         end select
     end function fs_avail_bytes
+
+    ! Available physical memory on the node, or -1 if the survey failed.
+    integer(int64) function get_node_mem_available_bytes() result( avail )
+        integer(int64) :: total, used
+        total = get_node_mem_total_bytes()
+        used  = get_node_mem_in_use_bytes()
+        avail = -1_int64
+        if( total > 0 .and. used >= 0 ) avail = max(0_int64, total - used)
+    end function get_node_mem_available_bytes
 
     ! How many files to read from concurrently, given nreq are available.
     !  A property of the storage, not the CPU, so never nthr_glob: concurrent readers thrash a

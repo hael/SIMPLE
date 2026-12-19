@@ -1,6 +1,6 @@
 !@descr: library-tier end-to-end tests of the flex_pca application on a deterministic two-state phantom
 ! The fixture exercises the production shared-memory commander path, and once more with a covariance box
-! below the native one (the delivered maps stay at the native box).
+! below the native one and a plane cache (the delivered maps stay at the native box).
 ! It uses a project-backed simulation because publication is part of the application contract: state maps,
 ! state weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
 ! state-count, chance-separation, same-frame map ordering and weight-set consistency are independent guards.
@@ -98,6 +98,7 @@ contains
         allocate(cline, flex_pca)
         result = arm_result()
         call configure_flex_pca_phantom(cline, truth_mean, 1, NTHR, box_crop=box_crop)
+        if( box_crop < BOX ) call cline%set('cache_dir', trim(CWD_GLOB))
         call set_fixed_seed(SEED_APP, propagate=.true.)
         ! the run leaves the process's OpenMP nesting level as it found it
         !$ levels_saved = omp_get_max_active_levels()

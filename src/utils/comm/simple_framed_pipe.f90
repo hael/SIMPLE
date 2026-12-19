@@ -6,7 +6,7 @@
 ! that is gone is reported instead of raising SIGPIPE. The descriptors are the caller's: nothing here closes them.
 module simple_framed_pipe
 use, intrinsic :: iso_c_binding, only: c_char, c_int, c_long, c_size_t, c_loc, c_sizeof
-use unix,                        only: c_read, c_write, c_usleep, EAGAIN, EWOULDBLOCK, EINTR, EPIPE
+use simple_posix,                only: c_read, c_write, c_usleep, EAGAIN, EWOULDBLOCK, EINTR, EPIPE
 use simple_syslib,               only: write_nosigpipe
 implicit none
 

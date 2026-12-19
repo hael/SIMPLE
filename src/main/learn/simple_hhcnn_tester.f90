@@ -1042,7 +1042,7 @@ contains
         real(dp)                :: lsum, fsum
         integer                 :: i, j, k, idir, isample, ntr, nte, irot, pp, q, nrots, ib, i0, i1, nb
         integer(timer_int_kind) :: t0
-        real(timer_int_kind)    :: t_data, t_train
+        real(dp)                :: t_data, t_train
         t0 = tic()
         call cline%set('box',     real(BOX))
         call cline%set('smpd',    SMPD)

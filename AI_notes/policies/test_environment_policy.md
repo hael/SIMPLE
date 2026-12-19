@@ -40,7 +40,10 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 
 **The fast gate is part of the build.** The build scripts and Pixi run
 `scripts/check_tree.sh` before compilation, including when tests are excluded.
-This static gate tests the formatter, compiler selection, build scripts and
+If CMake is missing, the static gate runs the independent checks first.
+A broken rule still fails with status 1. Otherwise the gate reports the
+compiler selection tests as `NOT RUN` (status 2).
+It tests the formatter, compiler selection, build scripts and
 compiler probe, then runs the checks shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
 `guide_imports`, `omp_allocatable`, `submodule_linkage`, `import_tiers`, `comment_refs`, `optional_last`,
 `code_forms`, `use_only`, `visibility`, `decl_layout`) and SIMPLE's own (`test_registry`, `flex_dag`, `final_rec_cleanup`,
@@ -228,10 +231,10 @@ simple_test_exec test=nightly                           # the whole high-level s
 `./run_tests.sh` reruns tests from an existing build without configuring or
 compiling; it runs the fast gate when given no mode, and takes
 `--build-dir <dir>`. `make check` in the build directory runs the same fast gate
-as the compile scripts. The day-to-day loop in an existing `build/` is
-`./recompile.sh` runs the static checks, `make -C build -j<n>`, `scripts/run_fast_gate.sh build --after-static`, then
-`make -C build -j<n> install`, with cmake rerun first when a source file under
-`src/` was added or removed (the library globs its sources at configure time);
+as the compile scripts. For day-to-day work in an existing `build/`, use
+`./recompile.sh`. It runs the static checks, `make -C build -j<n>`, `scripts/run_fast_gate.sh build --after-static`, then
+`make -C build -j<n> install`. It reruns CMake before compilation when a source file under
+`src/` was added or removed (the library globs its sources at configure time).
 `--no-gate` skips the post-build tests and keeps the static checks. The compile scripts run that sequence from a
 fresh directory. `simple_test_exec` parses its command line against the
 generated argument vocabulary, so a key that only the front door reads
@@ -330,12 +333,19 @@ They run every test execution as a child process of the test dispatcher
   dispatcher inherited as ignored (`nohup`, a background job) stays ignored. A
   child dies with a dispatcher killed outright (SIGKILL); the workers of such
   a child may then outlive it.
-- **Linux only**: the markers of processes outside a session, the CPU and
-  memory samples and the count of processes left read `/proc`, and the exit
-  of a child is detected without reaping it by `waitid` with `WNOWAIT`.
-  Elsewhere the dispatcher says so when it starts, signals the session alone
-  and kills after reaping; the dispatcher's own tests skip the probes that
-  need `/proc`.
+- On Linux and macOS, `waitid` with `WNOWAIT` observes an exit before the
+  dispatcher reaps the child. If the child exits between the observation
+  and reaping, the dispatcher signals only marked processes afterwards.
+  Each marker identifies the dispatcher, the run and the execution.
+  The native process sampler reads Linux `/proc` or macOS `libproc` and
+  `sysctl`. It returns CPU nanoseconds and resident bytes. A child watches
+  its parent through the same watchdog as a resident lane.
+- Processes that start a new session must inherit the marker and expose it
+  to the dispatcher. Process snapshots show the environment at exec. A
+  session probe starts a `forked_process` and executes `simple_test_exec`
+  again so the marker set after the dispatcher's fork is visible. macOS
+  can hide a protected system program's environment. The probes also check
+  the separate group by its recorded PID, independently of the marker scan.
 - **Known limits.** Largest-first packing starts the long one-thread
   workflows (`simulated_workflow_*`, reservations of 2 and 3) after every
   larger reservation, so on 24 cores they set the nightly's wall time (about
@@ -803,10 +813,13 @@ Before asking for a build:
 - **The ledger.** `scripts/house_ledger.txt` lists, per rule and file, the findings that predate the rule. More than
   the entry fails the gate. Fewer passes with a note, and `scripts/house/check.py --lower` lowers the entries in the
   same change. An entry is never raised, and a rule enters the ledger once (`--freeze`).
-- The gate and the build run their Python scripts with the interpreter CMake
-  found (`find_package(Python3 3.7 ...)` in the top-level `CMakeLists.txt`,
-  `SIMPLE_PYTHON3` in the build's cache), never the `python3` on `PATH` (3.6 on
-  the Linux build machines). A script they run uses the standard library and
+- The configured build and fast gate use the interpreter CMake found
+  (`find_package(Python3 3.7 ...)` in the top-level `CMakeLists.txt`,
+  `SIMPLE_PYTHON3` in the build's cache). `recompile.sh` passes that interpreter
+  to the static gate if it is executable. Before configuration, or when the
+  cached interpreter is missing, the static gate uses `python3` if it is at
+  least 3.7, otherwise the newest usable `python3.N` on `PATH`.
+  A script they run uses the standard library and
   nothing newer than that floor; using something newer raises the floor in the
   same change, to a version every build machine has. A run on a machine with a
   newer Python does not show a breach.
@@ -1027,7 +1040,9 @@ minutes after the push. A newer push cancels the build of an older one.
   macOS a Debug build with `./compile_debug.sh` and the NICE GUI with
   `./compile_gui.sh`. Every configuration uses
   SIMPLE's bundled OpenBLAS. Each compile script runs the fast gate before
-  installing. After `./compile_gui.sh` it runs the NICE Django suite in the GUI
+  installing. On Linux the Debug build also runs `unit_ipc` with an unlimited
+  stack to exercise native listener creation. After `./compile_gui.sh` it runs
+  the NICE Django suite in the GUI
   build's venv: `cd nice && DJANGO_SETTINGS_MODULE=nice_project.settings_local
   ../build/nice/venv/bin/python3 manage.py test nice_lite`.
 - `ci_test.yml` runs the longer labels as a matrix of groups, each a job of its

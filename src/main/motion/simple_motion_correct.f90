@@ -74,8 +74,8 @@ type(motion_model) :: mmodel
 logical                 :: L_BENCH = .false.
 integer(timer_int_kind) :: t_read, t_cure, t_forctf, t_mic, t_fft_clip, t_patched, t_patched_forctf, t_patched_mic
 integer(timer_int_kind) :: t_correct_iso_init, t_correct_iso_transfmat,  t_correct_iso_align, t_dose, t_new, t_, t_mic2spec
-real(timer_int_kind)    :: rt_read, rt_cure, rt_forctf, rt_mic, rt_fft_clip, rt_patched, rt_patched_forctf, rt_patched_mic, rt_aniso_align
-real(timer_int_kind)    :: rt_correct_iso_init, rt_correct_iso_transfmat, rt_correct_iso_align, rt_dose, rt_new, rt_align_poly
+real(dp)                :: rt_read, rt_cure, rt_forctf, rt_mic, rt_fft_clip, rt_patched, rt_patched_forctf, rt_patched_mic, rt_aniso_align
+real(dp)                :: rt_correct_iso_init, rt_correct_iso_transfmat, rt_correct_iso_align, rt_dose, rt_new, rt_align_poly
 
 contains
 

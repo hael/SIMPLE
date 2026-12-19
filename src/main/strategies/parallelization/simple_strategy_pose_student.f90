@@ -108,8 +108,8 @@ contains
         integer(int64), allocatable :: statbuf(:)
         integer(int64)              :: key(POLAR_FEATS_NHEAD), mtime, vol_hash
         integer(timer_int_kind)     :: t0, t_all
-        real(timer_int_kind)        :: rt_prep, rt_batch, rt_fill, rt_rows, rt_all, rt_train, rt_cand(size(STUDENT_WIDTHS))
-        real(timer_int_kind)        :: rt_heldpred(size(STUDENT_WIDTHS)), rt_boot(size(STUDENT_WIDTHS)), rt_write, rt_kept
+        real(dp)                    :: rt_prep, rt_batch, rt_fill, rt_rows, rt_all, rt_train, rt_cand(size(STUDENT_WIDTHS))
+        real(dp)                    :: rt_heldpred(size(STUDENT_WIDTHS)), rt_boot(size(STUDENT_WIDTHS)), rt_write, rt_kept
         type(student_train_profile) :: prof_cand(size(STUDENT_WIDTHS))
         integer(timer_int_kind)     :: tb
         integer                     :: ntried, ntry, widths(size(STUDENT_WIDTHS)), planes
@@ -317,7 +317,7 @@ contains
         call build%pftc%kill
         call build%esig%kill
         write(logfhandle,'(A,F9.2,A,F9.2,A)') '>>> POSE STUDENT ROWS: fill ', rt_fill, ' s wall, ', &
-            &rt_fill / real(nptcls,timer_int_kind) * 1000., ' ms per particle'
+            &rt_fill / real(nptcls,dp) * 1000., ' ms per particle'
         if( .not. replay ) call report_audit
         if( l_mode )then
             ! the mode's pass: each row's best pose to the particle field and beside the rows; no student
@@ -499,7 +499,7 @@ contains
             call fopen(pose_unit, fname_poses, status='replace', action='write', iostat=io_stat)
             call fileiochk('pose_posterior_mode; open '//fname_poses%to_char(), io_stat)
             write(pose_unit,'(A,2(1X,ES14.6))') '# iptcl e1 e2 e3 x y iproj lmin ; cost_s_per_ptcl fill, setup+particles+fill:', &
-                &rt_fill / real(nptcls,timer_int_kind), (rt_prep + rt_batch + rt_fill) / real(nptcls,timer_int_kind)
+                &rt_fill / real(nptcls,dp), (rt_prep + rt_batch + rt_fill) / real(nptcls,dp)
             do i_here = 1,nptcls
                 if( mode_all(i_here) < 1 ) cycle
                 call build%spproj_field%set_euler(pinds(i_here), pose_m(:,i_here))
@@ -534,7 +534,7 @@ contains
             write(head_unit,'(A,F10.3)')  'time_fill_s=', rt_fill
             write(head_unit,'(A,F10.3)')  'time_rows_s=', rt_rows
             write(head_unit,'(A,F10.3)')  'time_total_s=', rt_all
-            write(head_unit,'(A,F12.5)')  'fill_s_per_ptcl=', rt_fill / real(nptcls,timer_int_kind)
+            write(head_unit,'(A,F12.5)')  'fill_s_per_ptcl=', rt_fill / real(nptcls,dp)
             call write_audit_keys(head_unit)
             call write_fill_profile_bench(head_unit, 'rows', profile, params%nstates)
             call fclose(head_unit)
@@ -616,7 +616,7 @@ contains
             write(fnr,'(a,1x,f0.2)') 'designs, choice and kept model                 :', rt_train
             write(fnr,'(a,1x,f0.2)') 'total time                                     :', rt_all
             write(fnr,'(a,1x,f0.2)') '% accounted for                                :', 100. * real(rt_prep + rt_batch + rt_fill + &
-                &rt_rows + real(rt_designs) + rt_write + rt_kept) / max(rt_all, real(1.e-9,timer_int_kind))
+                &rt_rows + real(rt_designs) + rt_write + rt_kept) / max(rt_all, 1.e-9_dp)
             write(fnr,'(a)') ''
             call write_fill_profile_bench(fnr, 'rows', profile, params%nstates)
             call fclose(fnr)
@@ -869,8 +869,8 @@ contains
             write(head_unit,'(A,F10.3)')  'time_rows_feats_s=', rt_rows
             write(head_unit,'(A,F10.3)')  'time_train_s=', rt_train
             write(head_unit,'(A,F10.3)')  'time_total_s=', rt_all
-            write(head_unit,'(A,F12.5)')  'fill_s_per_ptcl=', rt_fill / real(nptcls,timer_int_kind)
-            write(head_unit,'(A,F12.5)')  'total_s_per_ptcl=', rt_all / real(nptcls,timer_int_kind)
+            write(head_unit,'(A,F12.5)')  'fill_s_per_ptcl=', rt_fill / real(nptcls,dp)
+            write(head_unit,'(A,F12.5)')  'total_s_per_ptcl=', rt_all / real(nptcls,dp)
             write(head_unit,'(A,A)')      'model=', params%fname%to_char()
             write(head_unit,'(A,A)')      'student_arch=',trim(params%student_arch)
             write(head_unit,'(A,I0)')     'student_width=', widths(iw_best)
@@ -1013,8 +1013,8 @@ contains
         type(polar_feats)       :: feats
         type(string)            :: base, fname_pred
         integer(timer_int_kind) :: t0, t_all
-        real(timer_int_kind)    :: rt_prep, rt_batch, rt_pred, rt_all, rt_table, rt_write, rt_chkout
-        real(timer_int_kind)    :: rt_sk
+        real(dp)                :: rt_prep, rt_batch, rt_pred, rt_all, rt_table, rt_write, rt_chkout
+        real(dp)                :: rt_sk
         type(string)            :: fname_times
         logical                 :: l_reg, l_rebuilt
         integer(int64)          :: clock_rate
@@ -1280,10 +1280,10 @@ contains
             &', mean confidence ', conf_sum / real(nptcls,dp), ', mean cone radius ', radius_sum / real(nptcls,dp), ' deg'
         write(logfhandle,'(A,F9.2,A,F9.2,A,F9.2,A,F9.2,A)') '>>> POSE STUDENT PREDICTION: prep ', rt_prep, ' s, particles ', &
             &rt_batch, ' s, features and forward ', rt_pred, ' s, total ', rt_all, ' s'
-        write(logfhandle,'(A,F9.3,A)') '>>> POSE STUDENT PREDICTION: ', rt_pred / real(nptcls,timer_int_kind) * 1000., &
+        write(logfhandle,'(A,F9.3,A)') '>>> POSE STUDENT PREDICTION: ', rt_pred / real(nptcls,dp) * 1000., &
             &' ms per particle (features and forward)'
         if( l_reg )then
-            write(logfhandle,'(A,F9.3,A)') '>>> POSE STUDENT ALIGNMENT: ', rt_sk / real(nptcls,timer_int_kind) * 1000., &
+            write(logfhandle,'(A,F9.3,A)') '>>> POSE STUDENT ALIGNMENT: ', rt_sk / real(nptcls,dp) * 1000., &
                 &' ms per particle over the cone'
         endif
         ! the wall times of the prediction and of the alignment, for the validation's costs
@@ -1362,7 +1362,7 @@ contains
             write(fnr,'(a,1x,f0.2)') 'shift check table                    :', rt_chkout
             write(fnr,'(a,1x,f0.2)') 'total time                           :', rt_all
             write(fnr,'(a,1x,f0.2)') '% accounted for                      :', 100. * (rt_prep + rt_batch + rt_pred + &
-                &rt_sk + rt_table + rt_write + rt_chkout) / max(rt_all, real(1.e-9,timer_int_kind))
+                &rt_sk + rt_table + rt_write + rt_chkout) / max(rt_all, 1.e-9_dp)
             write(fnr,'(a)') ''
             write(fnr,'(a)') '*** PREDICTION STEPS (thread-seconds, ms per particle) ***'
             do k = 1,TH_NSTEPS

@@ -1,18 +1,21 @@
 !@descr: unit tests for simple_persistent_worker_server
-! The whole suite needs the listener thread, so the macOS build (__FreeBSD__) skips it.
 module simple_persistent_worker_server_tester
-use simple_persistent_worker_server,       only: persistent_worker, persistent_worker_server, TCP_BUFSZ,&
+use, intrinsic :: iso_c_binding,            only: c_char, c_ptr, c_funloc, c_loc, c_f_pointer, c_null_char, c_associated
+use simple_posix,                           only: c_pthread_t, c_pthread_create, c_pthread_join, c_pthread_cancel, c_thread_finished, &
+    &c_run_worker_script, c_usleep, c_kill, c_signal, sig_ign, SIGTERM
+use simple_syslib,                          only: del_file, file_exists, get_process_id
+use simple_string_utils,                    only: int2str
+use simple_persistent_worker_server,        only: persistent_worker, persistent_worker_server, TCP_BUFSZ,&
     &forget_inherited_persistent_worker
-use simple_test_utils,                     only: assert_true, assert_false, assert_int, assert_string_eq
-use simple_persistent_worker_message_task, only: qsys_persistent_worker_message_task
-use simple_string,                         only: string
+use simple_test_utils,                      only: assert_true, assert_false, assert_int, assert_string_eq
+use simple_persistent_worker_message_task,  only: qsys_persistent_worker_message_task
+use simple_persistent_worker_message_types, only: WORKER_HEARTBEAT_MSG, WORKER_TERMINATE_MSG
+use simple_string,                          only: string
 implicit none
 
-#if !defined(__FreeBSD__)
 integer, parameter :: TEST_NWORKERS           = 1
 integer, parameter :: TEST_NTHR_WORKERS       = 1
 integer, parameter :: MAX_QUEUE_FILL_ATTEMPTS = 1200
-#endif
 
 public  :: run_all_persistent_worker_server_tests
 private
@@ -21,11 +24,10 @@ private
 contains
 
     subroutine run_all_persistent_worker_server_tests()
-#if defined(__FreeBSD__)
-        write(*,'(A)') '**** skipping persistent worker server tests on this platform ****'
-#else
         write(*,'(A)') '**** running all persistent worker server tests ****'
 
+        call test_script_signals()
+        call test_cancel_running_script()
         call test_module_defaults_and_constants()
         call test_server_default_state()
         call test_get_host_ips_default_empty()
@@ -33,6 +35,7 @@ contains
         call test_new_client_only_valid_address_parse()
         call test_new_client_only_invalid_address_rejected()
         call test_new_and_kill_lifecycle()
+        call test_previous_heartbeat_layout()
         call test_new_is_idempotent_while_running()
         call test_mark_worker_slots_launch_pending_sets_flags()
         call test_claim_warmup_marks_launch_pending_and_clears_requests()
@@ -42,10 +45,80 @@ contains
         call test_forget_inherited_persistent_worker()
 
         write(*,'(A)') '**** persistent worker server tests done ****'
-#endif
     end subroutine run_all_persistent_worker_server_tests
 
-#if !defined(__FreeBSD__)
+    subroutine test_script_signals()
+        use, intrinsic :: iso_c_binding, only: c_funptr
+        character(len=:), allocatable :: script
+        type(c_funptr) :: previous, ignored
+        integer        :: unit, rc
+        script = 'worker signals '//int2str(get_process_id())//'.sh'
+        open(newunit=unit, file=script, status='new', action='write')
+        write(unit,'(A)') 'kill -TERM $$', 'exit 31'
+        close(unit)
+        previous = c_signal(SIGTERM, sig_ign())
+        rc = c_run_worker_script(script//c_null_char)
+        ignored = c_signal(SIGTERM, previous)
+        call del_file(script)
+        call assert_int(128 + SIGTERM, rc, 'a script can be terminated even when its parent ignores SIGTERM')
+    end subroutine test_script_signals
+
+    ! The thread must be joinable after cancellation even though no result was published.
+    subroutine test_cancel_running_script()
+        character(len=:),                allocatable :: script, marker
+        character(kind=c_char, len=128), target      :: path
+        type(c_pthread_t) :: thread
+        type(c_ptr)       :: retval
+        integer           :: i, unit, rc, pid, ios
+        write(*,'(A)') 'test_cancel_running_script'
+        script = 'cancel worker '//int2str(get_process_id())//'.sh'
+        marker = script//'.pid'
+        path   = script//c_null_char
+        open(newunit=unit, file=script, status='new', action='write')
+        write(unit,'(A)') 'echo $$ > "$0.pid"'
+        write(unit,'(A)') 'exec sleep 5'
+        close(unit)
+        rc = c_pthread_create(thread, c_funloc(run_script), c_loc(path))
+        call assert_int(0, rc, 'worker thread starts')
+        if( rc == 0 )then
+            pid = 0
+            do i = 1, 200
+                if( file_exists(marker) )then
+                    open(newunit=unit, file=marker, status='old', action='read')
+                    read(unit,*,iostat=ios) pid
+                    close(unit)
+                    if( ios == 0 ) exit
+                endif
+                rc = c_usleep(10000)
+            enddo
+            call assert_true(pid > 1, 'script started with its path as one argument')
+            rc = c_pthread_cancel(thread)
+            call assert_int(0, rc, 'worker accepts cancellation')
+            do i = 1, 200
+                if( c_thread_finished(thread) /= 0 ) exit
+                rc = c_usleep(10000)
+            enddo
+            call assert_true(c_thread_finished(thread) > 0, 'cancellation wakes the join loop before the script finishes')
+            rc = c_pthread_join(thread, retval)
+            call assert_int(0, rc, 'cancelled thread joins')
+            call assert_true(c_associated(retval), 'the thread was cancelled')
+            call assert_true(c_thread_finished(thread) < 0, 'a joined thread has no completion state')
+            call assert_true(c_pthread_cancel(thread) /= 0, 'a joined thread cannot be cancelled')
+            call assert_true(c_pthread_join(thread, retval) /= 0, 'a second join returns an error')
+            if( pid > 1 ) call assert_true(c_kill(pid, 0) /= 0, 'the worker reaped the script')
+        endif
+        if( file_exists(marker) ) call del_file(marker)
+        call del_file(script)
+    end subroutine test_cancel_running_script
+
+    subroutine run_script( arg ) bind(c)
+        type(c_ptr),            value   :: arg
+        character(kind=c_char), pointer :: path(:)
+        integer :: rc
+        call c_f_pointer(arg, path, [128])
+        rc = c_run_worker_script(path)
+    end subroutine run_script
+
     subroutine test_module_defaults_and_constants()
         write(*,'(A)') 'test_module_defaults_and_constants'
         ! These constants are part of the server-worker wire protocol; their
@@ -115,6 +188,23 @@ contains
         call assert_int(0, server%nthr_workers, 'kill() should reset nthr_workers to 0')
         call assert_int(0, server%job_count, 'kill() should reset job_count to 0')
     end subroutine test_new_and_kill_lifecycle
+
+    subroutine test_previous_heartbeat_layout()
+        type(persistent_worker_server) :: server
+        character(len=:), allocatable :: request
+        character(kind=c_char) :: reply(TCP_BUFSZ)
+        integer                :: nread
+        logical                :: sent
+        write(*,'(A)') 'test_previous_heartbeat_layout'
+        call server%new(TEST_NWORKERS, TEST_NTHR_WORKERS)
+        ! The old record was six 32-bit integers followed by a 256-byte UID.
+        request = transfer([WORKER_HEARTBEAT_MSG, 1, 1700000000, 0, 1, 0], repeat(' ', 24))//repeat(' ', 256)
+        call server%ipc_socket_client%send_recv_msg(request, reply, sent, nread)
+        call assert_true(sent .and. nread >= 4, 'listener replies to a previous-format heartbeat')
+        if( nread >= 4 ) call assert_int(WORKER_TERMINATE_MSG, transfer(reply, 0), 'incompatible worker must stop')
+        call assert_int(0, server%get_n_active_workers(), 'incompatible worker was never registered')
+        call server%kill()
+    end subroutine test_previous_heartbeat_layout
 
     ! a forked stream stage forgets the server its parent started: the singleton no longer points
     ! at it, and the call is harmless when repeated (no server is started here, so no thread runs)
@@ -282,6 +372,5 @@ contains
         task%script_path = script_path
         task%nthr        = nthr
     end subroutine build_test_task
-#endif
 
 end module simple_persistent_worker_server_tester

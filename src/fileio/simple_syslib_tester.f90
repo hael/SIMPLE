@@ -35,6 +35,7 @@ contains
         call test_get_process_id()
         call test_get_peak_rss_bytes()
         call test_get_current_rss_bytes()
+        call test_node_memory()
         call test_syslib_c2fortran_string()
         call test_find_next_int_dir_prefix()
         call test_is_run_dir_name()
@@ -126,6 +127,7 @@ contains
         call assert_true(.not. file_exists(fname), 'touch: file does not exist at start')
         call simple_touch(fname)
         call assert_true(file_exists(fname), 'touch: file exists after simple_touch')
+        call assert_true(touch('touch_test.txt/child', len('touch_test.txt/child')) < 0, 'touch reports a non-directory parent')
         call del_file(fname)
         call assert_true(.not. file_exists(fname), 'del_file removes file')
     end subroutine test_simple_touch_and_file_exists
@@ -512,6 +514,14 @@ contains
         call assert_true(current_rss == -1_c_int64_t .or. current_rss > 0_c_int64_t, &
             &'get_current_rss_bytes: positive resident set or unsupported sentinel')
     end subroutine test_get_current_rss_bytes
+
+    subroutine test_node_memory()
+        integer(int64) :: total, avail
+        total = get_node_mem_total_bytes()
+        avail = get_node_mem_available_bytes()
+        call assert_true(total > 0_int64, 'node memory size is available')
+        call assert_true(avail >= 0_int64 .and. avail <= total, 'available node memory is within physical memory')
+    end subroutine test_node_memory
 
     !---------------- syslib_c2fortran_string ----------------
 

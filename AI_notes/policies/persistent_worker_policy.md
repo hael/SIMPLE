@@ -214,6 +214,11 @@ Messages travel as their raw memory image. Every concrete message type
 overrides `serialise` with its own copy of the transfer body; do not send an
 extended type through the base `serialise`.
 
+The heartbeat carries Unix seconds as a 64-bit integer. The two queue-pressure
+cooldown clocks use the same kind. Deploy the server and workers from the same
+build. The listener answers a heartbeat of the wrong size with TERMINATE
+before reading its fields.
+
 `TCP_BUFSZ = 1460` is the shared socket buffer size and must be large enough for
 every message type.
 
@@ -317,11 +322,28 @@ A slot must be claimed before `pthread_create` by writing the task, setting
 `nthr`, clearing `complete`, and setting `started` under the slot mutex. If a
 previous pthread handle still exists, it is joined before the slot is reused.
 
+Listener and worker pthreads use 8 MiB of stack by default. The launcher
+inherits a reported caller stack of 8 to 64 MiB only when the process has
+a finite soft stack limit of at most 64 MiB. If a larger request fails, it
+retries once at 8 MiB. This keeps an unlimited main stack from turning into
+a request for the free virtual address range on Linux.
+
 On normal task exit, the worker thread records the script exit code, sets
 `complete = .true.`, and sets `nthr = 0` under the slot mutex.
 
 On worker-process cleanup, incomplete started threads are cancelled, started
 threads are joined, slot state is reset, and each slot mutex is destroyed.
+The pthread wrapper disables cancellation before entering Fortran. The worker
+starts bash in a separate process group with the path as a single argument.
+Scripts and resident lanes start with an empty signal mask and the default
+actions for SIGINT, SIGTERM, SIGHUP and SIGPIPE. The worker's socket client
+bounds each connection attempt with a monotonic deadline, then uses blocking
+I/O with send and receive timeouts. A broken socket reports an error to the
+caller without delivering SIGPIPE.
+Only the wait for that script enables deferred cancellation. Its cleanup handler
+stops the script group and reaps the child. A second handler publishes thread
+exit on both paths. The ten-second join deadline observes this flag because
+a cancelled thread never publishes a normal task result.
 
 ## 10. Current Limits
 

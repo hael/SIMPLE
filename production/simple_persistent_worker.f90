@@ -4,21 +4,9 @@
 ! which cancels the threads of unfinished scripts. Script-path validation is currently bypassed.
 program simple_persistent_worker
 use simple_core_module_api
-use unix,                                       only: c_time,                                   &
-    c_pthread_t, c_pthread_mutex_t,           &
-    c_pthread_create, c_pthread_join,         &
-    c_pthread_cancel,                         &
-    c_pthread_detach,                         &
-    c_pthread_setcancelstate,                 &
-    c_pthread_setcanceltype,                  &
-    c_pthread_mutex_init,                     &
-    c_pthread_mutex_destroy,                  &
-    c_pthread_mutex_lock,                     &
-    c_pthread_mutex_unlock,                   &
-    c_null_ptr, c_funloc, c_usleep,           &
-    c_getpid, c_pid_t,                        &
-    PTHREAD_CANCEL_ENABLE,                    &
-    PTHREAD_CANCEL_ASYNCHRONOUS
+use simple_posix,                               only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join, &
+    &c_pthread_cancel, c_thread_finished, c_run_worker_script, c_pthread_mutex_init, c_pthread_mutex_destroy, &
+    &c_pthread_mutex_lock, c_pthread_mutex_unlock, c_usleep, c_getpid, c_pid_t
 use iso_c_binding,                              only: c_int
 use iso_fortran_env,                            only: output_unit
 use simple_jiffys,                              only: simple_print_git_version, simple_print_timer
@@ -87,7 +75,7 @@ logical                 :: slot_started, slot_complete
 logical                 :: safe_path
 integer                 :: argcnt, iarg, cmdlen, reply_len, buffer_type, i, rc, server_len
 integer(timer_int_kind) :: t0
-real(timer_int_kind)    :: rt_exec
+real(dp)                :: rt_exec
 type(c_ptr)             :: thread_retval
 ! Unique worker identifier: <hostname>_<PID>
 character(len=256)    :: worker_uid ! identifies this worker instance across log files
@@ -153,7 +141,7 @@ end if
 ! ------------------------------------------------------------------
 allocate(threads(nthr))
 do i = 1, nthr
-    rc = c_pthread_mutex_init(threads(i)%mutex, c_null_ptr)
+    rc = c_pthread_mutex_init(threads(i)%mutex)
     if( rc /= 0 ) then
         write(*,*) 'Worker: c_pthread_mutex_init failed for slot', i, 'rc=', rc
         stop 1
@@ -173,7 +161,7 @@ do while (.not. l_terminate)
     call heartbeat_msg%new() ! resets every field, worker_id included; all are refilled below
     heartbeat_msg%worker_id      = worker_id
     heartbeat_msg%worker_uid     = trim(worker_uid)
-    heartbeat_msg%heartbeat_time = int(c_time(0_c_long))
+    heartbeat_msg%heartbeat_time = simple_gettime()
     heartbeat_msg%nthr_total     = nthr
     heartbeat_msg%nthr_used      = get_nthr_used()
         
@@ -223,12 +211,7 @@ do while (.not. l_terminate)
         end select
     end if
 
-    ! Brief pause before next heartbeat
-    call sleep(1)
-    ! c_usleep is not called here, so rc keeps its zero from setup and this check never fires
-    if( rc /= 0 ) then
-        write(*,*) 'Worker: c_usleep failed in heartbeat loop, rc=', rc
-    end if
+    if( .not. l_terminate ) call sleep(1)
 end do
 
 write(*,*) 'Worker: exiting heartbeat loop, beginning cleanup'
@@ -269,7 +252,6 @@ do i = 1, size(threads)
             end if
         else
             write(*,*) 'Worker: timed out waiting for join in cleanup for slot', i
-            call force_cancel_slot_thread(i)
             cleanup_hard_fail = .true.
         end if
     end if
@@ -280,7 +262,7 @@ do i = 1, size(threads)
     end if
 end do
 if( cleanup_hard_fail ) then
-    error stop 'Worker: forced cancellation required for stuck thread during cleanup'
+    error stop 'Worker: could not join thread during cleanup'
 end if
 deallocate(threads)
 if( logfhandle /= output_unit )then
@@ -364,7 +346,7 @@ contains
                     write(*,*) 'Worker: unlock failed before pthread_create for slot', slot_i, 'rc=', slot_rc
                     return
                 end if
-                create_rc = c_pthread_create(threads(slot_i)%thread, c_null_ptr, &
+                create_rc = c_pthread_create(threads(slot_i)%thread, &
                                              c_funloc(worker_task_thread), c_loc(threads(slot_i)))
                 if( create_rc /= 0 ) then
                     slot_rc = c_pthread_mutex_lock(threads(slot_i)%mutex)
@@ -393,22 +375,11 @@ contains
     subroutine worker_task_thread( arg_ptr ) bind(c)
         type(c_ptr), value, intent(in) :: arg_ptr
         type(worker_thread_args), pointer :: thread_args
-        integer(kind=c_int) :: cancel_old_state, cancel_old_type
-        integer             :: lock_rc, exitstat
+        integer :: lock_rc, exitstat
         call c_f_pointer(arg_ptr, thread_args)
-        ! Make cancellation as aggressive as possible for cleanup timeouts.
-        lock_rc = c_pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, cancel_old_state)
-        if( lock_rc /= 0 ) then
-            write(*,*) 'Worker thread: failed to set cancel state for job_id', thread_args%task_msg%job_id, 'rc=', lock_rc
-        end if
-        lock_rc = c_pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, cancel_old_type)
-        if( lock_rc /= 0 ) then
-            write(*,*) 'Worker thread: failed to set cancel type for job_id', thread_args%task_msg%job_id, 'rc=', lock_rc
-        end if
         write(*,*) 'Worker thread: starting job_id', thread_args%task_msg%job_id, &
                    'script:', trim(thread_args%task_msg%script_path)
-        ! Execute the script; exitstat receives the shell exit code
-        call execute_command_line('bash ' // trim(thread_args%task_msg%script_path), exitstat=exitstat)
+        exitstat = c_run_worker_script(trim(thread_args%task_msg%script_path)//c_null_char)
         ! Record results under the mutex
         lock_rc = c_pthread_mutex_lock(thread_args%mutex)
         if( lock_rc /= 0 ) then
@@ -426,22 +397,6 @@ contains
         end if
     end subroutine worker_task_thread
 
-    ! Attempt an aggressive thread termination for a stuck slot.
-    subroutine force_cancel_slot_thread(slot_i)
-        integer, intent(in) :: slot_i
-        integer :: cancel_rc, detach_rc
-
-        cancel_rc = c_pthread_cancel(threads(slot_i)%thread)
-        if( cancel_rc /= 0 ) then
-            write(*,*) 'Worker: force-cancel failed for slot', slot_i, 'rc=', cancel_rc
-            return
-        end if
-        detach_rc = c_pthread_detach(threads(slot_i)%thread)
-        if( detach_rc /= 0 ) then
-            write(*,*) 'Worker: detach after force-cancel failed for slot', slot_i, 'rc=', detach_rc
-        end if
-    end subroutine force_cancel_slot_thread
-
     ! Return the total number of thread-slots in use (sum of nthr fields).
     ! Each slot is locked individually to avoid holding multiple mutexes.
     function get_nthr_used() result( nthr_used )
@@ -456,32 +411,17 @@ contains
         end do
     end function get_nthr_used
 
-    ! Wait for a worker slot to report completion and then join it.
+    ! Cancellation also ends the thread, without publishing a normal slot result.
     ! Returns joined_ok=.false. if completion does not happen in timeout_ms.
     subroutine join_slot_with_timeout(slot_i, timeout_ms, joined_ok)
         integer, intent(in)  :: slot_i
         integer, intent(in)  :: timeout_ms
         logical, intent(out) :: joined_ok
-        integer :: elapsed_us, lock_rc, sleep_rc
-        logical :: is_complete
-
-        joined_ok   = .false.
-        elapsed_us  = 0
-        is_complete = .false.
-
-        do while( elapsed_us < timeout_ms * 1000 )
-            lock_rc = c_pthread_mutex_lock(threads(slot_i)%mutex)
-            if( lock_rc /= 0 ) then
-                write(*,*) 'Worker: c_pthread_mutex_lock failed while waiting join for slot', slot_i, 'rc=', lock_rc
-                return
-            end if
-            is_complete = threads(slot_i)%complete
-            lock_rc = c_pthread_mutex_unlock(threads(slot_i)%mutex)
-            if( lock_rc /= 0 ) then
-                write(*,*) 'Worker: c_pthread_mutex_unlock failed while waiting join for slot', slot_i, 'rc=', lock_rc
-                return
-            end if
-            if( is_complete ) exit
+        integer :: elapsed_us, sleep_rc
+        joined_ok  = .false.
+        elapsed_us = 0
+        do while( c_thread_finished(threads(slot_i)%thread) == 0 )
+            if( elapsed_us >= timeout_ms * 1000 ) return
             sleep_rc = c_usleep(JOIN_POLL_US)
             if( sleep_rc /= 0 ) then
                 write(*,*) 'Worker: c_usleep failed while waiting join for slot', slot_i, 'rc=', sleep_rc
@@ -489,8 +429,6 @@ contains
             end if
             elapsed_us = elapsed_us + JOIN_POLL_US
         end do
-
-        if( .not. is_complete ) return
 
         rc = c_pthread_join(threads(slot_i)%thread, thread_retval)
         if( rc /= 0 ) then

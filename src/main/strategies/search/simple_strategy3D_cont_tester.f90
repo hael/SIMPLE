@@ -155,11 +155,11 @@ contains
         type(invalid_prior_width_child) :: child
         integer                         :: i
         allocate(cline)
-        do i = 1, 3
+        do i = 1, 4
             call cline%set('which_iter', i)
             call child%start(name=string('INVALID_PRIOR_WIDTH'), cline=cline)
             call child%await_final_status()
-            call assert_int(FORK_STATUS_FAILED, child%status(), 'invalid active width increment must fail its worker')
+            call assert_int(FORK_STATUS_FAILED, child%status(), 'invalid shift prior input must fail its worker')
             call assert_int(1, child%get_exit_code(), 'invalid width must fail through the reported error path')
             call child%destroy
         end do
@@ -170,19 +170,23 @@ contains
         class(invalid_prior_width_child), intent(inout) :: self
         class(cmdline),                   intent(inout) :: cline
         type(oris) :: os
-        real(dp)   :: variance
+        real(dp)   :: variance, lp_pix
         real       :: increment
         increment = -1.
+        lp_pix = 4._dp
         select case(cline%get_iarg('which_iter'))
             case(2)
                 increment = ieee_value(1., ieee_quiet_nan)
             case(3)
                 increment = ieee_value(1., ieee_positive_inf)
+            case(4)
+                increment = 0.
+                lp_pix = ieee_value(1._dp, ieee_quiet_nan)
         end select
         call os%new(1, is_ptcl=.true.)
         call os%set_state(1, 1)
         call os%set(1, 'shincarg', increment)
-        variance = cart_shift_prior_sigma2(os, 4._dp)
+        variance = cart_shift_prior_sigma2(os, lp_pix)
         write(*,'(a,es14.6)') 'Unexpected valid width: ', variance
         call os%kill
     end subroutine reject_invalid_prior_width

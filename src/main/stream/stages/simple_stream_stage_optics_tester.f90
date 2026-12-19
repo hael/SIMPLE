@@ -7,7 +7,8 @@
 ! twice and near (5,5) three times, as in the stream optics test of simple_stream_tester.
 submodule (simple_stream_stage_optics) simple_stream_stage_optics_tester
 use, intrinsic :: iso_c_binding, only: c_int
-use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
+use simple_timer,                only: timer_int_kind
+use simple_stream_pipe_tester,   only: open_loopback, close_loopback
 use simple_test_utils
 use simple_defs_fname,   only: METADATA_EXT, OPTICS_MAP_PREFIX, TXT_EXT
 use simple_defs_stream,  only: STREAM_NMOVS_SET
@@ -367,7 +368,8 @@ contains
         type(gui_metadata_stream_optics_assignment) :: status
         type(string)                                :: cwd_saved, root, stage_name
         integer(c_int)                              :: fds(2)
-        integer                                     :: nfail0, imic, meta_type, nassigned, ngroups, nimported, tlast
+        integer                                     :: nfail0, imic, meta_type, nassigned, ngroups, nimported
+        integer(timer_int_kind)                     :: tlast
         logical                                     :: l_assigned
         allocate(stage)
         write(*,'(A)') 'test_send_status'
@@ -592,27 +594,5 @@ contains
         type(string) :: fname
         fname = dir//'/'//OPTICS_MAP_PREFIX//int2str(id)//TXT_EXT
     end function map_file
-
-    ! a pipe with a non-blocking read end
-    subroutine open_loopback( fds )
-        integer(c_int), intent(inout) :: fds(2)
-        integer(c_int) :: rc, flags
-        fds   = -1
-        rc    = c_pipe(fds)
-        call assert_int(0, int(rc), 'pipe() succeeds')
-        flags = c_fcntl(fds(1), F_GETFL, 0_c_int)
-        rc    = c_fcntl(fds(1), F_SETFL, ior(flags, O_NONBLOCK))
-        call assert_int(0, int(rc), 'the read end is made non-blocking')
-    end subroutine open_loopback
-
-    subroutine close_loopback( fds )
-        integer(c_int), intent(inout) :: fds(2)
-        integer(c_int) :: rc
-        rc = c_close(fds(1))
-        call assert_int(0, int(rc), 'the read end closes')
-        rc = c_close(fds(2))
-        call assert_int(0, int(rc), 'the write end closes')
-        fds = -1
-    end subroutine close_loopback
 
 end submodule simple_stream_stage_optics_tester

@@ -1080,7 +1080,7 @@ contains
         integer                 :: i, nzero, nsamples, nexpected
         integer                 :: nzero_sampled, nselected_sampled
         integer(timer_int_kind) :: tstart
-        real(timer_int_kind)    :: elapsed
+        real(dp)                :: elapsed
         write(*,'(A)') 'test_sample4update_cnt_large'
         nzero     = nint(zero_frac * real(n))
         nexpected = min(n, max(1, nint(update_frac * real(n))))

@@ -12,7 +12,7 @@ character(len=XLONGSTRLEN) :: entire_line
 type(cmdline)              :: cline
 integer                    :: cmdstat, cmdlen, pos
 integer(timer_int_kind)    :: t0
-real(timer_int_kind)       :: rt_exec
+real(dp)                   :: rt_exec
 logical                    :: l_silent, l_did_execute
 ! start timer
 t0 = tic()

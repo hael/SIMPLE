@@ -63,7 +63,7 @@ type ctf_estimate_fit
     integer                       :: npix_msk        = 0           ! # pixels in non-redudant resolution mask
     logical                       :: exists          = .false.
     integer(timer_int_kind)       :: t, t_tot
-    real(timer_int_kind)          :: rt_gen_tiles, rt_mic2spec, rt_2Dprep, rt_2D, rt_stats, rt_tot, rt_patch, rt_icefrac
+    real(dp)                      :: rt_gen_tiles, rt_mic2spec, rt_2Dprep, rt_2D, rt_stats, rt_tot, rt_patch, rt_icefrac
   contains
     ! constructor
     procedure          :: new

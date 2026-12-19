@@ -8,7 +8,7 @@
 module simple_qsys_resident_lane
 use, intrinsic :: iso_c_binding,   only: c_int, c_funptr
 use, intrinsic :: iso_fortran_env, only: int64
-use unix,                          only: c_signal, c_getpid, c_close, SIGINT, SIGHUP
+use simple_posix,                  only: c_signal, c_getpid, c_close, SIGINT, SIGHUP
 use simple_defs_qsys,              only: RESIDENT_LANE_FD_IN, RESIDENT_LANE_FD_OUT, RESIDENT_MAX_FRAME_BYTES,&
     &RESIDENT_PARENT_CHECK_MS, RESIDENT_ORPHAN_EXIT_CODE, RESIDENT_FRAME_JOB, RESIDENT_FRAME_STOP, RESIDENT_JOB_OK,&
     &RESIDENT_JOB_REJECTED, RESIDENT_JOB_UNDECLARED

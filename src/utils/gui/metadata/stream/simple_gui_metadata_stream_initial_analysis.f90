@@ -4,7 +4,7 @@
 ! mask_diam is in A; mask_scale (JSON mskscale) is the box size in A, for overlay scaling.
 ! The assembler sends it under the JSON key opening2D, which NICE reads.
 module simple_gui_metadata_stream_initial_analysis
-use unix,                     only: c_long, c_time
+use simple_timer,             only: timer_int_kind, simple_gettime
 use json_module,              only: json_core, json_value
 use simple_defs,              only: STDLEN
 use simple_string,            only: string
@@ -19,15 +19,15 @@ private
 
 type, extends(gui_metadata_base) :: gui_metadata_stream_initial_analysis
     private
-    character(len=STDLEN) :: stage                   = 'unknown'
-    integer               :: particles_imported      = 0   ! total particles received from upstream
-    integer               :: particles_accepted      = 0   ! particles passing 2-D selection criteria
-    integer               :: particles_rejected      = 0   ! particles_imported - particles_accepted
-    integer               :: mask_diam               = 0   ! mask diameter (A)
-    integer               :: box_size                = 0   ! particle box size (pixels)
-    integer               :: cycle                   = 0   ! initial analysis plan cycle index
-    integer               :: last_particles_imported = 0   ! Unix timestamp of most recent import event
-    real                  :: mask_scale              = 0.0 ! box size in A (box_size * smpd)
+    character(len=STDLEN)   :: stage                   = 'unknown'
+    integer                 :: particles_imported      = 0   ! total particles received from upstream
+    integer                 :: particles_accepted      = 0   ! particles passing 2-D selection criteria
+    integer                 :: particles_rejected      = 0   ! particles_imported - particles_accepted
+    integer                 :: mask_diam               = 0   ! mask diameter (A)
+    integer                 :: box_size                = 0   ! particle box size (pixels)
+    integer                 :: cycle                   = 0   ! initial analysis plan cycle index
+    integer(timer_int_kind) :: last_particles_imported = 0   ! Unix timestamp of most recent import event
+    real                    :: mask_scale              = 0.0 ! box size in A (box_size * smpd)
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -51,7 +51,7 @@ contains
         self%l_assigned          = .true.
         self%stage               = stage%to_char()
         if( particles_imported /= self%particles_imported ) &
-            self%last_particles_imported = int(c_time(0_c_long))
+            self%last_particles_imported = simple_gettime()
         self%particles_imported  = particles_imported
         self%particles_accepted  = particles_accepted
         self%particles_rejected  = self%particles_imported - self%particles_accepted
@@ -67,7 +67,7 @@ contains
         class(gui_metadata_stream_initial_analysis), intent(in)  :: self
         type(string),                                intent(out) :: stage
         integer,                                     intent(out) :: particles_imported, particles_accepted
-        integer,                                     intent(out) :: last_particles_imported
+        integer(timer_int_kind),                     intent(out) :: last_particles_imported
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         l_assigned              = self%l_assigned
@@ -90,7 +90,7 @@ contains
             call json%add(json_ptr, 'particles_imported',       self%particles_imported        )
             call json%add(json_ptr, 'particles_accepted',       self%particles_accepted        )
             call json%add(json_ptr, 'particles_rejected',       self%particles_rejected        )
-            call json%add(json_ptr, 'last_particles_imported',  self%last_particles_imported   )
+            call json%add(json_ptr, 'last_particles_imported',  dble(self%last_particles_imported)   )
             call json%add(json_ptr, 'mask_diam',                self%mask_diam                 )
             call json%add(json_ptr, 'box_size',                 self%box_size                  )
             call json%add(json_ptr, 'cycle',                    self%cycle                     )

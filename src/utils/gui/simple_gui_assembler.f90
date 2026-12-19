@@ -4,7 +4,7 @@
 ! The stream heartbeat takes plain stage-status records (gui_stage_status), which the master fills
 ! from its forked stages: the assembler imports nothing that reaches src/main.
 module simple_gui_assembler
-use unix,                                          only: c_time, c_long
+use simple_timer,                                  only: timer_int_kind, simple_gettime
 use json_kinds,                                    only: CK
 use json_module,                                   only: json_core, json_value
 use simple_string,                                 only: string
@@ -40,12 +40,12 @@ integer, parameter :: GUI_STAGE_STATUS_SKIPPED  = 4
 
 ! a stage's process in the stream heartbeat: its pid, its times (Unix) and its status
 type :: gui_stage_status
-    integer :: pid       = 0
-    integer :: queuetime = 0
-    integer :: starttime = 0
-    integer :: failtime  = 0
-    integer :: stoptime  = 0
-    integer :: status    = GUI_STAGE_STATUS_UNKNOWN
+    integer                 :: pid       = 0
+    integer(timer_int_kind) :: queuetime = 0
+    integer(timer_int_kind) :: starttime = 0
+    integer(timer_int_kind) :: failtime  = 0
+    integer(timer_int_kind) :: stoptime  = 0
+    integer                 :: status    = GUI_STAGE_STATUS_UNKNOWN
 end type gui_stage_status
 
 ! the content sections, each with the hash of its last text sent
@@ -66,8 +66,8 @@ type :: gui_assembler
     type(json_value), pointer :: json_root => null() ! root of the assembled JSON document
     type(string)              :: hashes(NSECTIONS)   ! FNV-1a hash of each content section last sent
     integer                   :: job_id    = 0       ! pipeline job identifier
-    integer                   :: starttime = 0       ! Unix timestamp of job start
-    integer                   :: stoptime  = 0       ! Unix timestamp of job stop (0 while running)
+    integer(timer_int_kind)   :: starttime = 0       ! Unix timestamp of job start
+    integer(timer_int_kind)   :: stoptime  = 0       ! Unix timestamp of job stop (0 while running)
     logical                   :: init      = .false. ! .true. once new() has been called
     real                      :: version   = 1.0     ! JSON schema version sent to the frontend
   contains
@@ -112,7 +112,7 @@ contains
         if( self%init ) call self%kill()
         self%init      = .true.
         self%job_id    = jobid
-        self%starttime = int(c_time(0_c_long))
+        self%starttime = simple_gettime()
         call self%json%initialize(no_whitespace=.true., compact_reals=.true.)
         call self%json%create_object(self%json_root, '')
         call self%json%add(self%json_root, 'jobid',   self%job_id       )
@@ -166,9 +166,9 @@ contains
         call add_stage_status('solve3D_multistate', solve3D_multistate)
         ! global status
         call self%json%create_object(json_master_ptr, 'master')
-        call self%json%add(json_master_ptr, 'timestamp', int(c_time(0_c_long)))
-        call self%json%add(json_master_ptr, 'starttime',        self%starttime)
-        call self%json%add(json_master_ptr, 'stoptime',          self%stoptime)
+        call self%json%add(json_master_ptr, 'timestamp', dble(simple_gettime()))
+        call self%json%add(json_master_ptr, 'starttime',        dble(self%starttime))
+        call self%json%add(json_master_ptr, 'stoptime',          dble(self%stoptime))
         call self%json%add(json_master_ptr, 'pid',                    getpid())
         if( present(n_active_persistent_workers) ) &
             call self%json%add(json_master_ptr, 'active_persistent_workers', n_active_persistent_workers)
@@ -196,12 +196,12 @@ contains
             type(gui_stage_status), intent(in) :: stage
             type(json_value), pointer :: json_stage_ptr
             call self%json%create_object(json_stage_ptr, name)
-            call self%json%add(json_stage_ptr, 'timestamp', int(c_time(0_c_long)))
+            call self%json%add(json_stage_ptr, 'timestamp', dble(simple_gettime()))
             call self%json%add(json_stage_ptr, 'pid',       stage%pid)
-            call self%json%add(json_stage_ptr, 'queuetime', stage%queuetime)
-            call self%json%add(json_stage_ptr, 'starttime', stage%starttime)
-            call self%json%add(json_stage_ptr, 'failtime',  stage%failtime)
-            call self%json%add(json_stage_ptr, 'stoptime',  stage%stoptime)
+            call self%json%add(json_stage_ptr, 'queuetime', dble(stage%queuetime))
+            call self%json%add(json_stage_ptr, 'starttime', dble(stage%starttime))
+            call self%json%add(json_stage_ptr, 'failtime',  dble(stage%failtime))
+            call self%json%add(json_stage_ptr, 'stoptime',  dble(stage%stoptime))
             select case( stage%status )
                 case( GUI_STAGE_STATUS_RUNNING )
                     call self%json%add(json_stage_ptr, 'status', 'running')
@@ -228,9 +228,9 @@ contains
         type(json_value), pointer :: json_ptr
         call self%json%remove_if_present(self%json_root, 'batch_heartbeat')
         call self%json%create_object(json_ptr, 'batch_heartbeat')
-        call self%json%add(json_ptr, 'timestamp', int(c_time(0_c_long)))
-        call self%json%add(json_ptr, 'starttime', self%starttime)
-        call self%json%add(json_ptr, 'stoptime',  self%stoptime)
+        call self%json%add(json_ptr, 'timestamp', dble(simple_gettime()))
+        call self%json%add(json_ptr, 'starttime', dble(self%starttime))
+        call self%json%add(json_ptr, 'stoptime',  dble(self%stoptime))
         call self%json%add(json_ptr, 'pid',       getpid())
         if( self%stoptime > 0 ) then
             call self%json%add(json_ptr, 'status', 'finished')
@@ -443,7 +443,7 @@ contains
     ! Record the job stop timestamp (call when the pipeline finishes).
     subroutine set_stoptime( self )
         class(gui_assembler), intent(inout) :: self
-        self%stoptime = int(c_time(0_c_long))
+        self%stoptime = simple_gettime()
     end subroutine set_stoptime
 
     ! Serialise the current JSON tree to a compact string.

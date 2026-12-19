@@ -4,7 +4,7 @@
 ! 2D and 3D sections keep one slot per stage (stage s >= 1 in slot s) and one final slot (stage 0).
 ! Holds allocatable components, so it is jsonised in-process and never serialised over IPC.
 module simple_gui_metadata_project
-use unix,                           only: c_long, c_time
+use simple_timer,                   only: timer_int_kind, simple_gettime
 use json_module,                    only: json_core, json_value
 use simple_defs,                    only: LONGSTRLEN
 use simple_string,                  only: string
@@ -48,7 +48,7 @@ type, extends(gui_metadata_base) :: gui_metadata_project
     integer                                      :: ncls2D          = 0  ! number of records in the cls2D segment
     integer                                      :: ncls2D_selected = 0  ! number of selected records in the cls2D segment
     integer                                      :: nstates3D       = 0  ! number of states in the ptcl3D 'state' label
-    integer                                      :: created         = 0  ! Unix timestamp of first assignment
+    integer(timer_int_kind)                      :: created         = 0  ! Unix timestamp of first assignment
     real                                         :: mskdiam         = 0. ! mask diameter (in A) used for the cls2D run
     real                                         :: mskscale        = 0. ! cavgs box size in A (box * smpd), for overlay scaling
     integer                                      :: dim_cavgs       = 0  ! cavgs box size (in pixels)
@@ -87,7 +87,7 @@ contains
         class(gui_metadata_project), intent(inout) :: self
         type(string),                intent(in)    :: projname, projfile
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
-        if( .not. self%l_assigned ) self%created = int(c_time(0_c_long))
+        if( .not. self%l_assigned ) self%created = simple_gettime()
         self%l_assigned = .true.
         self%projname   = projname%to_char()
         self%projfile   = projfile%to_char()
@@ -238,7 +238,8 @@ contains
     function get( self, projname, projfile, nmics, nstks, nptcls, created ) result( l_assigned )
         class(gui_metadata_project), intent(in)  :: self
         type(string),                intent(out) :: projname, projfile
-        integer,                     intent(out) :: nmics, nstks, nptcls, created
+        integer,                     intent(out) :: nmics, nstks, nptcls
+        integer(timer_int_kind),     intent(out) :: created
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         l_assigned = self%l_assigned
@@ -284,7 +285,7 @@ contains
             if(self%nmics_selected >  0) call json%add(json_ptr, 'nmics_selected', self%nmics_selected)
             if(self%nptcls_selected > 0) call json%add(json_ptr, 'nptcls_selected', self%nptcls_selected)
             if(self%ncls2D_selected > 0) call json%add(json_ptr, 'ncls2D_selected', self%ncls2D_selected)
-            call json%add(json_ptr, 'created',  self%created       )
+            call json%add(json_ptr, 'created',  dble(self%created)       )
             if( self%dim_cavgs > 0 ) call json%add(json_ptr, 'dim_cavgs', self%dim_cavgs)
             if( self%mskscale > 0. ) then
                 call json%add(json_ptr, 'mskdiam',  dble(self%mskdiam) )

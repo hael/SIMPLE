@@ -261,7 +261,7 @@ For a clean Release build in one command, the repository also provides:
 The clean, debug and GUI scripts check the source tree before replacing the checkout's `build/` folder.
 They compile SIMPLE and its tests, run the fast suites and install only after those tests pass.
 Use `./recompile.sh` to update an existing build with its current settings. All four scripts accept
-`--jobs N` or `-j N`. This takes precedence over `CMAKE_BUILD_PARALLEL_LEVEL`, which defaults to the available cores.
+`--jobs N` or `-j N`. Without this option the scripts use `CMAKE_BUILD_PARALLEL_LEVEL` if set, or all available cores.
 
 ### Load the environment
 
@@ -417,6 +417,8 @@ OpenMP-threaded FFTW the upstream option is `--enable-openmp`; see the
 With Pixi, pass an option to `pixi run configure`, as under [Options with Pixi](#options-with-pixi); without it, to
 `cmake -S . -B build`. The clean, debug and GUI scripts accept `--exclude-tests` to skip compiling and running tests,
 `--exclude-gtk` to leave out the desktop viewer and `--exclude-mlx` to build without mlx-fortran.
+All four scripts accept `--exclude-archopt` to disable native CPU tuning. With `./recompile.sh` this
+reconfigures the existing build and keeps the setting for later builds.
 `./recompile.sh --no-gate` skips running the fast suites. Both ways of skipping tests still check the source tree.
 With CMake,
 `-DBUILD_TESTS=OFF` leaves out the tests; then skip the `scripts/run_fast_gate.sh` step, which needs them. For an
@@ -425,18 +427,26 @@ recreates `build/`.
 
 ## Building without GTK (HPC clusters)
 
-GTK is needed by the desktop `simple_viewer`, including its `select2D` and `pick_positions` windows. For a host
-without a desktop, build without it. With Pixi:
+If you use persistent workers, stop the running workers before upgrading SIMPLE.
+Install the same build on the server and worker nodes before restarting them.
+The heartbeat carries a 64-bit timestamp and older workers use a different message layout.
+
+GTK is needed by the desktop `simple_viewer`, including its `select2D` and `pick_positions` windows.
+For a cluster without a desktop, the examples below omit GTK. They also disable native CPU tuning
+so that a Linux login node cannot select instructions unavailable on older compute nodes.
+The compiler and external libraries must also suit the machines that will run the build.
+
+With Pixi:
 
 ```shell
-pixi run configure -DUSE_GTK=OFF
+pixi run configure -DUSE_GTK=OFF -DUSE_ARCHOPT=OFF
 pixi run build
 ```
 
 Without Pixi:
 
 ```shell
-cmake -S . -B build -DUSE_GTK=OFF -DFORTLS=OFF
+cmake -S . -B build -DUSE_GTK=OFF -DUSE_ARCHOPT=OFF -DFORTLS=OFF
 cmake --build build --parallel 8
 scripts/run_fast_gate.sh build
 cmake --install build
@@ -444,10 +454,7 @@ cmake --install build
 
 This skips GTK 3, pkg-config's GTK lookup, gtk-fortran and `simple_viewer`; the command-line workflows remain. NICE
 is a separate option and can be enabled in a build without GTK. The clean-build equivalent is
-`./compile_clean.sh --exclude-gtk --jobs 8`.
-
-For programs meant for a different processor, review `USE_ARCHOPT`: `OFF` turns off SIMPLE's native architecture
-flags. The compiler and the external libraries must also suit the machines that will run the build.
+`./compile_clean.sh --exclude-gtk --exclude-archopt --jobs 8`.
 
 ## The GPU route (MLX)
 

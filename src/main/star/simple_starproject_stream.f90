@@ -297,7 +297,7 @@ contains
         logical,       optional,   intent(in)    :: optics_set, verbose
         logical                 :: l_optics_set, l_verbose
         integer(timer_int_kind) :: ms0
-        real(timer_int_kind)    :: ms_complete
+        real(dp)                :: ms_complete
         if( spproj%os_ptcl2D%get_noris() == 0 ) return
         l_optics_set = .false.
         l_verbose    = .false.

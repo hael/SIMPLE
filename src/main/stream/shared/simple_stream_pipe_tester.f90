@@ -1,12 +1,13 @@
 !@descr: unit tests for stream_pipe: frames round-tripped through a real non-blocking pipe in one process
 module simple_stream_pipe_tester
 use, intrinsic :: iso_c_binding, only: c_char, c_int, c_size_t, c_loc, c_sizeof
-use unix,                        only: c_pipe, c_close, c_read, c_write, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
+use simple_posix,                only: c_pipe, c_close, c_read, c_write
+use simple_syslib,               only: fd_set_nonblock
 use simple_test_utils
 use simple_stream_pipe, only: stream_pipe
 implicit none
+public :: run_all_stream_pipe_tests, open_loopback, close_loopback
 private
-public :: run_all_stream_pipe_tests
 
 integer, parameter :: MAX_FRAME = 1024
 
@@ -30,13 +31,12 @@ contains
         character(kind=c_char), allocatable, target :: raw(:)
         type(stream_pipe)   :: pipe
         character(len=NBIG) :: big
-        integer(c_int)      :: fds(2), rc, flags
+        integer(c_int)      :: fds(2), rc
         integer(c_size_t)   :: nio
         integer             :: nfilled
         write(*,'(A)') 'test_partial_frame_abandoned'
         call open_loopback(fds, pipe)
-        flags = c_fcntl(fds(2), F_GETFL, 0_c_int)
-        rc    = c_fcntl(fds(2), F_SETFL, ior(flags, O_NONBLOCK))
+        rc = fd_set_nonblock(fds(2), 1)
         call assert_int(0, int(rc), 'the write end is made non-blocking')
         ! fill the pipe, then read one block back: a larger frame then fits only in part
         allocate(raw(BLOCK))
@@ -196,25 +196,24 @@ contains
         call pipe%kill() ! idempotence
     end subroutine test_empty_and_closed_ends
 
-    ! a pipe with a non-blocking read end, and a stream_pipe reading one end and writing the other
+    ! Stage tests use the descriptors alone. The pipe tests also bind them to a stream_pipe.
     subroutine open_loopback( fds, pipe )
-        integer(c_int),    intent(inout) :: fds(2)
-        type(stream_pipe), intent(inout) :: pipe
-        integer(c_int) :: rc, flags
+        integer(c_int),              intent(inout) :: fds(2)
+        type(stream_pipe), optional, intent(inout) :: pipe
+        integer(c_int) :: rc
         fds   = -1
         rc    = c_pipe(fds)
         call assert_int(0, int(rc), 'pipe() succeeds')
-        flags = c_fcntl(fds(1), F_GETFL, 0_c_int)
-        rc    = c_fcntl(fds(1), F_SETFL, ior(flags, O_NONBLOCK))
+        rc = fd_set_nonblock(fds(1), 1)
         call assert_int(0, int(rc), 'the read end is made non-blocking')
-        call pipe%new(int(fds(1)), int(fds(2)), MAX_FRAME, 'test')
+        if( present(pipe) ) call pipe%new(int(fds(1)), int(fds(2)), MAX_FRAME, 'test')
     end subroutine open_loopback
 
     subroutine close_loopback( fds, pipe )
-        integer(c_int),    intent(inout) :: fds(2)
-        type(stream_pipe), intent(inout) :: pipe
+        integer(c_int),              intent(inout) :: fds(2)
+        type(stream_pipe), optional, intent(inout) :: pipe
         integer(c_int) :: rc
-        call pipe%kill()
+        if( present(pipe) ) call pipe%kill()
         rc = c_close(fds(1))
         call assert_int(0, int(rc), 'the read end closes')
         rc = c_close(fds(2))

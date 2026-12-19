@@ -3,6 +3,8 @@
 ! fixed fields are read back. The heartbeat is assembled from plain stage-status records; reading
 ! live forked processes into them is tested with the stream master (fork_gui_status).
 module simple_gui_assembler_tester
+use simple_timer,               only: timer_int_kind
+use simple_defs,                only: dp
 use simple_gui_metadata_api,    only: gui_metadata_stream_preprocess,                      &
     gui_metadata_micrograph,                             &
     gui_metadata_histogram,                              &
@@ -53,9 +55,10 @@ private
 #include "simple_local_flags.inc"
 
 ! the stream heartbeat: the job id and the sections every payload carries
-integer,           parameter :: HEARTBEAT_JOB_ID  = 42
-integer,           parameter :: NHEARTBEAT_STAGES = 9
-character(len=24), parameter :: HEARTBEAT_STAGES(NHEARTBEAT_STAGES) = [character(len=24) :: &
+integer(timer_int_kind), parameter :: START_2040        = 2224713600_timer_int_kind
+integer,                 parameter :: HEARTBEAT_JOB_ID  = 42
+integer,                 parameter :: NHEARTBEAT_STAGES = 9
+character(len=24),       parameter :: HEARTBEAT_STAGES(NHEARTBEAT_STAGES) = [character(len=24) :: &
     &'preprocessing', 'assign_optics', 'initial_picking', 'opening2D', 'reference_picking', &
     &'particle_sieving', 'pool2D', 'solve3D_multistate', 'master']
 
@@ -534,7 +537,8 @@ contains
         type(gui_project_builder)  :: builder
         type(sp_project)           :: proj
         type(string)               :: projfile, projname, json_str
-        integer                    :: nmics, nstks, nptcls, created
+        integer                    :: nmics, nstks, nptcls
+        integer(timer_int_kind)    :: created
         write(*,'(A)') 'test_project'
         projfile = 'gui_assembler_tester_project.simple'
         call proj%os_mic%new(2, is_ptcl=.false.)
@@ -556,7 +560,7 @@ contains
         json_str = assembler%to_string()
         call assert_int(2,  json_int(json_str, 'project_metadata.nmics'),  'the section holds the micrograph count')
         call assert_int(10, json_int(json_str, 'project_metadata.nptcls'), 'and the particle count')
-        call assert_true(json_int(json_str, 'project_metadata.created') > 0, 'and the time the record was made')
+        call assert_true(json_time(json_str, 'project_metadata.created') == created, 'and the time the record was made')
         call assembler%kill()
         call assert_true(.not.assembler%is_associated(), 'assembler json destroyed')
         call meta_project_inmem%kill()
@@ -575,6 +579,9 @@ contains
         running  = gui_stage_status(pid=4242, queuetime=100, starttime=101, failtime=0,   stoptime=0,   status=GUI_STAGE_STATUS_RUNNING)
         finished = gui_stage_status(pid=4242, queuetime=100, starttime=101, failtime=0,   stoptime=200, status=GUI_STAGE_STATUS_FINISHED)
         failed   = gui_stage_status(pid=4242, queuetime=100, starttime=101, failtime=150, stoptime=0,   status=GUI_STAGE_STATUS_FAILED)
+        running%starttime = START_2040
+        finished%starttime = START_2040
+        finished%stoptime = START_2040 + 99
         call assembler%new(HEARTBEAT_JOB_ID)
         call assembler%assemble_stream_heartbeat(running, running, running, running, running, running, running)
         payload = assembler%to_string()
@@ -603,7 +610,8 @@ contains
         character(kind=CK,len=:), allocatable :: actual_status
         character(len=:),         allocatable :: path
         type(json_core) :: json
-        integer         :: i, job_id, pid, starttime, stoptime
+        integer         :: i, job_id, pid
+        real(dp)        :: starttime, stoptime
         logical         :: found
         nullify(root)
         call json%initialize()
@@ -635,20 +643,41 @@ contains
             if( len(what) > 0 ) exit
             call json%get(root, path//'.starttime', starttime, found)
             if( .not. found .or. starttime <= 0 ) what = path//'.starttime'
+            if( i < NHEARTBEAT_STAGES .and. found )then
+                if( nint(starttime, timer_int_kind) /= START_2040 ) what = path//'.starttime truncated'
+            endif
             if( len(what) > 0 ) exit
             call json%get(root, path//'.stoptime', stoptime, found)
             if( .not. found )then
                 what = path//'.stoptime missing'
-            else if( expected_status == 'running' .and. stoptime /= 0 )then
+            else if( expected_status == 'running' .and. abs(stoptime) >= 0.5_dp )then
                 what = path//'.stoptime set while running'
             else if( expected_status == 'finished' .and. stoptime <= 0 )then
                 what = path//'.stoptime not set when finished'
+            else if( expected_status == 'finished' .and. i < NHEARTBEAT_STAGES )then
+                if( nint(stoptime, timer_int_kind) /= START_2040 + 99 ) what = path//'.stoptime truncated'
             endif
         enddo
         call json%destroy(root)
     end function heartbeat_mismatch
 
     !---------------- reading the payload back ----------------
+
+    ! JSON numbers use real64 for Unix times because json-fortran has 32-bit integers.
+    integer(timer_int_kind) function json_time( payload, path )
+        type(string),     intent(in) :: payload
+        character(len=*), intent(in) :: path
+        type(json_value), pointer :: root
+        type(json_core) :: json
+        logical         :: found
+        real(dp)        :: seconds
+        json_time = -1
+        call parse_payload(json, root, payload)
+        if( .not. associated(root) ) return
+        call json%get(root, path, seconds, found)
+        if( found ) json_time = nint(seconds, timer_int_kind)
+        call json%destroy(root)
+    end function json_time
 
     ! The integer at `path` of payload; -1 when there is none
     function json_int( payload, path ) result( val )

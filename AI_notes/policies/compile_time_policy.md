@@ -109,10 +109,16 @@ code; they cost nothing at run time.
 - **Build for Linux and macOS.** SIMPLE uses the native POSIX file, process and
   socket APIs. `cmake/CompilerConfig.cmake` rejects non-Unix targets and the
   Cygwin and MSYS environments, which CMake also classifies as Unix.
+  The SIMPLE interfaces in `src/fileio/simple_posix.f90` and
+  `simple_syslib.f90` use `simple_posix.c` for platform-dependent constants,
+  types and calls. System headers supply the socket and pthread layouts.
 - **GNU Fortran with OpenMP is required.** The Fortran target carries the
   OpenMP compile and runtime requirements. C and C++ helpers need no second
   runtime. OpenBLAS uses the same OpenMP team with GCC and stays sequential
-  with other C compilers. SIMPLE uses 64-bit clock ticks and Unix timestamps.
+  with other C compilers. SIMPLE reads clock ticks and Unix seconds into
+  64-bit integers. Elapsed seconds use `real(dp)`. GUI timestamps stay
+  numeric through JSON-Fortran's double precision interface, since its
+  configured integer kind holds only 32 bits.
 - **Respect explicit compilers.** Before `project()`, `AutoDetectGCC.cmake`
   checks each candidate independently, prefers the newest GNU Fortran from
   14.2 and looks for matching GCC and G++ in its directory. With a toolchain
@@ -137,7 +143,9 @@ code; they cost nothing at run time.
   Debug, NICE and incremental scripts. Check the tree before replacing a
   build or compiling. A failed step stops the script with that step's status.
   A fresh build always uses the checkout's `build/`. Only `recompile.sh`
-  accepts another configured directory.
+  accepts another configured directory. All four scripts take `--exclude-archopt`
+  to configure `USE_ARCHOPT=OFF` for machines with different CPUs.
+  An incremental build keeps that setting until explicitly reconfigured.
 - **Builds use a bounded job count.** The four scripts take `--jobs N` or
   `-j N`, then fall back to `CMAKE_BUILD_PARALLEL_LEVEL` or the available cores.
 - **Day-to-day builds may leave out the tests** (`./compile_clean.sh

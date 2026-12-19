@@ -211,6 +211,12 @@ combined with the merge or with external targets.
 
 ## Implementation
 
+For a shared-memory run with `box_crop` smaller than the input box, set
+`cache_dir` to a directory on a fast disk. While the disk cache is active,
+FLEX can keep prepared Fourier planes in up to a quarter of the available
+node memory on Linux and macOS. If the memory estimate is unavailable,
+FLEX continues reading from disk.
+
 - EM fit and initializer: `src/main/flex/fit/simple_flex_probe_fit*.f90`,
   `simple_flex_pca_basis.f90` and `simple_flex_pca_posterior.f90`.
 - Driver, targets, kernel weights and merging: `src/main/flex/fit/simple_flex_pca_fit_driver.f90`

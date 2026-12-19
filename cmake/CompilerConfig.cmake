@@ -70,7 +70,7 @@ endif()
 # Global preprocessor definitions
 # ------------------------------------------------------------------------------
 if(APPLE)
-    add_compile_definitions(__FreeBSD__ MACOSX)
+    add_compile_definitions(MACOSX)
 else()
     add_compile_definitions(__linux__)
 endif()

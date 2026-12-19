@@ -2,7 +2,7 @@
 # scripts/run_fast_gate.sh — run the build-time test gate on a build with tests
 # (BUILD_TESTS=ON) and check it against the budget.
 #
-#   scripts/run_fast_gate.sh [BUILD_DIR]        (default: build)
+#   scripts/run_fast_gate.sh [BUILD_DIR] [--after-static]    (default: build)
 #
 # Runs only `ctest -L fast` in BUILD_DIR with half the cores,
 # rounded up. The long `highlevel` label is intentionally excluded and must be

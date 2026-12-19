@@ -6,7 +6,7 @@
 module simple_qsys_resident
 use, intrinsic :: iso_c_binding,   only: c_int, c_short
 use, intrinsic :: iso_fortran_env, only: int64
-use unix,                          only: c_close, c_kill, c_getpid, c_usleep, SIGTERM, SIGKILL
+use simple_posix,                  only: c_close, c_kill, c_getpid, c_usleep, SIGTERM, SIGKILL
 use simple_string,                 only: string
 use simple_string_utils,           only: int2str
 use simple_defs_qsys,              only: RESIDENT_MAX_FRAME_BYTES, RESIDENT_TERM_GRACE_MS, RESIDENT_READY_TIMEOUT_MS,&

@@ -6,7 +6,7 @@
 ! A fixture part declares itself finished unless its undeclared marker is set.
 submodule (simple_qsys_resident) simple_qsys_resident_tester
 use, intrinsic :: iso_c_binding, only: c_char, c_size_t, c_loc
-use unix,                        only: c_write, SIGHUP
+use simple_posix,                only: c_write, SIGHUP
 use simple_defs,                 only: CWD_GLOB
 use simple_qsys_resident_frame,  only: DECODE_BAD_SIZE, DECODE_BAD_KIND
 use simple_defs_qsys,            only: RESIDENT_MAX_COMMAND_CHARS, RESIDENT_MAX_COMMAND_ARGS, RESIDENT_SHUTDOWN_DEADLINE_MS,&

@@ -640,14 +640,18 @@ contains
         real, allocatable :: vals(:)
         real    :: increment
         integer :: i, n
-        if( .not. ieee_is_finite(lp_pix) .or. lp_pix <= 0._dp ) &
-            &THROW_HARD('Cartesian shift prior requires a positive finite low-pass in pixels')
+        logical :: valid
+        valid = ieee_is_finite(lp_pix)
+        if( valid ) valid = lp_pix > 0._dp
+        if( .not. valid ) THROW_HARD('Cartesian shift prior requires a positive finite low-pass in pixels')
         allocate(vals(os%get_noris()))
         n = 0
         do i = 1, os%get_noris()
             if( os%get_state(i) <= 0 ) cycle
             increment = os%get(i, 'shincarg')
-            if( .not. ieee_is_finite(increment) .or. increment < 0. )then
+            valid = ieee_is_finite(increment)
+            if( valid ) valid = increment >= 0.
+            if( .not. valid )then
                 write(logfhandle,'(a,i0)') 'Invalid Cartesian shift increment for particle: ', i
                 THROW_HARD('active Cartesian shift increment must be finite and nonnegative')
             endif

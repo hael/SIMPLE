@@ -992,6 +992,8 @@ contains
         sigma2(1) = ieee_value(0., ieee_quiet_nan)
         call set_euclid_slot(calc, 1, prediction, ctfparms, sigma2, [2, TEST_BOX/2])
         call assert_true(calc%ptcl_is_valid(1), 'invalid variance outside the active range rejected the particle')
+        call set_euclid_slot(calc, 1, prediction, ctfparms, sigma2, [1, TEST_BOX/2])
+        call assert_true(.not. calc%ptcl_is_valid(1), 'non-finite variance inside the active range was accepted')
         call calc%kill
     end subroutine test_sigma_shell_contract
 

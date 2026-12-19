@@ -8,10 +8,10 @@
 
 module simple_timer
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_defs,                   only: dp, logfhandle
+use simple_defs,                   only: dp
 implicit none
 public :: simple_gettime, cast_time_char, timer_int_kind, tic, tickrate, clock_count, clock_seconds_since, toc, tdiff, &
-    &tocprint, now, reset_timer
+    &tocprint, reset_timer
 private
 
 integer, parameter :: timer_int_kind = int64
@@ -77,15 +77,5 @@ contains
             write(*,'(A,1ES20.10)') " Simple timer Elapsed time ", elapsed
         endif
     end subroutine tocprint
-
-    ! print current time and date
-    subroutine now
-        character(len=8)  :: date
-        character(len=10) :: time
-        write(logfhandle,*) "System_clock: ", tic()
-        call date_and_time(date, time)
-        write (*, '(A,A,A,A,A,A,A)') 'Date: ', date(7:8), '-', date(5:6), '-', date(1:4), '\n'
-        write (*, '(A,A,A,A,A,A,A)') 'Time: ', time(1:2), ':', time(3:4), ':', time(5:10), '\n'
-    end subroutine now
 
 end module simple_timer

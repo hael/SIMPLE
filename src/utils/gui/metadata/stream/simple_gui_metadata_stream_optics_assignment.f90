@@ -2,7 +2,7 @@
 ! Filled by stream p02. set() stamps last_import_time (Unix time) whenever micrographs_imported
 ! changes.
 module simple_gui_metadata_stream_optics_assignment
-use unix,                     only: c_long, c_time
+use simple_timer,             only: timer_int_kind, simple_gettime
 use json_module,              only: json_core, json_value
 use simple_string,            only: string
 use simple_defs,              only: STDLEN
@@ -17,11 +17,11 @@ private
 
 type, extends(gui_metadata_base) :: gui_metadata_stream_optics_assignment
     private
-    character(len=STDLEN) :: stage                  = 'unknown'
-    integer               :: micrographs_imported   = 0 ! total micrographs received from import
-    integer               :: micrographs_assigned   = 0 ! micrographs successfully placed in an optics group
-    integer               :: optics_groups_assigned = 0 ! number of distinct optics groups created
-    integer               :: last_import_time       = 0 ! Unix timestamp of most recent import (stamped by set)
+    character(len=STDLEN)   :: stage                  = 'unknown'
+    integer                 :: micrographs_imported   = 0 ! total micrographs received from import
+    integer                 :: micrographs_assigned   = 0 ! micrographs successfully placed in an optics group
+    integer                 :: optics_groups_assigned = 0 ! number of distinct optics groups created
+    integer(timer_int_kind) :: last_import_time       = 0 ! Unix timestamp of most recent import (stamped by set)
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -41,7 +41,7 @@ contains
         self%l_assigned               = .true.
         self%stage                    = stage%to_char()
         if( micrographs_imported /= self%micrographs_imported ) &
-            self%last_import_time = int(c_time(0_c_long))
+            self%last_import_time = simple_gettime()
         self%micrographs_imported     = micrographs_imported
         self%micrographs_assigned     = micrographs_assigned
         self%optics_groups_assigned   = optics_groups_assigned
@@ -52,7 +52,7 @@ contains
         class(gui_metadata_stream_optics_assignment), intent(in)  :: self
         type(string),                                 intent(out) :: stage
         integer,                                      intent(out) :: micrographs_assigned, optics_groups_assigned
-        integer,                                      intent(out) :: last_import_time
+        integer(timer_int_kind),                      intent(out) :: last_import_time
         integer,                                      intent(out) :: micrographs_imported
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
@@ -77,7 +77,7 @@ contains
             call json%add(json_ptr, 'micrographs_imported',     self%micrographs_imported      )
             call json%add(json_ptr, 'micrographs_assigned',     self%micrographs_assigned      )
             call json%add(json_ptr, 'optics_groups_assigned',   self%optics_groups_assigned    )
-            call json%add(json_ptr, 'last_import_time',         self%last_import_time          )
+            call json%add(json_ptr, 'last_import_time',         dble(self%last_import_time)          )
         else
             nullify(json_ptr)
         end if

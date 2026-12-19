@@ -17,7 +17,7 @@
 !==============================================================================
 module simple_stream_sigterm
 use, intrinsic :: iso_c_binding, only: c_funptr, c_null_funptr
-use unix,                        only: SIGTERM, SIGINT, c_signal
+use simple_posix,                only: SIGTERM, SIGINT, c_signal
 implicit none
 
 public :: install_sigterm_handler, restore_sigterm_handler, sigterm_received

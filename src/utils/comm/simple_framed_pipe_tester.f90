@@ -3,7 +3,7 @@
 ! zero and beyond the bound, a reader that is gone (reported, the process unharmed), a full non-blocking pipe.
 module simple_framed_pipe_tester
 use, intrinsic :: iso_c_binding, only: c_char, c_int, c_size_t, c_loc, c_sizeof
-use unix,                        only: c_close, c_read, c_write
+use simple_posix,                only: c_close, c_read, c_write
 use simple_syslib,               only: pipe_cloexec, fd_set_nonblock
 use simple_framed_pipe
 use simple_test_utils

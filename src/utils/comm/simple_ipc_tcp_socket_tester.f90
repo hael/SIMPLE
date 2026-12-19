@@ -1,17 +1,15 @@
 !@descr: unit tests for IPC TCP client/helpers/server split modules
-! The macOS build defines __FreeBSD__ and skips the listener-thread and client round-trip tests.
 module simple_ipc_tcp_socket_tester
-use, intrinsic :: iso_c_binding,   only: c_int, c_short, c_char, c_int16_t, c_int32_t, c_size_t, c_ptr, &
+use, intrinsic :: iso_c_binding,   only: c_int, c_short, c_char, c_size_t, c_ptr, &
     &c_null_char, c_null_ptr, c_associated, c_f_pointer, c_loc, c_funloc
-use unix,                          only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, c_pthread_mutex_unlock, &
-    c_socket, c_connect, c_send, c_close, c_htons, c_inet_addr, &
-    AF_INET, SOCK_STREAM, c_socklen_t
+use simple_posix,                  only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, c_pthread_mutex_unlock, &
+    c_socket, c_connect, c_send, c_read, c_close, c_usleep
 use simple_core_module_api,        only: string
 use simple_test_utils,             only: assert_true, assert_false, assert_int
 use simple_ipc_tcp_socket_helpers, only: TCP_MAX_MSG, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL, &
     c_pollfd, poll_fds, fd_is_healthy, accept_connection
 use simple_ipc_tcp_socket_server,  only: ipc_tcp_socket_server, listener_args, recv_msg, repl_msg, &
-    tcp_sockaddr_in, TCP_PORT_MIN, TCP_PORT_MAX
+    TCP_PORT_MIN, TCP_PORT_MAX
 use simple_ipc_tcp_socket_client,  only: ipc_tcp_socket_client, TCP_MAX_RETRIES, TCP_TIMEOUT_MS
 
 implicit none
@@ -19,11 +17,9 @@ implicit none
 public :: run_all_ipc_tcp_socket_tests
 private
 
-#if !defined(__FreeBSD__)
 integer, parameter :: TEST_UNREACHABLE_PORT = 65000
 integer, parameter :: HELLO_BUF_LEN         = 12
 integer, parameter :: NO_LISTENER_BUF_LEN   = 11
-#endif
 
 contains
 
@@ -36,14 +32,11 @@ contains
         call test_helpers_accept_connection_invalid_fd()
         ! server module coverage
         call test_server_find_ips_and_port_range()
-#if !defined(__FreeBSD__)
-        ! listener thread tests are problematic on macOS; skip them
         call test_server_new_kill_lifecycle()
         call test_server_start_join_lifecycle()
         ! client module and integration coverage
         call test_client_server_roundtrip()
         call test_client_send_recv_without_server_fails()
-#endif
         write(*,'(A)') '**** IPC TCP socket tests done ****'
     end subroutine run_all_ipc_tcp_socket_tests
 
@@ -98,7 +91,6 @@ contains
         call assert_true(TCP_PORT_MIN < TCP_PORT_MAX, 'server port range constants should be valid')
     end subroutine test_server_find_ips_and_port_range
 
-#if !defined(__FreeBSD__)
     subroutine test_server_new_kill_lifecycle()
         type(listener_args), target :: largs
         type(ipc_tcp_socket_server) :: server
@@ -179,7 +171,7 @@ contains
         largs%fd       = -1_c_int
         largs%ready    = 0_c_int
         largs%data_ptr = c_null_ptr
-        rc = c_pthread_mutex_init(largs%mutex, c_null_ptr)
+        rc = c_pthread_mutex_init(largs%mutex)
         call assert_int(0, int(rc), 'listener mutex init should succeed')
     end subroutine init_listener_args
 
@@ -189,6 +181,8 @@ contains
         write(*,'(A)') 'destroy_listener_args'
         rc = c_pthread_mutex_destroy(largs%mutex)
         call assert_int(0, int(rc), 'listener mutex destroy should succeed')
+        call assert_true(c_pthread_mutex_lock(largs%mutex) /= 0, 'locking an empty mutex returns an error')
+        call assert_true(c_pthread_mutex_unlock(largs%mutex) /= 0, 'unlocking an empty mutex returns an error')
     end subroutine destroy_listener_args
 
     subroutine assert_port_in_range(port, msg)
@@ -200,25 +194,31 @@ contains
 
     subroutine poke_server_port(port)
         integer, intent(in) :: port
-        type(tcp_sockaddr_in), target :: addr
-        integer(c_int),        target :: ping
-        integer(c_int)       :: fd
-        integer(c_int)       :: rc
-        integer(c_socklen_t) :: addrlen
+        integer(c_int), target :: ping
+        integer(c_int) :: fd
+        integer(c_int) :: rc, attempt
         write(*,'(A)') 'poke_server_port'
-        fd = c_socket(AF_INET, SOCK_STREAM, 0_c_int)
+        fd = c_socket()
         call assert_true(fd >= 0_c_int, 'poke helper should open socket')
         if( fd < 0_c_int ) return
-        addrlen         = int(storage_size(addr) / 8, c_socklen_t)
-        addr%sin_family = int(AF_INET, c_int16_t)
-        addr%sin_port   = c_htons(transfer(int(port, c_int32_t), 0_c_int16_t))
-        addr%sin_addr   = int(c_inet_addr('127.0.0.1' // c_null_char), c_int32_t)
-        rc = c_connect(fd, c_loc(addr), addrlen)
+        rc = c_connect(fd, '127.0.0.1'//c_null_char, port, TCP_TIMEOUT_MS)
         call assert_int(0, int(rc), 'poke helper should connect to listener')
         if( rc == 0_c_int ) then
             ping = 1_c_int
-            rc   = int(c_send(fd, c_loc(ping), int(storage_size(ping)/8, c_size_t), 0_c_int), c_int)
+            rc   = int(c_send(fd, c_loc(ping), int(storage_size(ping)/8, c_size_t)), c_int)
             call assert_true(rc >= 0_c_int, 'poke helper should send one wake payload')
+            rc = int(c_read(fd, c_loc(ping), 1_c_size_t))
+            call assert_int(0, rc, 'the one-shot listener closed its end')
+            ! A first write after FIN can succeed before the reset reaches the sender.
+            do attempt = 1, 20
+                rc = int(c_send(fd, c_loc(ping), 1_c_size_t))
+                if( rc < 0 ) exit
+                rc = c_usleep(1000)
+            enddo
+            call assert_true(rc < 0, 'sending to the closed peer fails without SIGPIPE')
+            ! If the first error was ECONNRESET, the next send must also survive EPIPE.
+            rc = int(c_send(fd, c_loc(ping), 1_c_size_t))
+            call assert_true(rc < 0, 'sending again after reset returns an error')
         end if
         rc = c_close(fd)
         call assert_int(0, int(rc), 'poke helper should close socket')
@@ -267,6 +267,5 @@ contains
             call repl_msg(conn_fd, out_msg, nwrite, ok)
         end if
     end subroutine listener_echo_ok_once
-#endif
 
 end module simple_ipc_tcp_socket_tester

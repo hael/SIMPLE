@@ -4726,6 +4726,7 @@ Uses:
 - `simple_http_post`
 - `simple_memory_monitor`
 - `simple_parameters`
+- `simple_posix`
 - `simple_qsys_env`
 - `simple_stream_master_gui_commands`
 - `simple_stream_master_meta_store`
@@ -4736,7 +4737,6 @@ Uses:
 - `simple_string`
 - `simple_syslib`
 - `simple_timer`
-- `unix`
 
 Public symbols:
 - `commander_stream_p00_master` — type
@@ -5630,7 +5630,6 @@ Local symbols (enclosing procedure scope):
 - `run_final_bench::echo_final_log` — subroutine
 - `run_final_bench::field_int` — function
 - `run_final_bench::fsc_mode_of` — function
-- `run_final_bench::load1` — function
 - `run_final_bench::log_has_line` — function
 - `run_final_bench::output_diagnostic` — function
 - `run_final_bench::output_diagnostic_text` — function
@@ -9531,6 +9530,7 @@ Files:
 - `main/flex/fit/simple_flex_pca_plane_cache.f90`
 
 Uses:
+- `iso_fortran_env`
 - `simple_builder`
 - `simple_core_module_api`
 - `simple_image`
@@ -9580,13 +9580,13 @@ Uses:
 - `simple_flex_pca_plane_cache`
 - `simple_image`
 - `simple_parameters`
+- `simple_syslib`
 
 Public symbols:
 - `flex_plane_store` — type
 
 Private symbols:
 - `all_held` — function
-- `mem_available_gb` — function
 - `plane_gb` — function
 - `plane_store_adopt_cache` — subroutine
 - `plane_store_cache_in_use` — function
@@ -10369,14 +10369,14 @@ Uses:
 - `simple_error`
 - `simple_fileio`
 - `simple_memory_monitor`
+- `simple_posix`
 - `simple_string`
 - `simple_syslib`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `forked_process` — type
 - `is_sig_ign` — function
-- `sig_ign` — function
 
 Private symbols:
 - `await_final_status` — subroutine
@@ -10399,7 +10399,6 @@ Private symbols:
 
 Local symbols (enclosing procedure scope):
 - `execute_test::sigterm_handler` — subroutine
-- `has_exited::c_waitid` — function
 
 ---
 ## Module: simple_forked_process_tester
@@ -10408,14 +10407,16 @@ Files:
 - `utils/qsys/simple_forked_process_tester.f90`
 
 Uses:
+- `iso_c_binding`
 - `simple_cmdline`
 - `simple_forked_process`
 - `simple_memory_monitor`
+- `simple_posix`
 - `simple_string`
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `run_all_forked_process_tests` — subroutine
@@ -10554,8 +10555,8 @@ Files:
 
 Uses:
 - `iso_c_binding`
+- `simple_posix`
 - `simple_syslib`
-- `unix`
 
 Public symbols:
 - `framed_pipe` — type
@@ -10581,9 +10582,9 @@ Files:
 Uses:
 - `iso_c_binding`
 - `simple_framed_pipe`
+- `simple_posix`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `run_all_framed_pipe_tests` — subroutine
@@ -11455,7 +11456,7 @@ Uses:
 - `simple_gui_metadata_timeplot`
 - `simple_gui_metadata_vol3d`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_assembler` — type
@@ -11501,12 +11502,14 @@ Files:
 - `utils/gui/simple_gui_assembler_tester.f90`
 
 Uses:
+- `simple_defs`
 - `simple_gui_assembler`
 - `simple_gui_metadata_api`
 - `simple_gui_project_builder`
 - `simple_sp_project`
 - `simple_string`
 - `simple_test_utils`
+- `simple_timer`
 
 Public symbols:
 - `run_all_gui_assembler_tests` — subroutine
@@ -11516,6 +11519,7 @@ Private symbols:
 - `json_count` — function
 - `json_int` — function
 - `json_str_field` — function
+- `json_time` — function
 - `parse_payload` — subroutine
 - `test_batch_heartbeat` — subroutine
 - `test_clear_hashes` — subroutine
@@ -11549,8 +11553,8 @@ Uses:
 - `simple_gui_project_builder`
 - `simple_http_post`
 - `simple_parameters`
+- `simple_posix`
 - `simple_sp_project`
-- `unix`
 
 Public symbols:
 - `gui_communicator` — type
@@ -11732,7 +11736,7 @@ Uses:
 - `simple_gui_metadata_vol3d`
 - `simple_string`
 - `simple_string_utils`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_project` — type
@@ -11792,7 +11796,7 @@ Uses:
 - `simple_error`
 - `simple_gui_metadata_base`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_initial_analysis` — type
@@ -11815,7 +11819,7 @@ Uses:
 - `simple_error`
 - `simple_gui_metadata_base`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_optics_assignment` — type
@@ -11838,7 +11842,7 @@ Uses:
 - `simple_error`
 - `simple_gui_metadata_base`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_particle_sieving` — type
@@ -11863,7 +11867,7 @@ Uses:
 - `simple_error`
 - `simple_gui_metadata_base`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_picking` — type
@@ -11886,7 +11890,7 @@ Uses:
 - `simple_error`
 - `simple_gui_metadata_base`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_pool2D` — type
@@ -11933,7 +11937,7 @@ Uses:
 - `simple_gui_metadata_base`
 - `simple_gui_metadata_stream_solve3d_multistate`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_snapshot` — type
@@ -11957,7 +11961,7 @@ Uses:
 - `simple_error`
 - `simple_gui_metadata_base`
 - `simple_string`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `gui_metadata_stream_solve3D_multistate` — type
@@ -12015,6 +12019,7 @@ Files:
 Uses:
 - `simple_gui_metadata_api`
 - `simple_test_utils`
+- `simple_timer`
 
 Public symbols:
 - `run_all_gui_metadata_tests` — subroutine
@@ -12712,10 +12717,10 @@ Uses:
 - `iso_c_binding`
 - `simple_http_post`
 - `simple_ipc_tcp_socket_server`
+- `simple_posix`
 - `simple_string`
 - `simple_string_utils`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `run_all_http_post_tests` — subroutine
@@ -13959,14 +13964,12 @@ Uses:
 - `iso_c_binding`
 - `simple_core_module_api`
 - `simple_ipc_tcp_socket_helpers`
-- `unix`
+- `simple_posix`
 
 Public symbols:
 - `ipc_tcp_socket_client` — type
-- `tcp_sockaddr_in` — type
 
 Private symbols:
-- `c_timeval` — type
 - `connect` — subroutine
 - `kill` — subroutine
 - `new` — subroutine
@@ -13981,7 +13984,7 @@ Files:
 
 Uses:
 - `iso_c_binding`
-- `unix`
+- `simple_posix`
 
 Public symbols:
 - `accept_connection` — function
@@ -13991,7 +13994,7 @@ Public symbols:
 
 Private symbols:
 - `c_poll` — function
-- `c_recv` — function
+- `c_socket_peek` — function
 
 ---
 ## Module: simple_ipc_tcp_socket_server
@@ -14004,14 +14007,13 @@ Uses:
 - `simple_core_module_api`
 - `simple_error`
 - `simple_ipc_tcp_socket_helpers`
-- `unix`
+- `simple_posix`
 
 Public symbols:
 - `ipc_tcp_socket_server` — type
 - `listener_args` — type
 - `recv_msg` — subroutine
 - `repl_msg` — subroutine
-- `tcp_sockaddr_in` — type
 
 Private symbols:
 - `find_server_ips` — subroutine
@@ -14036,8 +14038,8 @@ Uses:
 - `simple_ipc_tcp_socket_client`
 - `simple_ipc_tcp_socket_helpers`
 - `simple_ipc_tcp_socket_server`
+- `simple_posix`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `run_all_ipc_tcp_socket_tests` — subroutine
@@ -16802,8 +16804,8 @@ Files:
 - `main/nu_filt/simple_nu_filter_vars.f90`
 
 Uses:
+- `simple_defs`
 - `simple_image`
-- `simple_timer`
 
 ---
 ## Module: simple_nu_state_filter
@@ -18538,6 +18540,7 @@ Files:
 Uses:
 - `simple_persistent_worker_message_base`
 - `simple_persistent_worker_message_types`
+- `simple_timer`
 
 Public symbols:
 - `qsys_persistent_worker_message_heartbeat` — type
@@ -18618,6 +18621,7 @@ Uses:
 - `simple_persistent_worker_message_terminate`
 - `simple_persistent_worker_message_types`
 - `simple_test_utils`
+- `simple_timer`
 
 Public symbols:
 - `run_all_persistent_worker_message_tests` — subroutine
@@ -18653,8 +18657,8 @@ Uses:
 - `simple_persistent_worker_message_task`
 - `simple_persistent_worker_message_terminate`
 - `simple_persistent_worker_message_types`
+- `simple_posix`
 - `simple_string`
-- `unix`
 
 Public symbols:
 - `forget_inherited_persistent_worker` — subroutine
@@ -18699,9 +18703,14 @@ Files:
 - `utils/persistent_worker/simple_persistent_worker_server_tester.f90`
 
 Uses:
+- `iso_c_binding`
 - `simple_persistent_worker_message_task`
+- `simple_persistent_worker_message_types`
 - `simple_persistent_worker_server`
+- `simple_posix`
 - `simple_string`
+- `simple_string_utils`
+- `simple_syslib`
 - `simple_test_utils`
 
 Public symbols:
@@ -18709,6 +18718,8 @@ Public symbols:
 
 Private symbols:
 - `build_test_task` — subroutine
+- `run_script` — subroutine
+- `test_cancel_running_script` — subroutine
 - `test_claim_warmup_marks_launch_pending_and_clears_requests` — subroutine
 - `test_forget_inherited_persistent_worker` — subroutine
 - `test_get_host_ips_default_empty` — subroutine
@@ -18719,8 +18730,10 @@ Private symbols:
 - `test_new_client_only_valid_address_parse` — subroutine
 - `test_new_invalid_args_do_not_start` — subroutine
 - `test_new_is_idempotent_while_running` — subroutine
+- `test_previous_heartbeat_layout` — subroutine
 - `test_queue_task_eventually_rejects_when_full` — subroutine
 - `test_queue_task_priority_requests` — subroutine
+- `test_script_signals` — subroutine
 - `test_server_default_state` — subroutine
 - `test_startup_pending_prevents_duplicate_warmup_claim` — subroutine
 
@@ -20601,6 +20614,54 @@ Local symbols (enclosing procedure scope):
 - `make_fixture::shift_ptcl` — subroutine
 
 ---
+## Module: simple_posix
+
+Files:
+- `fileio/simple_posix.f90`
+
+Uses:
+- `iso_c_binding`
+
+Public symbols:
+- `c_accept` — function
+- `c_bind` — function
+- `c_child_exited` — function
+- `c_close` — function
+- `c_connect` — function
+- `c_dup2` — function
+- `c_execv` — function
+- `c_exit` — subroutine
+- `c_fork` — function
+- `c_getpid` — function
+- `c_kill` — function
+- `c_listen` — function
+- `c_open_log` — function
+- `c_perror` — subroutine
+- `c_pipe` — function
+- `c_process_samples` — function
+- `c_pthread_cancel` — function
+- `c_pthread_create` — function
+- `c_pthread_join` — function
+- `c_pthread_mutex_destroy` — function
+- `c_pthread_mutex_init` — function
+- `c_pthread_mutex_lock` — function
+- `c_pthread_mutex_t` — type
+- `c_pthread_mutex_unlock` — function
+- `c_pthread_t` — type
+- `c_read` — function
+- `c_run_worker_script` — function
+- `c_send` — function
+- `c_server_ips` — function
+- `c_setsid` — function
+- `c_signal` — function
+- `c_socket` — function
+- `c_thread_finished` — function
+- `c_usleep` — function
+- `c_write` — function
+- `process_sample` — type
+- `sig_ign` — function
+
+---
 ## Module: simple_postprocess_strategy
 
 Files:
@@ -21683,6 +21744,7 @@ Files:
 - `utils/qsys/simple_qsys_ctrl_tester.f90`
 
 Uses:
+- `iso_c_binding`
 - `simple_bench_io`
 - `simple_cmdline`
 - `simple_core_module_api`
@@ -21691,6 +21753,7 @@ Uses:
 - `simple_parameters`
 - `simple_persistent_worker_message_task`
 - `simple_persistent_worker_server`
+- `simple_posix`
 - `simple_qsys_base`
 - `simple_qsys_job_record`
 - `simple_qsys_lanes`
@@ -21704,7 +21767,6 @@ Uses:
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `qsys_ctrl` — type
@@ -22060,6 +22122,7 @@ Uses:
 - `simple_framed_pipe`
 - `simple_ipc_tcp_socket_helpers`
 - `simple_map_reduce`
+- `simple_posix`
 - `simple_qsys_ctrl`
 - `simple_qsys_lanes`
 - `simple_qsys_local`
@@ -22070,7 +22133,6 @@ Uses:
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `is_resident_fixture_lane` — function
@@ -22222,10 +22284,10 @@ Uses:
 - `simple_defs_qsys`
 - `simple_forked_process`
 - `simple_framed_pipe`
+- `simple_posix`
 - `simple_qsys_resident_frame`
 - `simple_rnd`
 - `simple_syslib`
-- `unix`
 
 Public symbols:
 - `declare_resident_part_finished` — subroutine
@@ -23097,6 +23159,10 @@ Private symbols:
 - `sample_value` — subroutine
 - `test_held_observations` — subroutine
 - `test_insert_device` — subroutine
+
+Local symbols (enclosing procedure scope):
+- `test_held_observations::cleanup` — subroutine
+- `test_held_observations::failed` — function
 
 ---
 ## Module: simple_rec_lattice
@@ -28538,8 +28604,9 @@ Files:
 Uses:
 - `simple_defs_stream`
 - `simple_error`
+- `simple_posix`
 - `simple_stream_state`
-- `unix`
+- `simple_syslib`
 
 Public symbols:
 - `close_other_pipe_ends` — subroutine
@@ -28571,6 +28638,7 @@ Uses:
 - `simple_gui_metadata_stream_solve3d_multistate`
 - `simple_gui_metadata_stream_update`
 - `simple_gui_metadata_utils`
+- `simple_posix`
 - `simple_stream_master_gui_commands`
 - `simple_stream_master_meta_store`
 - `simple_stream_master_stage`
@@ -28579,7 +28647,7 @@ Uses:
 - `simple_string`
 - `simple_string_utils`
 - `simple_test_utils`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `run_all_stream_master_tests` — subroutine
@@ -28689,16 +28757,17 @@ Files:
 
 Uses:
 - `iso_c_binding`
+- `simple_posix`
 - `simple_stream_pipe`
+- `simple_syslib`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
+- `close_loopback` — subroutine
+- `open_loopback` — subroutine
 - `run_all_stream_pipe_tests` — subroutine
 
 Private symbols:
-- `close_loopback` — subroutine
-- `open_loopback` — subroutine
 - `test_bad_length_resyncs` — subroutine
 - `test_discard` — subroutine
 - `test_empty_and_closed_ends` — subroutine
@@ -28837,7 +28906,7 @@ Files:
 
 Uses:
 - `iso_c_binding`
-- `unix`
+- `simple_posix`
 
 Public symbols:
 - `install_sigterm_handler` — subroutine
@@ -28892,12 +28961,13 @@ Uses:
 - `simple_sp_project`
 - `simple_stream_gui_senders`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_sigterm`
 - `simple_stream_state`
 - `simple_stream_utils`
 - `simple_stream_watcher`
 - `simple_test_utils`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `run_all_stream_stage_initial_analysis_tests` — subroutine
@@ -28913,7 +28983,6 @@ Private symbols:
 - `check_stack_size` — subroutine
 - `choose_state` — function
 - `clear_previous_run` — subroutine
-- `close_loopback` — subroutine
 - `collect_extractions` — subroutine
 - `count_class` — function
 - `cycle_projfile` — function
@@ -28935,7 +29004,6 @@ Private symbols:
 - `make_upstream` — subroutine
 - `meta_type_of` — function
 - `new` — subroutine
-- `open_loopback` — subroutine
 - `pick_extract_all` — subroutine
 - `publish_pickrefs` — subroutine
 - `publish_reprojections` — subroutine
@@ -29015,6 +29083,7 @@ Uses:
 - `simple_starproject_stream`
 - `simple_stream_meta_plots`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_state`
 - `simple_stream_watcher`
 - `simple_string`
@@ -29022,7 +29091,6 @@ Uses:
 - `simple_syslib`
 - `simple_test_utils`
 - `simple_timer`
-- `unix`
 
 Public symbols:
 - `run_all_stream_stage_optics_tests` — subroutine
@@ -29033,7 +29101,6 @@ Private symbols:
 - `assign_and_publish` — subroutine
 - `attach_upstream` — subroutine
 - `check_two_groups` — subroutine
-- `close_loopback` — subroutine
 - `end_restore` — subroutine
 - `finalize` — subroutine
 - `finished` — function
@@ -29044,7 +29111,6 @@ Private symbols:
 - `make_upstream` — subroutine
 - `map_file` — function
 - `new` — subroutine
-- `open_loopback` — subroutine
 - `restore_groups` — subroutine
 - `send_group_shifts` — subroutine
 - `send_status` — subroutine
@@ -29095,6 +29161,7 @@ Uses:
 - `simple_srch_sort_loc`
 - `simple_stream_gui_senders`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_pool2d`
 - `simple_stream_refine2d_utils`
 - `simple_stream_state`
@@ -29104,7 +29171,7 @@ Uses:
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `run_all_stream_stage_pool2D_tests` — subroutine
@@ -29117,7 +29184,6 @@ Private symbols:
 - `apply_pause_policy` — subroutine
 - `attach_upstream` — subroutine
 - `clean_previous_run` — subroutine
-- `close_loopback` — subroutine
 - `collect_sieve_set` — subroutine
 - `collects_sieve_sets` — function
 - `default_mskdiam` — function
@@ -29136,7 +29202,6 @@ Private symbols:
 - `make_test_stage` — subroutine
 - `make_upstream` — subroutine
 - `new` — subroutine
-- `open_loopback` — subroutine
 - `owes_final_run` — function
 - `pause_rate_factor` — function
 - `publication_fname` — function
@@ -29225,6 +29290,7 @@ Uses:
 - `simple_stream_job_sets`
 - `simple_stream_meta_plots`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_sigterm`
 - `simple_stream_state`
 - `simple_stream_watcher`
@@ -29234,7 +29300,6 @@ Uses:
 - `simple_test_utils`
 - `simple_timer`
 - `simple_type_defs`
-- `unix`
 
 Public symbols:
 - `run_all_stream_stage_preprocess_tests` — subroutine
@@ -29245,7 +29310,6 @@ Private symbols:
 - `apply_gui_updates` — subroutine
 - `apply_thresholds` — subroutine
 - `build_worker_cline` — subroutine
-- `close_loopback` — subroutine
 - `collect_jobs` — subroutine
 - `create_movies_set_project` — subroutine
 - `detect_gain_flip` — function
@@ -29266,7 +29330,6 @@ Private symbols:
 - `new` — subroutine
 - `new_movie_watcher` — subroutine
 - `next_movie_batch` — subroutine
-- `open_loopback` — subroutine
 - `process_imports` — subroutine
 - `resolve_gain` — subroutine
 - `restore_thresholds` — subroutine
@@ -29333,6 +29396,7 @@ Uses:
 - `simple_stream_gui_senders`
 - `simple_stream_job_sets`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_state`
 - `simple_stream_utils`
 - `simple_stream_watcher`
@@ -29341,7 +29405,6 @@ Uses:
 - `simple_syslib`
 - `simple_test_utils`
 - `simple_timer`
-- `unix`
 
 Public symbols:
 - `run_all_stream_stage_refpick_tests` — subroutine
@@ -29352,7 +29415,6 @@ Private symbols:
 - `apply_optics_map` — function
 - `attach_upstream` — subroutine
 - `build_worker_cline` — subroutine
-- `close_loopback` — subroutine
 - `collect_jobs` — subroutine
 - `create_set_project` — subroutine
 - `finalize` — subroutine
@@ -29373,7 +29435,6 @@ Private symbols:
 - `make_test_stage` — subroutine
 - `make_upstream` — subroutine
 - `new` — subroutine
-- `open_loopback` — subroutine
 - `pickrefs_available` — function
 - `prepare_pickrefs` — subroutine
 - `process_imports` — subroutine
@@ -29434,6 +29495,7 @@ Uses:
 - `simple_sp_project`
 - `simple_stream_gui_senders`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_state`
 - `simple_stream_utils`
 - `simple_stream_watcher`
@@ -29442,7 +29504,6 @@ Uses:
 - `simple_syslib`
 - `simple_test_utils`
 - `simple_timer`
-- `unix`
 
 Public symbols:
 - `run_all_stream_stage_sieve_tests` — subroutine
@@ -29451,7 +29512,6 @@ Public symbols:
 
 Private symbols:
 - `attach_upstream` — subroutine
-- `close_loopback` — subroutine
 - `finalize` — subroutine
 - `finished` — function
 - `import_projects` — subroutine
@@ -29463,7 +29523,6 @@ Private symbols:
 - `make_test_stage` — subroutine
 - `make_upstream` — subroutine
 - `new` — subroutine
-- `open_loopback` — subroutine
 - `read_mask_diameter` — subroutine
 - `restore_imports` — subroutine
 - `resumable` — function
@@ -29535,6 +29594,7 @@ Uses:
 - `simple_strategy3d_cont`
 - `simple_stream_gui_senders`
 - `simple_stream_pipe`
+- `simple_stream_pipe_tester`
 - `simple_stream_state`
 - `simple_stream_utils`
 - `simple_stream_watcher`
@@ -29542,7 +29602,7 @@ Uses:
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
+- `simple_timer`
 
 Public symbols:
 - `run_all_stream_stage_solve3D_lib_tests` — subroutine
@@ -29561,7 +29621,6 @@ Private symbols:
 - `attach_upstream` — subroutine
 - `best_attempt` — function
 - `check_final_publication` — subroutine
-- `close_loopback` — subroutine
 - `finalize` — subroutine
 - `finish_assign` — subroutine
 - `finish_cavgs3D` — subroutine
@@ -29590,7 +29649,6 @@ Private symbols:
 - `new` — subroutine
 - `next_attempt` — subroutine
 - `next_job` — function
-- `open_loopback` — subroutine
 - `prepare_refine_seeds` — subroutine
 - `prune_quality_dirs` — subroutine
 - `prune_run_dirs` — subroutine
@@ -30140,6 +30198,7 @@ Public symbols:
 - `get_cpu_info` — subroutine
 - `get_current_footprint_bytes` — function
 - `get_current_rss_bytes` — function
+- `get_node_mem_available_bytes` — function
 - `get_node_mem_in_use_bytes` — function
 - `get_node_mem_total_bytes` — function
 - `get_peak_rss_bytes` — function
@@ -30210,7 +30269,6 @@ Public symbols:
 - `simple_touch` — subroutine
 - `spawn_lane` — function
 - `spawn_lane_c` — function
-- `sscanf` — function
 - `symlink` — function
 - `syslib_c2fortran_string` — subroutine
 - `syslib_symlink` — subroutine
@@ -30254,6 +30312,7 @@ Private symbols:
 - `test_is_file_open` — subroutine
 - `test_is_io_and_is_open` — subroutine
 - `test_is_run_dir_name` — subroutine
+- `test_node_memory` — subroutine
 - `test_print_slurm_env_smoke` — subroutine
 - `test_project_discovery` — subroutine
 - `test_simple_abspath` — subroutine
@@ -30313,16 +30372,15 @@ Uses:
 - `simple_defs`
 - `simple_error`
 - `simple_forked_process`
+- `simple_posix`
 - `simple_string`
 - `simple_string_utils`
 - `simple_syslib`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `exec_state_name` — function
 - `next_to_start` — function
-- `proc_available` — function
 - `set_test_environment` — subroutine
 - `test_dispatcher` — type
 - `test_execution` — type
@@ -30330,7 +30388,6 @@ Public symbols:
 
 Private symbols:
 - `add` — subroutine
-- `clock_ticks` — function
 - `command_line_of` — subroutine
 - `dispatch_child` — type
 - `execute_child` — subroutine
@@ -30341,23 +30398,15 @@ Private symbols:
 - `new` — subroutine
 - `on_child_term` — subroutine
 - `on_interrupt` — subroutine
-- `page_bytes` — function
 - `processes_left` — function
 - `put_env` — subroutine
-- `read_mark` — function
-- `read_stat` — function
-- `readlink_self` — function
 - `resource_budgets` — subroutine
 - `run` — subroutine
 - `scan_proc` — subroutine
 
 Local symbols (enclosing procedure scope):
-- `clock_ticks::c_sysconf` — function
-- `execute_child::c_prctl` — function
 - `on_child_term::c_exit_now` — subroutine
-- `page_bytes::c_sysconf` — function
 - `put_env::c_setenv` — function
-- `readlink_self::c_readlink` — function
 - `run::delete_outputs` — subroutine
 - `run::finish_execution` — subroutine
 - `run::sample_sessions` — subroutine
@@ -30374,22 +30423,28 @@ Uses:
 - `iso_c_binding`
 - `iso_fortran_env`
 - `simple_cmdline`
+- `simple_forked_process`
+- `simple_posix`
 - `simple_string`
 - `simple_syslib`
 - `simple_test_dispatch`
 - `simple_test_utils`
-- `unix`
 
 Public symbols:
 - `run_all_test_dispatch_tests` — subroutine
+- `run_dispatch_worker_if_requested` — subroutine
 
 Private symbols:
+- `execute_worker` — subroutine
 - `group_gone` — function
 - `hang` — subroutine
 - `left_after_wait` — function
 - `probe_route` — subroutine
+- `probe_worker` — type
 - `test_interrupt` — subroutine
 - `test_outcomes` — subroutine
+- `wait_for_worker` — subroutine
+- `wait_in_worker` — subroutine
 
 ---
 ## Module: simple_test_exec_api
@@ -31312,7 +31367,6 @@ Public symbols:
 - `cast_time_char` — function
 - `clock_count` — function
 - `clock_seconds_since` — function
-- `now` — subroutine
 - `reset_timer` — subroutine
 - `simple_gettime` — function
 - `tdiff` — function
@@ -33554,506 +33608,5 @@ Public symbols:
 - `new_cavgsproc_nano` — subroutine
 - `new_ptclsproc_nano` — subroutine
 - `new_validate_cavgs_vs_model` — subroutine
-
----
-## Module: unix
-
-Files:
-- `extlibs/unix/src/unix.f90`
-
-Uses:
-- `iso_c_binding`
-- `unix_dirent`
-- `unix_errno`
-- `unix_fcntl`
-- `unix_inet`
-- `unix_ioctl`
-- `unix_ipc`
-- `unix_mqueue`
-- `unix_msg`
-- `unix_netdb`
-- `unix_pthread`
-- `unix_regex`
-- `unix_semaphore`
-- `unix_signal`
-- `unix_socket`
-- `unix_stat`
-- `unix_stdio`
-- `unix_stdlib`
-- `unix_string`
-- `unix_syslog`
-- `unix_termios`
-- `unix_time`
-- `unix_types`
-- `unix_unistd`
-- `unix_utsname`
-- `unix_wait`
-
-Public symbols:
-- `c_f_str_chars` — subroutine
-- `c_f_str_ptr` — subroutine
-- `c_int32_to_uint16` — function
-- `c_int64_to_uint32` — function
-- `c_uint16_to_int32` — function
-- `c_uint32_to_int64` — function
-- `f_c_str_chars` — subroutine
-- `f_readdir` — function
-- `f_strerror` — function
-
----
-## Module: unix_dirent
-
-Files:
-- `extlibs/unix/src/unix_dirent.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_closedir` — function
-- `c_dirent` — type
-- `c_dirent` — type
-- `c_opendir` — function
-- `c_readdir` — function
-
----
-## Module: unix_errno
-
-Files:
-- `extlibs/unix/src/unix_errno.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_errno` — function
-
----
-## Module: unix_fcntl
-
-Files:
-- `extlibs/unix/src/unix_fcntl.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_fcntl` — function
-- `c_open` — function
-
----
-## Module: unix_inet
-
-Files:
-- `extlibs/unix/src/unix_inet.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_htonl` — function
-- `c_htons` — function
-- `c_inet_addr` — function
-
----
-## Module: unix_ioctl
-
-Files:
-- `extlibs/unix/src/unix_ioctl.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_ioctl` — function
-
----
-## Module: unix_ipc
-
-Files:
-- `extlibs/unix/src/unix_ipc.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_ftok` — function
-
----
-## Module: unix_mqueue
-
-Files:
-- `extlibs/unix/src/unix_mqueue.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_time`
-- `unix_types`
-
-Public symbols:
-- `c_mq_attr` — type
-- `c_mq_close` — function
-- `c_mq_getattr` — function
-- `c_mq_open` — function
-- `c_mq_receive` — function
-- `c_mq_send` — function
-- `c_mq_setattr` — function
-- `c_mq_timedreceive` — function
-- `c_mq_timedsend` — function
-- `c_mq_unlink` — function
-
----
-## Module: unix_msg
-
-Files:
-- `extlibs/unix/src/unix_msg.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_msgctl` — function
-- `c_msgget` — function
-- `c_msgrcv` — function
-- `c_msgsnd` — function
-
----
-## Module: unix_netdb
-
-Files:
-- `extlibs/unix/src/unix_netdb.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_fcntl`
-- `unix_types`
-
-Public symbols:
-- `c_addrinfo` — type
-- `c_addrinfo` — type
-- `c_freeaddrinfo` — subroutine
-- `c_gai_strerror` — function
-- `c_getaddrinfo` — function
-- `c_in_addr` — type
-- `c_sockaddr` — type
-- `c_sockaddr` — type
-- `c_sockaddr_in` — type
-- `c_sockaddr_in` — type
-
----
-## Module: unix_pthread
-
-Files:
-- `extlibs/unix/src/unix_pthread.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_pthread_cancel` — function
-- `c_pthread_create` — function
-- `c_pthread_detach` — function
-- `c_pthread_exit` — subroutine
-- `c_pthread_join` — function
-- `c_pthread_mutex_destroy` — function
-- `c_pthread_mutex_init` — function
-- `c_pthread_mutex_lock` — function
-- `c_pthread_mutex_t` — type
-- `c_pthread_mutex_trylock` — function
-- `c_pthread_mutex_unlock` — function
-- `c_pthread_setcancelstate` — function
-- `c_pthread_setcanceltype` — function
-- `c_pthread_t` — type
-
----
-## Module: unix_regex
-
-Files:
-- `extlibs/unix/src/unix_regex.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_regcomp` — function
-- `c_regerror` — function
-- `c_regex_t` — type
-- `c_regex_t` — type
-- `c_regexec` — function
-- `c_regfree` — subroutine
-- `c_regmatch_t` — type
-
----
-## Module: unix_semaphore
-
-Files:
-- `extlibs/unix/src/unix_semaphore.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_time`
-- `unix_types`
-
-Public symbols:
-- `c_sem_close` — function
-- `c_sem_destroy` — function
-- `c_sem_getvalue` — function
-- `c_sem_init` — function
-- `c_sem_open` — function
-- `c_sem_post` — function
-- `c_sem_t` — type
-- `c_sem_timedwait` — function
-- `c_sem_trywait` — function
-- `c_sem_unlink` — function
-- `c_sem_wait` — function
-
----
-## Module: unix_signal
-
-Files:
-- `extlibs/unix/src/unix_signal.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_kill` — function
-- `c_signal` — function
-
----
-## Module: unix_socket
-
-Files:
-- `extlibs/unix/src/unix_socket.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_accept` — function
-- `c_bind` — function
-- `c_connect` — function
-- `c_listen` — function
-- `c_send` — function
-- `c_setsockopt` — function
-- `c_socket` — function
-
----
-## Module: unix_stat
-
-Files:
-- `extlibs/unix/src/unix_stat.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_time`
-- `unix_types`
-
-Public symbols:
-- `c_fstat` — function
-- `c_lstat` — function
-- `c_mkdir` — function
-- `c_mkfifo` — function
-- `c_stat` — function
-- `c_stat_type` — type
-- `c_stat_type` — type
-- `c_stat_type` — type
-- `c_umask` — function
-
----
-## Module: unix_stdio
-
-Files:
-- `extlibs/unix/src/unix_stdio.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_fclose` — function
-- `c_fdopen` — function
-- `c_fflush` — function
-- `c_fgetc` — function
-- `c_fgets` — function
-- `c_fopen` — function
-- `c_fprintf` — function
-- `c_fputs` — function
-- `c_fread` — function
-- `c_fwrite` — function
-- `c_getchar` — function
-- `c_getline` — function
-- `c_pclose` — function
-- `c_perror` — subroutine
-- `c_popen` — function
-- `c_putchar` — function
-- `c_scanf` — function
-- `c_setbuf` — subroutine
-- `c_setvbuf` — function
-
----
-## Module: unix_stdlib
-
-Files:
-- `extlibs/unix/src/unix_stdlib.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_exit` — subroutine
-- `c_free` — subroutine
-
----
-## Module: unix_string
-
-Files:
-- `extlibs/unix/src/unix_string.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_memcpy` — function
-- `c_memset` — function
-- `c_strerror` — function
-- `c_strlen` — function
-
----
-## Module: unix_syslog
-
-Files:
-- `extlibs/unix/src/unix_syslog.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_closelog` — subroutine
-- `c_openlog` — subroutine
-- `c_syslog` — subroutine
-
----
-## Module: unix_termios
-
-Files:
-- `extlibs/unix/src/unix_termios.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_cfgetispeed` — function
-- `c_cfgetospeed` — function
-- `c_cfmakeraw` — subroutine
-- `c_cfsetispeed` — function
-- `c_cfsetospeed` — function
-- `c_cfsetspeed` — function
-- `c_tcdrain` — function
-- `c_tcflow` — function
-- `c_tcflush` — function
-- `c_tcgetattr` — function
-- `c_tcsendbreak` — function
-- `c_tcsetattr` — function
-- `c_termios` — type
-- `c_termios` — type
-
----
-## Module: unix_time
-
-Files:
-- `extlibs/unix/src/unix_time.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_asctime` — function
-- `c_clock_gettime` — function
-- `c_ctime` — function
-- `c_gettimeofday` — function
-- `c_gmtime` — function
-- `c_gmtime_r` — function
-- `c_localtime` — function
-- `c_localtime_r` — function
-- `c_mktime` — function
-- `c_strftime` — function
-- `c_time` — function
-- `c_timegm` — function
-- `c_timespec` — type
-- `c_timeval` — type
-- `c_timezone` — type
-- `c_tm` — type
-
----
-## Module: unix_types
-
-Files:
-- `extlibs/unix/src/unix_types.F90`
-
-Uses:
-- `iso_c_binding`
-
----
-## Module: unix_unistd
-
-Files:
-- `extlibs/unix/src/unix_unistd.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_chdir` — function
-- `c_close` — function
-- `c_dup` — function
-- `c_dup2` — function
-- `c_execl` — function
-- `c_fork` — function
-- `c_getpid` — function
-- `c_pipe` — function
-- `c_read` — function
-- `c_setsid` — function
-- `c_unlink` — function
-- `c_usleep` — function
-- `c_write` — function
-
----
-## Module: unix_utsname
-
-Files:
-- `extlibs/unix/src/unix_utsname.F90`
-
-Uses:
-- `iso_c_binding`
-
-Public symbols:
-- `c_uname` — function
-- `c_utsname` — type
-- `c_utsname` — type
-
----
-## Module: unix_wait
-
-Files:
-- `extlibs/unix/src/unix_wait.F90`
-
-Uses:
-- `iso_c_binding`
-- `unix_types`
-
-Public symbols:
-- `c_wait` — function
-- `c_waitpid` — function
 
 ---

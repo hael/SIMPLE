@@ -117,7 +117,7 @@ contains
         type(starfile_table_type)  :: part_table
         integer                    :: ipart, igrp, nobj
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind
-        real(timer_int_kind)       :: ms_complete
+        real(dp)                   :: ms_complete
         character(len=XLONGSTRLEN) :: str_ogname
         logical                    :: header_written
         if( self%verbose ) ms0 = tic()
@@ -220,7 +220,7 @@ contains
         type(starfile_table_type)  :: part_table
         integer                    :: ipart, imic, pathtrim, nobj
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind
-        real(timer_int_kind)       :: ms_complete
+        real(dp)                   :: ms_complete
         character(len=XLONGSTRLEN) :: str_movie, str_intg, str_mc_starfile, str_boxfile, str_ctfjpg
         logical                    :: header_written
         if( self%verbose ) ms0 = tic()
@@ -346,7 +346,7 @@ contains
         integer                    :: iptcl, pathtrim, half_boxsize, stkind, indstk
         character(len=XLONGSTRLEN) :: stkname, micname
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind
-        real(timer_int_kind)       :: ms_complete
+        real(dp)                   :: ms_complete
         real                       :: smpd
         if( self%verbose ) ms0 = tic()
         call check_origin_smpd(ptcl2d_oris, stk_oris)
@@ -427,7 +427,7 @@ contains
         character(len=XLONGSTRLEN) :: micname, str_stk
         integer                    :: ipart, iptcl, pathtrim, half_boxsize, stkind, indstk, nobj
         integer(timer_int_kind)    :: ms0 = 0_timer_int_kind
-        real(timer_int_kind)       :: ms_complete
+        real(dp)                   :: ms_complete
         real                       :: smpd
         logical                    :: header_written
         if( self%verbose ) ms0 = tic()

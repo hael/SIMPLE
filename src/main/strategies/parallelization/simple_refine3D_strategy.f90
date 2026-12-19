@@ -66,14 +66,14 @@ type :: refine3D_bench_state
     integer(timer_int_kind) :: t_sched              = 0
     integer(timer_int_kind) :: t_assemble           = 0
     integer(timer_int_kind) :: t_tot                = 0
-    real(timer_int_kind)    :: rt_init              = 0.
-    real(timer_int_kind)    :: rt_model             = 0.
-    real(timer_int_kind)    :: rt_sigma             = 0.
-    real(timer_int_kind)    :: rt_sigma_prep        = 0.
-    real(timer_int_kind)    :: rt_prob              = 0.
-    real(timer_int_kind)    :: rt_sched             = 0.
-    real(timer_int_kind)    :: rt_assemble          = 0.
-    real(timer_int_kind)    :: rt_tot               = 0.
+    real(dp)                :: rt_init              = 0.
+    real(dp)                :: rt_model             = 0.
+    real(dp)                :: rt_sigma             = 0.
+    real(dp)                :: rt_sigma_prep        = 0.
+    real(dp)                :: rt_prob              = 0.
+    real(dp)                :: rt_sched             = 0.
+    real(dp)                :: rt_assemble          = 0.
+    real(dp)                :: rt_tot               = 0.
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
     integer                 :: sigma2_nptcls        = 0
     integer                 :: sigma2_nshells       = 0
@@ -1181,8 +1181,8 @@ contains
         type(parameters),           intent(in) :: params
         type(refine3D_bench_state), intent(in) :: bench
         character(len=*),           intent(in) :: execution_mode
-        integer              :: fnr
-        real(timer_int_kind) :: rt_accounted
+        integer  :: fnr
+        real(dp) :: rt_accounted
         if( .not. L_BENCH_GLOB ) return
         rt_accounted = 0.
         if( bench%rt_tot > TINY )then

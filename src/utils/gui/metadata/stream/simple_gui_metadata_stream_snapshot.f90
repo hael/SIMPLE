@@ -4,7 +4,7 @@
 ! which. set() stamps snapshot_time with the current Unix time. states holds a 3D snapshot's
 ! selected states (up to MAX_STATES_SOLVE3D_MULTISTATE), emitted only when set.
 module simple_gui_metadata_stream_snapshot
-use unix,                                          only: c_long, c_time
+use simple_timer,                                  only: timer_int_kind, simple_gettime
 use simple_error,                                  only: simple_exception
 use json_module,                                   only: json_core, json_value
 use simple_defs,                                   only: LONGSTRLEN
@@ -23,7 +23,7 @@ type, extends(gui_metadata_base) :: gui_metadata_stream_snapshot
     character(len=LONGSTRLEN) :: snapshot_filename                     = '' ! project file name for the snapshot
     integer                   :: id                                    = 0
     integer                   :: snapshot_nptcls                       = 0  ! number of particles in the snapshot
-    integer                   :: snapshot_time                         = 0  ! Unix timestamp when the snapshot was written
+    integer(timer_int_kind)   :: snapshot_time                         = 0  ! Unix timestamp when the snapshot was written
     integer                   :: nstates                               = 0  ! number of selected states (3D)
     integer                   :: states(MAX_STATES_SOLVE3D_MULTISTATE) = 0  ! the selected states (3D)
   contains
@@ -50,7 +50,7 @@ contains
         self%id                = id
         self%snapshot_filename = snapshot_filename%to_char()
         self%snapshot_nptcls   = snapshot_nptcls
-        self%snapshot_time     = int(c_time(0_c_long))
+        self%snapshot_time     = simple_gettime()
         self%nstates           = 0
         self%states            = 0
         if( present(states) )then
@@ -67,7 +67,7 @@ contains
         integer,                             intent(out) :: id
         type(string),                        intent(out) :: snapshot_filename
         integer,                             intent(out) :: snapshot_nptcls
-        integer,                             intent(out) :: snapshot_time
+        integer(timer_int_kind),             intent(out) :: snapshot_time
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         l_assigned        = self%l_assigned
@@ -97,7 +97,7 @@ contains
             call json%add(json_ptr, 'id',                self%id                     )
             call json%add(json_ptr, 'snapshot_filename', trim(self%snapshot_filename))
             call json%add(json_ptr, 'snapshot_nptcls',   self%snapshot_nptcls        )
-            call json%add(json_ptr, 'snapshot_time',     self%snapshot_time          )
+            call json%add(json_ptr, 'snapshot_time',     dble(self%snapshot_time)          )
             if( self%nstates > 0 ) then
                 call json%create_array(json_states_ptr, 'states')
                 do i = 1, self%nstates

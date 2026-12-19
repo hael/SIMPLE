@@ -20,7 +20,8 @@ use simple_stream_master_stage_ids,                only: NSTAGES, STAGE_PREPROCE
 use simple_stream_master_stage,                    only: stream_master_stage, fork_gui_status
 use simple_gui_assembler,                          only: gui_stage_status, GUI_STAGE_STATUS_RUNNING, GUI_STAGE_STATUS_FINISHED
 use simple_forked_process,                         only: forked_process, FORK_POLL_TIME
-use unix,                                          only: c_usleep
+use simple_timer,                                  only: timer_int_kind
+use simple_posix,                                  only: c_usleep
 use simple_stream_master_meta_store,               only: stream_master_meta_store
 use simple_stream_master_gui_commands,             only: stream_master_gui_commands
 use simple_gui_metadata_stream_update,             only: MAX_PICKREFS_SELECTION, MAX_SNAPSHOT2D_SELECTION, MAX_SNAPSHOT_FNAME_LEN
@@ -206,7 +207,8 @@ contains
         type(stream_master_meta_store)   :: store
         type(gui_metadata_stream_pool2D) :: status
         type(string)                     :: stage
-        integer                          :: iter, nimported, naccepted, nrejected, tlast, mskdiam
+        integer                          :: iter, nimported, naccepted, nrejected, mskdiam
+        integer(timer_int_kind)          :: tlast
         real                             :: mskscale, res
         logical                          :: l_user_input, l_assigned
         write(*,'(A)') 'test_store_status'
@@ -433,7 +435,7 @@ contains
         call assert_int(GUI_STAGE_STATUS_RUNNING, stage_status%status, 'a running child reports running')
         call assert_true(stage_status%pid > 0,                         'with its pid')
         call assert_true(stage_status%starttime > 0,                   'and its start time')
-        call assert_int(0, stage_status%stoptime,                      'and no stop time')
+        call assert_true(stage_status%stoptime == 0,                   'and no stop time')
         call fork%terminate()
         call fork%await_final_status()
         stage_status = fork_gui_status(fork)

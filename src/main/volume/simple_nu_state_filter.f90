@@ -19,15 +19,15 @@ private
 #include "simple_local_flags.inc"
 
 type nu_state_filter_timings
-    real(timer_int_kind) :: filter     = 0.
-    real(timer_int_kind) :: envmask    = 0. ! evidence estimation, taper and writing the applied envelope
+    real(dp) :: filter     = 0.
+    real(dp) :: envmask    = 0. ! evidence estimation, taper and writing the applied envelope
     ! the filter's own split (simple_nu_filter, get_nu_filter_timings)
-    real(timer_int_kind) :: filtering  = 0.
-    real(timer_int_kind) :: objective  = 0.
-    real(timer_int_kind) :: optimise   = 0.
-    real(timer_int_kind) :: opt_levels = 0. ! of optimise: the level smoothings and comparisons
-    real(timer_int_kind) :: opt_potts  = 0. ! of optimise: the ordered-label Potts sweeps
-    real(timer_int_kind) :: compose    = 0.
+    real(dp) :: filtering  = 0.
+    real(dp) :: objective  = 0.
+    real(dp) :: optimise   = 0.
+    real(dp) :: opt_levels = 0. ! of optimise: the level smoothings and comparisons
+    real(dp) :: opt_potts  = 0. ! of optimise: the ordered-label Potts sweeps
+    real(dp) :: compose    = 0.
 end type nu_state_filter_timings
 
 contains
@@ -177,7 +177,7 @@ contains
     contains
 
         subroutine add_filter_split()
-            real(timer_int_kind) :: filtering, objective, optimise, compose, opt_levels, opt_potts
+            real(dp) :: filtering, objective, optimise, compose, opt_levels, opt_potts
             call get_nu_filter_timings(filtering, objective, optimise, compose, opt_levels, opt_potts)
             timings%filtering  = timings%filtering  + filtering
             timings%objective  = timings%objective  + objective

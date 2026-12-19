@@ -1683,7 +1683,7 @@ contains
         use simple_fileio,                only: file2rarr
         use simple_syslib,                only: simple_list_files, get_current_rss_bytes, begin_rss_benchmark, end_rss_benchmark
         use simple_rnd,                   only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
-        use simple_bench_io,              only: BENCH_DIR
+        use simple_bench_io,              only: BENCH_DIR, load_average
         use simple_defs_solve3D,          only: FINAL_FSC_SUFFIX
         use simple_test_truth_metrics,    only: published_final_fsc_matches, final_record_field, compare_to_truth
         character(len=*), intent(in)    :: mode
@@ -1715,7 +1715,7 @@ contains
         type(test_gate)                    :: gate
         type(string)                       :: bench_root, stk_abs, projfile, truth_abs, final_root, postprocess
         integer(timer_int_kind)            :: t0
-        real(timer_int_kind)               :: rt_final
+        real(dp)                           :: rt_final
         integer(int64)                     :: rss_before, rss_peak
         integer                            :: i, status, ldim(3), n, box_native, box_stage, saved_log, funit
         integer(int64)                     :: nrecords, nrequests, nbytes, ninserted
@@ -1874,7 +1874,7 @@ contains
             postprocess = stage%get_carg('postprocess')
             params%postprocess = postprocess%to_char()
         endif
-        call gate%report('final_load1_before', load1())
+        call gate%report('final_load1_before', load_average())
         rss_before = get_current_rss_bytes()
         call begin_rss_benchmark()
         ! the final's log goes to a file first: its B-factor is read from it
@@ -2341,15 +2341,6 @@ contains
             read(line(index(line, ':')+1:), *, iostat=ios) field_int
             if( ios /= 0 ) field_int = 0_int64
         end function field_int
-
-        real function load1()
-            integer :: unit, ios
-            load1 = -1.
-            open(newunit=unit, file='/proc/loadavg', action='read', iostat=ios)
-            if( ios /= 0 ) return
-            read(unit, *, iostat=ios) load1
-            close(unit)
-        end function load1
 
     end subroutine run_final_bench
 

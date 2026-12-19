@@ -2,7 +2,7 @@
 
 Status, 2026-11-30: approved by the owner ("implement the plan"); Phases 1-2 written and built; Phase 1
 exits a-d met on the owner's Mac (ON -> OFF -> ON, second Progress entry); Phase 0 waived (not run, see
-Progress). The Phase 2 HPC check remains open. Use `./compile_clean.sh --exclude-gtk` after loading
+Progress). The Phase 2 HPC check remains open. Use `./compile_clean.sh --exclude-gtk --exclude-archopt` after loading
 the site's modules. The cluster wrapper was retired on 2026-12-19 and the nightly CI leg of decision 10
 went with its job on 2026-12-18. Base: `36107a9b7`
 (one untracked file, `doc/implementation_notes/planned/cryosparc_particle_import.md`, not touched). Owner:

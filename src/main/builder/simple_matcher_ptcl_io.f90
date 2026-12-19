@@ -40,15 +40,15 @@ type(stack_io) :: stkio_r
 ! The particle reads of every read session, cumulative over the process and updated by the
 ! master thread; a pass's counts are the difference of two snapshots (ptcl_read_counts_since).
 type :: ptcl_read_counts
-    integer(int64)       :: nopens              = 0_int64 ! stacks opened
-    integer(int64)       :: nrequests           = 0_int64 ! read requests
-    integer(int64)       :: bytes_req           = 0_int64 ! file bytes of the images delivered
-    integer(int64)       :: bytes_read          = 0_int64 ! file bytes read, the gaps spans bridge and the window included
-    integer(int64)       :: bytes_prefetched    = 0_int64 ! file bytes read ahead into the prefetch window
-    integer(int64)       :: bytes_prefetch_used = 0_int64 ! window bytes images were decoded from
-    integer(int64)       :: bytes_advised       = 0_int64 ! file bytes hinted to the kernel beyond the window
-    integer(int64)       :: nbuffered           = 0_int64 ! images copied from the particle buffer, no file touched
-    real(timer_int_kind) :: rt_read             = 0.      ! wall time reading stacks (L_BENCH_GLOB)
+    integer(int64) :: nopens              = 0_int64 ! stacks opened
+    integer(int64) :: nrequests           = 0_int64 ! read requests
+    integer(int64) :: bytes_req           = 0_int64 ! file bytes of the images delivered
+    integer(int64) :: bytes_read          = 0_int64 ! file bytes read, the gaps spans bridge and the window included
+    integer(int64) :: bytes_prefetched    = 0_int64 ! file bytes read ahead into the prefetch window
+    integer(int64) :: bytes_prefetch_used = 0_int64 ! window bytes images were decoded from
+    integer(int64) :: bytes_advised       = 0_int64 ! file bytes hinted to the kernel beyond the window
+    integer(int64) :: nbuffered           = 0_int64 ! images copied from the particle buffer, no file touched
+    real(dp)       :: rt_read             = 0.      ! wall time reading stacks (L_BENCH_GLOB)
 end type ptcl_read_counts
 
 type(ptcl_read_counts) :: read_totals
@@ -669,7 +669,7 @@ contains
         integer,                  intent(in)    :: pinds(:), batchlims(2), lims2(2,2), sqlp
         class(image),             intent(inout) :: obs(:)
         complex,                  intent(inout) :: y_batch(lims2(1,1):,lims2(2,1):,:)
-        real(timer_int_kind),     intent(inout) :: rt_prep
+        real(dp),                 intent(inout) :: rt_prep
         integer(timer_int_kind) :: t_prep
         integer                 :: ii, ithr, nthr, batchsz
         logical                 :: l_records

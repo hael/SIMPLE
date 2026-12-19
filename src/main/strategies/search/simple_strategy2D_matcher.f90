@@ -94,9 +94,9 @@ contains
         type(ptcl_read_counts)  :: reads0, reads_srch
         type(ptcl_read_session) :: reads
         integer(int64)          :: pipeline_bytes, pipeline_budget, fixed_bytes, particle_bytes
-        real(timer_int_kind)    :: rt_startup, rt_alloc_ptcl_imgs2D, rt_prep_pftc_refs2D
-        real(timer_int_kind)    :: rt_build_batch_particles2D, rt_align, rt_cavg, rt_tot
-        real(timer_int_kind)    :: rt_cavg_interp_splat, rt_sigma2_write, rt_fill_tab, rt_assign
+        real(dp)                :: rt_startup, rt_alloc_ptcl_imgs2D, rt_prep_pftc_refs2D
+        real(dp)                :: rt_build_batch_particles2D, rt_align, rt_cavg, rt_tot
+        real(dp)                :: rt_cavg_interp_splat, rt_sigma2_write, rt_fill_tab, rt_assign
         type(prob_fill_profile) :: fill_prof
         real(dp)                :: ts_search, wall_search, ts_sums, wall_sums
         integer(timer_int_kind) :: t_startup, t_alloc_ptcl_imgs2D, t_prep_pftc_refs2D

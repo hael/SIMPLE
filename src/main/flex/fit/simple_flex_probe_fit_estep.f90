@@ -432,7 +432,7 @@ contains
         integer,           allocatable :: mrg_pinds(:), mrg_owner(:), mrg_row(:)
         character(len=:),  allocatable :: pfx, btag, ftag
         integer                 :: f, i, ithr, nmrg, ibatch, batchlims(2), batchsz, row, head(nfits), fmin
-        real(timer_int_kind)    :: sec_read, sec_prep, sec_estep, sec_ins
+        real(dp)                :: sec_read, sec_prep, sec_estep, sec_ins
         logical                 :: l_pcache
         integer(timer_int_kind) :: t_sec
         type(ptcl_read_session) :: reads

@@ -4,18 +4,20 @@
 ! test_logfile_redirection hashes execute_test's sentinel line. test_fork_with_running_monitor
 ! forks under a running memory monitor.
 module simple_forked_process_tester
-use unix,                  only: c_pid_t, c_usleep, c_kill, c_int, SIGINT, SIGKILL
-use simple_forked_process, only: forked_process,         &
+use, intrinsic :: iso_c_binding, only: c_int
+use simple_timer,                only: timer_int_kind
+use simple_posix,                only: c_pid_t, c_usleep, c_kill, SIGINT, SIGKILL
+use simple_forked_process,       only: forked_process,         &
     FORK_STATUS_RUNNING,    &
     FORK_STATUS_STOPPED,    &
     FORK_STATUS_FAILED,     &
     FORK_POLL_TIME
-use simple_cmdline,        only: cmdline
-use simple_memory_monitor, only: mem_monitor_init, mem_monitor_finish, mem_monitor_is_enabled
-use simple_string,         only: string
-use simple_string_utils,   only: int2str
-use simple_test_utils,     only: assert_true, assert_int, assert_char
-use simple_syslib,         only: file_exists, del_file, get_process_id
+use simple_cmdline,              only: cmdline
+use simple_memory_monitor,       only: mem_monitor_init, mem_monitor_finish, mem_monitor_is_enabled
+use simple_string,               only: string
+use simple_string_utils,         only: int2str
+use simple_test_utils,           only: assert_true, assert_false, assert_int, assert_char
+use simple_syslib,               only: file_exists, del_file, get_process_id
 
 implicit none
 
@@ -67,7 +69,7 @@ contains
     ! whole; the exit code of a completed child is 0, of a killed one minus the signal.
     subroutine test_new_session()
         type(forked_process) :: proc, plain
-        integer              :: rc
+        integer              :: rc, i
         write(*,'(A)') 'test_new_session'
         call plain%start(name=string('TEST_EXIT_CODE'))
         call plain%await_final_status()
@@ -76,7 +78,13 @@ contains
         rc = c_usleep(FORK_POLL_TIME * 3)
         call assert_int(0, c_kill(-proc%get_pid(), 0_c_int), 'the child leads a process group of its own')
         call proc%signal_group(SIGKILL)
+        do i = 1, 200
+            if( proc%has_exited() ) exit
+            rc = c_usleep(10000)
+        enddo
+        call assert_true(proc%has_exited(), 'the exit is observable repeatedly before reaping')
         call proc%await_final_status()
+        call assert_false(proc%has_exited(), 'a reaped child is no longer waitable')
         call assert_int(FORK_STATUS_FAILED, proc%status(), 'a killed group leader has failed')
         call assert_int(-SIGKILL, proc%get_exit_code(), 'its exit code is minus the signal')
         call assert_true(c_kill(-proc%get_pid(), 0_c_int) /= 0, 'and its group is gone')
@@ -120,6 +128,8 @@ contains
         write(*,'(A)') 'test_timestamps'
         call proc%start(name=string('TEST_TIMESTAMPS'))
         call proc%await_final_status()
+        call assert_true(bit_size(proc%get_queuetime()) == 64 .and. bit_size(proc%get_starttime()) == 64 .and. &
+            &bit_size(proc%get_stoptime()) == 64 .and. bit_size(proc%get_failtime()) == 64, 'process times have 64 bits')
         call assert_true(proc%get_queuetime() > 0,                           'queuetime is set')
         call assert_true(proc%get_starttime() > 0,                           'starttime is set')
         call assert_true(proc%get_stoptime()  > 0,                           'stoptime is set')
@@ -130,8 +140,9 @@ contains
 
     ! Verify that failtime is set (non-zero) after a SIGKILL simulated failure.
     subroutine test_fail_timestamps()
-        type(forked_process) :: proc
-        integer              :: rc, failtime0
+        type(forked_process)    :: proc
+        integer                 :: rc
+        integer(timer_int_kind) :: failtime0
         write(*,'(A)') 'test_fail_timestamps'
         call proc%start(name=string('TEST_FAIL_TIMESTAMPS'))
         rc = c_usleep(FORK_POLL_TIME * 5)

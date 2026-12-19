@@ -420,7 +420,7 @@ contains
         integer                 :: iptcl, i, ind_in_stk, nptcls_eff, batchind, ibatch_start, ibatch_end
         integer                 :: first_stkind, fromp, istk, nptcls_in_stk, last_stkind, ibatch, nbatches, nptcls_tot
         integer(timer_int_kind) :: t_tot, t
-        real(timer_int_kind)    :: rt_init, rt_transf, rt_sums
+        real(dp)                :: rt_init, rt_transf, rt_sums
         real(dp)                :: ts_sums, wall_sums
         ts_sums   = 0.d0
         wall_sums = 0.d0
@@ -496,7 +496,7 @@ contains
         use simple_matcher_ptcl_io, only: ptcl_read_counts, write_ptcl_read_bench_context, write_mem_bench_context
         integer,                intent(in) :: nptcls
         type(ptcl_read_counts), intent(in) :: reads
-        real(timer_int_kind),   intent(in) :: rt_init, rt_transf, rt_sums, rt_tot
+        real(dp),               intent(in) :: rt_init, rt_transf, rt_sums, rt_tot
         real(dp),               intent(in) :: ts_sums, wall_sums
         integer :: fnr
         call open_bench_report(fnr, 'CAVGSUMS', part=p_ptr%part, numlen=p_ptr%numlen)
@@ -862,7 +862,7 @@ contains
         real,    allocatable :: offsets(:,:)
         integer, allocatable :: part_pops(:,:)
         integer(timer_int_kind) :: t_init,  t_io,  t_merge_eos_and_norm,  t_tot
-        real(timer_int_kind)    :: rt_init, rt_io, rt_merge_eos_and_norm, rt_tot
+        real(dp)                :: rt_init, rt_io, rt_merge_eos_and_norm, rt_tot
         type(cavg_sums)         :: total, part_sums
         real                    :: offsets_ref(2,ncls)
         integer                 :: ipart, fnr, status, acc_pops(2,ncls)

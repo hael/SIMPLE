@@ -3,7 +3,7 @@
 ! selection holds up to MAX_SIEVE_SELECTION selected class indices of the latest product, as int16.
 ! set() stamps last_import_time (Unix time) whenever particles_imported changes.
 module simple_gui_metadata_stream_particle_sieving
-use unix,                     only: c_long, c_time
+use simple_timer,             only: timer_int_kind, simple_gettime
 use simple_error,             only: simple_exception
 use json_module,              only: json_core, json_value
 use simple_defs,              only: STDLEN
@@ -20,13 +20,13 @@ integer, parameter :: MAX_SIEVE_SELECTION = 1500 ! selected classes a status hol
 
 type, extends(gui_metadata_base) :: gui_metadata_stream_particle_sieving
     private
-    character(len=STDLEN) :: stage                          = 'unknown'
-    integer(kind=2)       :: selection(MAX_SIEVE_SELECTION) = 0
-    integer               :: n_selection                    = 0
-    integer               :: particles_imported             = 0 ! total particles received from upstream
-    integer               :: particles_accepted             = 0 ! particles passing 2-D selection criteria
-    integer               :: particles_rejected             = 0 ! particles rejected by the sieve (caller-supplied)
-    integer               :: last_import_time               = 0 ! Unix timestamp of most recent import event
+    character(len=STDLEN)   :: stage                          = 'unknown'
+    integer(kind=2)         :: selection(MAX_SIEVE_SELECTION) = 0
+    integer                 :: n_selection                    = 0
+    integer                 :: particles_imported             = 0 ! total particles received from upstream
+    integer                 :: particles_accepted             = 0 ! particles passing 2-D selection criteria
+    integer                 :: particles_rejected             = 0 ! particles rejected by the sieve (caller-supplied)
+    integer(timer_int_kind) :: last_import_time               = 0 ! Unix timestamp of most recent import event
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -48,7 +48,7 @@ contains
         self%l_assigned         = .true.
         self%stage              = stage%to_char()
         if( particles_imported /= self%particles_imported ) &
-            self%last_import_time = int(c_time(0_c_long))
+            self%last_import_time = simple_gettime()
         self%particles_imported = particles_imported
         self%particles_accepted = particles_accepted
         self%particles_rejected = particles_rejected
@@ -81,7 +81,7 @@ contains
         class(gui_metadata_stream_particle_sieving), intent(in)  :: self
         type(string),                                intent(out) :: stage
         integer,                                     intent(out) :: particles_imported, particles_accepted, particles_rejected
-        integer,                                     intent(out) :: last_import_time
+        integer(timer_int_kind),                     intent(out) :: last_import_time
         logical :: l_assigned
         if( .not. self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         l_assigned         = self%l_assigned
@@ -106,7 +106,7 @@ contains
             call json%add(json_ptr, 'particles_imported',      self%particles_imported )
             call json%add(json_ptr, 'particles_accepted',      self%particles_accepted )
             call json%add(json_ptr, 'particles_rejected',      self%particles_rejected )
-            call json%add(json_ptr, 'last_import_time',        self%last_import_time   )
+            call json%add(json_ptr, 'last_import_time',        dble(self%last_import_time)   )
             if( self%n_selection > 0 ) then
                 call json%create_array(json_ref_selection_ptr, 'selection')
                 do i_ref = 1, self%n_selection

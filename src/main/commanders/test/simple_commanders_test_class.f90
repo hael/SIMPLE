@@ -149,7 +149,7 @@ use simple_persistent_worker_server_tester,   only: run_all_persistent_worker_se
 use simple_stream_pipe_tester,                only: run_all_stream_pipe_tests
 use simple_forked_process_tester,             only: run_all_forked_process_tests
 use simple_gtk_tester,                        only: run_all_gtk_tile_tests, run_all_gtk_window_tests
-use simple_test_dispatch_tester,              only: run_all_test_dispatch_tests
+use simple_test_dispatch_tester,              only: run_all_test_dispatch_tests, run_dispatch_worker_if_requested
 use simple_test_pftc_ref_fixture_tester,      only: run_all_pftc_reference_tests, run_all_pftc_reference_matrix_tests
 use simple_test_tools_tester,                 only: run_all_test_tools_tests
 use simple_test_truth_metrics_tester,         only: run_all_truth_metrics_tests, run_all_truth_docking_tests
@@ -1023,6 +1023,7 @@ contains
         type(unit_suite) :: s(5)
         type(string)     :: dir
         integer          :: n
+        call run_dispatch_worker_if_requested()
         ! a fixture lane of the resident lane cases serves its master and ends
         if( is_resident_fixture_lane() )then
             dir = '.'

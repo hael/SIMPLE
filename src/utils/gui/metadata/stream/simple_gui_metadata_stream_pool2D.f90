@@ -3,7 +3,7 @@
 ! mskscale is the box size in A. p06 sets user_input once the pool is past iteration 1.
 ! set() stamps last_import_time (Unix time) when particles_imported changes.
 module simple_gui_metadata_stream_pool2D
-use unix,                     only: c_long, c_time
+use simple_timer,             only: timer_int_kind, simple_gettime
 use simple_error,             only: simple_exception
 use json_module,              only: json_core, json_value
 use simple_defs,              only: STDLEN
@@ -19,16 +19,16 @@ private
 type, extends(gui_metadata_base) :: gui_metadata_stream_pool2D
     private
     
-    character(len=STDLEN) :: stage              = 'unknown'
-    integer               :: iteration          = 0       ! current 2-D classification iteration
-    integer               :: particles_imported = 0       ! total particles received from upstream
-    integer               :: particles_accepted = 0       ! particles passing 2-D selection criteria
-    integer               :: particles_rejected = 0       ! rejected pool particles (caller-supplied)
-    integer               :: last_import_time   = 0       ! Unix timestamp of most recent import event
-    integer               :: mskdiam            = 0
-    logical               :: user_input         = .false. ! .true. once the user has supplied input
-    real                  :: mskscale           = 0.0
-    real                  :: resolution         = 0.0
+    character(len=STDLEN)   :: stage              = 'unknown'
+    integer                 :: iteration          = 0       ! current 2-D classification iteration
+    integer                 :: particles_imported = 0       ! total particles received from upstream
+    integer                 :: particles_accepted = 0       ! particles passing 2-D selection criteria
+    integer                 :: particles_rejected = 0       ! rejected pool particles (caller-supplied)
+    integer(timer_int_kind) :: last_import_time   = 0       ! Unix timestamp of most recent import event
+    integer                 :: mskdiam            = 0
+    logical                 :: user_input         = .false. ! .true. once the user has supplied input
+    real                    :: mskscale           = 0.0
+    real                    :: resolution         = 0.0
   contains
     procedure :: kill    => kill_override
     procedure :: set
@@ -53,7 +53,7 @@ contains
         self%stage              = stage%to_char()
         self%iteration          = iteration
         if( particles_imported /= self%particles_imported ) &
-            self%last_import_time = int(c_time(0_c_long))
+            self%last_import_time = simple_gettime()
         self%particles_imported = particles_imported
         self%particles_accepted = particles_accepted
         self%particles_rejected = particles_rejected
@@ -78,7 +78,7 @@ contains
         type(string),                      intent(out) :: stage
         integer,                           intent(out) :: iteration
         integer,                           intent(out) :: particles_imported, particles_accepted, particles_rejected
-        integer,                           intent(out) :: last_import_time
+        integer(timer_int_kind),           intent(out) :: last_import_time
         logical,                           intent(out) :: user_input
         integer,                           intent(out) :: mskdiam
         real,                              intent(out) :: mskscale, resolution
@@ -111,7 +111,7 @@ contains
             call json%add(json_ptr, 'particles_imported',      self%particles_imported )
             call json%add(json_ptr, 'particles_accepted',      self%particles_accepted )
             call json%add(json_ptr, 'particles_rejected',      self%particles_rejected )
-            call json%add(json_ptr, 'last_import_time',        self%last_import_time   )
+            call json%add(json_ptr, 'last_import_time',        dble(self%last_import_time)   )
             call json%add(json_ptr, 'user_input',              self%user_input         )
             call json%add(json_ptr, 'mskdiam',                 self%mskdiam            )
             call json%add(json_ptr, 'mskscale',                dble(self%mskscale)     )

@@ -165,15 +165,15 @@ contains
     ! each design recovers, iw_best the kept one, gain_q and rt_boot each comparison's quantile and cost
     subroutine choose_student_design( label, widths, ntry, nheld, group_held, seed, try_design, keep_design, recov, &
         &iw_best, ntried, gain_q, rt_boot )
-        character(len=*),     intent(in)    :: label
-        integer,              intent(in)    :: widths(:), ntry, nheld, group_held(nheld)
-        integer(int64),       intent(in)    :: seed
-        procedure(student_design_trial)     :: try_design
-        procedure(student_design_keep)      :: keep_design
-        logical,              intent(inout) :: recov(:,:)
-        integer,              intent(out)   :: iw_best, ntried
-        real,                 intent(inout) :: gain_q(:)
-        real(timer_int_kind), intent(inout) :: rt_boot(:)
+        character(len=*), intent(in)    :: label
+        integer,          intent(in)    :: widths(:), ntry, nheld, group_held(nheld)
+        integer(int64),   intent(in)    :: seed
+        procedure(student_design_trial) :: try_design
+        procedure(student_design_keep)  :: keep_design
+        logical,          intent(inout) :: recov(:,:)
+        integer,          intent(out)   :: iw_best, ntried
+        real,             intent(inout) :: gain_q(:)
+        real(dp),         intent(inout) :: rt_boot(:)
         integer(timer_int_kind) :: tb
         real                    :: recov_new, recov_best
         integer                 :: iw

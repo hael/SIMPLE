@@ -2,7 +2,7 @@
 module simple_flex_reconstructor_latent_ops
 !$ use omp_lib,                 only: omp_get_thread_num
 use simple_flex_pca_planes,     only: flex_plane_store
-use simple_core_module_api,     only: fdim, fplane_type, kbwinsz, ori, simple_exception, tic, timer_int_kind, tiny, toc
+use simple_core_module_api,     only: dp, fdim, fplane_type, kbwinsz, ori, simple_exception, tic, timer_int_kind, tiny, toc
 use simple_flex_lattice_volume, only: flex_lattice_volume
 use simple_rec_samples,         only: rec_samples
 use simple_builder,             only: builder
@@ -57,14 +57,14 @@ contains
 
     ! Serve a batch from the resident store when possible; otherwise read, prepare and retain it.
     subroutine planes_batch_load( plane_store, params, build, n, pinds, batchlims, fpls, cached, reads, sec_read, sec_prep )
-        class(flex_plane_store),        intent(inout) :: plane_store
-        class(parameters),              intent(in)    :: params
-        class(builder),                 intent(inout) :: build
-        integer,                        intent(in)    :: n, pinds(n), batchlims(2)
-        type(fplane_type),              intent(inout) :: fpls(:)
-        logical,                        intent(in)    :: cached
-        class(ptcl_read_session),       intent(inout) :: reads ! the read session of the pass
-        real(timer_int_kind), optional, intent(inout) :: sec_read, sec_prep
+        class(flex_plane_store),  intent(inout) :: plane_store
+        class(parameters),        intent(in)    :: params
+        class(builder),           intent(inout) :: build
+        integer,                  intent(in)    :: n, pinds(n), batchlims(2)
+        type(fplane_type),        intent(inout) :: fpls(:)
+        logical,                  intent(in)    :: cached
+        class(ptcl_read_session), intent(inout) :: reads ! the read session of the pass
+        real(dp), optional,       intent(inout) :: sec_read, sec_prep
         integer(timer_int_kind) :: t
         integer                 :: batchsz
         logical                 :: found

@@ -30,7 +30,7 @@ contains
 
     ! the wall seconds of the current sequence (zero without L_BENCH_GLOB)
     module subroutine get_nu_filter_timings( filtering, objective, optimise, compose, opt_levels, opt_potts )
-        real(timer_int_kind), intent(out) :: filtering, objective, optimise, compose, opt_levels, opt_potts
+        real(dp), intent(out) :: filtering, objective, optimise, compose, opt_levels, opt_potts
         filtering  = nu_rt_filtering
         objective  = nu_rt_objective
         optimise   = nu_rt_optimise

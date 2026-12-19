@@ -21,12 +21,12 @@ private
 #include "simple_local_flags.inc"
 
 ! the sigma2 store load of the last prep_sigmas_objfun in this process, for the matcher bench files
-real(timer_int_kind) :: rt_sigma2_read_part   = 0.
-real(timer_int_kind) :: rt_sigma2_read_global = 0.
-integer              :: sigma2_bench_nptcls   = 0
-integer              :: sigma2_bench_nshells  = 0
-integer              :: sigma2_bench_nrows    = 0
-integer(int64)       :: sigma2_bench_nbytes   = 0_int64
+real(dp)       :: rt_sigma2_read_part   = 0.
+real(dp)       :: rt_sigma2_read_global = 0.
+integer        :: sigma2_bench_nptcls   = 0
+integer        :: sigma2_bench_nshells  = 0
+integer        :: sigma2_bench_nrows    = 0
+integer(int64) :: sigma2_bench_nbytes   = 0_int64
 
 contains
 
@@ -106,9 +106,9 @@ contains
     ! Timing lines of the sigma2 store I/O for a matcher bench file: the record read and noise
     ! spectra read of prep_sigmas_objfun, and the range write the matcher timed
     subroutine write_sigma2_bench_timings( fnr, prefix, rt_write )
-        integer,              intent(in) :: fnr
-        character(len=*),     intent(in) :: prefix
-        real(timer_int_kind), intent(in) :: rt_write
+        integer,          intent(in) :: fnr
+        character(len=*), intent(in) :: prefix
+        real(dp),         intent(in) :: rt_write
         write(fnr,'(a,1x,f0.3)') prefix//' sigma2 record read          :', rt_sigma2_read_part
         write(fnr,'(a,1x,f0.3)') prefix//' sigma2 global spectra read  :', rt_sigma2_read_global
         write(fnr,'(a,1x,f0.3)') prefix//' sigma2 range write          :', rt_write

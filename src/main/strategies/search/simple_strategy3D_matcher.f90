@@ -117,16 +117,16 @@ contains
         integer(timer_int_kind) :: t_startup, t_build_batch_ptcls, t_prep_orisrch, t_align, t_rec, t_tot, t_projio
         integer(timer_int_kind) :: t_alloc_ptcl_imgs
         integer(timer_int_kind) :: t_prep_refs, t_memoize_refs, t_sigma2_write
-        real(timer_int_kind)    :: rt_startup, rt_build_batch_ptcls, rt_prep_orisrch, rt_align, rt_rec, rt_tot, rt_projio
-        real(timer_int_kind)    :: rt_alloc_ptcl_imgs
-        real(timer_int_kind)    :: rt_prep_refs, rt_memoize_refs, rt_rec_accum, rt_rec_write, rt_sigma2_write
+        real(dp)                :: rt_startup, rt_build_batch_ptcls, rt_prep_orisrch, rt_align, rt_rec, rt_tot, rt_projio
+        real(dp)                :: rt_alloc_ptcl_imgs
+        real(dp)                :: rt_prep_refs, rt_memoize_refs, rt_rec_accum, rt_rec_write, rt_sigma2_write
         type(ptcl_read_counts)  :: reads0, reads_srch, reads_rec, reads_fill
         type(ptcl_read_session) :: reads
         integer(int64)          :: buffer_budget, buffer_bytes
         integer(int64)          :: gpu_resident ! the device's resident bytes once the references are loaded
         integer                 :: buffer_status
         integer(timer_int_kind) :: t_fill, t_cart_refs
-        real(timer_int_kind)    :: rt_fill, rt_cart_refs
+        real(dp)                :: rt_fill, rt_cart_refs
         ! busy time of the search per thread, and the Cartesian solves' work per thread
         type(cartft_pose_work), allocatable :: cont_work(:)
         real(dp),               allocatable :: ts_thr(:)
@@ -135,7 +135,7 @@ contains
         real(dp)                :: ts_search, wall_search, t_region, t_ptcl
         integer(int64)          :: cart_ref_bytes, pipeline_bytes, pipeline_budget, fixed_bytes, particle_bytes
         integer                 :: nthr_team
-        real(timer_int_kind)    :: rt_fill_tab, rt_assign
+        real(dp)                :: rt_fill_tab, rt_assign
         type(prob_fill_profile) :: fill_prof
         integer(timer_int_kind) :: t_fill_tab, t_assign
         real                    :: lp_cone

@@ -1,6 +1,7 @@
 !@descr: communication between SIMPLE and the GUI
 module simple_gui_communicator
-use unix
+use simple_posix, only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join, c_pthread_mutex_init, &
+    &c_pthread_mutex_destroy, c_pthread_mutex_lock, c_pthread_mutex_unlock, c_usleep, c_getpid, c_kill, SIGTERM
 use json_kinds
 use json_module
 use simple_sp_project,    only: sp_project
@@ -70,14 +71,13 @@ contains
         gui_comm_args_inst%l_terminate      = .false.
         gui_comm_args_inst%url(1:url_len)   = transfer(niceserver_url(1:url_len), gui_comm_args_inst%url(1:url_len))
         gui_comm_args_inst%metadata_project = c_loc(gui_project_metadata_inst)
-        if( c_pthread_mutex_init(gui_comm_args_inst%terminate_mutex, c_null_ptr) /= 0 ) THROW_HARD('failed to initialise termination mutex')
-        if( c_pthread_mutex_init(gui_comm_args_inst%metadata_mutex,  c_null_ptr) /= 0 ) THROW_HARD('failed to initialise metadata mutex')
+        if( c_pthread_mutex_init(gui_comm_args_inst%terminate_mutex) /= 0 ) THROW_HARD('failed to initialise termination mutex')
+        if( c_pthread_mutex_init(gui_comm_args_inst%metadata_mutex) /= 0 ) THROW_HARD('failed to initialise metadata mutex')
         ! initialise the metadata
         call gui_project_metadata_inst%new(GUI_METADATA_PROJECT_TYPE)
         if( params%niceserver .ne. "" .and. params%niceprocid > 0 ) then
             ! spawn metadata listener thread
             stat = c_pthread_create(thread        = comm_thread_inst, &
-                                    attr          = c_null_ptr, &
                                     start_routine = c_funloc(communication_worker), &
                                     arg           = c_loc(gui_comm_args_inst))
             if( stat /= 0 ) THROW_HARD('failed to create metadata listener thread')
@@ -198,14 +198,15 @@ contains
         type(gui_comm_args),        pointer   :: comm_args
         type(gui_metadata_project), pointer   :: metadata_project  => null()
         type(json_value),           pointer   :: json_response_ptr => null()
-        type(http_post)       :: post
-        type(http_response)   :: response
-        type(gui_assembler)   :: assembler
-        type(string)          :: my_niceserver_url, my_request
-        type(json_core)       :: json
-        character(len=STDLEN) :: url_buffer
-        integer               :: my_rc, last_send_time, now
-        logical               :: my_l_continue, my_l_terminate, my_l_found, my_l_terminate_requested
+        type(http_post)         :: post
+        type(http_response)     :: response
+        type(gui_assembler)     :: assembler
+        type(string)            :: my_niceserver_url, my_request
+        type(json_core)         :: json
+        character(len=STDLEN)   :: url_buffer
+        integer                 :: my_rc
+        integer(timer_int_kind) :: last_send_time, now
+        logical                 :: my_l_continue, my_l_terminate, my_l_found, my_l_terminate_requested
         call c_f_pointer(carg, comm_args)
         call c_f_pointer(comm_args%metadata_project, metadata_project)
         url_buffer          = transfer(comm_args%url, url_buffer)
@@ -221,7 +222,7 @@ contains
             if( c_pthread_mutex_lock(comm_args%terminate_mutex) /= 0 ) THROW_HARD('failed to lock terminate mutex')
             if( comm_args%l_terminate ) my_l_terminate = .true.
             if( c_pthread_mutex_unlock(comm_args%terminate_mutex) /= 0 ) THROW_HARD('failed to unlock terminate mutex')
-            now = int(c_time(0_c_long))
+            now = simple_gettime()
             if( .not. my_l_terminate .and. now - last_send_time < SEND_INTERVAL_SEC ) then
                 my_rc = c_usleep(500000)
                 cycle

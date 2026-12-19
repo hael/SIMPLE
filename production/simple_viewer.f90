@@ -1,7 +1,7 @@
 !@descr: runs SIMPLE's native GTK viewers for class selection and tracking-position picking
 program simple_viewer
 use iso_fortran_env,     only: output_unit
-use simple_defs,         only: logfhandle, SIMPLE_GIT_VERSION, STDLEN, XLONGSTRLEN
+use simple_defs,         only: dp, logfhandle, SIMPLE_GIT_VERSION, STDLEN, XLONGSTRLEN
 use simple_error,        only: simple_exception
 use simple_string,       only: string
 use simple_string_utils, only: str_has_substr
@@ -22,7 +22,7 @@ type(cmdline)              :: cline
 type(string)               :: prg
 integer                    :: cmdstat, cmdlen, pos
 integer(timer_int_kind)    :: t0
-real(timer_int_kind)       :: rt_exec
+real(dp)                   :: rt_exec
 logical                    :: l_silent, l_did_execute
 t0 = tic()
 ! the program name, as simple_exec reads it

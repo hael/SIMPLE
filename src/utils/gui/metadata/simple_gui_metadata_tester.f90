@@ -3,6 +3,7 @@
 ! holds the same fields as its JSON shows) and jsonise. The JSON is pinned
 ! by a fixed FNV-1a hash where the output is deterministic, otherwise by its length only.
 module simple_gui_metadata_tester
+use simple_timer,      only: timer_int_kind
 use simple_test_utils, only: assert_true, assert_int, assert_char
 use simple_gui_metadata_api
 implicit none
@@ -911,7 +912,8 @@ contains
     subroutine test_set_get_stream_optics_assignment()
         type(gui_metadata_stream_optics_assignment) :: meta
         type(string)                                :: stage
-        integer                                     :: micrographs_imported, micrographs_assigned, optics_groups_assigned, last_import_time
+        integer                                     :: micrographs_imported, micrographs_assigned, optics_groups_assigned
+        integer(timer_int_kind)                     :: last_import_time
         write(*,'(A)') 'test_set_get_stream_optics_assignment'
         call meta%new(GUI_METADATA_STREAM_OPTICS_ASSIGNMENT_TYPE)
         call assert_true(meta%initialized(), 'type is initialised')
@@ -1111,7 +1113,8 @@ contains
         type(gui_metadata_stream_picking) :: meta
         type(string)                      :: stage
         integer                           :: micrographs_imported, micrographs_accepted, micrographs_rejected
-        integer                           :: particles_extracted, particles_per_mic, last_micrograph_imported, box_size
+        integer                           :: particles_extracted, particles_per_mic, box_size
+        integer(timer_int_kind)           :: last_micrograph_imported
         write(*,'(A)') 'test_set_get_stream_initial_picking'
         call meta%new(GUI_METADATA_STREAM_INITIAL_PICKING_TYPE)
         call assert_true(meta%initialized(), 'type is initialised')
@@ -1204,7 +1207,8 @@ contains
         type(gui_metadata_stream_picking) :: meta
         type(string)                      :: stage
         integer                           :: micrographs_imported, micrographs_accepted, micrographs_rejected
-        integer                           :: particles_extracted, particles_per_mic, last_micrograph_imported, box_size
+        integer                           :: particles_extracted, particles_per_mic, box_size
+        integer(timer_int_kind)           :: last_micrograph_imported
         write(*,'(A)') 'test_set_get_stream_reference_picking'
         call meta%new(GUI_METADATA_STREAM_REFERENCE_PICKING_TYPE)
         call assert_true(meta%initialized(), 'type is initialised')
@@ -1295,7 +1299,8 @@ contains
     subroutine test_set_get_stream_initial_analysis()
         type(gui_metadata_stream_initial_analysis) :: meta
         type(string)                               :: stage
-        integer                                    :: particles_imported, particles_accepted, last_particles_imported
+        integer                                    :: particles_imported, particles_accepted
+        integer(timer_int_kind)                    :: last_particles_imported
         write(*,'(A)') 'test_set_get_stream_initial_analysis'
         call meta%new(GUI_METADATA_STREAM_INITIAL_ANALYSIS_TYPE)
         call assert_true(meta%initialized(), 'type is initialised')
@@ -1375,7 +1380,8 @@ contains
     subroutine test_set_get_stream_particle_sieving()
         type(gui_metadata_stream_particle_sieving) :: meta
         type(string)                               :: stage
-        integer                                    :: particles_imported, particles_accepted, particles_rejected, last_import_time
+        integer                                    :: particles_imported, particles_accepted, particles_rejected
+        integer(timer_int_kind)                    :: last_import_time
         write(*,'(A)') 'test_set_get_stream_particle_sieving'
         call meta%new(GUI_METADATA_STREAM_PARTICLE_SIEVING_TYPE)
         call assert_true(meta%initialized(), 'type is initialised')
@@ -1461,7 +1467,8 @@ contains
         type(gui_metadata_stream_pool2D) :: meta
         type(string)                     :: stage
         integer                          :: iteration, particles_imported, particles_accepted, particles_rejected
-        integer                          :: last_import_time, mskdiam
+        integer                          :: mskdiam
+        integer(timer_int_kind)          :: last_import_time
         real                             :: mskscale, resolution
         logical                          :: user_input
         write(*,'(A)') 'test_set_get_stream_pool2D'
@@ -1555,7 +1562,8 @@ contains
     subroutine test_set_get_stream_pool2D_snapshot()
         type(gui_metadata_stream_snapshot) :: meta
         type(string)                       :: fname_out
-        integer                            :: id_out, nptcls_out, time_out
+        integer                            :: id_out, nptcls_out
+        integer(timer_int_kind)            :: time_out
         write(*,'(A)') 'test_set_get_stream_pool2D_snapshot'
         call meta%new(GUI_METADATA_STREAM_POOL2D_SNAPSHOT_TYPE)
         call assert_true(meta%initialized(), 'type is initialised')
@@ -1665,7 +1673,7 @@ contains
         type(gui_metadata_stream_solve3D_multistate) :: meta
         type(string)                                 :: stage
         integer                                      :: solve3D_stage, refine_iteration, nstates, particles_imported, particles_at_last_refine
-        integer                                      :: last_import_time
+        integer(timer_int_kind)                      :: last_import_time
         real                                         :: resolution
         write(*,'(A)') 'test_set_get_stream_solve3D_multistate'
         call meta%new(GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_TYPE)

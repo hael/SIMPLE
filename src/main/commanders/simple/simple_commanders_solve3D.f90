@@ -939,7 +939,7 @@ contains
         type(carried_bundle)    :: bundle_frz ! the frozen run's carried bundle (carried route)
         logical                 :: l_addon, l_cohort_chain_seeded, l_carried
         integer(timer_int_kind) :: t_tot, t_phase, t_stage
-        real(timer_int_kind)    :: rt_setup, rt_start, rt_register, rt_final, rt_epilogue, rt_tot
+        real(dp)                :: rt_setup, rt_start, rt_register, rt_final, rt_epilogue, rt_tot
         call check_plan_keys(cline)
         if( L_BENCH_GLOB )then
             rt_setup    = 0.

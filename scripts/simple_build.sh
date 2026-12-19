@@ -8,7 +8,8 @@ simple_build_usage() {
         debug) options="$options [--traps]" ;;
         incremental) options='[--no-gate] [--reconfigure] [--build-dir DIR]' ;;
     esac
-    echo "usage: ${0##*/} $options [--jobs N]"
+    echo "usage: ${0##*/} $options [--exclude-archopt] [--jobs N]"
+    echo "--exclude-archopt disables native CPU tuning for mixed clusters."
     echo "Default jobs: available CPUs, or CMAKE_BUILD_PARALLEL_LEVEL when set."
     if [[ $1 == incremental ]]; then
         echo "Use SIMPLE_BUILD_DIR or --build-dir to select a configured tree. --no-gate skips the fast tests."
@@ -36,7 +37,7 @@ simple_nice_python() {
 simple_build() {
     set -euo pipefail
     local mode=$1 root build jobs="" tests=ON gtk=ON mlx=auto traps=OFF gate=yes reconfigure=no
-    local sources stamp python
+    local sources stamp python gate_python="" archopt=auto
     local options
     shift
     root=$(CDPATH= cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -52,6 +53,7 @@ simple_build() {
                 shift ;;
             *:--jobs=) echo "${0##*/}: --jobs requires a positive integer" >&2; return 1 ;;
             *:--jobs=*) jobs=${1#*=} ;;
+            *:--exclude-archopt) archopt=OFF; reconfigure=yes ;;
             incremental:--no-gate) gate=no ;;
             incremental:--reconfigure) reconfigure=yes ;;
             incremental:--build-dir)
@@ -70,13 +72,15 @@ simple_build() {
     jobs=$(simple_build_jobs "$jobs")
     if [[ $build != /* ]]; then build="$PWD/$build"; fi
     options=(-S "$root" -B "$build")
+    if [[ $archopt == OFF ]]; then options+=(-DUSE_ARCHOPT=OFF); fi
 
     case "$mode" in
         incremental)
             if [[ ! -f "$build/CMakeCache.txt" ]]; then
                 echo "recompile.sh: no configured build in $build. Run ./compile_clean.sh or ./compile_debug.sh first." >&2
                 return 1
-            fi ;;
+            fi
+            gate_python=$(sed -n 's/^SIMPLE_PYTHON3:INTERNAL=//p' "$build/CMakeCache.txt") ;;
         clean) options+=(-DCMAKE_BUILD_TYPE=Release) ;;
         debug) options+=(-DCMAKE_BUILD_TYPE=Debug "-DSIMPLE_DEBUG_TRAPS=$traps") ;;
         gui)
@@ -90,7 +94,11 @@ simple_build() {
     esac
 
     # Catch a broken tree before replacing a working build, even without tests.
-    "$root/scripts/check_tree.sh"
+    if [[ -x $gate_python ]]; then
+        "$root/scripts/check_tree.sh" "$gate_python"
+    else
+        "$root/scripts/check_tree.sh"
+    fi
     # The library globs sources at configure time. Record only a successful configure.
     sources=$(cd "$root/src" && find . -type f \( -name '*.[Ff][90][08]' -o -name '*.c' -o -name '*.cpp' \) | LC_ALL=C sort)
     stamp="$build/recompile_sources.txt"

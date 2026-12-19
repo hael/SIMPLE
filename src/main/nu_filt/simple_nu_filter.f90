@@ -110,7 +110,7 @@ interface
     end function nu_label_is_aux_replacement
 
     module subroutine get_nu_filter_timings( filtering, objective, optimise, compose, opt_levels, opt_potts )
-        real(timer_int_kind), intent(out) :: filtering, objective, optimise, compose, opt_levels, opt_potts
+        real(dp), intent(out) :: filtering, objective, optimise, compose, opt_levels, opt_potts
     end subroutine get_nu_filter_timings
 
     module subroutine init_nu_filter( vol_even, vol_odd, fsc_res )

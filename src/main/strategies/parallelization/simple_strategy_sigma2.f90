@@ -1,7 +1,7 @@
 !@descr: canonical sigma2 store steps shared by the refine2D and refine3D strategies
 module simple_strategy_sigma2
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_defs,                   only: STDLEN, logfhandle
+use simple_defs,                   only: dp, STDLEN, logfhandle
 use simple_error,                  only: simple_exception
 use simple_string,                 only: string
 use simple_parameters,             only: parameters
@@ -182,7 +182,7 @@ contains
             type(sigma2_state_header) :: header
             integer(int64)            :: next_gen, nmerged(2)
             integer(timer_int_kind)   :: t_assemble, t_publish, t_tot
-            real(timer_int_kind)      :: rt_assemble, rt_publish, rt_tot
+            real(dp)                  :: rt_assemble, rt_publish, rt_tot
             integer                   :: ipart, iptcl, status
             logical                   :: found
             character(len=STDLEN)     :: message
@@ -235,9 +235,9 @@ contains
             use simple_bench_io, only: open_bench_report
             type(sigma2_state_header), intent(in) :: header
             integer,                   intent(in) :: nrows_merged
-            real(timer_int_kind),      intent(in) :: rt_assemble, rt_publish, rt_tot
-            real(timer_int_kind) :: rt_accounted
-            integer              :: fnr
+            real(dp),                  intent(in) :: rt_assemble, rt_publish, rt_tot
+            real(dp) :: rt_accounted
+            integer  :: fnr
             rt_accounted = 0.
             if( rt_tot > TINY ) rt_accounted = 100. * (rt_assemble + rt_publish) / rt_tot
             call open_bench_report(fnr, 'SIGMA2_COMMIT', iter=which_iter)

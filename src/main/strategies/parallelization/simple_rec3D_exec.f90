@@ -85,7 +85,7 @@ type :: rec_worker_bench
     integer                :: nptcls = 0, nimgs = 0, largest_batch = 0
     integer(int64)         :: nposes = 0
     type(ptcl_read_counts) :: reads
-    real(timer_int_kind)   :: rt_init = 0., rt_prep = 0., rt_setup = 0., rt_accum = 0., rt_write = 0., rt_tot = 0.
+    real(dp)               :: rt_init = 0., rt_prep = 0., rt_setup = 0., rt_accum = 0., rt_write = 0., rt_tot = 0.
   contains
     procedure :: write => write_rec3D_bench
 end type rec_worker_bench
@@ -511,10 +511,10 @@ contains
         class(ptcl_read_session),          intent(inout) :: rsess
         integer,                           intent(in)    :: pinds(:)
         class(reconstructor),              intent(inout) :: recop
-        real(timer_int_kind),              intent(inout) :: rt_prep
+        real(dp),                          intent(inout) :: rt_prep
         real,                    optional, intent(in)    :: weights(:)
         type(prob_insert_poses), optional, intent(in)    :: extra
-        real(timer_int_kind),    optional, intent(inout) :: rt_setup, rt_accum
+        real(dp),                optional, intent(inout) :: rt_setup, rt_accum
         class(gpu_ptcl_flow),    optional, intent(inout) :: ptcls ! present: the insertion runs on the card
         type(image),     allocatable :: obs(:)
         complex,         allocatable :: y_batch(:,:,:), y_x(:,:,:)
@@ -523,7 +523,7 @@ contains
         type(ctfparams), allocatable :: ctfparms(:)
         integer                 :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
         integer(timer_int_kind) :: t_ph
-        real(timer_int_kind)    :: rt_pv
+        real(dp)                :: rt_pv
         logical                 :: l_extra, l_time
         l_time = L_BENCH_GLOB .and. present(rt_setup) .and. present(rt_accum)
         if( l_time ) t_ph = tic()
@@ -598,7 +598,7 @@ contains
         if( l_time ) rt_accum = rt_accum + toc(t_ph)
         if( l_time )then
             ! the plane-value step is particle preparation in the bench record
-            rt_pv    = real(recop%get_plane_value_seconds(), timer_int_kind)
+            rt_pv    = real(recop%get_plane_value_seconds(), dp)
             rt_prep  = rt_prep  + rt_pv
             rt_accum = rt_accum - rt_pv
         endif

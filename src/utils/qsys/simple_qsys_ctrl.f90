@@ -23,8 +23,9 @@ use simple_defs_qsys,                      only: RESIDENT_POLL_MS, RESIDENT_JOB_
 use simple_bench_io,                       only: open_bench_report, load_average
 use simple_syslib,                         only: monotonic_ns
 use simple_mem_estimator
-use simple_string_utils, only: log_item
-use unix,                only: c_int, c_usleep
+use simple_string_utils,         only: log_item
+use, intrinsic :: iso_c_binding, only: c_int
+use simple_posix,                only: c_usleep
 implicit none
 
 public :: qsys_ctrl, run_all_qsys_ctrl_tests, run_local_submission_tests

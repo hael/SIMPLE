@@ -24,7 +24,7 @@ char_constructor 5 src/main/volume/simple_frozen_accum_tester.f90
 # goto: 34 in 1 files
 goto 34 src/main/opt/simple_opt_lbfgsb.f90
 
-# public_attribute: 37 in 11 files
+# public_attribute: 31 in 10 files
 public_attribute 1 src/main/cavg_quality/simple_cavg_quality_relations.f90
 public_attribute 1 src/main/class/simple_strategy2D_utils.f90
 public_attribute 14 src/main/stream/shared/simple_stream_state.f90
@@ -33,11 +33,10 @@ public_attribute 1 src/main/ui/simple_ui_param.f90
 public_attribute 3 src/main/ui/simple_ui_visibility.f90
 public_attribute 1 src/main/volume/simple_reconstructor.f90
 public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_client.f90
-public_attribute 6 src/utils/comm/simple_ipc_tcp_socket_helpers.f90
 public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_server.f90
 public_attribute 5 src/utils/qsys/simple_forked_process.f90
 
-# use_only: 814 in 488 files
+# use_only: 810 in 485 files
 use_only 1 production/simple_exec.f90
 use_only 1 production/simple_persistent_worker.f90
 use_only 1 production/simple_private_exec_driver.f90
@@ -460,9 +459,6 @@ use_only 1 src/utils/clustering/simple_kmeans_tester.f90
 use_only 1 src/utils/clustering/simple_kmedoids.f90
 use_only 1 src/utils/clustering/simple_xd_gmm_tester.f90
 use_only 2 src/utils/comm/simple_framed_pipe_tester.f90
-use_only 1 src/utils/comm/simple_ipc_tcp_socket_client.f90
-use_only 1 src/utils/comm/simple_ipc_tcp_socket_helpers.f90
-use_only 1 src/utils/comm/simple_ipc_tcp_socket_server.f90
 use_only 1 src/utils/filter/simple_bspline_smoother.f90
 use_only 2 src/utils/filter/simple_bspline_smoother_tester.f90
 use_only 1 src/utils/filter/simple_butterworth.f90
@@ -474,7 +470,7 @@ use_only 2 src/utils/filter/simple_fsc.f90
 use_only 2 src/utils/filter/simple_lpstages_tester.f90
 use_only 2 src/utils/filter/simple_opt_filter.f90
 use_only 1 src/utils/gui/metadata/simple_gui_metadata_tester.f90
-use_only 4 src/utils/gui/simple_gui_communicator.f90
+use_only 3 src/utils/gui/simple_gui_communicator.f90
 use_only 1 src/utils/gui/simple_gui_utils.f90
 use_only 1 src/utils/math/simple_decay_funs.f90
 use_only 2 src/utils/math/simple_decay_funs_tester.f90

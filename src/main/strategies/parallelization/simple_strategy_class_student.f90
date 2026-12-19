@@ -111,8 +111,8 @@ contains
         type(string)            :: fname_audit
         integer(int64)          :: cavgs_hash
         integer(timer_int_kind) :: t0, t_all
-        real(timer_int_kind)    :: rt_prep, rt_batch, rt_fill, rt_rows, rt_train, rt_all
-        real(timer_int_kind)    :: rt_cand(size(STUDENT_WIDTHS)), rt_boot(size(STUDENT_WIDTHS))
+        real(dp)                :: rt_prep, rt_batch, rt_fill, rt_rows, rt_train, rt_all
+        real(dp)                :: rt_cand(size(STUDENT_WIDTHS)), rt_boot(size(STUDENT_WIDTHS))
         real                    :: recov_cand(size(STUDENT_WIDTHS)), loss_cand(size(STUDENT_WIDTHS)), gain_q(size(STUDENT_WIDTHS))
         integer                 :: epoch_cand(size(STUDENT_WIDTHS))
         real                    :: shift_aug, conf_threshold, heldout_seeded, heldout_recovered
@@ -292,7 +292,7 @@ contains
         call build%pftc%kill
         call build%esig%kill
         write(logfhandle,'(A,F9.2,A,F9.2,A)') '>>> CLASS STUDENT ROWS: fill ', rt_fill, ' s wall, ', &
-            &rt_fill / real(nptcls,timer_int_kind) * 1000., ' ms per particle'
+            &rt_fill / real(nptcls,dp) * 1000., ' ms per particle'
         ! the students, cheapest first (the widest only on a large set), trained with the centring disk's shift
         ! augmentation; a wider design replaces the kept one when it recovers clearly more held-out particles (the
         ! teacher's class among the candidates of a particle whose candidates fit the cap)
@@ -751,7 +751,7 @@ contains
         type(string)            :: base, fname_pred, fname_times
         type(class_candidates)  :: cands_art
         integer(timer_int_kind) :: t0, t_all
-        real(timer_int_kind)    :: rt_prep, rt_batch, rt_pred, rt_aln, rt_write, rt_all
+        real(dp)                :: rt_prep, rt_batch, rt_pred, rt_aln, rt_write, rt_all
         real                    :: conf_threshold, conf_fraction, heldout_seeded, heldout_recovered
         integer                 :: nptcls, batchsz_max, nbatches, ibatch, b0, b1, batchsz, i, iptcl, nthr, pred_unit, io_stat, kfromto(2)
         integer                 :: route, n_seeded, n_capped, n_agree, j
@@ -957,8 +957,8 @@ contains
             &rt_prep, ' s, particles ', rt_batch, ' s, features and forward ', rt_pred, ' s, alignment ', rt_aln, &
             &' s, records ', rt_write, ' s, total ', rt_all, ' s'
         write(logfhandle,'(A,F9.3,A,F9.3,A)') '>>> CLASS STUDENT PREDICTION: ', &
-            &rt_pred / real(nptcls,timer_int_kind) * 1000., ' ms per particle, alignment ', &
-            &rt_aln / real(nptcls,timer_int_kind) * 1000., ' ms'
+            &rt_pred / real(nptcls,dp) * 1000., ' ms per particle, alignment ', &
+            &rt_aln / real(nptcls,dp) * 1000., ' ms'
         call student%kill
         call feats%kill
         if( allocated(aln) )then

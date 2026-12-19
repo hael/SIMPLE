@@ -44,18 +44,18 @@ type :: refine2D_bench_state
     integer(timer_int_kind) :: t_sigma_prep         = 0
     integer(timer_int_kind) :: t_sigma              = 0
     integer(timer_int_kind) :: t                    = 0  ! start of the phase being timed
-    real(timer_int_kind)    :: rt_tot               = 0.
-    real(timer_int_kind)    :: rt_sigma_prep        = 0.
-    real(timer_int_kind)    :: rt_sigma             = 0.
-    real(timer_int_kind)    :: rt_setup             = 0. ! job description, stale artifacts, the carried-sums check
-    real(timer_int_kind)    :: rt_prestep           = 0. ! the master's sample draw (the probabilistic modes)
-    real(timer_int_kind)    :: rt_search            = 0. ! shared memory: the matcher; distributed: scheduling and search
-    real(timer_int_kind)    :: rt_merge             = 0. ! merging the partitions' alignment documents
-    real(timer_int_kind)    :: rt_cavg              = 0. ! distributed class-average assembly
-    real(timer_int_kind)    :: rt_proj_io           = 0. ! the master's project segment writes and rereads
-    real(timer_int_kind)    :: rt_conv              = 0. ! convergence
-    real(timer_int_kind)    :: rt_star              = 0. ! the cls2D star file
-    real(timer_int_kind)    :: rt_jpeg              = 0. ! the class-average JPEG
+    real(dp)                :: rt_tot               = 0.
+    real(dp)                :: rt_sigma_prep        = 0.
+    real(dp)                :: rt_sigma             = 0.
+    real(dp)                :: rt_setup             = 0. ! job description, stale artifacts, the carried-sums check
+    real(dp)                :: rt_prestep           = 0. ! the master's sample draw (the probabilistic modes)
+    real(dp)                :: rt_search            = 0. ! shared memory: the matcher; distributed: scheduling and search
+    real(dp)                :: rt_merge             = 0. ! merging the partitions' alignment documents
+    real(dp)                :: rt_cavg              = 0. ! distributed class-average assembly
+    real(dp)                :: rt_proj_io           = 0. ! the master's project segment writes and rereads
+    real(dp)                :: rt_conv              = 0. ! convergence
+    real(dp)                :: rt_star              = 0. ! the cls2D star file
+    real(dp)                :: rt_jpeg              = 0. ! the class-average JPEG
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
     integer                 :: sigma2_nptcls        = 0
     integer                 :: sigma2_nshells       = 0
@@ -607,8 +607,8 @@ contains
         type(parameters),           intent(in) :: params
         type(refine2D_bench_state), intent(in) :: bench
         character(len=*),           intent(in) :: execution_mode
-        integer              :: fnr
-        real(timer_int_kind) :: rt_accounted
+        integer  :: fnr
+        real(dp) :: rt_accounted
         if( .not. L_BENCH_GLOB ) return
         rt_accounted = 0.
         if( bench%rt_tot > TINY ) rt_accounted = 100. * (bench%rt_setup + bench%rt_prestep + bench%rt_sigma_prep +&
@@ -742,7 +742,7 @@ contains
         !$ nthr_here   = omp_get_max_threads()
         nthr_glob_here = nthr_glob
         ! the previous iteration's class FRCs for the even/odd low-resolution averaging, as in shared memory
-        call cavgassemble_exec(params, build, cline_cavgassemble, 0._timer_int_kind, nthr_master, prev_frcs=.true.)
+        call cavgassemble_exec(params, build, cline_cavgassemble, 0._dp, nthr_master, prev_frcs=.true.)
         !$ call omp_set_num_threads(nthr_here)
         nthr_glob = nthr_glob_here
         ! the segments assembly changed: the class documents, the outputs and the particles' res

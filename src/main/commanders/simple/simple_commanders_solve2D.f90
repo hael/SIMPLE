@@ -77,7 +77,7 @@ contains
         integer                 :: maxits, istage, last_iter, nptcls_eff, nstages, nsample_target_2D
         integer                 :: start_stage, stop_stage, it_pass, nhist
         integer(timer_int_kind) :: t_tot, t_phase
-        real(timer_int_kind)    :: rt_setup, rt_calc_pspec, rt_refine2D, rt_final_cavgs, rt_tot
+        real(dp)                :: rt_setup, rt_calc_pspec, rt_refine2D, rt_final_cavgs, rt_tot
         logical                 :: l_shmem, l_seeded, l_mskdiam_auto, l_key
         if( L_BENCH_GLOB )then
             rt_setup       = 0.

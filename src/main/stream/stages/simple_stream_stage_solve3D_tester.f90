@@ -12,7 +12,8 @@
 ! fixture result project, on a request sent through the stage's update pipe.
 submodule (simple_stream_stage_solve3D) simple_stream_stage_solve3D_tester
 use, intrinsic :: iso_c_binding, only: c_int
-use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
+use simple_timer,                only: timer_int_kind
+use simple_stream_pipe_tester,   only: open_loopback, close_loopback
 use json_module,                 only: json_core, json_value
 use simple_test_utils,           only: assert_char, assert_false, assert_int, assert_real, assert_true, enter_fixture, leave_fixture, tests_failed
 use simple_fileio,               only: arr2file, simple_touch
@@ -896,7 +897,8 @@ contains
         type(gui_metadata_stream_solve3D_multistate) :: status
         type(string)                                 :: cwd_saved, root, stage_name
         integer(c_int)                               :: fds(2)
-        integer                                      :: nfail0, meta_type, solve3D_stage, refine_it, nstates_got, nimported, nlast, tlast
+        integer                                      :: nfail0, meta_type, solve3D_stage, refine_it, nstates_got, nimported, nlast
+        integer(timer_int_kind)                      :: tlast
         logical                                      :: l_assigned
         real                                         :: res
         allocate(stage)
@@ -1103,7 +1105,8 @@ contains
         type(image)                        :: vol
         type(string)                       :: cwd_saved, root, fname, volfile
         integer(c_int)                     :: upd(2), gui(2)
-        integer                            :: nfail0, id, nptcls, tstamp, istate, iptcl
+        integer                            :: nfail0, id, nptcls, istate, iptcl
+        integer(timer_int_kind)            :: tstamp
         allocate(stage)
         write(*,'(A)') 'test_snapshot3D'
         nfail0 = tests_failed
@@ -1376,26 +1379,5 @@ contains
             if( present(angdist_median) ) call res%os_out%set(i, 'eo_angdist_median', angdist_median)
         enddo
     end subroutine make_cavgs3D_result
-
-    subroutine open_loopback( fds )
-        integer(c_int), intent(inout) :: fds(2)
-        integer(c_int) :: rc, flags
-        fds   = -1
-        rc    = c_pipe(fds)
-        call assert_int(0, int(rc), 'pipe() succeeds')
-        flags = c_fcntl(fds(1), F_GETFL, 0_c_int)
-        rc    = c_fcntl(fds(1), F_SETFL, ior(flags, O_NONBLOCK))
-        call assert_int(0, int(rc), 'the read end is made non-blocking')
-    end subroutine open_loopback
-
-    subroutine close_loopback( fds )
-        integer(c_int), intent(inout) :: fds(2)
-        integer(c_int) :: rc
-        rc = c_close(fds(1))
-        call assert_int(0, int(rc), 'the read end closes')
-        rc = c_close(fds(2))
-        call assert_int(0, int(rc), 'the write end closes')
-        fds = -1
-    end subroutine close_loopback
 
 end submodule simple_stream_stage_solve3D_tester

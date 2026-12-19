@@ -36,7 +36,8 @@ character(len=*), parameter :: HELP = GPU_KERNEL_PLAIN// &
     &'  const float df = 0.5f*(q[4] + ct*q[5]);'//NL// &
     &'  return K_SIN(3.14159265358979f*q[2]*s2*(df - q[3]*s2) + q[7] + q[8]);'//NL// &
     &'}'//NL// &
-    &'inline void prep_clipped(const device float* F, const device float* q, int h, int k, int N, int n, float* gr, float* gi) {'//NL// &
+    &'struct prep_coeff { float re, im; };'//NL// &
+    &'inline prep_coeff prep_clipped(const device float* F, const device float* q, int h, int k, int N, int n) {'//NL// &
     &'  const size_t at = 2*(size_t(h) + size_t(N/2 + 1)*size_t(k < 0 ? k + N : k));'//NL// &
     &'  const float fr = F[at], fi = F[at + 1];'//NL// &
     &'  const float a = float(h)*q[0] + float(k)*q[1], c = K_COS(a), s = K_SIN(a);'//NL// &
@@ -46,7 +47,7 @@ character(len=*), parameter :: HELP = GPU_KERNEL_PLAIN// &
     &'    const float ang = (h == 0 && k == 0) ? 0.0f : K_ATAN2(float(k), float(h));'//NL// &
     &'    if (prep_ctf(q, x*x + y*y, ang) < 0.0f) sg = -1.0f;'//NL// &
     &'  }'//NL// &
-    &'  *gr = sg*(c*fr - s*fi); *gi = sg*(c*fi + s*fr);'//NL// &
+    &'  return prep_coeff{sg*(c*fr - s*fi), sg*(c*fi + s*fr)};'//NL// &
     &'}'//NL// &
     &'inline float prep_masked(float v, float r2, float ave, float mr2, float r0, float width) {'//NL// &
     &'  float e = 1.0f;'//NL// &
@@ -95,15 +96,14 @@ character(len=*), parameter :: CLIP_SRC = &
     &'if (b >= B) return;'//NL// &
     &'const device float* F = (const device float*)f + 2*size_t(b)*size_t(N/2 + 1)*size_t(N);'//NL// &
     &'const device float* q = ps + NQ*b;'//NL// &
-    &'float ar, ai, orr, oi;'//NL// &
-    &'prep_clipped(F, q, h, k, N, n, &ar, &ai);'//NL// &
+    &'const prep_coeff a = prep_clipped(F, q, h, k, N, n);'//NL// &
+    &'float ar = a.re, ai = a.im, orr, oi;'//NL// &
     &'{ const size_t at = 2*(size_t(h) + size_t(N/2 + 1)*size_t(k < 0 ? k + N : k)); orr = F[at]; oi = F[at + 1]; }'//NL// &
     &'if (h == 0 || h == n/2) {'//NL// &
     &'  const int m = k == -n/2 ? k : -k;'//NL// &
-    &'  float br, bi;'//NL// &
-    &'  prep_clipped(F, q, h, m, N, n, &br, &bi);'//NL// &
+    &'  const prep_coeff b_mate = prep_clipped(F, q, h, m, N, n);'//NL// &
     &'  const size_t at = 2*(size_t(h) + size_t(N/2 + 1)*size_t(m < 0 ? m + N : m));'//NL// &
-    &'  ar = 0.5f*(ar + br); ai = 0.5f*(ai - bi); orr = 0.5f*(orr + F[at]); oi = 0.5f*(oi - F[at + 1]);'//NL// &
+    &'  ar = 0.5f*(ar + b_mate.re); ai = 0.5f*(ai - b_mate.im); orr = 0.5f*(orr + F[at]); oi = 0.5f*(oi - F[at + 1]);'//NL// &
     &'}'//NL// &
     &'device float* R = (device float*)out;'//NL// &
     &'const size_t ob = 2*(size_t(i) + size_t(nh)*size_t(n)*size_t(B));'//NL// &

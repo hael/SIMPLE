@@ -65,7 +65,7 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     real(dp)                             :: subscale = 1.0_dp, rt_calibration = 0.0_dp
     real                                 :: gain = 1.0    ! g of the scale link
     integer                              :: npasses = 0, nsubpasses = 0, nprobe = 0, nlow = 0
-    real(timer_int_kind)                 :: rt_prep = 0.
+    real(dp)                             :: rt_prep = 0.
   contains
     procedure :: new         => objective_new
     procedure :: size        => objective_size
@@ -278,7 +278,7 @@ contains
             type(image), intent(inout) :: vol
             real, allocatable :: rel_res_hist(:), xbase(:,:,:)
             type(pcg_solver_outcome) :: rec_outcome
-            real(timer_int_kind)     :: rt_prep
+            real(dp)                 :: rt_prep
             integer(timer_int_kind)  :: t0, t1, rate
             integer                  :: niters
             call system_clock(t0, rate)
