@@ -2,7 +2,7 @@
 
 A read-only review of master at `fedd07571` (after the pull of the memory-rule commits `bb5fef9c3` and `4eb325dff`)
 together with the unmerged Phase 5 of `gpu_particle_flow`, before the nightly tests and the start of
-[the master-flow run](gpu_master_flow.md). Three reviewing agents read the code; the findings marked *verified* were
+[the master GPU flow run](master_gpu_flow.md). Three reviewing agents read the code; the findings marked *verified* were
 checked in the source by the session that wrote this note, the others are the reviewers' reading. The maintainer
 ruled "fix and delete" the same day; what was done is marked *done* and section 6 records the change and its tests.
 
@@ -159,6 +159,6 @@ gate (ledger 1,062 to 1,035). Each agent also ran its own area's suites (`forked
 `lib_heterogeneity`, `lib_cart_align3D`, `pose_student_bench`). The Linux gate on dell2 and the run of the checkout's
 own build are recorded below when they end.
 
-Still open: section 2 item 7 (the master-flow plan's pass takes it), section 3 items 4-5; the flex tree and
+Still open: section 2 item 7 (the master GPU flow plan's pass takes it), section 3 items 4-5; the flex tree and
 `flex_pca` still branch on the queue's name; the refine3D master's general team with `nparts` given is still
 `params%nthr`; the server-side refusal suite (`unit_ipc`) does not run on the Mac.
