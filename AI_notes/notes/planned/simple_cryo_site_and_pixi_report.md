@@ -213,6 +213,17 @@ shell with only `build/add2.bashrc` sourced, `prg=list`, `prg=info_machine` (Met
 worked. The 167-program registry matched the Homebrew build byte for byte. This used the existing Pixi
 environment and dependency caches. A separate build verified gtk-fortran with an empty GTK cache.
 
+### CUDA activation follow-up
+
+The MLX preflight honours an explicit `CUDA_HOME` before searching for `nvcc`. An inherited path to a
+missing toolkit stopped configuration. With the variable unset, a site module could still win the search.
+The `cuda` feature now sets `CUDA_HOME` to `$CONDA_PREFIX` during activation. The default environment and
+native builds retain the caller's settings.
+
+The offline activation test failed with the original manifest and passed with the change. On Linux the
+preflight selected the same Pixi CUDA 13.0, cuDNN 9.26.0 and GCC 15.3.0 on Blackwell with a stale
+`CUDA_HOME` and with it unset. The test used the existing lock file.
+
 ## 9. The tree against the base
 
 `git status --porcelain` at the end of Phase 3:

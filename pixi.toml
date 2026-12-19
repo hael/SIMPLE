@@ -89,6 +89,10 @@ depends-on = ["configure-nice", "install"]
 [feature.cuda]
 platforms = ["linux-64"]
 
+[feature.cuda.activation.env]
+# The MLX preflight checks CUDA_HOME before looking for nvcc on PATH.
+CUDA_HOME = "$CONDA_PREFIX"
+
 [feature.cuda.dependencies]
 cuda-version = "13.0.*"
 cuda-nvcc = "*"

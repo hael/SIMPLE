@@ -478,9 +478,12 @@ route needs.
     pixi run -e cuda build
     ```
 
-    The `cuda` environment is a download of about 2 GB. Without Pixi, load the toolkit and cuDNN from your site's
-    modules or install them from NVIDIA. For GCC 15 as the CUDA host compiler, use CUDA 13.0 with the cuDNN 9
-    development package for CUDA 13. SIMPLE can also select a separate host GCC up to version 14 for CUDA 12.8 or 12.9.
+    The `cuda` environment downloads about 2 GB and sets `CUDA_HOME` to its own toolkit, even if your shell
+    points to another installation. You can leave your shell settings unchanged.
+
+    Without Pixi, load the toolkit and cuDNN from your site's modules or install them from NVIDIA. For GCC 15
+    as the CUDA host compiler, use CUDA 13.0 with the cuDNN 9 development package for CUDA 13. SIMPLE can also
+    select a separate host GCC up to version 14 for CUDA 12.8 or 12.9.
 
     To check the GPU setup before starting a native build, run the following from the checkout.
     If the toolkit is outside the usual search paths, set `CUDA_HOME` to the directory containing `bin/nvcc`.
