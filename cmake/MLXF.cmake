@@ -245,6 +245,15 @@ if(_simple_mlxf_cuda)
         string(PREPEND _simple_mlxf_ld_path "${_simple_mlxf_host_lib}:")
         message(STATUS "mlx-fortran: the host GCC's C++ runtime (${_simple_mlxf_host_stdcxx}) is not SIMPLE's; "
             "MLX and SIMPLE's executables load it through ${_simple_mlxf_host_lib}")
+    elseif(IS_ABSOLUTE "${_simple_mlxf_own_stdcxx}")
+        # SIMPLE's runtime serves MLX: the library's steps must see it too, or the link check of the MLX build
+        # (its -rpath-link is taken from ldd) reads an older system libstdc++.so.6 (a Pixi GCC on RHEL 8). A
+        # directory of this compiler's holding that runtime alone goes on their loader's path; SIMPLE's
+        # executables already find it through their own run path.
+        set(_simple_mlxf_own_lib "${_simple_mlxf_root}/cxx-runtime")
+        file(MAKE_DIRECTORY "${_simple_mlxf_own_lib}")
+        file(CREATE_LINK "${_simple_mlxf_own_stdcxx}" "${_simple_mlxf_own_lib}/libstdc++.so.6" SYMBOLIC)
+        string(PREPEND _simple_mlxf_ld_path "${_simple_mlxf_own_lib}:")
     endif()
     if(NOT "$ENV{LD_LIBRARY_PATH}" STREQUAL "")
         string(APPEND _simple_mlxf_ld_path ":$ENV{LD_LIBRARY_PATH}")
