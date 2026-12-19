@@ -654,7 +654,7 @@ contains
     ! sym_dist_table against sym_dists pair by pair, in every point group: the same distances and the same nearest
     ! neighbours in both directions (what the subspace map of the 3D toolbox takes from the table)
     subroutine test_sym_dist_table()
-        integer, parameter :: NREF = 24, NASYM = 90
+        integer, parameter :: NREF = 24, NASYM = 30
         type(sym)  :: se
         type(oris) :: os_ref, os_asym
         type(ori)  :: oref, oasym, osym

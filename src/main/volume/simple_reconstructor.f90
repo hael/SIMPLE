@@ -33,7 +33,7 @@ public :: REC_OP_MATRIXFREE, REC_OP_KERNEL
 public :: rec_raw_accum_compatible, read_rec_raw_accum_header, write_raw_records
 public :: measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, report_closed_form_agreement
 public :: write_closed_form_diagnostics, validate_solved_map
-public :: run_all_reconstructor_tests, test_rec_device_operators
+public :: run_all_reconstructor_tests, run_all_reconstructor_lib_tests, test_rec_device_operators
 public :: reconstructor_accum_bytes, reconstructor_walk_bytes, reconstructor_finalized_bytes
 private
 #include "simple_local_flags.inc"
@@ -266,6 +266,8 @@ interface
     ! white-box tests (submodule simple_reconstructor_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_reconstructor_tests()
     end subroutine run_all_reconstructor_tests
+    module subroutine run_all_reconstructor_lib_tests()
+    end subroutine run_all_reconstructor_lib_tests
     module subroutine test_rec_device_operators(device)
         class(rec_device), intent(inout) :: device
     end subroutine

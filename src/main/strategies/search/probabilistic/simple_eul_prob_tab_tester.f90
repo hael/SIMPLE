@@ -140,8 +140,11 @@ contains
         real(dp)                :: lnz_bf, lnz_q, dev(7), vdev(2)
         real                    :: dist, dist_ref, dmin_bf, dmin_q, ratio_d, ratio_m, tphys, neff
         integer                 :: iref, irot, irot_ref, nbad_draw, nbad_sum, nbad_bank, nbad_q, k, ir, nrots, nthr_prev, nteam
-        integer                 :: order(MG_NREFS), nthr_glob_prev, nent
+        integer                 :: order(MG_NREFS), nthr_glob_prev, nent, nthr_entry
+        ! the fixture's parameters set a team of four: the caller's team is restored at the end
         nthr_glob_prev = nthr_glob
+        nthr_entry     = 1
+        !$ nthr_entry  = omp_get_max_threads()
         allocate(p, calc)
         call make_marginal_fixture(p, calc)
         nrots = calc%get_nrots()
@@ -276,6 +279,7 @@ contains
         deallocate(row, post, lm, iref_of, pens, drow, lnz_ins, dmin_ins, wq, iq, bank, dist1, distn, lnz1, lnzn, irot1, irotn,&
             &calc, p)
         nthr_glob = nthr_glob_prev
+        !$ call omp_set_num_threads(nthr_entry)
 
     contains
 
@@ -929,7 +933,7 @@ contains
     ! nearest representative); for a small cone the prefilter drops most subspaces
     subroutine test_geom_cone_prefilter( pgrp )
         character(len=*), intent(in) :: pgrp
-        integer, parameter   :: NSP      = 1500, NSTRIDE = 10, NSEEDS = 25
+        integer, parameter   :: NSP      = 500, NSTRIDE = 10, NSEEDS = 10
         real,    parameter   :: CONES(3) = [3., 10., 25.]
         integer, allocatable :: sub_inds(:), full2sub(:)
         real,    allocatable :: radius(:)

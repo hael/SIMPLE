@@ -86,14 +86,18 @@ contains
         type(qsys_resident_frame) :: none
         type(string)              :: argv(1)
         integer(c_int)            :: lane_ends(2, NLANES)
-        integer                   :: kind, ilane, state, code
+        integer                   :: kind, ilane, state, code, i
         write(*,'(A)') 'test_lane_ended_without_eof'
         call fake_pool(pool, lane_ends, lane_out)
         argv(1) = 'true'
         pool%slots(1)%pid = spawn_lane(argv, int(lane_ends(1,1)), int(lane_ends(2,1)))
         call assert_true(pool%slots(1)%pid > 0, 'a process takes lane 1''s ends and ends at once')
         call assert_true(pool%dispatch(1, 1_int64, 1, '', 'prg=x', .false., 0_int64), 'lane 1 is given a part')
-        call pool%wait_event(1000, kind, ilane, none)
+        ! the end shows after a wait that times out (check_alive): short waits, at most a second in all
+        do i = 1, 100
+            call pool%wait_event(10, kind, ilane, none)
+            if( kind /= RESIDENT_EVENT_NONE ) exit
+        enddo
         call assert_true(kind == RESIDENT_EVENT_FAILED .and. ilane == 1, 'its end is seen without an end of file')
         call assert_true(index(pool%get_failure(), 'ended') > 0 .and. index(pool%get_failure(), 'part 1') > 0,&
             &'while it ran part 1')
@@ -203,7 +207,8 @@ contains
         call pool%wait_event(1000, kind, ilane, done)
         call assert_int(RESIDENT_EVENT_DONE, kind, 'the outstanding part''s DONE completes it')
         call assert_true(ilane == 1 .and. done%get_part() == 3, 'on its lane')
-        call pool%wait_event(200, kind, ilane, done)
+        ! the duplicate was read with the DONE before it: nothing is left to wait for
+        call pool%wait_event(0, kind, ilane, done)
         call assert_int(RESIDENT_EVENT_NONE, kind, 'its duplicate completes nothing')
         call assert_int(3, pool%get_nrejected(), 'and is rejected')
         call assert_true(pool%is_idle(1), 'the lane is idle again')

@@ -17,7 +17,7 @@ use simple_cartesian_fourier,      only: center_embed_real3d, gather_packed_bspl
 implicit none
 private
 public :: cartft_calc
-public :: run_all_cartft_calc_tests
+public :: run_all_cartft_calc_tests, run_all_cartft_calc_lib_tests
 
 #include "simple_local_flags.inc"
 
@@ -136,6 +136,8 @@ interface
     ! white-box tests (submodule simple_cartft_calc_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_cartft_calc_tests()
     end subroutine run_all_cartft_calc_tests
+    module subroutine run_all_cartft_calc_lib_tests()
+    end subroutine run_all_cartft_calc_lib_tests
 end interface
 
 contains

@@ -20,6 +20,8 @@ real,    parameter :: SIG_COARSE = 2.5  ! px: coarse half
 real,    parameter :: NOISE      = 0.5  ! per-half noise sdev, unit signal sdev
 real,    parameter :: EXTRA      = 0.7  ! additional per-half disagreement sdev, coarse half only
 integer, parameter :: MARGIN     = 8    ! px either side of the split left out of the region statistics
+! runs of the label optimisation on one setup: a few in the gate, more for the nightly race check
+integer, parameter :: NREP_FAST  = 4, NREP_LIB = 20
 
 contains
 
@@ -35,8 +37,13 @@ contains
         call test_nu_evidence_nulls()
         call test_soft_cutoffs()
         call test_tent_smooth_exact()
-        call test_label_field_threads()
+        call test_label_field_threads(NREP_FAST)
     end subroutine run_all_nu_filter_tests
+
+    module subroutine run_all_nu_filter_lib_tests()
+        write(logfhandle,'(A)') '**** running all nonuniform filter library tests ****'
+        call test_label_field_threads(NREP_LIB)
+    end subroutine run_all_nu_filter_lib_tests
 
     subroutine set_nu_filter_report( l_report )
         logical, intent(in) :: l_report
@@ -63,12 +70,12 @@ contains
         enddo
     end subroutine pack_filtmap_lowpass_limits
 
-    ! the label optimisation at every processor, 20 times on one setup: the same label field each time (the smoothing
+    ! the label optimisation at every processor, nrep times on one setup: the same label field each time (the smoothing
     ! beta is a real reduction, so the field is reproducible at a fixed thread count; the level smoothings and the
     ! Potts sweeps run in parallel)
-    subroutine test_label_field_threads()
-        integer, parameter   :: NREP = 20
-        real,    allocatable :: lp_first(:), lp_rep(:)
+    subroutine test_label_field_threads( nrep )
+        integer, intent(in) :: nrep
+        real, allocatable :: lp_first(:), lp_rep(:)
         type(image) :: even, odd
         integer     :: irep, ndiff, nthr_prev, nthr_full
         write(logfhandle,'(A)') '-- test_label_field_threads'
@@ -81,7 +88,7 @@ contains
         !$ call omp_set_num_threads(nthr_full)
         ndiff = 0
         call setup_nu_dmats(even, odd, MSKDIAM, [real ::])
-        do irep = 1, NREP
+        do irep = 1, nrep
             call optimize_nu_cutoff_finds()
             if( irep == 1 )then
                 call pack_filtmap_lowpass_limits(lp_first)

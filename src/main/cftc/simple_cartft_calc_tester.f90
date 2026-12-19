@@ -62,6 +62,11 @@ integer,        parameter :: SPK_BANDS(2,2)       = reshape([2, SPK_KTO, 0, SPK_
 real(dp),       parameter :: SPK_CC_TOLS_O3(3)    = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
 real(dp),       parameter :: SPK_CC_TOLS_NOOPT(3) = [1.142e-7_dp, 2.644e-7_dp, 5.336e-7_dp]
 logical,        parameter :: SPK_CC_O3            = index(compiler_options(), '-O3') > 0
+! the single-precision kernels' seeds: the euclid tolerances' calibration seed, then the two judged on; the cc
+! kernel's judged seeds; the LM acceptance's calibration seeds, then the two judged on
+integer,        parameter :: SPK_EUCLID_SEEDS(3)  = [20261129, 20261130, 20261131]
+integer,        parameter :: SPK_CC_SEEDS(2)      = [20261130, 20261131]
+integer,        parameter :: SPK_LM_SEEDS(4)      = [20261130, 20261131, 20261201, 20261202]
 real(dp),       parameter :: SPK_CC_TOLS(3)       = merge(SPK_CC_TOLS_O3, SPK_CC_TOLS_NOOPT, SPK_CC_O3)
 
 contains
@@ -128,28 +133,39 @@ contains
         write(*,'(A)') 'test_gather_ref'
         call test_gather_ref()
         write(*,'(A)') 'test_euclid_kernel_single_precision'
-        call test_euclid_kernel_single_precision()
+        call test_euclid_kernel_single_precision(SPK_EUCLID_SEEDS(2:2))
         write(*,'(A)') 'test_cc_kernel_single_precision'
-        call test_cc_kernel_single_precision()
+        call test_cc_kernel_single_precision(SPK_CC_SEEDS(1:1))
         write(*,'(A)') 'test_sp_kernels_lm_decision'
-        call test_sp_kernels_lm_decision()
+        call test_sp_kernels_lm_decision(SPK_LM_SEEDS(3:3))
         write(*,'(A)') 'test_sp_kernels_oracle_step'
         call test_sp_kernels_oracle_step()
         write(*,'(A)') 'test_cc_kernel_scale_invariance'
         call test_cc_kernel_scale_invariance()
     end subroutine run_all_cartft_calc_tests
 
+    ! the single-precision kernels on every seed of their calibration and judgement; the gate runs one judged seed each
+    module subroutine run_all_cartft_calc_lib_tests()
+        write(*,'(A)') '**** running all Cartesian calculator library tests ****'
+        write(*,'(A)') 'test_euclid_kernel_single_precision'
+        call test_euclid_kernel_single_precision(SPK_EUCLID_SEEDS)
+        write(*,'(A)') 'test_cc_kernel_single_precision'
+        call test_cc_kernel_single_precision(SPK_CC_SEEDS)
+        write(*,'(A)') 'test_sp_kernels_lm_decision'
+        call test_sp_kernels_lm_decision(SPK_LM_SEEDS)
+    end subroutine run_all_cartft_calc_lib_tests
+
     ! The euclid kernel on single-precision terms (pose_normal_terms_sp) against the double kernel
     ! (pose_normal_terms_dp) on the same slots: objective, gradient, Gauss-Newton matrix and shell residual at their
     ! scales, per block length of the float32 partials; pose_normal_terms of a euclid slot is the first
-    subroutine test_euclid_kernel_single_precision()
+    subroutine test_euclid_kernel_single_precision( sp_seeds )
         use simple_linalg, only: matinv
+        integer, intent(in) :: sp_seeds(:)
         ! the calibration seed, then the two judged seeds; the tolerances, from the calibration at the production block,
         ! are four (objective, Gauss-Newton: at float32's floor) and two times its largest errors. The gradient is
         ! judged as the step it moves, H^-1 dg in radians and pixels (near the optimum the gradient itself vanishes),
         ! against a ceiling of 1e-7
-        integer,          parameter   :: SP_SEEDS(3) = [20261129, 20261130, 20261131]
-        real(dp),         parameter   :: SP_TOLS(4)  = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
+        real(dp),         parameter   :: SP_TOLS(4) = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
         character(len=*), parameter   :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
             &'shell residual']
         integer,          allocatable :: seed(:)
@@ -171,8 +187,8 @@ contains
         l_same_prod = .true.
         call random_seed(size=nseed)
         allocate(seed(nseed))
-        do iseed = 1, size(SP_SEEDS)
-            seed = SP_SEEDS(iseed)
+        do iseed = 1, size(sp_seeds)
+            seed = sp_seeds(iseed)
             call random_seed(put=seed)
             errs = 0._dp
             do ilev = 1, size(SPK_NOISE_LEVELS)
@@ -207,7 +223,7 @@ contains
                 end do
             end do
             do ib = 1, size(SPK_NBLOCKS)
-                write(*,'(a,i9,a,i10,4(a,es10.3))') '  seed ', SP_SEEDS(iseed), ', block ', SPK_NBLOCKS(ib), ': objective ',&
+                write(*,'(a,i9,a,i10,4(a,es10.3))') '  seed ', sp_seeds(iseed), ', block ', SPK_NBLOCKS(ib), ': objective ',&
                     &errs(1,ib), ', gradient step ', errs(2,ib), ', Gauss-Newton ', errs(3,ib), ', shell residual ', errs(4,ib)
             end do
             err_max = max(err_max, errs(:,ib_prod))
@@ -223,10 +239,10 @@ contains
     ! The cc kernel on single-precision terms (pose_normal_terms_cc_sp) against the double kernel on cc slots of the
     ! euclid kernel's particles: objective (absolute on 1 - cc), gradient as the Gauss-Newton step H^-1 dg at and away
     ! from the truth, Gauss-Newton matrix, per block length
-    subroutine test_cc_kernel_single_precision()
+    subroutine test_cc_kernel_single_precision( cc_seeds )
         use simple_linalg, only: matinv
         ! the judged seeds (the tolerances are SPK_CC_TOLS)
-        integer, parameter :: CC_SEEDS(2) = [20261130, 20261131]
+        integer, intent(in) :: cc_seeds(:)
         ! Judge the production block first and report the longer reductions for comparison.
         integer,          parameter   :: CC_BLOCKS(*) = [CART_CC_BLOCK, SPK_NBLOCKS]
         character(len=*), parameter   :: MEASURES(3)  = [character(len=13) :: 'objective', 'gradient step', 'Gauss-Newton']
@@ -250,8 +266,8 @@ contains
         l_same_prod = .true.
         call random_seed(size=nseed)
         allocate(seed(nseed))
-        do iseed = 1, size(CC_SEEDS)
-            seed = CC_SEEDS(iseed)
+        do iseed = 1, size(cc_seeds)
+            seed = cc_seeds(iseed)
             call random_seed(put=seed)
             errs = 0._dp
             do ilev = 1, size(SPK_NOISE_LEVELS)
@@ -301,7 +317,7 @@ contains
                 end do
             end do
             do ib = 1, size(CC_BLOCKS)
-                write(*,'(a,i9,a,i10,4(a,es10.3))') '  cc seed ', CC_SEEDS(iseed), ', block ', CC_BLOCKS(ib),&
+                write(*,'(a,i9,a,i10,4(a,es10.3))') '  cc seed ', cc_seeds(iseed), ', block ', CC_BLOCKS(ib),&
                     &': objective ', errs(1,ib), ', step at the truth ', errs(2,ib), ', step away ', errs(3,ib),&
                     &', Gauss-Newton ', errs(4,ib)
             end do
@@ -328,17 +344,16 @@ contains
     ! The LM's acceptance on float32 objectives: damped Gauss-Newton trials from the truth and a nearby pose that
     ! the pose solves would evaluate; each kernel's actual reduction against the double oracle's (oracle_objective)
     ! in the units of the acceptance ratio; production judged on decisions and margin, the double kernel reported
-    subroutine test_sp_kernels_lm_decision()
+    subroutine test_sp_kernels_lm_decision( seeds )
         use simple_linalg,      only: matinv
         use simple_defs_cartft, only: CARTFT_LM_RELATIVE_TOL
+        integer, intent(in) :: seeds(:)
         ! lm_solve accepts a trial at actual/predicted >= 0.25; float32 may move that ratio by a tenth of it
         real(dp), parameter :: ACCEPT_RATIO = 0.25_dp, RATIO_TOL = 0.1_dp*ACCEPT_RATIO
         real(dp), parameter :: DAMPINGS(4)  = [0._dp, 1._dp, 10._dp, 100._dp]
         real(dp), parameter :: FRACTIONS(6) = [1._dp, 0.3_dp, 0.1_dp, 0.03_dp, 0.01_dp, 0.003_dp]
         ! noise in units of the signal's rms: a high-SNR particle (small 1 - cc) and the fixture's levels
-        real, parameter :: LEVELS(3) = [0.05, 0.5, 4.]
-        ! the floor's calibration seeds, then the two it was judged on
-        integer,          parameter   :: SEEDS(4)     = [20261130, 20261131, 20261201, 20261202]
+        real,             parameter   :: LEVELS(3)    = [0.05, 0.5, 4.]
         character(len=*), parameter   :: OBJ_NAMES(2) = [character(len=6) :: 'euclid', 'cc']
         character(len=*), parameter   :: KERNELS(2)   = [character(len=10) :: 'production', 'double']
         integer,          allocatable :: seed(:)
@@ -366,8 +381,8 @@ contains
         nchanged  = 0
         l_finite  = .true.
         do iobj = 1, 2
-            do iseed = 1, size(SEEDS)
-                seed = SEEDS(iseed)
+            do iseed = 1, size(seeds)
+                seed = seeds(iseed)
                 call random_seed(put=seed)
                 do ilev = 1, size(LEVELS)
                     call sp_kernel_particle(prediction, rms, LEVELS(ilev), ctfparms, observed)
@@ -542,7 +557,7 @@ contains
         errs     = 0._dp
         l_finite = .true.
         do iref = 1, size(REF_SCALES)
-            call new_test_calc(calc_scaled, REF_SCALES(iref)*volume)
+            call new_even_calc(calc_scaled, REF_SCALES(iref)*volume)
             do iobs = 1, size(OBS_SCALES)
                 do iband = 1, size(SPK_BANDS,2)
                     call calc_scaled%set_ptcl(1, OBS_SCALES(iobs)*observed, ctfparms, SPK_BANDS(:,iband))
@@ -665,7 +680,7 @@ contains
         type(ctfparams),      intent(out)   :: ctfparms
         real, allocatable :: volume(:,:,:)
         call build_test_volume(volume, SPK_BOX)
-        call new_test_calc(calc, volume)
+        call new_even_calc(calc, volume)
         poses(:,:,1) = real(euler2m([19., 37., 28.]), dp)
         poses(:,:,2) = real(euler2m([19.4, 37.3, 28.2]), dp)
         poses(:,:,3) = real(euler2m([21., 35.5, 29.5]), dp)
@@ -774,6 +789,14 @@ contains
         call calc%set_ref(1, .true.,  volume)
         call calc%set_ref(1, .false., volume)
     end subroutine new_test_calc
+
+    ! the single-precision kernels' calculator: their slots are even particles, so the odd reference is not made
+    subroutine new_even_calc( calc, volume )
+        type(cartft_calc), intent(inout) :: calc
+        real,              intent(in)    :: volume(:,:,:)
+        call calc%new(1, size(volume,1), 1)
+        call calc%set_ref(1, .true., volume)
+    end subroutine new_even_calc
 
     ! Slot 1 for OBJFUN_EUCLID from an observation without CTF and with unit sigma2.
     subroutine set_unweighted_particle( calc, observed, kfromto )

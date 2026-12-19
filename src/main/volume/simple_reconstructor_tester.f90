@@ -9,13 +9,17 @@ use, intrinsic :: iso_fortran_env, only: int32
 use simple_test_utils
 implicit none
 
-integer,          parameter :: TW_BOXES(2) = [16, 32]
-integer,          parameter :: TW_NP       = 20 ! particles: chunks cut at several places
-integer,          parameter :: TW_ZERO     = 5  ! a particle of weight zero: its samples are empty
-integer,          parameter :: TW_CUT      = 7  ! the batch given in two calls
+integer,  parameter   :: TW_BOXES(2) = [16, 32]
+integer,  parameter   :: TW_NP       = 20 ! particles: chunks cut at several places
+integer,  parameter   :: TW_ZERO     = 5  ! a particle of weight zero: its samples are empty
+integer,  parameter   :: TW_CUT      = 7  ! the batch given in two calls
 ! the lattice's operators against the walk of every operator, relative rms of the sums and of the weights
-real(dp),         parameter :: LATOPS_TOL_B = 1.6d-4, LATOPS_TOL_D = 2.4d-5
-integer,          parameter :: TW_TEAMS(4) = [1, 2, 3, 4]
+real(dp), parameter   :: LATOPS_TOL_B = 1.6d-4, LATOPS_TOL_D = 2.4d-5
+! the teams the word-for-word identities run at, set by the entry: one thread and a team of three in the gate,
+! every team of one to four in the library suite, which also walks box 32 without a transfer function
+integer,  parameter   :: TW_TEAMS_GATE(2) = [1, 3], TW_TEAMS_LIB(4) = [1, 2, 3, 4]
+integer,  allocatable :: tw_teams(:)
+logical :: tw_box32_noctf = .false.
 character(len=2), parameter :: TW_PGRPS(2) = ['c1', 'd2']
 integer,          parameter :: TW_SEED     = 4711
 real,             parameter :: TW_SMPD     = 2.0
@@ -107,6 +111,8 @@ contains
 
     module subroutine run_all_reconstructor_tests()
         write(*,'(A)') '**** running all PCG reconstructor tests ****'
+        tw_teams       = TW_TEAMS_GATE
+        tw_box32_noctf = .false.
         write(*,'(A)') 'test_plane_value_records'
         call test_plane_value_records()
         write(*,'(A)') 'test_row_sample_loc'
@@ -132,7 +138,29 @@ contains
         write(*,'(A)') 'test_accum_bytes'
         call test_accum_bytes()
         call test_lattice_operators()
+        deallocate(tw_teams)
     end subroutine run_all_reconstructor_tests
+
+    ! the word-for-word identities at every team of one to four, and the box-32 walks without a transfer function
+    module subroutine run_all_reconstructor_lib_tests()
+        write(*,'(A)') '**** running all PCG reconstructor library tests ****'
+        tw_teams       = TW_TEAMS_LIB
+        tw_box32_noctf = .true.
+        write(*,'(A)') 'test_plane_value_records'
+        call test_plane_value_records()
+        write(*,'(A)') 'test_walk_identity'
+        call test_walk_identity()
+        write(*,'(A)') 'test_complete_accumulation'
+        call test_complete_accumulation()
+        write(*,'(A)') 'test_half_edges'
+        call test_half_edges()
+        write(*,'(A)') 'test_zeroed_accumulators'
+        call test_zeroed_accumulators()
+        write(*,'(A)') 'test_shell_statistics'
+        call test_shell_statistics()
+        deallocate(tw_teams)
+        tw_box32_noctf = .false.
+    end subroutine run_all_reconstructor_lib_tests
 
     ! the size of an accumulating half against the bytes the operator holds after begin_accum, at two boxes: every
     ! allocatable component of the operator and its lattice, so a new array without its term fails; and the walk's
@@ -306,8 +334,8 @@ contains
 
     end subroutine test_accum_bytes
 
-    ! the walk's prepared records against the base expression (base_plane_values) word for word, at teams of one to
-    ! four: CTF on, off and flipped (which must change them), weights (one zero), a noise spectrum, boxes 16 and 32.
+    ! the walk's prepared records against the base expression (base_plane_values) word for word, at the teams of
+    ! tw_teams: CTF on, off and flipped (which must change them), weights (one zero), a noise spectrum, boxes 16 and 32.
     ! Planted controls: the weighted value, then |T|^2, formed in another association order must each differ
     subroutine test_plane_value_records()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
@@ -329,8 +357,8 @@ contains
                 allocate(pv(3, op%lims2(2,1):op%lims2(2,2), op%lims2(1,1):op%lims2(1,2), TW_NP))
                 allocate(wref(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2)))
                 allocate(aref(op%lims2(1,1):op%lims2(1,2), op%lims2(2,1):op%lims2(2,2)))
-                do it = 1,size(TW_TEAMS)
-                    !$ call omp_set_num_threads(TW_TEAMS(it))
+                do it = 1,size(tw_teams)
+                    !$ call omp_set_num_threads(tw_teams(it))
                     pv = -1.
                     call op%prepare_chunk(y, TW_NP, 1, pv)
                     nd  = 0_int64
@@ -344,11 +372,11 @@ contains
                         enddo
                     enddo
                     write(msg,'(a,i0,a,i0,a,i0)') 'records = base expression word for word: box ', TW_BOXES(ibx),&
-                        &' ctf case ', ictf, ' team ', TW_TEAMS(it)
+                        &' ctf case ', ictf, ' team ', tw_teams(it)
                     call assert_true(nd == 0_int64, trim(msg))
                     if( ictf /= 2 )then
                         write(msg,'(a,i0,a,i0,a,i0)') 'planted controls (weighted value; |T|^2) differ: box ',&
-                            &TW_BOXES(ibx), ' ctf case ', ictf, ' team ', TW_TEAMS(it)
+                            &TW_BOXES(ibx), ' ctf case ', ictf, ' team ', tw_teams(it)
                         call assert_true(ndc(1) > 0_int64 .and. ndc(2) > 0_int64, trim(msg))
                     endif
                 enddo
@@ -507,7 +535,7 @@ contains
 
     ! the walk against the complete accumulation (accumulate_fullrow), word for word: every range count along both
     ! indices (box 16), thin ranges at the ends and in the middle, chunks of 1, 3 and all particles, the rule, two calls;
-    ! boxes 16 and 32, c1 and d2, CTF on and off, teams of one to four
+    ! boxes 16 and 32, c1 and d2, CTF on and off (box 32 without CTF in the library suite only), the teams of tw_teams
     subroutine test_walk_identity()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
@@ -529,6 +557,8 @@ contains
                 call se%new(TW_PGRPS(ipg))
                 do ictf = 1,2
                     l_ctf = ictf == 1
+                    ! in the gate the larger box adds lattice size, not another transfer-function branch
+                    if( ibx == 2 .and. .not. l_ctf .and. .not. tw_box32_noctf ) cycle
                     call make_particles(TW_BOXES(ibx), l_ctf, op, os, y, w, isig2)
                     call op%set_sym(se)
                     !$ call omp_set_num_threads(1)
@@ -539,20 +569,20 @@ contains
                         ! every range count, the teams and the chunks in turn
                         do idx = 2,3
                             do nr = 1,n
-                                it  = mod(nr - 1, size(TW_TEAMS)) + 1
+                                it  = mod(nr - 1, size(tw_teams)) + 1
                                 ich = chunks(mod(nr - 1, size(chunks)) + 1)
-                                !$ call omp_set_num_threads(TW_TEAMS(it))
+                                !$ call omp_set_num_threads(tw_teams(it))
                                 call op%begin_accum
                                 call op%accumulate_walk(y, TW_NP, 1, idx_force=idx, bounds_force=equal_ranges(lo, n, nr),&
                                     &chunk_max=ich)
                                 write(msg,'(2a,4(a,i0))') 'walk = complete accumulation word for word: ', TW_PGRPS(ipg),&
-                                    &' index ', idx, ' ranges ', nr, ' chunk ', ich, ' team ', TW_TEAMS(it)
+                                    &' index ', idx, ' ranges ', nr, ' chunk ', ich, ' team ', tw_teams(it)
                                 call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                             enddo
                         enddo
                     endif
-                    do it = 1,size(TW_TEAMS)
-                        !$ call omp_set_num_threads(TW_TEAMS(it))
+                    do it = 1,size(tw_teams)
+                        !$ call omp_set_num_threads(tw_teams(it))
                         do idx = 2,3
                             do il = 1,6
                                 select case(il)
@@ -577,7 +607,7 @@ contains
                                 call op%accumulate_walk(y, TW_NP, 1, idx_force=idx, bounds_force=bounds, chunk_max=ich)
                                 write(msg,'(a,a,a,l1,6(a,i0))') 'walk = complete accumulation word for word: ',&
                                     &TW_PGRPS(ipg), ' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' index ', idx, ' layout ', il,&
-                                    &' ranges ', size(bounds) - 1, ' chunk ', ich, ' team ', TW_TEAMS(it)
+                                    &' ranges ', size(bounds) - 1, ' chunk ', ich, ' team ', tw_teams(it)
                                 call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                             enddo
                         enddo
@@ -591,7 +621,7 @@ contains
                             endif
                             write(msg,'(a,a,a,l1,4(a,i0))') 'the rule = complete accumulation word for word: ',&
                                 &TW_PGRPS(ipg), ' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' ranges ', nru, ' index ', idxu,&
-                                &' team ', TW_TEAMS(it)
+                                &' team ', tw_teams(it)
                             call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                             call assert_true(idxu == 2 .or. idxu == 3, 'the rule reports a lattice index')
                         enddo
@@ -600,7 +630,7 @@ contains
                         call op%accumulate_batch(y(:,:,1:TW_CUT), TW_CUT, 1)
                         call op%accumulate_batch(y(:,:,TW_CUT+1:), TW_NP - TW_CUT, TW_CUT + 1)
                         write(msg,'(a,a,a,l1,2(a,i0))') 'two calls = complete accumulation word for word: ',&
-                            &TW_PGRPS(ipg), ' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' team ', TW_TEAMS(it)
+                            &TW_PGRPS(ipg), ' ctf ', l_ctf, ' box ', TW_BOXES(ibx), ' team ', tw_teams(it)
                         call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                         ! the rule per chunk of three: the index may change from chunk to chunk
                         call op%begin_accum
@@ -619,7 +649,7 @@ contains
 
     ! the walk is the complete accumulation word for word where rounding decides a window's range (rounding_rotation),
     ! on Euler angles on 90-degree grids (in-plane angles of 180 degrees among them) and random ones; c1, c4 and d2,
-    ! teams of one to four. Planted controls: the base's three-pass order and a range layer left out must differ
+    ! the teams of tw_teams. Planted controls: the base's three-pass order and a range layer left out must differ
     subroutine test_complete_accumulation()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,              parameter   :: BX       = 32
@@ -660,8 +690,8 @@ contains
                 call op%set_sym(se)
                 !$ call omp_set_num_threads(1)
                 call accumulate_fullrow(op, y, TW_NP, 1, bref, dref)
-                do it = 1,size(TW_TEAMS)
-                    !$ call omp_set_num_threads(TW_TEAMS(it))
+                do it = 1,size(tw_teams)
+                    !$ call omp_set_num_threads(tw_teams(it))
                     do idx = 2,3
                         do nr = 1,3
                             call op%begin_accum
@@ -676,14 +706,14 @@ contains
                                         &lo + 25, lo + 26, lo + n])
                             end select
                             write(msg,'(4a,3(a,i0))') 'walk = complete accumulation word for word: ', trim(KINDS(ik)),&
-                                &' ', PGRPS(ipg), ' index ', idx, ' layout ', nr, ' team ', TW_TEAMS(it)
+                                &' ', PGRPS(ipg), ' index ', idx, ' layout ', nr, ' team ', tw_teams(it)
                             call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                         enddo
                     enddo
                     call op%begin_accum
                     call op%accumulate_batch(y, TW_NP, 1)
                     write(msg,'(5a,i0)') 'the rule = complete accumulation word for word: ', trim(KINDS(ik)), ' ',&
-                        &PGRPS(ipg), ' team ', TW_TEAMS(it)
+                        &PGRPS(ipg), ' team ', tw_teams(it)
                     call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                 enddo
                 if( ik == 3 )then
@@ -717,7 +747,7 @@ contains
     end subroutine test_complete_accumulation
 
     ! the half accumulator at the lattice's edges (in-plane rotations reach the lowest and the highest h and h = 0): the
-    ! walk at teams of one to four, c1 and d2, and the raw artifact reduced into a second operator, against the
+    ! walk at the teams of tw_teams, c1 and d2, and the raw artifact reduced into a second operator, against the
     ! full-lattice accumulation. Controls: the low end's taps on the mate row dropped; the mate row dropped on reading
     subroutine test_half_edges()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
@@ -779,27 +809,27 @@ contains
             !$ call omp_set_num_threads(1)
             call accumulate_fullrow(op, y, TW_NP, 1, bref, dref)
             call accumulate_fullrow(op, y, TW_NP, 1, bctl, dctl, l_drop_low_mate=.true.)
-            do it = 1,size(TW_TEAMS)
-                !$ call omp_set_num_threads(TW_TEAMS(it))
+            do it = 1,size(tw_teams)
+                !$ call omp_set_num_threads(tw_teams(it))
                 call op%begin_accum
                 call op%accumulate_walk(y, TW_NP, 1, idx_force=3, bounds_force=equal_ranges(lo, n, n))
                 write(msg,'(3a,i0)') 'edges: walk of one-layer ranges = full-lattice accumulation word for word: ',&
-                    &PGRPS(ipg), ' team ', TW_TEAMS(it)
+                    &PGRPS(ipg), ' team ', tw_teams(it)
                 call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                 write(msg,'(3a,i0)') 'edges, planted control: the reference without the low end''s mate taps differs: ',&
-                    &PGRPS(ipg), ' team ', TW_TEAMS(it)
+                    &PGRPS(ipg), ' team ', tw_teams(it)
                 call assert_true(differing_words(op, bctl, dctl) > 0_int64, trim(msg))
                 do idx = 2,3
                     call op%begin_accum
                     call op%accumulate_walk(y, TW_NP, 1, idx_force=idx, bounds_force=equal_ranges(lo, n, 3))
                     write(msg,'(3a,i0,a,i0)') 'edges: walk = full-lattice accumulation word for word: ', PGRPS(ipg),&
-                        &' index ', idx, ' team ', TW_TEAMS(it)
+                        &' index ', idx, ' team ', tw_teams(it)
                     call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
                 enddo
                 call op%begin_accum
                 call op%accumulate_batch(y, TW_NP, 1)
                 write(msg,'(3a,i0)') 'edges: the rule = full-lattice accumulation word for word: ', PGRPS(ipg),&
-                    &' team ', TW_TEAMS(it)
+                    &' team ', tw_teams(it)
                 call assert_true(differing_words(op, bref, dref) == 0_int64, trim(msg))
             enddo
             ! the raw artifact carries rows 0 to lims3(1,2) - 1 and the mate
@@ -874,7 +904,7 @@ contains
         deallocate(ref, rev)
     end subroutine test_walk_planted_reverse
 
-    ! begin_accum zeroes both accumulators, word for word, at teams of one to four, also after a batch
+    ! begin_accum zeroes both accumulators, word for word, at the teams of tw_teams, also after a batch
     subroutine test_zeroed_accumulators()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         class(reconstructor), allocatable :: op
@@ -886,8 +916,8 @@ contains
         !$ nthr_prev = omp_get_max_threads()
         allocate(op)
         call make_particles(32, .true., op, os, y, w, isig2)
-        do it = 1,size(TW_TEAMS)
-            !$ call omp_set_num_threads(TW_TEAMS(it))
+        do it = 1,size(tw_teams)
+            !$ call omp_set_num_threads(tw_teams(it))
             call op%begin_accum
             call assert_true(nonzero_words(op) == 0_int64, 'begin_accum leaves zeros word for word')
             call op%accumulate_batch(y, TW_NP, 1)
@@ -1027,7 +1057,7 @@ contains
     end subroutine test_raw_nested_mate
 
     ! the shell sums of D (the data scale's, the prior's, the floor's) and what end_accum forms from them (the data
-    ! scale, the real-space diagonal, the ML prior, the preconditioner) are the same words at teams of one to four.
+    ! scale, the real-space diagonal, the ML prior, the preconditioner) are the same words at the teams of tw_teams.
     ! Planted control: the layers' sums added per block of contiguous layers (a static team of four) differ
     subroutine test_shell_statistics()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
@@ -1063,14 +1093,14 @@ contains
         nsh  = [op%Rnat, min(size(fsc), op%Rnat), op%padf * op%Rnat]
         do ik = 1,size(KINDS)
             allocate(s1(0:nsh(ik)), st(0:nsh(ik)), c1(0:nsh(ik)), ct(0:nsh(ik)))
-            do it = 1,size(TW_TEAMS)
-                !$ call omp_set_num_threads(TW_TEAMS(it))
+            do it = 1,size(tw_teams)
+                !$ call omp_set_num_threads(tw_teams(it))
                 call op%density_shell_sums(d0, KINDS(ik), nsh(ik), st, ct)
                 if( it == 1 )then
                     s1 = st
                     c1 = ct
                 else
-                    write(msg,'(a,i0,a,i0)') 'shell sums word for word at every team: kind ', KINDS(ik), ' team ', TW_TEAMS(it)
+                    write(msg,'(a,i0,a,i0)') 'shell sums word for word at every team: kind ', KINDS(ik), ' team ', tw_teams(it)
                     call assert_true(all(transfer(st, [0_int64]) == transfer(s1, [0_int64])) .and. all(ct == c1), trim(msg))
                 endif
             enddo
@@ -1099,8 +1129,8 @@ contains
         call assert_true(.not. l_inv .and. s1(control_shell) == 1.0_dp .and. grouped_sum == 1.0_dp + spacing(1.0_dp), &
             &'planted control: grouping layers by thread adds one ULP to the shell sum')
         ! the statistics end_accum forms from the same raw B and D
-        do it = 1,size(TW_TEAMS)
-            !$ call omp_set_num_threads(TW_TEAMS(it))
+        do it = 1,size(tw_teams)
+            !$ call omp_set_num_threads(tw_teams(it))
             call op%begin_reduction
             op%b_work   = b0
             op%acc_work = d0
@@ -1117,7 +1147,7 @@ contains
                 l_same = l_same .and. all(transfer(op%ml_prior, [0_int32]) == transfer(prior1, [0_int32]))
                 l_same = l_same .and. all(transfer(op%precond, [0_int32]) == transfer(precond1, [0_int32]))
                 write(msg,'(a,i0)') 'data scale, real-space diagonal, prior and preconditioner word for word: team ',&
-                    &TW_TEAMS(it)
+                    &tw_teams(it)
                 call assert_true(l_same, trim(msg))
             endif
         enddo

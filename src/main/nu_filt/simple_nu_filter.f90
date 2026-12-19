@@ -24,7 +24,7 @@ public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_f
           get_nu_local_resolution_map, write_nu_local_resolution_map, NU_DEV_OUTPUT,&
           NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_POPULATED_PCT
 public :: segment_nu_evidence, taper_nu_cutoffs
-public :: run_all_nu_filter_tests
+public :: run_all_nu_filter_tests, run_all_nu_filter_lib_tests
 private
 #include "simple_local_flags.inc"
 
@@ -336,6 +336,8 @@ interface
     ! white-box tests (submodule simple_nu_filter_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_nu_filter_tests()
     end subroutine run_all_nu_filter_tests
+    module subroutine run_all_nu_filter_lib_tests()
+    end subroutine run_all_nu_filter_lib_tests
 end interface
 
 end module simple_nu_filter

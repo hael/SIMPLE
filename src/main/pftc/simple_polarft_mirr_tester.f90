@@ -75,7 +75,7 @@ contains
         complex(sp),         allocatable         :: refs(:,:,:,:),particles(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:), expected(:,:,:,:,:), actual(:,:,:,:,:), serial(:,:,:,:,:)
         real(sp),            allocatable, target :: sigma2(:,:)
-        real(sp) :: shifts(2,2),psi,factor
+        real(sp) :: shifts(2,2),psi,factor,factor_prev
         real(dp) :: theta,expected_euclid(NR),cc(NR)
         integer  :: nrefs,bank,local,source,half,ir,k,ref,pdim(3),pass,s,obj
         logical  :: mate
@@ -126,6 +126,7 @@ contains
         shifts(:,1) = 0.
         shifts(:,2) = [0.31,-0.27]
         ! Ordinary FFTs, generic no-geometry fallback, serial mirroring, and repeated forced teams.
+        factor_prev = -1.
         do pass = 0,4
             !$ call omp_set_num_threads(1)
             if( pass >= 3 )then
@@ -138,6 +139,8 @@ contains
             do half = 1,2
                 do ref = 1,nrefs
                     call calc%set_ref_pft(ref,factor*refs(:,:,ref,half),half==1)
+                    ! the expected scores change with the bank's factor only
+                    if( factor == factor_prev ) cycle
                     do s = 1,2
                         call brute_scores(factor*refs(:,:,ref,half),particles(:,:,half),ctfs(:,:,half), &
                             sigma2(:,half),shifts(:,s),expected_euclid,cc)
@@ -146,6 +149,7 @@ contains
                     enddo
                 enddo
             enddo
+            factor_prev = factor
             if( pass <= 1 )then
                 call calc%memoize_refs()
             else
@@ -271,25 +275,31 @@ contains
         complex(sp), intent(in)  :: ref(:,2:),particle(:,2:)
         real(sp),    intent(in)  :: ctf(:,2:),sigma2(2:),shift(2)
         real(dp),    intent(out) :: expected_euclid(:),cc(:)
-        complex(dp) :: r,p
+        complex(dp) :: r,p,rs(2*size(ref,1),2:6)
         real(dp)    :: theta,phase,weight,loss,pnorm,cross,rpow,ppow
         integer     :: np,nr,rot,ir,j,k
         np = size(ref,1)
         nr = 2*np
+        ! the full ring shifted, once: entry j does not depend on the rotation
+        do k = 2,6
+            do j = 1,nr
+                if( j <= np )then
+                    r = cmplx(ref(j,k),kind=dp)
+                else
+                    r = conjg(cmplx(ref(j-np,k),kind=dp))
+                endif
+                theta   = DPI*real(j-1,dp)/np
+                phase   = 2*DPI*k/32*(sin(theta)*shift(1)-cos(theta)*shift(2))
+                rs(j,k) = r*cmplx(cos(phase),sin(phase),dp)
+            enddo
+        enddo
         do rot = 0,nr-1
             loss=0; pnorm=0; cross=0; rpow=0; ppow=0
             do k = 2,6
                 weight = real(k,dp)/real(sigma2(k),dp)
                 do ir = 1,np
                     j = modulo(ir-1-rot,nr)+1
-                    if( j <= np )then
-                        r = cmplx(ref(j,k),kind=dp)
-                    else
-                        r = conjg(cmplx(ref(j-np,k),kind=dp))
-                    endif
-                    theta = DPI*real(j-1,dp)/np
-                    phase = 2*DPI*k/32*(sin(theta)*shift(1)-cos(theta)*shift(2))
-                    r = r*cmplx(cos(phase),sin(phase),dp)*real(ctf(ir,k),dp)
+                    r = rs(j,k)*real(ctf(ir,k),dp)
                     p = cmplx(particle(ir,k),kind=dp)
                     loss = loss+weight*abs(p-r)**2
                     pnorm = pnorm+weight*abs(p)**2

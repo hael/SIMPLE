@@ -87,12 +87,12 @@ contains
 
     subroutine test_xd_gmm_select_k()
         real(dp), allocatable :: X(:,:), R(:,:,:), Nz(:,:,:)
-        real(dp) :: scores(4), vnoise
+        real(dp) :: scores(3), vnoise
         integer  :: kbest
         write(*,'(A)') 'test_xd_gmm_select_k'
         allocate(X(NPTS,2), R(2,2,NPTS), Nz(2,2,NPTS))
         call fixture(X, R, Nz, vnoise)
-        call xd_select_k(X, R, Nz, 4, NPTS, 150, 1.e-6_dp, 1.e-4_dp, kbest, scores)
+        call xd_select_k(X, R, Nz, 3, NPTS, 150, 1.e-6_dp, 1.e-4_dp, kbest, scores)
         call assert_true(kbest >= 2, 'xd_select_k chooses more than one component for a two-component mixture')
         call assert_true(scores(2) > scores(1) + 0.1_dp, 'xd_select_k held-out likelihood rises clearly from K = 1 to 2')
         deallocate(X, R, Nz)

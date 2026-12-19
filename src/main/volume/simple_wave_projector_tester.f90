@@ -13,7 +13,7 @@
 ! - A point scatterer z0 voxels off the centre plane on the paraboloid images as the flat model at defocus
 !   df - kappa z0 (ewald=neg: df + z0): see the size and sign of the curvature.
 ! - predict, loss_grad, curvature, line_losses, linearize_planes, adjoint_planes and gain_terms are bitwise
-!   identical at 1, 11, 16 and 24 threads, twice each.
+!   identical at 1 and 3 threads in the gate and at 1, 11, 16 and 24 in the library suite, twice each.
 ! - Oversampling 1 (a measurement setting) keeps the exact transpose.
 ! - The scale link of reconstruct3D_wave: at V = 0 the Gauss-Newton curvature of the misfit along d,
 !   sum w |J d|^2, is kappa^2 d^T H d / boxpd^3 with H PCG's (matrix-free) data normal operator and
@@ -47,6 +47,7 @@ implicit none
 
 integer, parameter :: BOX = 24, R = BOX/2, NP = 4
 integer, parameter :: NTHR(4)       = [1, 11, 16, 24]
+integer, parameter :: NTHR_FAST(2)  = [1, 3] ! the operator's identity in the gate, whose teams stop at four
 ! Relative RMS of interior image contrast. The three-tap golden maximum is 0.0103;
 ! the seven-tap bound also covers the larger-box parity measurements.
 real,    parameter :: TOL_GOLDEN    = 1.10e-2
@@ -71,8 +72,8 @@ contains
         call test_model_hierarchy()
         call test_line_losses()
         call test_point_scatterer()
-        call test_thread_identity(WAVE_RYTOV)
-        call test_thread_identity(WAVE_MSLICE)
+        call test_thread_identity(WAVE_RYTOV,  NTHR_FAST)
+        call test_thread_identity(WAVE_MSLICE, NTHR_FAST)
         call test_oversampling_one()
         call test_golden()
         call test_rec_scale()
@@ -82,6 +83,12 @@ contains
         call test_spectral_regularization()
         call test_wave_subsets()
     end subroutine run_all_wave_projector_tests
+
+    module subroutine run_all_wave_projector_lib_tests()
+        write(*,'(A)') '**** running all wave projector library tests ****'
+        call test_thread_identity(WAVE_RYTOV,  NTHR)
+        call test_thread_identity(WAVE_MSLICE, NTHR)
+    end subroutine run_all_wave_projector_lib_tests
 
     ! ---- tests ----
 
@@ -452,16 +459,17 @@ contains
         call os%kill
     end subroutine test_point_scatterer
 
-    subroutine test_thread_identity( model )
-        integer, intent(in) :: model
+    subroutine test_thread_identity( model, thread_counts )
+        integer, intent(in) :: model, thread_counts(:)
         class(wave_projector), allocatable :: wp
         real,                  allocatable :: v(:,:,:), g(:,:,:), gref(:,:,:), ga(:,:,:), garef(:,:,:)
         complex,               allocatable :: y(:,:,:), p(:,:,:), pref(:,:,:), jd(:,:,:), jdref(:,:,:)
         real,                  allocatable :: dv(:,:,:)
-        type(oris) :: os
-        real(dp)   :: loss, lref, curv, cref, ll(2), llref(2), gnum(2*NP+3), gden(2*NP+3), gnref(2*NP+3), gdref(2*NP+3)
-        integer    :: it, irep, nthr0
-        logical    :: l_same
+        type(oris)        :: os
+        real(dp)          :: loss, lref, curv, cref, ll(2), llref(2), gnum(2*NP+3), gden(2*NP+3), gnref(2*NP+3), gdref(2*NP+3)
+        character(len=80) :: teams
+        integer           :: it, irep, nthr0
+        logical           :: l_same
         os = particles(2*NP+3)
         v  = blobs(3.0)
         dv = blobs(1.0)
@@ -477,9 +485,9 @@ contains
         nthr0 = 1
         !$ nthr0 = omp_get_max_threads()
         l_same = .true.
-        do it = 1, size(NTHR)
+        do it = 1, size(thread_counts)
             do irep = 1, 2
-                !$ call omp_set_num_threads(NTHR(it))
+                !$ call omp_set_num_threads(thread_counts(it))
                 call wp%predict(2*NP+3, 1, p)
                 call wp%begin_grad
                 loss = wp%loss_grad(y, 2*NP+3, 1)
@@ -503,8 +511,8 @@ contains
             end do
         end do
         !$ call omp_set_num_threads(nthr0)
-        call assert_true(l_same, &
-            &'every output of the operator is identical at 1, 11, 16 and 24 threads')
+        write(teams,'(*(i0,:,1x))') thread_counts
+        call assert_true(l_same, 'every output of the operator is identical at the thread counts '//trim(teams))
         call wp%kill
         call os%kill
     end subroutine test_thread_identity

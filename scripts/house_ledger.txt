@@ -36,7 +36,7 @@ public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_client.f90
 public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_server.f90
 public_attribute 5 src/utils/qsys/simple_forked_process.f90
 
-# use_only: 810 in 485 files
+# use_only: 809 in 484 files
 use_only 1 production/simple_exec.f90
 use_only 1 production/simple_persistent_worker.f90
 use_only 1 production/simple_private_exec_driver.f90
@@ -379,7 +379,6 @@ use_only 2 src/main/stream/simple_mini_stream_utils.f90
 use_only 1 src/main/stream/simple_stream_tester.f90
 use_only 1 src/main/stream/simple_stream_utils.f90
 use_only 2 src/main/stream/simple_stream_watcher.f90
-use_only 1 src/main/stream/simple_stream_watcher_tester.f90
 use_only 1 src/main/stream/stages/simple_stream_stage_initial_analysis.f90
 use_only 1 src/main/stream/stages/simple_stream_stage_initial_analysis_tester.f90
 use_only 1 src/main/stream/stages/simple_stream_stage_optics_tester.f90

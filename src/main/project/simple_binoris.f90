@@ -38,6 +38,7 @@ type binoris
     integer               :: n_segments = 0
     integer               :: funit      = 0
     logical               :: l_open     = .false.
+    logical               :: l_written  = .false. ! a write went through this open: close syncs the file
   contains
     ! I/O
     procedure          :: open
@@ -147,10 +148,15 @@ contains
         class(binoris), intent(inout) :: self ! instance
         integer :: io_stat
         if( self%l_open )then
-            io_stat = fsync(fnum(self%funit))
-            if( io_stat /= 0 ) write(logfhandle,'(a)')'FSYNC ERROR FILE UNIT: '//int2str(self%funit)
+            ! a sync makes this open's writes durable; an open that only read has none to sync
+            if( self%l_written )then
+                flush(self%funit)
+                io_stat = fsync(fnum(self%funit))
+                if( io_stat /= 0 ) write(logfhandle,'(a)')'FSYNC ERROR FILE UNIT: '//int2str(self%funit)
+            endif
             call fclose(self%funit)
-            self%l_open = .false.
+            self%l_open    = .false.
+            self%l_written = .false.
         end if
     end subroutine close
 
@@ -166,6 +172,7 @@ contains
         class(binoris), intent(inout) :: self ! instance
         integer :: io_status
         if( .not. self%l_open ) THROW_HARD('file needs to be open')
+        self%l_written = .true.
         write(unit=self%funit,pos=1,iostat=io_status) self%header
         if( io_status .ne. 0 ) call fileiochk('binoris :: write_header, ERROR writing header bytes ', io_status)
     end subroutine write_header
@@ -195,6 +202,7 @@ contains
             endif
         endif
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
+        self%l_written = .true.
         ! ranges and raw bytes
         call self%byte_manager4seg_inside_save(isegment, end_part1, start_part3, end_part3, bytearr_part3)
         ! add segment to stack, this sets all the information needed for allocation
@@ -259,6 +267,7 @@ contains
         noris = size(os_strings)
         if( noris == 0 ) return
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
+        self%l_written = .true.
         ! ranges and raw bytes
         call self%byte_manager4seg_inside_save(isegment, end_part1, start_part3, end_part3, bytearr_part3)
         ! add segment to stack, this sets all the information needed for allocation
@@ -310,6 +319,7 @@ contains
         character(len=1), allocatable :: bytearr_part3(:)
         integer(kind=8) :: end_part1, start_part3, end_part3
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
+        self%l_written = .true.
         if( isegment < 1 .or. isegment > self%n_segments ) return
         if( self%header(isegment)%n_records <= 0 ) return
         call self%byte_manager4seg_inside_save(isegment, end_part1, start_part3, end_part3, bytearr_part3)
@@ -412,6 +422,7 @@ contains
             endif
         endif
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
+        self%l_written = .true.
         ! add segment to stack, this sets all the information needed for allocation
         call self%add_segment_oris(isegment, os, fromto)
         ! update byte ranges in header
@@ -447,6 +458,7 @@ contains
         integer         :: i, nspaces
         integer(kind=8) :: ibytes
         if( .not. self%l_open ) THROW_HARD('file needs to be open: '//self%fname%to_char())
+        self%l_written = .true.
         ! add segment to stack
         call self%add_segment_strs(isegment, fromto, strlen_max)
         ! update byte ranges in header

@@ -1114,7 +1114,9 @@ contains
 
     subroutine test_kernel_draw()
         use simple_eul_prob_tab_utils, only: posterior_temperature
-        integer,             parameter           :: NDRAWS = 1500
+        ! the draws' mean radius has a standard error of about 6.5/sqrt(NDRAWS) px (the spread of a 2D Gaussian's
+        ! radius at sigma 10): with 900 draws the 6 % bound below is about three and a half of them
+        integer,             parameter           :: NDRAWS = 900
         real(dp),            parameter           :: SIGMA  = 10.d0, RADIUS = 30.d0, EXPECTED_MEAN = 12.30d0
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc

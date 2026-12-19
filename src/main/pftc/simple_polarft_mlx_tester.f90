@@ -81,7 +81,7 @@ contains
         logical,                     intent(in)    :: refuse
         type(rnd_key),               intent(out)   :: scope
         class(pftc_match_device), allocatable :: device
-        call fx%new(match_spec(36., 80, 96, 1, 'yes '), 1)
+        call fx%new(contract_spec(), 1)
         scope = rnd_scope_key(20261217_int64, RND_PROG_REFINE3D, RND_PASS_ALIGN, 1)
         call fx%calc%set_rnd_scope(scope)
         allocate(pftc_match_device_host :: device)
@@ -441,6 +441,20 @@ contains
         call fx%kill
         deallocate(fx)
     end subroutine test_gpu_match_ring_refusal
+
+    ! the contract's fixture: the smallest planted calculator a pass loads and matches on, since the contract reads
+    ! the device's states and stops, not the pass's numbers
+    function contract_spec() result( spec )
+        type(pftc_planted_spec) :: spec
+        spec%msk_crop = 18.
+        spec%box_crop = 40
+        spec%box      = 48
+        spec%nstates  = 1
+        spec%ctf      = 'yes '
+        spec%kfromto  = [2, 8]
+        spec%nspace   = 4
+        spec%nptcls   = 2
+    end function contract_spec
 
     ! a planted calculator for the matching device: a band wide enough for a centring lattice
     function match_spec( msk_crop, box_crop, box, nstates, ctf ) result( spec )

@@ -33,7 +33,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 !$ use omp_lib,                    only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
-public :: run_all_strategy3D_inplane_tests
+public :: run_all_strategy3D_inplane_tests, run_all_strategy3D_inplane_lib_tests
 
 ! a pass on a team larger than nthr_glob, which must stop
 type, extends(forked_process) :: oversized_team_pass
@@ -64,6 +64,10 @@ real(dp),         parameter           :: VIEW_OFF_TOL_DEG = 0.1d0 ! "keeps its 3
 real(dp),         parameter           :: VIEW_SIGMA_RTOL  = 1.d-4
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp),         allocatable, target :: view_sigma2(:,:)
+! the nearest-direction table's grids (c1, d2, c2) and random poses: a few hundred directions show a loop bound, a
+! tie or a wrong normal in the gate; the library suite runs the production-sized grids
+integer,          parameter           :: TABLE_NDIRS_FAST(3) = [60, 120, 180], TABLE_NPOSES_FAST = 200
+integer,          parameter           :: TABLE_NDIRS_LIB(3)  = [500, 1000, 2500], TABLE_NPOSES_LIB = 4000
 
 contains
 
@@ -84,16 +88,21 @@ contains
         call test_rec_state_half_stops_on_eo()
         call test_view_recovery()
         call test_refine_shift()
-        call test_nearest_direction_table()
+        call test_nearest_direction_table(TABLE_NDIRS_FAST, TABLE_NPOSES_FAST)
     end subroutine run_all_strategy3D_inplane_tests
+
+    subroutine run_all_strategy3D_inplane_lib_tests()
+        write(*,'(A)') '**** running all strategy3D in-plane library tests ****'
+        call test_nearest_direction_table(TABLE_NDIRS_LIB, TABLE_NPOSES_LIB)
+    end subroutine run_all_strategy3D_inplane_lib_tests
 
     ! the reconstruction's state halves (rec_state_half, also the PCG backend's) take the used particles' half
     ! through get_half: a used particle with eo=-1 stops; a rejected one (state 0) is not looked at
     ! The table of nearest directions gives the direction of the search it stands for, the first of equals: for random
     ! poses, for the directions themselves and their mirrors, on grids of an asymmetric unit; without a table of
     ! these directions the search answers
-    subroutine test_nearest_direction_table()
-        integer,          parameter :: NDIRS(3)  = [500, 1000, 2500], NPOSES = 4000
+    subroutine test_nearest_direction_table( ndirs, nposes )
+        integer, intent(in) :: ndirs(3), nposes
         character(len=2), parameter :: GROUPS(3) = ['c1', 'd2', 'c2']
         type(sym)  :: se
         type(oris) :: dirs
@@ -104,23 +113,23 @@ contains
         call clean_strategy3D
         do ig = 1, size(GROUPS)
             call se%new(GROUPS(ig))
-            call dirs%new(NDIRS(ig), is_ptcl=.false.)
+            call dirs%new(ndirs(ig), is_ptcl=.false.)
             call se%build_refspiral(dirs)
             ! no table: the search itself
             call dirs%get_ori(7, o)
             call assert_int(dirs%find_closest_proj(o), closest_direction(dirs, o), 'without a table the search answers; '//GROUPS(ig))
-            allocate(s3D%dir_normals(3,NDIRS(ig)))
-            do i = 1, NDIRS(ig)
+            allocate(s3D%dir_normals(3,ndirs(ig)))
+            do i = 1, ndirs(ig)
                 s3D%dir_normals(:,i) = dirs%get_normal(i)
             enddo
             nother = 0
-            do i = 1, NPOSES
+            do i = 1, nposes
                 call o%rnd_euler
                 if( closest_direction(dirs, o) /= dirs%find_closest_proj(o) ) nother = nother + 1
             enddo
             call assert_int(0, nother, 'random poses: the table''s direction is the search''s; '//GROUPS(ig))
             nother = 0
-            do i = 1, NDIRS(ig)
+            do i = 1, ndirs(ig)
                 call dirs%get_ori(i, o)
                 if( closest_direction(dirs, o) /= dirs%find_closest_proj(o) ) nother = nother + 1
                 euls = o%get_euler()
@@ -132,7 +141,7 @@ contains
             call assert_int(0, nother, 'the directions, their mirrors and the pole: the table''s direction is the search''s; '//GROUPS(ig))
             ! a table of another grid is not used
             deallocate(s3D%dir_normals)
-            allocate(s3D%dir_normals(3,NDIRS(ig)+1), source=0.)
+            allocate(s3D%dir_normals(3,ndirs(ig)+1), source=0.)
             call o%rnd_euler
             call assert_int(dirs%find_closest_proj(o), closest_direction(dirs, o), 'a table of another size is not used; '//GROUPS(ig))
             deallocate(s3D%dir_normals)

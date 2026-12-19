@@ -234,8 +234,9 @@ if(BUILD_TESTS)
   # every sub-suite asserts through simple_test_utils, is localhost-only and
   # runs on one thread (plan, section 5.1). `units` runs all of them in one
   # process as a developer convenience and is not registered: the entries
-  # below are the gate. Measured 2026-10-19 on the 24-core test machine (Debug, 1 thread each,
-  # twelve at a time): the fifteen together 11.6 s; the longest, unit_pftc_align2D3D, 11.6 s.
+  # below are the gate. Measured 2026-12-19 on a 24-core x86 workstation (1 thread each, twelve at a time;
+  # median of three): Debug, the fifteen together 27.4 s, the longest unit_reconstruction 27.4 s; Release,
+  # 9.4 s, the longest unit_pftc_align2D3D 9.4 s.
   foreach(_area IN ITEMS core ori image numerics project motion ui ipc reconstruction pftc_align2D3D cart_align3D heterogeneity parallel single stream)
     # An explicit TIMEOUT overrides ctest --timeout; keep this in sync with
     # run_fast_gate.sh so slower/shared hosts get the intended 600 s deadline.

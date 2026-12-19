@@ -199,11 +199,11 @@ contains
         call lib_reconstruction%new(&
             &'lib_reconstruction',&
             &'library tests: half-set PCG reconstruction against gridding, map docking',&
-            &'is the nightly library suite for 3D reconstruction: independent half-set PCG solves, lambda sweep and FSC against gridding; PCG from sparse and preferred-orientation view sets against gridding; the solve3D_addon report docking a moved map; reconstruct3D_wave on a multislice-imaged phantom; symaxis_search, dock_volpair and centervol on phantoms of known symmetry, rotation and offset',&
+            &'is the nightly library suite for 3D reconstruction: independent half-set PCG solves, lambda sweep and FSC against gridding; PCG from sparse and preferred-orientation view sets against gridding; the solve3D_addon report docking a moved map; reconstruct3D_wave on a multislice-imaged phantom; symaxis_search, dock_volpair and centervol on phantoms of known symmetry, rotation and offset; the NU label field over twenty runs, the wave operators at 1, 11, 16 and 24 threads the dose series'' step exposure errors over 64 Monte Carlo repeats and the batch accumulation''s identities at every team of one to four',&
             &'simple_test_exec',&
             &.false., display_name='Library Tests: Reconstruction')
         call lib_reconstruction%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (half_set, sparse_sampling, addon_report_docking, truth_map_docking, postprocess, postprocess_pdb, fractional_reconstruction, symmetry_trailing_handoff, fraction_dose_export, dose_filter3d, wave_reconstruction, volume_programs)', '', .false., '')
+            &'One sub-suite of this suite to run alone (half_set, sparse_sampling, addon_report_docking, truth_map_docking, postprocess, postprocess_pdb, fractional_reconstruction, symmetry_trailing_handoff, fraction_dose_export, dose_filter3d, wave_reconstruction, volume_programs, nu_label_field_repeats, wave_projector_teams, dose_series_exposure_errors, batch_accumulation_teams)', '', .false., '')
         call add_ui_program('lib_reconstruction', lib_reconstruction, tsttab, UI_CATEGORY)
     end subroutine new_lib_reconstruction
 
@@ -240,11 +240,11 @@ contains
         call lib_cart_align3D%new(&
             &'lib_cart_align3D',&
             &'library tests: Cartesian pose refinement on simulated 1JYX particles',&
-            &'is the nightly library suite for Cartesian 3D registration: 1000 simulated 1JYX particles refined by the Cartesian 3D strategy from perturbed poses under objfun cc and euclid at lp 8 and 4 A, and reconstructed',&
+            &'is the nightly library suite for Cartesian 3D registration: 1000 simulated 1JYX particles refined by the Cartesian 3D strategy from perturbed poses under objfun cc and euclid at lp 8 and 4 A, and reconstructed; the Cartesian calculator''s single-precision kernels on every calibration and judged seed',&
             &'simple_test_exec',&
             &.false., display_name='Library Tests: Cartesian Alignment')
         call lib_cart_align3D%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (pose_1jyx_recovery)', '', .false., '')
+            &'One sub-suite of this suite to run alone (pose_1jyx_recovery, single_precision_kernel_seeds)', '', .false., '')
         call add_ui_program('lib_cart_align3D', lib_cart_align3D, tsttab, UI_CATEGORY)
     end subroutine new_lib_cart_align3D
 
@@ -253,11 +253,11 @@ contains
         call lib_polar_matching%new(&
             &'lib_polar_matching',&
             &'library tests: polar matching too heavy for the fast gate',&
-            &'is the nightly library suite of polar matching: the dense table''s fill on the matching device''s stand-in against its block fill at one to three states and on the GPU where one is usable, the double-precision reference against the host, and the device''s stages on the GPU against the reference',&
+            &'is the nightly library suite of polar matching: the dense table''s fill on the matching device''s stand-in against its block fill at one to three states and on the GPU where one is usable, the double-precision reference against the host, the device''s stages on the GPU against the reference, the nearest-direction table on production-sized grids and the pose network''s toy problem',&
             &'simple_test_exec',&
             &.false., display_name='Library Tests: Polar Matching')
         call lib_polar_matching%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (fill_flow_matrix, polar_reference_matrix, matching_device_matrix, particle_preparation_matrix, insertion_device_matrix)', '', .false., '')
+            &'One sub-suite of this suite to run alone (fill_flow_matrix, polar_reference_matrix, matching_device_matrix, particle_preparation_matrix, insertion_device_matrix, nearest_direction_table, hhcnn_toy_problem)', '', .false., '')
         call add_ui_program('lib_polar_matching', lib_polar_matching, tsttab, UI_CATEGORY)
     end subroutine new_lib_polar_matching
 
@@ -331,7 +331,7 @@ contains
         call unit_heterogeneity%new(&
             &'unit_heterogeneity',&
             &'unit tests: heterogeneity analysis (flex_pca, cls_expansion)',&
-            &'is the fast-gate unit suite for flex_pca: latent model, state weights, deconvolution of 4000 particles and the PCG M-step operator at box 32 with the baseline solve; and the cls_expansion subclass budget and its kernel route (coefficient split, ML latents, CV split decision, representatives, Stein-corrected averages)',&
+            &'is the fast-gate unit suite for flex_pca: latent model, state weights and the PCG M-step operator at box 32 with the baseline solve; and the cls_expansion subclass budget and its kernel route (coefficient split, ML latents, CV split decision, representatives, Stein-corrected averages)',&
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: Heterogeneity')
         call unit_heterogeneity%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
@@ -345,7 +345,7 @@ contains
             &'lib_heterogeneity',&
             &'library tests: flex_pca application, deconvolution and PCG operator',&
             &'is the nightly library suite for flex_pca: a project-backed two-state application phantom &
-        &across the four basis/state backend combinations, deconvolution of 20000 particles at &
+        &across the four basis/state backend combinations, deconvolution of 4000 and of 20000 particles at &
         &realistic noise, the PCG M-step operator at box 64 against the exact Gram and the PCG solve &
         &sweep at box 32',&
             &'simple_test_exec',&

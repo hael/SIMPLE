@@ -36,7 +36,7 @@
 | `simple_calpha_finder_tester` | main/nano/simple_calpha_finder_tester.f90 | 2 |
 | `simple_cartesian_fourier` | main/interp/simple_cartesian_fourier.f90 | 9 |
 | `simple_cartesian_fourier_tester` | main/interp/simple_cartesian_fourier_tester.f90 | 20 |
-| `simple_cartft_calc` | main/cftc/simple_cartft_calc.f90<br>main/cftc/simple_cartft_calc_tester.f90 | 119 |
+| `simple_cartft_calc` | main/cftc/simple_cartft_calc.f90<br>main/cftc/simple_cartft_calc_tester.f90 | 122 |
 | `simple_cartft_pose_opt` | main/cftc/simple_cartft_pose_opt.f90<br>main/cftc/simple_cartft_pose_opt_system.f90<br>main/cftc/simple_cartft_pose_opt_tester.f90 | 89 |
 | `simple_cavg_cnn` | main/learn/simple_cavg_cnn.f90<br>main/learn/simple_cavg_cnn_tester.f90 | 30 |
 | `simple_cavg_cnn_input` | main/cavg_quality/simple_cavg_cnn_input.f90<br>main/cavg_quality/simple_cavg_cnn_input_tester.f90 | 12 |
@@ -44,7 +44,7 @@
 | `simple_cavg_quality_analysis` | main/cavg_quality/simple_cavg_quality_analysis.f90 | 16 |
 | `simple_cavg_quality_feats` | main/cavg_quality/simple_cavg_quality_feats.f90 | 17 |
 | `simple_cavg_quality_helpers` | main/cavg_quality/simple_cavg_quality_helpers.f90 | 1 |
-| `simple_cavg_quality_lattice` | main/cavg_quality/simple_cavg_quality_lattice.f90<br>main/cavg_quality/simple_cavg_quality_lattice_tester.f90 | 38 |
+| `simple_cavg_quality_lattice` | main/cavg_quality/simple_cavg_quality_lattice.f90<br>main/cavg_quality/simple_cavg_quality_lattice_tester.f90 | 39 |
 | `simple_cavg_quality_learn` | main/cavg_quality/simple_cavg_quality_learn.f90 | 56 |
 | `simple_cavg_quality_model` | main/cavg_quality/simple_cavg_quality_model.f90 | 33 |
 | `simple_cavg_quality_relations` | main/cavg_quality/simple_cavg_quality_relations.f90<br>main/cavg_quality/simple_cavg_quality_relations_tester.f90 | 8 |
@@ -180,7 +180,7 @@
 | `simple_dock_vols` | main/volume/simple_dock_vols.f90 | 12 |
 | `simple_dose_curve` | utils/filter/simple_dose_curve.f90<br>utils/filter/simple_dose_curve_tester.f90 | 25 |
 | `simple_dose_filter3D_tester` | main/commanders/simple/simple_dose_filter3D_tester.f90 | 1 |
-| `simple_dose_series` | utils/filter/simple_dose_series.f90<br>utils/filter/simple_dose_series_tester.f90 | 90 |
+| `simple_dose_series` | utils/filter/simple_dose_series.f90<br>utils/filter/simple_dose_series_tester.f90 | 92 |
 | `simple_dose_series_manifest` | main/motion/simple_dose_series_manifest.f90 | 25 |
 | `simple_dose_series_manifest_tester` | main/motion/simple_dose_series_manifest_tester.f90 | 9 |
 | `simple_edges_sqwins` | main/interp/simple_edges_sqwins.f90 | 22 |
@@ -282,7 +282,7 @@
 | `simple_framed_pipe_tester` | utils/comm/simple_framed_pipe_tester.f90 | 12 |
 | `simple_frozen_accum` | main/volume/simple_frozen_accum.f90<br>main/volume/simple_frozen_accum_tester.f90 | 41 |
 | `simple_fsc` | utils/filter/simple_fsc.f90 | 24 |
-| `simple_fsc_tester` | utils/filter/simple_fsc_tester.f90 | 21 |
+| `simple_fsc_tester` | utils/filter/simple_fsc_tester.f90 | 20 |
 | `simple_ft_expanded` | main/image/simple_ft_expanded.f90 | 30 |
 | `simple_ftexp_shsrch` | main/image/simple_ftexp_shsrch.f90 | 9 |
 | `simple_ftexp_shsrch_tester` | main/image/simple_ftexp_shsrch_tester.f90 | 9 |
@@ -341,7 +341,7 @@
 | `simple_halfmap_enhancer_tester` | main/volume/simple_halfmap_enhancer_tester.f90 | 10 |
 | `simple_hash` | utils/structs/simple_hash.f90 | 29 |
 | `simple_hash_tester` | utils/structs/simple_hash_tester.f90 | 9 |
-| `simple_hhcnn` | main/learn/simple_hhcnn.f90<br>main/learn/simple_hhcnn_tester.f90 | 111 |
+| `simple_hhcnn` | main/learn/simple_hhcnn.f90<br>main/learn/simple_hhcnn_tester.f90 | 113 |
 | `simple_histogram` | main/image/simple_histogram.f90 | 29 |
 | `simple_http_post` | utils/comm/simple_http_post.f90 | 5 |
 | `simple_http_post_tester` | utils/comm/simple_http_post_tester.f90 | 11 |
@@ -435,7 +435,7 @@
 | `simple_nlcg_solver_tester` | main/opt/simple_nlcg_solver_tester.f90 | 23 |
 | `simple_node` | main/resources/simple_node.f90 | 23 |
 | `simple_nrtxtfile` | fileio/simple_nrtxtfile.f90 | 8 |
-| `simple_nu_filter` | main/nu_filt/simple_nu_filter.f90<br>main/nu_filt/simple_nu_filter_apply.f90<br>main/nu_filt/simple_nu_filter_bank.f90<br>main/nu_filt/simple_nu_filter_envmask.f90<br>main/nu_filt/simple_nu_filter_potts.f90<br>main/nu_filt/simple_nu_filter_state.f90<br>main/nu_filt/simple_nu_filter_stats.f90<br>main/nu_filt/simple_nu_filter_tester.f90 | 146 |
+| `simple_nu_filter` | main/nu_filt/simple_nu_filter.f90<br>main/nu_filt/simple_nu_filter_apply.f90<br>main/nu_filt/simple_nu_filter_bank.f90<br>main/nu_filt/simple_nu_filter_envmask.f90<br>main/nu_filt/simple_nu_filter_potts.f90<br>main/nu_filt/simple_nu_filter_state.f90<br>main/nu_filt/simple_nu_filter_stats.f90<br>main/nu_filt/simple_nu_filter_tester.f90 | 148 |
 | `simple_nu_filter_vars` | main/nu_filt/simple_nu_filter_vars.f90 | 0 |
 | `simple_nu_state_filter` | main/volume/simple_nu_state_filter.f90 | 8 |
 | `simple_nu_state_filter_tester` | main/volume/simple_nu_state_filter_tester.f90 | 2 |
@@ -505,10 +505,10 @@
 | `simple_polar_shiftmap` | main/pftc/simple_polar_shiftmap.f90<br>main/pftc/simple_polar_shiftmap_tester.f90 | 32 |
 | `simple_polar_student` | main/learn/simple_polar_student.f90<br>main/learn/simple_polar_student_tester.f90 | 53 |
 | `simple_polarft_calc` | main/pftc/simple_polarft_access.f90<br>main/pftc/simple_polarft_block.f90<br>main/pftc/simple_polarft_calc.f90<br>main/pftc/simple_polarft_core.f90<br>main/pftc/simple_polarft_corr.f90<br>main/pftc/simple_polarft_ctf.f90<br>main/pftc/simple_polarft_geom.f90<br>main/pftc/simple_polarft_match.f90<br>main/pftc/simple_polarft_memo.f90<br>main/pftc/simple_polarft_mirr_tester.f90<br>main/pftc/simple_polarft_ops_io.f90<br>main/pftc/simple_polarft_shiftmap.f90<br>main/pftc/simple_polarft_shiftmap_tester.f90<br>main/pftc/simple_polarft_shiftrows.f90<br>main/pftc/simple_polarft_shiftrows_tester.f90 | 407 |
-| `simple_polarft_cont_calc` | main/pftc/simple_polarft_cont_calc.f90<br>main/pftc/simple_polarft_cont_calc_tester.f90 | 51 |
+| `simple_polarft_cont_calc` | main/pftc/simple_polarft_cont_calc.f90<br>main/pftc/simple_polarft_cont_calc_tester.f90 | 52 |
 | `simple_polarft_corr_tester` | main/pftc/simple_polarft_corr_tester.f90 | 22 |
 | `simple_polarft_match_tester` | main/pftc/simple_polarft_match_tester.f90 | 6 |
-| `simple_polarft_mlx_tester` | main/pftc/simple_polarft_mlx_tester.f90 | 20 |
+| `simple_polarft_mlx_tester` | main/pftc/simple_polarft_mlx_tester.f90 | 21 |
 | `simple_pose_student` | main/learn/simple_pose_student.f90<br>main/learn/simple_pose_student_tester.f90 | 57 |
 | `simple_pose_student_align` | main/strategies/parallelization/simple_pose_student_align.f90 | 4 |
 | `simple_pose_student_align_tester` | main/strategies/parallelization/simple_pose_student_align_tester.f90 | 11 |
@@ -582,7 +582,7 @@
 | `simple_rec_samples` | main/volume/simple_rec_samples.f90 | 10 |
 | `simple_rec_sparse_tester` | main/volume/simple_rec_sparse_tester.f90 | 11 |
 | `simple_rec_trail_store` | main/volume/simple_rec_trail_store.f90<br>main/volume/simple_rec_trail_store_tester.f90 | 25 |
-| `simple_reconstructor` | main/volume/simple_reconstructor.f90<br>main/volume/simple_reconstructor_tester.f90 | 153 |
+| `simple_reconstructor` | main/volume/simple_reconstructor.f90<br>main/volume/simple_reconstructor_tester.f90 | 155 |
 | `simple_reextract_strategy` | main/strategies/parallelization/simple_reextract_strategy.f90 | 20 |
 | `simple_refine2D_fnames` | defs/simple_refine2D_fnames.f90 | 5 |
 | `simple_refine2D_strategy` | main/strategies/parallelization/simple_refine2D_strategy.f90 | 31 |
@@ -675,7 +675,7 @@
 | `simple_strategy3D_greedy` | main/strategies/search/simple_strategy3D_greedy.f90 | 4 |
 | `simple_strategy3D_greedy_inpl` | main/strategies/search/simple_strategy3D_greedy_inpl.f90 | 4 |
 | `simple_strategy3D_greedy_sub` | main/strategies/search/simple_strategy3D_greedy_sub.f90 | 4 |
-| `simple_strategy3D_inplane_tester` | main/strategies/search/simple_strategy3D_inplane_tester.f90 | 26 |
+| `simple_strategy3D_inplane_tester` | main/strategies/search/simple_strategy3D_inplane_tester.f90 | 27 |
 | `simple_strategy3D_matcher` | main/strategies/search/simple_strategy3D_matcher.f90 | 18 |
 | `simple_strategy3D_pftc` | main/strategies/search/simple_strategy3D_pftc.f90 | 0 |
 | `simple_strategy3D_prob` | main/strategies/search/probabilistic/simple_strategy3D_prob.f90 | 7 |
@@ -714,8 +714,7 @@
 | `simple_stream_state` | main/stream/shared/simple_stream_state.f90 | 0 |
 | `simple_stream_tester` | main/stream/simple_stream_tester.f90 | 7 |
 | `simple_stream_utils` | main/stream/simple_stream_utils.f90 | 7 |
-| `simple_stream_watcher` | main/stream/simple_stream_watcher.f90 | 13 |
-| `simple_stream_watcher_tester` | main/stream/simple_stream_watcher_tester.f90 | 4 |
+| `simple_stream_watcher` | main/stream/simple_stream_watcher.f90<br>main/stream/simple_stream_watcher_tester.f90 | 18 |
 | `simple_string` | utils/text/simple_string.f90 | 40 |
 | `simple_string_tester` | utils/text/simple_string_tester.f90 | 24 |
 | `simple_string_utils` | utils/text/simple_string_utils.f90 | 70 |
@@ -827,7 +826,7 @@
 | `simple_wave_imaging_tester` | main/image/simple_wave_imaging_tester.f90 | 13 |
 | `simple_wave_multislice` | main/volume/simple_wave_multislice.f90 | 12 |
 | `simple_wave_multislice_tester` | main/volume/simple_wave_multislice_tester.f90 | 16 |
-| `simple_wave_projector` | main/volume/simple_wave_projector.f90<br>main/volume/simple_wave_projector_tester.f90 | 53 |
+| `simple_wave_projector` | main/volume/simple_wave_projector.f90<br>main/volume/simple_wave_projector_tester.f90 | 55 |
 | `simple_wave_regularizer` | main/volume/simple_wave_regularizer.f90 | 11 |
 | `simple_winfuns` | main/interp/simple_winfuns.f90 | 20 |
 | `simple_xd_gmm` | utils/clustering/simple_xd_gmm.f90 | 17 |

@@ -1372,6 +1372,8 @@ Uses:
 
 Public symbols:
 - `cartft_calc` — type
+- `run_all_cartft_calc_lib_tests` — subroutine
+- `run_all_cartft_calc_lib_tests` — subroutine
 - `run_all_cartft_calc_tests` — subroutine
 - `run_all_cartft_calc_tests` — subroutine
 
@@ -1413,6 +1415,7 @@ Private symbols:
 - `identity_rotation` — function
 - `kill` — subroutine
 - `new` — subroutine
+- `new_even_calc` — subroutine
 - `new_ptcls` — subroutine
 - `new_sigma2_fixture` — subroutine
 - `new_test_calc` — subroutine
@@ -1870,6 +1873,7 @@ Private symbols:
 - `extract` — subroutine
 - `gauss` — function
 - `gauss_vec` — function
+- `get_lattice` — subroutine
 - `insert_desc` — subroutine
 - `is_local_max` — function
 - `kill` — subroutine
@@ -5121,7 +5125,7 @@ Uses:
 - `simple_stream_stage_sieve`
 - `simple_stream_stage_solve3d`
 - `simple_stream_tester`
-- `simple_stream_watcher_tester`
+- `simple_stream_watcher`
 - `simple_string_tester`
 - `simple_sym_tester`
 - `simple_syslib_tester`
@@ -6747,6 +6751,8 @@ Uses:
 Public symbols:
 - `dose_series` — type
 - `line_tau2` — function
+- `run_all_dose_series_lib_tests` — subroutine
+- `run_all_dose_series_lib_tests` — subroutine
 - `run_all_dose_series_tests` — subroutine
 - `run_all_dose_series_tests` — subroutine
 - `shell_correlation` — function
@@ -10742,7 +10748,6 @@ Private symbols:
 - `make_fixture` — subroutine
 - `particle_volume` — function
 - `report_repeat` — subroutine
-- `report_seed_spread` — subroutine
 - `seeded_curves` — subroutine
 - `soft_sphere` — subroutine
 - `test_constructed_guards` — subroutine
@@ -12517,6 +12522,8 @@ Uses:
 Public symbols:
 - `hhcnn` — type
 - `hhcnn_profile` — type
+- `run_all_hhcnn_lib_tests` — subroutine
+- `run_all_hhcnn_lib_tests` — subroutine
 - `run_all_hhcnn_tests` — subroutine
 - `run_all_hhcnn_tests` — subroutine
 - `run_hhcnn_bench` — subroutine
@@ -16670,6 +16677,8 @@ Public symbols:
 - `print_filtmap_lowpass_histogram` — subroutine
 - `print_nu_filtmap_lowpass_stats` — subroutine
 - `print_nu_filtmap_lowpass_stats` — subroutine
+- `run_all_nu_filter_lib_tests` — subroutine
+- `run_all_nu_filter_lib_tests` — subroutine
 - `run_all_nu_filter_tests` — subroutine
 - `run_all_nu_filter_tests` — subroutine
 - `segment_nu_evidence` — subroutine
@@ -20323,6 +20332,7 @@ Private symbols:
 - `test_view_pipeline` — subroutine
 - `test_view_ref_refusal` — subroutine
 - `thread_cache` — function
+- `view_device_built` — function
 - `view_frame` — function
 - `view_frame_jacobian` — subroutine
 - `write_phantom` — subroutine
@@ -20440,6 +20450,7 @@ Public symbols:
 - `run_all_polarft_mlx_tests` — subroutine
 
 Private symbols:
+- `contract_spec` — function
 - `gpu_here` — function
 - `load_pass` — subroutine
 - `match_pass` — subroutine
@@ -23488,6 +23499,8 @@ Public symbols:
 - `reconstructor_walk_bytes` — function
 - `report_closed_form_agreement` — subroutine
 - `report_rec_solve` — subroutine
+- `run_all_reconstructor_lib_tests` — subroutine
+- `run_all_reconstructor_lib_tests` — subroutine
 - `run_all_reconstructor_tests` — subroutine
 - `run_all_reconstructor_tests` — subroutine
 - `test_rec_device_operators` — subroutine
@@ -27613,6 +27626,7 @@ Uses:
 - `simple_test_sigma2_fixture`
 - `simple_test_utils`
 - `simple_type_defs`
+- `unix`
 
 Public symbols:
 - `run_all_strategy3D_cont_tests` — subroutine
@@ -27790,6 +27804,7 @@ Uses:
 - `simple_ui`
 
 Public symbols:
+- `run_all_strategy3D_inplane_lib_tests` — subroutine
 - `run_all_strategy3D_inplane_tests` — subroutine
 
 Private symbols:
@@ -29779,12 +29794,16 @@ Public symbols:
 
 Files:
 - `main/stream/simple_stream_watcher.f90`
+- `main/stream/simple_stream_watcher_tester.f90`
 
 Uses:
 - `simple_core_module_api`
 - `simple_progress`
+- `simple_test_utils`
 
 Public symbols:
+- `run_all_stream_watcher_tests` — subroutine
+- `run_all_stream_watcher_tests` — subroutine
 - `sniff_folders_SJ` — subroutine
 - `stream_watcher` — type
 - `workout_directory_structure` — subroutine
@@ -29799,29 +29818,11 @@ Private symbols:
 - `history_pos` — function
 - `is_past` — function
 - `kill` — subroutine
-- `watch` — subroutine
-- `watchdirs` — subroutine
-
----
-## Module: simple_stream_watcher_tester
-
-Files:
-- `main/stream/simple_stream_watcher_tester.f90`
-
-Uses:
-- `simple_fileio`
-- `simple_stream_watcher`
-- `simple_string`
-- `simple_string_utils`
-- `simple_test_utils`
-
-Public symbols:
-- `run_all_stream_watcher_tests` — subroutine
-
-Private symbols:
 - `test_history_growth` — subroutine
 - `test_history_lookup` — subroutine
 - `test_rate_after_restored_history` — subroutine
+- `watch` — subroutine
+- `watchdirs` — subroutine
 
 ---
 ## Module: simple_string
@@ -32941,6 +32942,8 @@ Uses:
 - `simple_wave_regularizer`
 
 Public symbols:
+- `run_all_wave_projector_lib_tests` — subroutine
+- `run_all_wave_projector_lib_tests` — subroutine
 - `run_all_wave_projector_tests` — subroutine
 - `run_all_wave_projector_tests` — subroutine
 - `wave_projector` — type

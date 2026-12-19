@@ -28,6 +28,7 @@ integer, public, parameter :: FORK_STATUS_RUNNING = 0
 integer, public, parameter :: FORK_STATUS_STOPPED = 1
 integer, public, parameter :: FORK_STATUS_SKIPPED = 3
 integer, public, parameter :: FORK_POLL_TIME      = 100000 ! poll interval (µs)
+integer, parameter         :: FORK_POLL_FIRST     = 1000   ! await_final_status' first pause (µs), doubled up to FORK_POLL_TIME
 
 public  :: forked_process, sig_ign, is_sig_ign
 private
@@ -201,15 +202,17 @@ contains
         end subroutine sigterm_handler
     end subroutine execute_test
 
-    ! Block until the child reaches a terminal state (STOPPED or FAILED),
-    ! sleeping FORK_POLL_TIME µs between status checks.
+    ! Block until the child reaches a terminal state (STOPPED or FAILED). The pause between status checks
+    ! starts at FORK_POLL_FIRST and doubles up to FORK_POLL_TIME µs, so a short child is seen when it ends.
     subroutine await_final_status( self )
         class(forked_process), intent(inout) :: self
-        integer :: rc
+        integer :: rc, pause_us
+        pause_us = FORK_POLL_FIRST
         do
             select case( self%status() )
                 case( FORK_STATUS_RUNNING )
-                    rc = c_usleep(FORK_POLL_TIME)
+                    rc       = c_usleep(pause_us)
+                    pause_us = min(2 * pause_us, FORK_POLL_TIME)
                 case( FORK_STATUS_STOPPED, FORK_STATUS_FAILED, FORK_STATUS_SKIPPED )
                     exit
                 case default

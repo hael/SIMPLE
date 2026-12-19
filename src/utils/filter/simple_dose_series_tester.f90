@@ -28,7 +28,6 @@ contains
         call test_paired_cv_keeps_a_true_control()
         call test_parallel_matches_serial()
         call test_errors_are_calibrated()
-        call test_exposure_errors_share_the_reference()
         call test_relative_b_errors_share_the_reference()
         call test_shell_independence()
         call test_failed_fits_are_rejected()
@@ -39,6 +38,12 @@ contains
         call test_reports_against_the_sharpest()
         call test_window_fsc()
     end subroutine run_all_dose_series_tests
+
+    ! the largest Monte Carlo calibration, a library test
+    module subroutine run_all_dose_series_lib_tests()
+        write(*,'(A)') '**** running all dose series library tests ****'
+        call test_exposure_errors_share_the_reference()
+    end subroutine run_all_dose_series_lib_tests
 
     ! The FSC between windows follows a_w a_v P / sqrt((a_w^2 P + s_w^2)(a_v^2 P + s_v^2)) for windows with
     ! independent noise; it is symmetric, its diagonal is each window's own FSC, and the table holds every pair

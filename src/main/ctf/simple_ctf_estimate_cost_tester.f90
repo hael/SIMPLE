@@ -197,7 +197,7 @@ contains
     ! reported, not gated)
     subroutine test_cont_solver_comparison()
         use simple_stat, only: median
-        integer,          parameter           :: NTIME      = 5
+        integer,          parameter           :: NTIME      = 1
         character(len=6), parameter           :: SOLVERS(2) = ['lbfgsb', 'lm    ']
         real,             parameter           :: DSTART(2,8) = reshape([0.02,0.01, -0.015,0.02, 0.01,-0.02, -0.02,-0.01, 0.015,0.015, &
             &-0.01,0.015, 0.015,-0.005, -0.02,0.005], [2,8])

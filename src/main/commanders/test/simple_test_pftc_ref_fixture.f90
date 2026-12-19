@@ -242,13 +242,17 @@ contains
         complex(dp),           intent(in)  :: a(self%pftsz,self%kfromto(1):kstop), x(self%pftsz,self%kfromto(1):kstop)
         real(dp),              intent(out) :: shell(self%kfromto(1):kstop)
         complex(dp) :: c
-        integer     :: k, p, q, ir
+        integer     :: qs(self%pftsz), k, p, q, ir
         ir = irot
         if( self%plant == PFTC_REF_PLANT_ROTATION_OFF ) ir = irot + 1
+        ! the turned ring's entries, the same on every shell
+        do p = 1, self%pftsz
+            qs(p) = modulo(p - ir, self%nrots) + 1
+        enddo
         do k = self%kfromto(1), kstop
             shell(k) = 0._dp
             do p = 1, self%pftsz
-                q = modulo(p - ir, self%nrots) + 1
+                q = qs(p)
                 if( q <= self%pftsz )then
                     c = self%ctfs(p,k,i) * a(q,k) - x(p,k)
                 else

@@ -2,19 +2,13 @@
 ! The history holds the basenames of the files a watcher has reported; is_past finds them by binary
 ! search in a sorted index. Each test works in a fresh fixture directory, with files touched there
 ! (add2history only takes files that exist).
-module simple_stream_watcher_tester
-use simple_test_utils
-use simple_string,         only: string
-use simple_string_utils,   only: int2str, int2str_pad
-use simple_fileio,         only: simple_getcwd, simple_touch
-use simple_stream_watcher, only: stream_watcher
+submodule (simple_stream_watcher) simple_stream_watcher_tester
+use simple_test_utils, only: assert_false, assert_int, assert_true, enter_fixture, leave_fixture, tests_failed
 implicit none
-private
-public :: run_all_stream_watcher_tests
 
 contains
 
-    subroutine run_all_stream_watcher_tests()
+    module subroutine run_all_stream_watcher_tests()
         write(*,'(A)') '**** running all stream watcher tests ****'
         call test_history_lookup()
         call test_history_growth()
@@ -44,7 +38,8 @@ contains
             call simple_touch(string('new_'//int2str(i)//'.mrc'))
             call watcher%add2history(cwd//'/new_'//int2str(i)//'.mrc')
         enddo
-        call sleep(1)
+        ! the rate checkpoint a second earlier, as if a second had passed since the restored history
+        watcher%ratetime = watcher%ratetime - 1
         call watcher%watch(nmovies, movies)
         call assert_true(watcher%rate <= 7200, 'two movies a second or less, not the restored hundred')
         call assert_true(watcher%rate > 0,     'the new ones count')
@@ -116,4 +111,4 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_history_growth
 
-end module simple_stream_watcher_tester
+end submodule simple_stream_watcher_tester

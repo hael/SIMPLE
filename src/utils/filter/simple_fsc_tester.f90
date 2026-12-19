@@ -6,7 +6,7 @@ use simple_string,        only: string
 use simple_image,         only: image
 use simple_fsc,           only: phase_rand_fsc, phase_rand_onset, correct_phase_rand_fsc
 use simple_defs,          only: dp, PI
-use simple_defs_fsc,      only: FSC_PHASE_SEED, FSC_RANDOMIZED_WARN, FSC_CORR_PHASE_RANDOMIZATION, &
+use simple_defs_fsc,      only: FSC_RANDOMIZED_WARN, FSC_CORR_PHASE_RANDOMIZATION, &
     &FSC_CORR_NONE_NO_ONSET, FSC_CORR_NONE_NO_MASK, FSC_CORR_NONE_UNMASKED_FINER
 use simple_estimate_ssnr, only: get_resolution
 use simple_test_utils,    only: assert_true, assert_false, assert_real, assert_int, enter_fixture, leave_fixture, &
@@ -15,7 +15,7 @@ use simple_test_utils,    only: assert_true, assert_false, assert_real, assert_i
 implicit none
 private
 public :: run_all_fsc_tests
-integer,        parameter :: BOX=48, NSH=BOX/2, TEST_THREADS=3, NSPREAD=20
+integer,        parameter :: BOX=48, NSH=BOX/2, TEST_THREADS=3
 integer(int64), parameter :: FIXED_SEED = 20261124_int64
 real,           parameter :: TOL=2.e-6, SMALL_RADIUS=6., SMALL_CENTRE(3)=[0.,0.,10.]
 
@@ -61,7 +61,6 @@ contains
         call test_no_mask(even,odd)
         call test_unmasked_finer(even,odd)
         call test_constructed_guards()
-        call report_seed_spread(even,odd,mask)
         call even%kill
         call odd%kill
         call mask%kill
@@ -294,21 +293,6 @@ contains
         call assert_int(0,phase_rand_onset(u),'onset: none when the unmasked curve stays at or above 0.8')
         deallocate(u,t,n)
     end subroutine test_constructed_guards
-
-    ! reported: the spread of the corrected FSC=0.143 shell over NSPREAD seeds on this fixture
-    subroutine report_seed_spread(even,odd,mask)
-        class(image), intent(in) :: even,odd,mask
-        type(fsc_curves) :: a
-        integer          :: s,shells(NSPREAD)
-        do s=1,NSPREAD
-            call seeded_curves(even,odd,mask,int(s,int64),a)
-            shells(s)=crossing(a%corrected)
-        enddo
-        write(*,'(A,1X,I0,1X,A,1X,I0,1X,I0,1X,A,1X,*(I0,1X))') 'FSC_SEED_SPREAD',NSPREAD,'min_max',minval(shells), &
-            &maxval(shells),'shells',shells
-        call seeded_curves(even,odd,mask,FSC_PHASE_SEED,a)
-        write(*,'(A,1X,I0)') 'FSC_PHASE_SEED_SHELL',crossing(a%corrected)
-    end subroutine report_seed_spread
 
     integer function crossing(curve)
         real, intent(in) :: curve(:)

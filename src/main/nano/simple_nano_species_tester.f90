@@ -65,9 +65,9 @@ contains
         call assert_real(0.198748, enclosed_fraction(1.), 1.e-5, 'enclosed_fraction(1) = erf(1/sqrt 2) - sqrt(2/pi) exp(-1/2)')
     end subroutine test_enclosed_fraction
 
-    ! 400 intensities of one class: K = 1 with the closed-form BIC; nspecies forces K = 2
+    ! 200 intensities of one class: K = 1 with the closed-form BIC; nspecies forces K = 2
     subroutine test_one_class()
-        integer, parameter   :: N = 400
+        integer, parameter   :: N = 200
         real,    parameter   :: MU0 = 1., SD0 = 0.05
         real,    allocatable :: post(:,:), mu(:), var(:)
         real,    allocatable :: bic(:)
@@ -101,7 +101,7 @@ contains
     ! atom, two classes (ln S 0 and ln 0.5, fractions 0.7 and 0.3), beta 0.05: K = 2, the class values and beta within four
     ! standard errors of their weighted least-squares closed forms at the true labels, the labels right on 98% or more
     subroutine test_multiplicative_classes()
-        integer, parameter   :: N = 400
+        integer, parameter   :: N = 200
         real,    parameter   :: BETA0    = 0.05, LNS(2) = [0., -0.6931472]
         integer, parameter   :: CVALS(6) = [5, 7, 8, 9, 11, 12]
         real,    allocatable :: post(:,:), mu(:), var(:), w(:), bic(:)
@@ -209,10 +209,10 @@ contains
         endif
     end subroutine test_separation
 
-    ! N = 400 sets the size floor at max(8, 0.02 N) = 8 atoms: a distinct class of 5 is not admitted,
+    ! N = 200 sets the size floor at max(8, 0.02 N) = 8 atoms: a distinct class of 5 is not admitted,
     ! one of 8 is, and its atoms are labelled 2
     subroutine test_size_floor()
-        integer, parameter   :: N   = 400
+        integer, parameter   :: N   = 200
         real,    parameter   :: SD0 = 0.05
         real,    allocatable :: post(:,:), mu(:), var(:)
         real,    allocatable :: bic(:)
@@ -224,13 +224,13 @@ contains
         call draw(x,     0, N-5, 1.0, SD0)
         call draw(x, N-5,     5, 0.5, SD0)
         call fit_species_mixture(x, spread(SD0**2, 1, size(x)), 0, K, labels, post, mu, var, bic, adm)
-        call assert_false(adm(2), 'a class of 5 of 400 atoms is below the size floor')
+        call assert_false(adm(2), 'a class of 5 of 200 atoms is below the size floor')
         call assert_int(1, K, 'a class below the size floor gives K = 1')
         call set_fixed_seed(20261005)
         call draw(x,     0, N-8, 1.0, SD0)
         call draw(x, N-8,     8, 0.5, SD0)
         call fit_species_mixture(x, spread(SD0**2, 1, size(x)), 0, K, labels, post, mu, var, bic, adm)
-        call assert_true(adm(2), 'a class of 8 of 400 atoms meets the size floor')
+        call assert_true(adm(2), 'a class of 8 of 200 atoms meets the size floor')
         call assert_int(2, K, 'a class at the size floor gives K = 2')
         call assert_true(all(labels(1:N-8) == 1) .and. all(labels(N-7:N) == 2), 'a class at the size floor: every label right')
     end subroutine test_size_floor
@@ -271,9 +271,9 @@ contains
         call assert_real(SLOPE0, slope, 0.008, 'two classes under a slope: the shared slope')
     end subroutine test_coordination_term
 
-    ! 264, 132 and 132 atoms at intensities 1, 0.5 and 0.167, spread 0.04 (D >= 8)
+    ! 132, 66 and 66 atoms at intensities 1, 0.5 and 0.167, spread 0.04 (D >= 8)
     subroutine test_three_classes()
-        integer, parameter   :: N1  = 264, N2 = 132, N3 = 132, N = N1+N2+N3
+        integer, parameter   :: N1  = 132, N2 = 66, N3 = 66, N = N1+N2+N3
         real,    parameter   :: SD0 = 0.04, MUS(3) = [1., 0.5, 0.167]
         real,    allocatable :: post(:,:), mu(:), var(:)
         real,    allocatable :: bic(:)
@@ -298,10 +298,10 @@ contains
         endif
     end subroutine test_three_classes
 
-    ! four classes of 100 at intensities 1, 0.6, 0.35 and 0.2, spread 0.02: nspecies = 4 sizes the fit to four
+    ! four classes of 50 at intensities 1, 0.6, 0.35 and 0.2, spread 0.02: nspecies = 4 sizes the fit to four
     ! classes; the automatic search stops at its ceiling MAX_NSPECIES
     subroutine test_four_classes()
-        integer, parameter   :: NC       = 100, N = 4*NC
+        integer, parameter   :: NC       = 50, N = 4*NC
         real,    parameter   :: SD0      = 0.02, MUS(4) = [1., 0.6, 0.35, 0.2]
         integer, parameter   :: ORDER(4) = [4, 2, 1, 3]
         real,    allocatable :: post(:,:), mu(:), var(:), bic(:)

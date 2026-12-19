@@ -30,7 +30,7 @@ use simple_decay_funs_tester,                 only: run_all_decay_funs_tests
 use simple_opt_tester,                        only: run_all_opt_tests
 use simple_nlcg_solver_tester,                only: run_all_nlcg_solver_tests
 use simple_lpstages_tester,                   only: run_all_lpstages_tests
-use simple_dose_series,                       only: run_all_dose_series_tests
+use simple_dose_series,                       only: run_all_dose_series_tests, run_all_dose_series_lib_tests
 use simple_dose_curve,                        only: run_all_dose_curve_tests
 use simple_image_msk_tester,                  only: run_all_mask_tests, run_all_nano_mask_tests, run_all_image_bin_tests
 use simple_segmentation_tester,               only: run_all_segmentation_tests
@@ -103,18 +103,18 @@ use simple_volpft_symsrch,                    only: run_all_volpft_symsrch_tests
 use simple_fsc_tester,                        only: run_all_fsc_tests
 use simple_halfmap_diagnostics_tester,        only: run_all_halfmap_diagnostics_tests
 use simple_nu_state_filter_tester,            only: test_nu_envelope_fallback, test_density_cutoff_taper
-use simple_nu_filter,                         only: run_all_nu_filter_tests
+use simple_nu_filter,                         only: run_all_nu_filter_tests, run_all_nu_filter_lib_tests
 use simple_halfmap_enhancer_tester,           only: run_all_halfmap_enhancer_tests
 use simple_solve3D_addon_report,              only: run_all_solve3D_addon_dock_tests
 use simple_rec_halfset_tester,                only: run_all_rec_halfset_tests
 use simple_rec_sparse_tester,                 only: run_all_rec_sparse_tests
 use simple_rec_atomic_prior,                  only: run_all_rec_atomic_prior_tests
 use simple_rec_lattice_tester,                only: run_all_rec_lattice_tests
-use simple_reconstructor,                     only: run_all_reconstructor_tests
+use simple_reconstructor,                     only: run_all_reconstructor_tests, run_all_reconstructor_lib_tests
 use simple_wave_field_tester,                 only: run_all_wave_field_tests
 use simple_wave_imaging_tester,               only: run_all_wave_imaging_tests
 use simple_wave_multislice_tester,            only: run_all_wave_multislice_tests
-use simple_wave_projector,                    only: run_all_wave_projector_tests
+use simple_wave_projector,                    only: run_all_wave_projector_tests, run_all_wave_projector_lib_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
 use simple_polarft_match_tester,              only: run_all_polarft_match_tests
@@ -126,14 +126,14 @@ use simple_projector_device_tester,           only: run_all_projector_device_tes
 use simple_polarft_cont_calc,                 only: run_gpu_view_tests
 use simple_compute_route_tester,              only: run_all_compute_route_tests, test_gpu_node
 use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
-use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
+use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests, run_all_strategy3D_inplane_lib_tests
 use simple_refine3D_local_tester,             only: run_all_refine3D_local_tests, test_registration_pass_skips
 use simple_refine3D_startup,                  only: run_all_refine3D_startup_tests
 use simple_strategy3D_cont_tester,            only: run_all_strategy3D_cont_tests
 use simple_convergence,                       only: run_all_convergence_tests
 use simple_strategy3D_cont_1jyx_tester,       only: run_all_strategy3D_cont_1jyx_tests
 use simple_cartesian_fourier_tester,          only: run_all_cartesian_fourier_tests
-use simple_cartft_calc,                       only: run_all_cartft_calc_tests
+use simple_cartft_calc,                       only: run_all_cartft_calc_tests, run_all_cartft_calc_lib_tests
 use simple_cartft_pose_opt,                   only: run_all_cartft_pose_opt_tests
 use simple_flex_pca_tester,                   only: run_all_flex_pca_tests, run_all_flex_pca_lib_tests
 use simple_flex_cls_expansion_tester,         only: run_all_flex_cls_expansion_tests
@@ -168,7 +168,7 @@ use simple_polar_student,                     only: run_all_polar_student_tests
 use simple_class_student,                     only: run_all_class_student_tests
 use simple_class_student_align_tester,        only: run_all_class_student_align_tests
 use simple_pose_student_align_tester,         only: run_all_pose_student_align_tests
-use simple_hhcnn,                             only: run_all_hhcnn_tests
+use simple_hhcnn,                             only: run_all_hhcnn_tests, run_all_hhcnn_lib_tests
 use simple_cavg_cnn,                          only: run_all_cavg_cnn_tests
 use simple_cavg_cnn_input,                    only: run_all_cavg_cnn_input_tests
 use simple_pose_student,                      only: run_all_pose_student_tests
@@ -211,7 +211,7 @@ use simple_stream_stage_solve3D,              only: run_all_stream_stage_solve3D
 use simple_stream_master_tester,              only: run_all_stream_master_tests, run_stream_heartbeat_tests
 use simple_stream_job_sets_tester,            only: run_all_stream_job_sets_tests
 use simple_stream_meta_plots_tester,          only: run_all_stream_meta_plots_tests
-use simple_stream_watcher_tester,             only: run_all_stream_watcher_tests
+use simple_stream_watcher,                    only: run_all_stream_watcher_tests
 use simple_dose_filter3D_tester,              only: run_all_dose_filter3D_tests
 use simple_dose_series_manifest_tester,       only: run_all_dose_series_manifest_tests
 use simple_fractionate_model_strategy,        only: run_all_fractionate_model_tests, run_all_fractionate_model_lib_tests
@@ -591,7 +591,8 @@ contains
     end subroutine suites_pftc_align2D3D
 
     ! nightly: the polar matching tests too heavy for the fast gate: the dense table's fill on the matching device's
-    ! stand-in against its block fill and on the GPU, the reference against the host, the device's stages on the GPU
+    ! stand-in against its block fill and on the GPU, the reference against the host, the device's stages on the GPU,
+    ! the nearest-direction table on production-sized grids, the pose network's toy problem
     subroutine suites_lib_polar_matching( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
@@ -600,6 +601,8 @@ contains
         call add_suite(s, n, 'matching device matrix', run_all_polarft_match_device_matrix_tests)
         call add_suite(s, n, 'particle preparation matrix', run_all_ptcl_prep_matrix_tests)
         call add_suite(s, n, 'insertion device matrix', run_all_rec_insert_device_matrix_tests)
+        call add_suite(s, n, 'nearest direction table', run_all_strategy3D_inplane_lib_tests)
+        call add_suite(s, n, 'HHCNN toy problem',       run_all_hhcnn_lib_tests)
     end subroutine suites_lib_polar_matching
 
     ! the Cartesian (continuous) 3D registration: the neutral Cartesian Fourier layer (shared
@@ -620,11 +623,12 @@ contains
     end subroutine suites_cart_align3D
 
     ! nightly: 1 000 simulated 1JYX particles through the Cartesian 3D strategy under both
-    ! objectives at lp 8 A and 4 A, minutes
+    ! objectives at lp 8 A and 4 A, minutes; the calculator's single-precision kernels on every seed
     subroutine suites_lib_cart_align3D( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         call add_suite(s, n, 'pose 1JYX recovery', run_all_strategy3D_cont_1jyx_tests)
+        call add_suite(s, n, 'single-precision kernel seeds', run_all_cartft_calc_lib_tests)
     end subroutine suites_lib_cart_align3D
 
     ! SINGLE (nanoparticles, atomic models): the atoms module, the C-alpha candidate search, the
@@ -723,7 +727,7 @@ contains
         call add_suite(s, n, 'flex cls_expansion kernel', run_all_flex_cls_kernel_tests)
     end subroutine suites_heterogeneity
 
-    ! nightly: application-level two-state phantom, deconvolution of 20000 particles at realistic
+    ! nightly: application-level two-state phantom, deconvolution of 4000 and of 20000 particles at realistic
     ! noise, the PCG M-step operator at box 64, and the twelve-setting PCG solve sweep at box 32
     subroutine suites_lib_heterogeneity( s, n )
         type(unit_suite), intent(inout) :: s(:)
@@ -750,6 +754,10 @@ contains
         call add_suite(s, n, 'dose filter3D',           run_all_dose_filter3D_tests)
         call add_suite(s, n, 'wave reconstruction',  run_all_rec3D_wave_lib_tests)
         call add_suite(s, n, 'volume programs',      run_all_volops_lib_tests)
+        call add_suite(s, n, 'NU label field repeats', run_all_nu_filter_lib_tests)
+        call add_suite(s, n, 'wave projector teams',  run_all_wave_projector_lib_tests)
+        call add_suite(s, n, 'dose series exposure errors', run_all_dose_series_lib_tests)
+        call add_suite(s, n, 'batch accumulation teams', run_all_reconstructor_lib_tests)
     end subroutine suites_lib_reconstruction
 
     subroutine add_suite( s, n, name, proc, with_arg )

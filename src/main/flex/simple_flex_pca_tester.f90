@@ -45,11 +45,12 @@ contains
         call test_prune_states()
         call test_assign_directions()
         call test_state_weights()
-        call test_deconvolution(4000, 0.5d0, 5.d0)
     end subroutine run_all_flex_pca_tests
 
+    ! the deconvolution at the smallest n whose K ladder reaches 2 (min(4, n/2000)), and at realistic noise
     subroutine run_all_flex_pca_lib_tests()
         write(*,'(A)') '**** running all flex_pca library tests ****'
+        call test_deconvolution(4000, 0.5d0, 5.d0)
         call test_deconvolution(20000, 2.d0, 20.d0)
     end subroutine run_all_flex_pca_lib_tests
 

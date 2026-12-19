@@ -43,8 +43,12 @@ contains
         call test_tiled_blocks()
         call test_init_templates_team()
         call test_weights_roundtrip()
-        call test_toy_problem()
     end subroutine run_all_hhcnn_tests
+
+    module subroutine run_all_hhcnn_lib_tests()
+        write(*,'(A)') '**** running all hhcnn library tests ****'
+        call test_toy_problem()
+    end subroutine run_all_hhcnn_lib_tests
 
     ! Two tilted planes share their first basis vector. Sample an analytic Hermitian
     ! transform in each plane; changing any other ray cannot move that line's features.
@@ -413,6 +417,7 @@ contains
         real(sp),            allocatable         :: xb(:,:,:,:), gb(:,:), sb(:), tb(:,:)
         type(hhcnn) :: net
         real(sp)    :: x(T_PFTSZ, T_NK, 2), xm(T_PFTSZ, T_NK, 2), g(T_NK), side, s0(T_NCLS), s1(T_NCLS), smx, loss, fm
+        real(sp)    :: loss_first
         integer     :: r0(T_NCLS), r1(T_NCLS), ia, b, ic, istep, nrots, nsteps_psi, nchk
         logical     :: refl0(T_NCLS), ok_rot
         write(*,'(A)') 'test_mirror_invariance'
@@ -475,8 +480,10 @@ contains
         enddo
         do istep = 1,5
             call net%train_batch(NB, xb, gb, sb, tb, 1.e-2, 1.e-5, loss, fm)
+            if( istep == 1 ) loss_first = loss
         enddo
         call assert_true(kernels_symmetric(net), 'training keeps the kernels symmetric, bit for bit')
+        call assert_true(loss < loss_first, 'training steps on one batch lower its loss')
         call calc%kill
         call cline%kill
         call net%kill

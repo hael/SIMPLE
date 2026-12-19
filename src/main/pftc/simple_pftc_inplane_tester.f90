@@ -182,7 +182,7 @@ contains
     ! route with the median seconds per solve (reported, not gated)
     subroutine test_lm_solver_comparison()
         use simple_stat, only: median
-        integer,           parameter   :: NTIME = 20
+        integer,           parameter   :: NTIME = 1
         type(builder),     target      :: b
         type(parameters),  target      :: p
         character(len=6),  parameter   :: SOLVERS(2) = ['lbfgsb', 'lm    ']

@@ -712,7 +712,6 @@ digraph module_graph {
   "simple_stream_tester";
   "simple_stream_utils";
   "simple_stream_watcher";
-  "simple_stream_watcher_tester";
   "simple_string";
   "simple_string_tester";
   "simple_string_utils";
@@ -2118,7 +2117,7 @@ digraph module_graph {
   "simple_commanders_test_class" -> "simple_stream_stage_sieve";
   "simple_commanders_test_class" -> "simple_stream_stage_solve3d";
   "simple_commanders_test_class" -> "simple_stream_tester";
-  "simple_commanders_test_class" -> "simple_stream_watcher_tester";
+  "simple_commanders_test_class" -> "simple_stream_watcher";
   "simple_commanders_test_class" -> "simple_string_tester";
   "simple_commanders_test_class" -> "simple_sym_tester";
   "simple_commanders_test_class" -> "simple_syslib_tester";
@@ -6468,6 +6467,7 @@ digraph module_graph {
   "simple_strategy3D_cont_tester" -> "simple_test_sigma2_fixture";
   "simple_strategy3D_cont_tester" -> "simple_test_utils";
   "simple_strategy3D_cont_tester" -> "simple_type_defs";
+  "simple_strategy3D_cont_tester" -> "unix";
   "simple_strategy3D_eval" -> "simple_builder";
   "simple_strategy3D_eval" -> "simple_core_module_api";
   "simple_strategy3D_eval" -> "simple_oris";
@@ -7180,11 +7180,7 @@ digraph module_graph {
   "simple_stream_utils" -> "simple_syslib";
   "simple_stream_watcher" -> "simple_core_module_api";
   "simple_stream_watcher" -> "simple_progress";
-  "simple_stream_watcher_tester" -> "simple_fileio";
-  "simple_stream_watcher_tester" -> "simple_stream_watcher";
-  "simple_stream_watcher_tester" -> "simple_string";
-  "simple_stream_watcher_tester" -> "simple_string_utils";
-  "simple_stream_watcher_tester" -> "simple_test_utils";
+  "simple_stream_watcher" -> "simple_test_utils";
   "simple_string" -> "simple_defs";
   "simple_string" -> "simple_defs_string";
   "simple_string" -> "simple_error";

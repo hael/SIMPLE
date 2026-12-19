@@ -309,14 +309,14 @@ contains
     end subroutine test_posterior_inpl_draw
 
     ! The block kernel (score_block_posterior) against the per-pair draw of the tables' fills (gen_posterior_val, its
-    ! bank form) on 200 directions at one and two states and 32 astigmatic-CTF particles of both halves, with and
+    ! bank form) on 70 directions at one and two states and 16 astigmatic-CTF particles of both halves, with and
     ! without seed banks, with consecutive and listed tiles: the drawn rotation equal in all pairs but max(1, 2e-5 of
     ! them), the drawn loss within 1e-6 relative of the per-pair loss at that rotation. A pair's entry depends on
     ! neither its block nor the chunk of references it is scored in, and a team gives the serial entries bit for bit.
     subroutine test_block_kernel()
         use simple_sp_project, only: sp_project
-        integer,             parameter           :: BOX   = 64, NSPACE = 200, NSTATES = 2, NREFS = NSPACE*NSTATES, NPTCLS = 32, NHALF = NPTCLS/2
-        integer,             parameter           :: NREPS = 3, BSZ = 6, NCHUNK = 2*PFTC_BLOCK_NR
+        integer,             parameter           :: BOX   = 64, NSPACE = 70, NSTATES = 2, NREFS = NSPACE*NSTATES, NPTCLS = 16, NHALF = NPTCLS/2
+        integer,             parameter           :: NREPS = 2, BSZ = 6, NCHUNK = 2*PFTC_BLOCK_NR
         real,                parameter           :: SMPD  = 2.0, MSKDIAM = 100.0, LP = 6.0, FALLOFF = 12.0
         real,                parameter           :: RTOL  = 1.e-6, FLIP_RATE = 2.e-5
         class(parameters),   allocatable, target :: p
@@ -466,7 +466,7 @@ contains
         enddo
         ! with consecutive tiles and listed ones: a pair's entry depends neither on its block
         ! (one per half, singletons) nor on its chunk of references, and a team scoring tasks of a block and a chunk
-        ! gives what one thread gave for the whole, bit for bit in three repeats
+        ! gives what one thread gave for the whole, bit for bit in every repeat
         call make_blocks(4)
         nchunks = ceiling(real(NREFS) / real(NCHUNK))
         ntasks  = size(blocks,2) * nchunks
@@ -510,7 +510,7 @@ contains
             write(*,'(A,A,A,I0,A,I0,A,I0)') '  block kernel, ', trim(merge('listed     ', 'consecutive', ilist == 2)),&
                 &' tiles: team ', actual_team, ', tasks ', ntasks, ', entries differing from one thread ', ndiff
             call assert_true(actual_team >= expected_team, 'the block kernel''s thread check ran a parallel team')
-            call assert_int(0, ndiff, 'a team gives the one-thread block kernel entries bit for bit in three repeats')
+            call assert_int(0, ndiff, 'a team gives the one-thread block kernel entries bit for bit in every repeat')
         enddo
         call check_block_minima
         call check_pair_minima

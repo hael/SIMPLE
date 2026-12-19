@@ -6,6 +6,7 @@ implicit none
 
 public :: stream_watcher
 public :: workout_directory_structure, sniff_folders_SJ
+public :: run_all_stream_watcher_tests
 private
 #include "simple_local_flags.inc"
 
@@ -46,6 +47,12 @@ end type
 interface stream_watcher
     module procedure constructor
 end interface stream_watcher
+
+interface
+    ! white-box tests (submodule simple_stream_watcher_tester, built only with BUILD_TESTS=ON)
+    module subroutine run_all_stream_watcher_tests()
+    end subroutine run_all_stream_watcher_tests
+end interface
 
 contains
 

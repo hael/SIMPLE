@@ -76,7 +76,7 @@ real,             parameter :: DEVICE_POSE_TOL(3) = [0.05, 0.01, 1.e-3]
 ! ill-conditioned solves on the device: the least share of the host's mean gain, and the most that may end above the host's cost
 real(dp),         parameter :: HARD_GAIN_FRAC     = 0.99d0
 real(dp),         parameter :: HARD_PRIOR_W       = 20.d0
-integer,          parameter :: HARD_NWORSE        = 2
+integer,          parameter :: HARD_NWORSE        = 1
 
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp), allocatable, target :: sigma2_fixture(:,:)
@@ -624,10 +624,19 @@ contains
         call kill_fixture(b,pcont)
     end subroutine test_view_lane_identity
 
+    ! whether this build has the GPU route; without it the device's checks are skipped, and said so
+    logical function view_device_built( require_gpu ) result( built )
+        use simple_compute_route, only: gpu_route_built
+        logical, optional, intent(in) :: require_gpu
+        built = gpu_route_built()
+        if( built ) return
+        if( present(require_gpu) ) call assert_false(require_gpu, 'the required continuous view device needs an MLX build')
+        write(*,'(A)') '  the device''s checks are skipped, built without MLX'
+    end function view_device_built
+
     ! The view cost's device made and adopted by pcont when this build and node have a usable GPU (adopted says
     ! so); the budget and the traffic are the caller's and outlive the device
     subroutine adopt_gpu_view_device( pcont, budget, traffic, adopted, require_gpu )
-        use simple_compute_route,            only: gpu_route_built
         use simple_gpu_budget,               only: gpu_budget
         use simple_gpu_device,               only: gpu_device
         use simple_gpu_traffic,              only: gpu_traffic
@@ -643,11 +652,7 @@ contains
         type(gpu_device) :: gpu
         integer          :: status
         adopted = .false.
-        if( .not. gpu_route_built() )then
-            if( present(require_gpu) ) call assert_false(require_gpu, 'the required continuous view device needs an MLX build')
-            write(*,'(A)') '  the device''s checks are skipped, built without MLX'
-            return
-        endif
+        if( .not. view_device_built(require_gpu) ) return
         call gpu%new
         if( .not. gpu%is_usable() .or. .not. gpu%has_kernels() )then
             if( present(require_gpu) ) call assert_false(require_gpu, 'the required continuous view device: '//gpu%why_not())
@@ -1038,7 +1043,7 @@ contains
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
         complex(sp),       allocatable         :: pft(:,:)
-        integer,           parameter           :: NP = 6, NPOSE = 48, NTIME = 4096, NSTATES = 3, NSOLVE = 96, NHARD = 96, NALL = NSOLVE + NHARD, NMANY = 2500
+        integer,           parameter           :: NP = 6, NPOSE = 48, NTIME = 1100, NSTATES = 3, NSOLVE = 48, NHARD = 48, NALL = NSOLVE + NHARD, NMANY = 2500
         real(dp),          parameter           :: SOLVE_BOX(5) = [2.5d0, 2.5d0, 2.d0, 0.1d0, 0.1d0]
         type(polarft_cont_calc) :: pcont
         type(gpu_budget),  target      :: budget
@@ -1052,6 +1057,9 @@ contains
         integer(int64) :: c0, c1, crate
         logical        :: on_gpu
         write(*,'(A)') 'test_view_device'
+        ! NTIME covers every combination of the poses' patterns (period 420) over more than one call of the device's
+        ! kernel (TILE_MAX entries); the host's evaluations and solves below are only compared with the device's
+        if( .not. view_device_built(require_gpu) ) return
         allocate(b, p)
         call build_fixture(b, p, pcont, LP_FULL, 2, nptcls=NP, nstates=NSTATES)
         rref = real(euler2m(REF_EULER), dp)

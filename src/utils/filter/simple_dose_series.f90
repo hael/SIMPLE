@@ -12,7 +12,7 @@ implicit none
 #include "simple_local_flags.inc"
 
 public :: dose_series, shell_independence, shell_correlation, DOSE_WEIGHTS_MODEL, DOSE_WEIGHTS_CONTROL, DOSE_WEIGHTS_FLAT
-public :: run_all_dose_series_tests
+public :: run_all_dose_series_tests, run_all_dose_series_lib_tests
 public :: line_tau2
 private
 
@@ -123,6 +123,8 @@ interface
     ! white-box tests (submodule simple_dose_series_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_dose_series_tests()
     end subroutine run_all_dose_series_tests
+    module subroutine run_all_dose_series_lib_tests()
+    end subroutine run_all_dose_series_lib_tests
 end interface
 
 contains

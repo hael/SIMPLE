@@ -23,7 +23,9 @@ integer, parameter :: BOX  = 120
 real,    parameter :: SMPD = 0.358
 integer, parameter :: FH         = 18, FK = 12 ! the fringe wave vector (shell 22, 1.99 A at this box)
 integer, parameter :: KIND_NOISE = 0, KIND_LATTICE = 1, KIND_LOWPASS = 2
-integer(kind=8) :: rng_state = 20261028_8
+integer(kind=8)            :: rng_state = 20261028_8
+! the cases' lattice at BOX and SMPD, built once (its sphere-model bank is the costly part), killed at the end
+type(cavg_quality_lattice) :: lat_box
 
 ! a model read from fname, which must stop (a list one value short of the bank)
 type, extends(forked_process) :: model_reader
@@ -48,7 +50,15 @@ contains
         call test_team_identity()
         call test_model_file_round_trips()
         call test_table_round_trip_learn()
+        call lat_box%kill
     end subroutine run_all_cavg_quality_lattice_tests
+
+    ! a copy of the lattice at BOX and SMPD
+    subroutine get_lattice( lat )
+        type(cavg_quality_lattice), intent(inout) :: lat
+        if( .not. lat_box%exists ) call lat_box%new(BOX, SMPD)
+        lat = lat_box
+    end subroutine get_lattice
 
     ! the cryo-EM contexts keep their fourteen features; nano has the six lattice features
     subroutine test_bank_by_context()
@@ -78,7 +88,7 @@ contains
         call make_cavg(imgs(1), KIND_LATTICE, 35., 0.3)
         call make_cavg(imgs(2), KIND_LOWPASS, 35., 0.3)
         call make_cavg(imgs(3), KIND_NOISE,   35., 0.3)
-        call lat%new(BOX, SMPD)
+        call get_lattice(lat)
         call lat%extract(imgs, [.true., .true., .true.], raw, blank)
         call assert_false(any(blank), 'no blank class')
         call assert_true(raw(1,LAT_LATTICE_PEAK) > raw(3,LAT_LATTICE_PEAK) + 0.5, 'lattice above noise')
@@ -314,7 +324,7 @@ contains
         write(*,'(A)') 'test_diameter_calibration'
         call make_cavg(imgs(1), KIND_LATTICE, 35., 0.02, sphere=.true.)
         call make_cavg(imgs(2), KIND_LATTICE, 35., 0.02)
-        call lat%new(BOX, SMPD)
+        call get_lattice(lat)
         call lat%extract(imgs, [.true., .true.], raw, blank)
         write(*,'(A,2F8.2)') 'spot_diam sphere / disc (A): ', raw(1,LAT_SPOT_DIAM), raw(2,LAT_SPOT_DIAM)
         call assert_real(25., raw(1,LAT_SPOT_DIAM), 2.5, 'sphere diameter within 10%')
@@ -332,7 +342,7 @@ contains
         write(*,'(A)') 'test_spot_arc_straight_bent'
         call make_cavg(imgs(1), KIND_LATTICE, 35., 0.02)
         call make_cavg(imgs(2), KIND_LATTICE, 35., 0.02, bent=.true.)
-        call lat%new(BOX, SMPD)
+        call get_lattice(lat)
         call lat%extract(imgs, [.true., .true.], raw, blank)
         write(*,'(A,2F8.3)') 'spot_arc straight / bent: ', raw(1,LAT_SPOT_ARC), raw(2,LAT_SPOT_ARC)
         call assert_true(raw(2,LAT_SPOT_ARC) > raw(1,LAT_SPOT_ARC) + 0.1, 'bent fringes widen the spot along the ring')
@@ -350,7 +360,7 @@ contains
         write(*,'(A)') 'test_band_presence_unmasked'
         call make_cavg(imgs(1), KIND_LATTICE, 25., 0.05)
         call make_cavg(imgs(2), KIND_LATTICE, 25., 0.05, ring=.true.)
-        call lat%new(BOX, SMPD)
+        call get_lattice(lat)
         call lat%extract(imgs, [.true., .true.], raw, blank)
         call assert_true(raw(1,LAT_BAND_PRESENCE) > 0.3,  'central lattice: positive presence')
         call assert_true(raw(2,LAT_BAND_PRESENCE) < -0.3, 'lattice ring: negative presence')
@@ -372,7 +382,7 @@ contains
         do i = 1, N
             call make_cavg(imgs(i), merge(KIND_LATTICE, KIND_NOISE, mod(i,2) == 0), 35., 0.3)
         end do
-        call lat%new(BOX, SMPD)
+        call get_lattice(lat)
         nthr = 1
         !$ nthr = omp_get_max_threads()
         !$ call omp_set_num_threads(1)

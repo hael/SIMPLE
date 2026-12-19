@@ -19,7 +19,7 @@ private
 #include "simple_local_flags.inc"
 
 public :: wave_projector
-public :: run_all_wave_projector_tests
+public :: run_all_wave_projector_tests, run_all_wave_projector_lib_tests
 
 ! one thread's work arrays of a pass, allocated once (the cubes only for multislice, ct only for line_losses)
 type :: pass_work
@@ -97,6 +97,8 @@ interface
     ! white-box tests (submodule simple_wave_projector_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_wave_projector_tests()
     end subroutine run_all_wave_projector_tests
+    module subroutine run_all_wave_projector_lib_tests()
+    end subroutine run_all_wave_projector_lib_tests
 end interface
 
 contains

@@ -56,6 +56,9 @@ contains
         type(pftc_planted_spec) :: spec
         write(*,'(A)') '**** running all polar reference tests ****'
         call test_case(spec, 'cropped, two states, 224 rotations')
+        ! the planted errors act on every pair: two references and a particle in each half show them
+        spec%nspace = 2
+        spec%nptcls = 2
         call test_plants(spec)
         call test_polarize()
         call test_insert('c1')

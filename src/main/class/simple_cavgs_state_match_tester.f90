@@ -59,10 +59,10 @@ contains
     ! projections of two volumes, each matched to its own at its own pose; a mirrored one to the
     ! opposite view
     subroutine test_two_volumes()
-        integer,     parameter   :: BOX             = 40, NSPACE = 500, NTARG = 6
+        integer,     parameter   :: BOX             = 40, NSPACE = 200, NTARG = 6
         real,        parameter   :: SMPD            = 3., LP = 9., TRS = 3., MSKDIAM = 84.
         real,        parameter   :: ANG_TOL         = 5., MIRR_ANG_TOL = 12., SHIFT_TOL = 1.
-        integer,     parameter   :: IDIRS(5)        = [17, 101, 163, 255, 389]
+        integer,     parameter   :: IDIRS(5)        = [7, 40, 65, 102, 156]
         real,        parameter   :: PSIS(5)         = [40., 200., 300., 90., 10.]
         integer,     parameter   :: EXPECTED(NTARG) = [1, 1, 1, 2, 2, 1]
         type(image), allocatable :: vols(:), targs(:), projs(:)

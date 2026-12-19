@@ -16,9 +16,10 @@ use simple_qsys_job_record, only: cancel_unfinished_jobs, job_left_unfinished, f
 use simple_test_utils
 implicit none
 
-integer, parameter :: NPARTS  = 4   ! partitions
-integer, parameter :: NPTCLS  = 100 ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
-integer, parameter :: NCUNITS = 2   ! computing units (< NPARTS)
+integer,        parameter :: NPARTS       = 4           ! partitions
+integer,        parameter :: NPTCLS       = 100         ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
+integer,        parameter :: NCUNITS      = 2           ! computing units (< NPARTS)
+integer(c_int), parameter :: PART_POLL_US = 20000_c_int ! the stand-in parts' scheduler and checks pause 20 ms
 
 contains
 
@@ -186,9 +187,9 @@ contains
         call assert_true(all(done), 'every part is seen finished before the deadline')
         call assert_int(0, size(failed), 'no part failed')
         ! a script writes its exit status after the program that left the sentinel has ended
-        do it = 1, 50
+        do it = 1, 250 ! five seconds
             if( all([(file_exists('EXIT_CODE_JOB_'//int2str(ip)), ip = 1, NPARTS)]) ) exit
-            rc = c_usleep(100000_c_int)
+            rc = c_usleep(PART_POLL_US)
         end do
         l_ranges  = .true.
         l_records = .true.
@@ -241,11 +242,11 @@ contains
         call assert_false(file_exists(JOB_FINISHED_FBODY//'3'), 'it left no sentinel')
         call assert_false(done(3), 'and is not done')
         ! the parts still running end before the fixture goes
-        do it = 1, 100
+        do it = 1, 500 ! ten seconds
             call ctrl%get_jobs_status(done, submitted)
             failed = ctrl%failed_parts()
             if( count(submitted .and. .not. done) == 1 ) exit
-            rc = c_usleep(100000_c_int)
+            rc = c_usleep(PART_POLL_US)
         end do
         call assert_int(1, count(submitted .and. .not. done), 'every other submitted part finished')
         CWD_GLOB = cwd_glob_saved
@@ -264,7 +265,7 @@ contains
         type(string),         intent(in)          :: root
         logical, allocatable, intent(inout)       :: done(:), submitted(:)
         integer, allocatable, intent(inout)       :: failed(:)
-        integer, parameter :: DEADLINE_POLLS = 300
+        integer, parameter :: DEADLINE_POLLS = 1500 ! thirty seconds
         type(chash)    :: job_descr, q_descr
         type(string)   :: stand_in
         integer        :: funit, it, ios
@@ -275,7 +276,7 @@ contains
         write(funit,'(a)') 'part=""; for a in "$@"; do case "$a" in part=*) part="${a#part=}";; esac; done'
         write(funit,'(a)') 'echo "start $part $(date +%s.%N)" >> part_times.txt'
         write(funit,'(a)') 'echo "$*" > "args_part$part.txt"'
-        write(funit,'(a)') 'sleep 0.3'
+        write(funit,'(a)') 'sleep 0.1'
         write(funit,'(a)') 'if [ -f fail_part.txt ] && [ "$(cat fail_part.txt)" = "$part" ]; then '//&
             &'echo "end $part $(date +%s.%N)" >> part_times.txt; exit 3; fi'
         write(funit,'(a)') 'touch "'//JOB_FINISHED_FBODY//'$part"'
@@ -297,7 +298,7 @@ contains
             call ctrl%get_jobs_status(done, submitted)
             if( all(done) .or. size(failed) > 0 ) exit
             call ctrl%submit_scripts
-            rc = c_usleep(100000_c_int)
+            rc = c_usleep(PART_POLL_US)
         end do
         call job_descr%kill
         call q_descr%kill

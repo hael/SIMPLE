@@ -25,6 +25,7 @@ integer,          parameter :: EXEC_QUEUED      = 0, EXEC_RUNNING = 1, EXEC_PASS
 integer,          parameter :: EXEC_NOT_RUN     = 5      ! never started: the dispatcher was interrupted first
 integer,          parameter :: EXEC_INTERRUPTED = 6      ! stopped because the dispatcher was interrupted (no verdict)
 integer,          parameter :: POLL_US          = 200000 ! poll interval of the children (microseconds)
+integer,          parameter :: POLL_FIRST_US    = 1000   ! the first pause after a child starts or ends, doubled up to POLL_US
 real,             parameter :: SAMPLE_S         = 1.     ! interval of the CPU and memory samples (seconds)
 character(len=*), parameter :: MARKER           = 'SIMPLE_TEST_EXECUTION' ! <dispatcher pid>.<run>.<execution index>
 
@@ -167,7 +168,7 @@ contains
         integer(int64),       allocatable :: prev_ns(:)
         type(cmdline)  :: cline
         integer(int64) :: t_now, t_last_sample, rate
-        integer        :: i, inext, nrunning, in_use, rc
+        integer        :: i, inext, nrunning, in_use, rc, pause_us
         real           :: mem_budget, disk_budget, mem_in_use, disk_started
         type(c_funptr) :: prev_int, prev_term, prev_hup, prev
         l_interrupted = .false.
@@ -198,6 +199,7 @@ contains
         call system_clock(t_last_sample, rate)
         ! No execution has started yet. Its first CPU sample counts from zero.
         allocate(prev_pid(0), prev_ns(0))
+        pause_us = POLL_FIRST_US
         do
             ! start what fits
             if( .not. l_interrupted )then
@@ -209,6 +211,7 @@ contains
                         &mem_budget - mem_in_use, disk_budget - disk_started, nrunning)
                     if( inext == 0 ) exit
                     call start_execution(inext)
+                    pause_us = POLL_FIRST_US
                 enddo
             endif
             ! poll the running children
@@ -223,6 +226,7 @@ contains
                 endif
                 if( children(i)%status() /= FORK_STATUS_RUNNING )then
                     call finish_execution(i)
+                    pause_us = POLL_FIRST_US
                     cycle
                 endif
                 if( self%execs(i)%deadline > 0 .and. .not. l_term(i) )then
@@ -264,7 +268,8 @@ contains
                 enddo
             endif
             if( .not. any(queued) .and. .not. any(self%execs(1:self%nexecs)%state == EXEC_RUNNING) ) exit
-            rc = c_usleep(POLL_US)
+            rc       = c_usleep(pause_us)
+            pause_us = min(2 * pause_us, POLL_US)
         enddo
         prev = c_signal(SIGINT,  prev_int)
         prev = c_signal(SIGTERM, prev_term)

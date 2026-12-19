@@ -194,11 +194,13 @@ contains
     ! Relay a real invalid-width worker exit through the production queue status boundary.
     ! The master must stop before merge; a watchdog makes a missed failure a bounded test.
     subroutine test_prior_master_failure()
+        use simple_posix, only: c_usleep
+        integer,        parameter   :: NPOLLS = 1000, POLL_US = 10000 ! ten seconds in all
         class(cmdline), allocatable :: cline
         type(invalid_prior_width_child)  :: worker
         type(prior_failure_master_child) :: master
         type(string)                     :: saved, root
-        integer                          :: nfail0, unit, i, state
+        integer                          :: nfail0, unit, i, state, rc
         logical                          :: merged, timed_out
         nfail0 = tests_failed
         call enter_fixture('prior_master_failure', saved, root)
@@ -213,13 +215,13 @@ contains
         call worker%destroy
         call master%start(name=string('PRIOR_FAILED_MASTER'))
         timed_out = .true.
-        do i = 1, 10
+        do i = 1, NPOLLS
             state = master%status()
             if( state /= FORK_STATUS_RUNNING )then
                 timed_out = .false.
                 exit
             endif
-            call sleep(1)
+            rc = c_usleep(POLL_US)
         end do
         if( timed_out ) call master%kill()
         call master%await_final_status()
