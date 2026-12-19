@@ -610,10 +610,10 @@ contains
         integer, allocatable :: relabel(:), head(:), tail(:), next_lbl(:), label_map(:), order(:)
         real,    allocatable :: centroids_sorted(:)
         integer, allocatable :: populations_sorted(:)
-        real    :: d, best_d
-        integer :: N, i, j, k, best_j, ncls, cnt
-        real    :: t_all0, t_all1, t_stage0, t_stage1
-        real    :: t_pair, t_init, t_merge, t_compact, t_final
+        real     :: d, best_d
+        integer  :: N, i, j, k, best_j, ncls, cnt
+        real(dp) :: t_all0, t_all1, t_stage0, t_stage1
+        real(dp) :: t_pair, t_init, t_merge, t_compact, t_final
         N = size(vec)
         t_pair    = 0.
         t_init    = 0.

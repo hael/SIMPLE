@@ -106,6 +106,18 @@ code; they cost nothing at run time.
 
 ### Build configuration
 
+- **Build for Linux and macOS.** SIMPLE uses the native POSIX file, process and
+  socket APIs. `cmake/CompilerConfig.cmake` rejects non-Unix targets and the
+  Cygwin and MSYS environments, which CMake also classifies as Unix.
+- **GNU Fortran with OpenMP is required.** The Fortran target carries the
+  OpenMP compile and runtime requirements. C and C++ helpers need no second
+  runtime. OpenBLAS uses the same OpenMP team with GCC and stays sequential
+  with other C compilers. SIMPLE uses 64-bit clock ticks and Unix timestamps.
+- **Respect explicit compilers.** Before `project()`, `AutoDetectGCC.cmake`
+  checks each candidate independently, prefers the newest GNU Fortran from
+  14.2 and looks for matching GCC and G++ in its directory. With a toolchain
+  file or explicit Fortran selection, CMake handles the choice. The hard
+  minimum for GNU Fortran is 14.0.
 - **One library target for SIMPLE.** Do not create additional targets for
   subsets of the sources (tests, vendored code, a subsystem) to give them
   different flags or to organize them; with the Make generator each new
@@ -121,9 +133,13 @@ code; they cost nothing at run time.
   allocatable arrays). A new global optimization flag needs a run-time
   benchmark that shows a gain worth its compile-time cost; `-funroll-loops`
   did not (see the evidence).
-- **Builds use a bounded job count.** The `compile_*.sh` scripts use the number
-  of available processors or `CMAKE_BUILD_PARALLEL_LEVEL` (`compile_clean.sh`
-  and `recompile.sh` also take `--jobs N`); never an unbounded `make -j`.
+- **Builds share one sequence.** `scripts/simple_build.sh` drives the Release,
+  Debug, NICE and incremental scripts. Check the tree before replacing a
+  build or compiling. A failed step stops the script with that step's status.
+  A fresh build always uses the checkout's `build/`. Only `recompile.sh`
+  accepts another configured directory.
+- **Builds use a bounded job count.** The four scripts take `--jobs N` or
+  `-j N`, then fall back to `CMAKE_BUILD_PARALLEL_LEVEL` or the available cores.
 - **Day-to-day builds may leave out the tests** (`./compile_clean.sh
   --exclude-tests`). Test code is about a fifth of the summed compile time.
   Builds that precede a commit include the tests and the fast gate.

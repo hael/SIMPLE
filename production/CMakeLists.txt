@@ -58,9 +58,7 @@ foreach(exe IN LISTS SIMPLE_EXECUTABLES)
             ${SIMPLELIB}
             ${SIMPLE_LIBRARIES}
     )
-    if( USE_OPENMP )
-      target_link_options(${exe} PUBLIC -fopenmp)
-    endif()
+    target_link_options(${exe} PRIVATE -fopenmp)
 endforeach()
 
 # GTK code in the library is reached from simple_viewer (select2D, pick_positions) and the GTK tester:

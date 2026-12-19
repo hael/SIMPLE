@@ -218,8 +218,8 @@ type :: stream_stage_initial_analysis
     logical                                    :: l_exists            = .false.
     ! preprocessing idle or stopped: when first seen (0: it is not), the last watch, whether that
     ! watch was capped, and whether every micrograph it will hand on is imported
-    integer                                    :: upstream_done_since = 0
-    integer                                    :: last_watch          = 0
+    integer(timer_int_kind)                    :: upstream_done_since = 0
+    integer(timer_int_kind)                    :: last_watch          = 0
     logical                                    :: l_watch_capped      = .false.
     logical                                    :: l_upstream_quiet    = .false.
     logical                                    :: l_final_wait_logged = .false.

@@ -757,6 +757,7 @@ digraph module_graph {
   "simple_tifflib";
   "simple_timer";
   "simple_timer_omp";
+  "simple_timer_tester";
   "simple_trail_chain_manifest";
   "simple_tseries_denoise";
   "simple_tseries_denoise_tester";
@@ -2152,6 +2153,7 @@ digraph module_graph {
   "simple_commanders_test_class" -> "simple_test_tools_tester";
   "simple_commanders_test_class" -> "simple_test_truth_metrics_tester";
   "simple_commanders_test_class" -> "simple_test_utils";
+  "simple_commanders_test_class" -> "simple_timer_tester";
   "simple_commanders_test_class" -> "simple_trail_chain_manifest";
   "simple_commanders_test_class" -> "simple_tseries_denoise_tester";
   "simple_commanders_test_class" -> "simple_tseries_prep4tracking_tester";
@@ -5167,6 +5169,7 @@ digraph module_graph {
   "simple_qsys_async_job" -> "simple_qsys_job_record";
   "simple_qsys_async_job" -> "simple_string";
   "simple_qsys_async_job" -> "simple_syslib";
+  "simple_qsys_async_job" -> "simple_timer";
   "simple_qsys_base" -> "simple_chash";
   "simple_qsys_base" -> "simple_string";
   "simple_qsys_ctrl" -> "simple_bench_io";
@@ -7457,9 +7460,14 @@ digraph module_graph {
   "simple_test_utils" -> "simple_string_utils";
   "simple_test_utils" -> "simple_syslib";
   "simple_tifflib" -> "iso_c_binding";
-  "simple_timer" -> "ifport";
+  "simple_timer" -> "iso_fortran_env";
   "simple_timer" -> "simple_defs";
+  "simple_timer_omp" -> "omp_lib";
   "simple_timer_omp" -> "simple_defs";
+  "simple_timer_tester" -> "iso_fortran_env";
+  "simple_timer_tester" -> "simple_defs";
+  "simple_timer_tester" -> "simple_test_utils";
+  "simple_timer_tester" -> "simple_timer";
   "simple_trail_chain_manifest" -> "simple_core_module_api";
   "simple_trail_chain_manifest" -> "simple_reconstructor";
   "simple_trail_chain_manifest" -> "simple_test_utils";

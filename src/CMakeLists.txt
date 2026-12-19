@@ -77,11 +77,7 @@ file(GLOB JSON_src               "extlibs/json/*.[Ff][90][08]")
 file(GLOB NETLIB_src             "extlibs/netlib/*.[Ff][90][08]")
 file(GLOB STARFILE_src           "extlibs/starfile/*.cpp")
 file(GLOB UNIX_src               "extlibs/unix/src/*.[Ff][90][08]")
-# the library's non-variadic C wrappers (c_fcntl, ...) are POSIX; Windows gets c_fcntl from
-# fileio/posix_stubs_win32.c instead
-if(NOT WIN32)
-    list(APPEND UNIX_src "extlibs/unix/src/unix_macro.c")
-endif()
+list(APPEND UNIX_src "extlibs/unix/src/unix_macro.c")
 file(GLOB CURL_src               "extlibs/curl/src/*.[Ff][90][08]" "extlibs/curl/src/*.c")
 file(GLOB CPLOT2D_src            "extlibs/CPlot2D/*.cpp" "extlibs/CPlot2D/*.[Ff][90][08]")
 file(GLOB_RECURSE UTILS_src      "utils/*.[Ff][90][08]")
@@ -126,7 +122,7 @@ set_source_files_properties(${SIMPLE_VENDOR_SOURCES} PROPERTIES COMPILE_OPTIONS 
 # Only GNU libgomp needs the loop-start lock on Apple silicon. Pixi's
 # libgomp.dylib points to LLVM libomp, which can wait for the team inside
 # loop start and deadlock if the other threads are waiting for the lock.
-if(APPLE AND USE_OPENMP AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
     set(_simple_gomp "${OpenMP_gomp_LIBRARY}")
     if(NOT _simple_gomp)
         execute_process(COMMAND "${CMAKE_Fortran_COMPILER}" -print-file-name=libgomp.dylib
@@ -136,12 +132,6 @@ if(APPLE AND USE_OPENMP AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
     if(_simple_gomp MATCHES "/libgomp([.][0-9]+)*[.]dylib$")
         list(APPEND UTILS_src "utils/parallel/simple_omp_loop_start.c")
     endif()
-endif()
-
-# Add Windows-only stubs
-if(WIN32)
-    list(APPEND FILEIO_src "fileio/symlink_stub.c")
-    list(APPEND FILEIO_src "fileio/posix_stubs_win32.c")
 endif()
 
 # Generated simple_args.f90
@@ -206,11 +196,7 @@ set_target_properties(${SIMPLELIB} PROPERTIES
     POSITION_INDEPENDENT_CODE ON
 )
 
-target_link_libraries(${SIMPLELIB}
-    PUBLIC
-        ${SIMPLE_LIBRARIES}
-        $<$<PLATFORM_ID:Windows>:ws2_32>
-)
+target_link_libraries(${SIMPLELIB} PUBLIC ${SIMPLE_LIBRARIES})
 # Attach mlx-fortran to each SIMPLE library so its consumers inherit matching Fortran modules.
 if(USE_MLX)
     target_link_libraries(${SIMPLELIB} PUBLIC mlxf::mlxf)

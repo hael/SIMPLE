@@ -95,16 +95,10 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def private_executable(build_dir: Path) -> Path:
-    suffix = ".exe" if sys.platform.startswith("win") else ""
-    return build_dir / "production" / f"simple_private_exec{suffix}"
-
-
 def production_executable(build_dir: Path, executable_name: str) -> Path:
-    suffix = ".exe" if sys.platform.startswith("win") else ""
     if executable_name == "all":
         executable_name = "simple_exec"
-    return build_dir / "production" / f"{executable_name}{suffix}"
+    return build_dir / "production" / executable_name
 
 
 def load_registry(executable: Path, timeout: float) -> tuple[str, dict[str, Any]]:
@@ -287,7 +281,7 @@ def render_review(registry: dict[str, Any], executable: Path, registry_output: P
 
 def main() -> int:
     args = parse_args()
-    executable = private_executable(args.build_dir)
+    executable = production_executable(args.build_dir, "simple_private_exec")
     if not args.build_dir.is_dir():
         print(f"error: build directory does not exist: {args.build_dir}", file=sys.stderr)
         return 2

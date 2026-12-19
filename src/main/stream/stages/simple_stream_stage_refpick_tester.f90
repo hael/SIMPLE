@@ -547,7 +547,7 @@ contains
         call assert_false(file_exists(STREAM_IDLE_MARKER),     'an earlier run''s idle marker is removed')
         call assert_false(file_exists(STREAM_FINISHED_MARKER), 'and its finished marker')
         call stage%update_idle_marker()
-        call assert_int(0, stage%upstream_done_since, 'preprocessing without a marker is not done')
+        call assert_true(stage%upstream_done_since == 0, 'preprocessing without a marker is not done')
         call simple_touch(UPSTREAM//'/'//STREAM_IDLE_MARKER)
         call stage%update_idle_marker()
         call assert_true(stage%upstream_done_since > 0,    'preprocessing''s idle marker is noted')
@@ -556,7 +556,7 @@ contains
         call del_file(UPSTREAM//'/'//STREAM_IDLE_MARKER)
         call stage%update_idle_marker()
         call assert_false(file_exists(STREAM_IDLE_MARKER), 'preprocessing active again: the idle marker goes')
-        call assert_int(0, stage%upstream_done_since,      'and the wait starts again')
+        call assert_true(stage%upstream_done_since == 0, 'and the wait starts again')
         call stage%kill
         call cline%kill
         call leave_fixture(cwd_saved, root, nfail0)

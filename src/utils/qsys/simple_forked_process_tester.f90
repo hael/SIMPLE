@@ -2,7 +2,7 @@
 ! Children run the default execute_test, which exits 0 on SIGTERM: terminate() must end in
 ! STOPPED, kill() (SIGKILL) in FAILED; a child with new_session leads its own process group.
 ! test_logfile_redirection hashes execute_test's sentinel line. test_fork_with_running_monitor
-! forks under a running memory monitor. Skipped on Windows.
+! forks under a running memory monitor.
 module simple_forked_process_tester
 use unix,                  only: c_pid_t, c_usleep, c_kill, c_int, SIGINT, SIGKILL
 use simple_forked_process, only: forked_process,         &
@@ -27,7 +27,6 @@ contains
 
     ! Run all forked_process unit tests in order.
     subroutine run_all_forked_process_tests()
-#if !defined(_WIN32)
         write(*,'(A)') '**** running all forked process tests ****'
         call test_start()
         call test_kill()
@@ -39,7 +38,6 @@ contains
         call test_destroy()
         call test_logfile_redirection()
         call test_fork_with_running_monitor()
-#endif
     end subroutine run_all_forked_process_tests
 
     ! Fork a process, let it run to completion, and verify it reaches STOPPED.

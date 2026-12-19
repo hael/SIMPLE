@@ -90,14 +90,6 @@ contains
         ! cmdline's defined assignment needs an allocated left-hand side
         if( .not. allocated(self%cline) ) allocate(self%cline)
         if( present(cline)   ) self%cline   = cline
-#if defined(_WIN32)
-        self%pid      = -1
-        self%running  = .false.
-        self%failed   = .false.
-        self%stopped  = .false.
-        self%skipped  = .true.
-        return
-#endif
         self%skipped = .false.
         ! what the parent has buffered would otherwise be written by the child too
         flush(logfhandle,   iostat=ios)

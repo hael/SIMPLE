@@ -150,9 +150,6 @@ contains
     subroutine test_simple_rmdir_symlinks()
         integer :: istat, i
         write(*,'(A)') 'test_simple_rmdir_symlinks'
-#if defined(_WIN32)
-        call assert_true(.true., 'rmdir symlinks: skipped on Windows')
-#else
         call simple_mkdir('tmp_syslib_target', verbose=.false.)
         call simple_touch('tmp_syslib_target/keep.txt')
         call simple_mkdir('tmp_syslib_remove', verbose=.false.)
@@ -193,7 +190,6 @@ contains
             call simple_rmdir('tmp_syslib_missing')
         enddo
         call simple_rmdir('tmp_syslib_target')
-#endif
     end subroutine test_simple_rmdir_symlinks
 
     !---------------- simple_rename + del_file ----------------
@@ -258,7 +254,6 @@ contains
         call assert_true(.not. file_exists(fname), 'rmfile: existing file removed')
         call simple_rmfile(fname, status=istat)
         call assert_int(0, istat, 'rmfile: missing file returns success')
-#if !defined(_WIN32)
         call syslib_symlink('missing_symlink_target.txt', fname)
         call assert_true(.not. file_exists(fname), 'rmfile: dangling link does not resolve')
         call simple_rmfile(fname, status=istat)
@@ -268,7 +263,6 @@ contains
         call assert_true(file_exists(fname), 'rmfile: dangling link directory entry was removed')
         call simple_rmfile(fname)
         call del_file('missing_symlink_target.txt')
-#endif
     end subroutine test_simple_rmfile
 
     !---------------- syslib_symlink ----------------
@@ -280,20 +274,16 @@ contains
         link   = 'symlink_link.txt'
         call simple_touch(target)
         call assert_true(file_exists(target), 'symlink: target exists')
-#if defined(_WIN32)
-        call assert_true(.true., 'symlink: skipped on Windows')
-#else
         call syslib_symlink(target, link)
         call assert_true(file_exists(link), 'symlink: link appears in filesystem')
         call del_file(link)
-#endif
         call del_file(target)
     end subroutine test_syslib_symlink
 
     !---------------- simple_file_stat ----------------
 
     subroutine test_simple_file_stat()
-        integer, allocatable :: buf(:)
+        integer(int64), allocatable :: buf(:)
         type(string) :: fname
         integer      :: istat
         write(*,'(A)') 'test_simple_file_stat'
@@ -303,6 +293,7 @@ contains
         call assert_int(0, istat, 'stat: simple_file_stat status')
         call assert_true(allocated(buf), 'stat: buffer allocated')
         call assert_int(13, size(buf), 'stat: buffer size 13')
+        call assert_int(64, storage_size(buf), 'stat: 64-bit file timestamps')
         if (allocated(buf)) deallocate(buf)
         call del_file(fname)
     end subroutine test_simple_file_stat
@@ -488,18 +479,10 @@ contains
     subroutine test_exec_cmdline()
         integer :: exitstat
         write(*,'(A)') 'test_exec_cmdline'
-#if defined(_WIN32)
-        call exec_cmdline('cmd /c exit 0', waitflag=.true., suppress_errors=.false., exitstat=exitstat)
-#else
         call exec_cmdline('true', waitflag=.true., suppress_errors=.false., exitstat=exitstat)
-#endif
         call assert_int(0, exitstat, 'exec_cmdline: success command exit status')
         ! Another command that writes a file
-#if defined(_WIN32)
-        call exec_cmdline('cmd /c echo hello > exec_test.txt', waitflag=.true., suppress_errors=.true., exitstat=exitstat)
-#else
         call exec_cmdline('echo hello > exec_test.txt', waitflag=.true., suppress_errors=.true., exitstat=exitstat)
-#endif
         call assert_true(file_exists('exec_test.txt'), 'exec_cmdline: created file')
         call del_file('exec_test.txt')
     end subroutine test_exec_cmdline
@@ -518,11 +501,7 @@ contains
         integer(c_int64_t) :: peak_rss
         write(*,'(A)') 'test_get_peak_rss_bytes'
         peak_rss = get_peak_rss_bytes()
-#if defined(_WIN32)
-        call assert_true(peak_rss == -1_c_int64_t, 'get_peak_rss_bytes: unsupported Windows sentinel')
-#else
         call assert_true(peak_rss > 0_c_int64_t, 'get_peak_rss_bytes: positive process high-water mark')
-#endif
     end subroutine test_get_peak_rss_bytes
 
     subroutine test_get_current_rss_bytes()
@@ -530,12 +509,8 @@ contains
         integer(c_int64_t) :: current_rss
         write(*,'(A)') 'test_get_current_rss_bytes'
         current_rss = get_current_rss_bytes()
-#if defined(_WIN32)
-        call assert_true(current_rss == -1_c_int64_t, 'get_current_rss_bytes: unsupported Windows sentinel')
-#else
         call assert_true(current_rss == -1_c_int64_t .or. current_rss > 0_c_int64_t, &
             &'get_current_rss_bytes: positive resident set or unsupported sentinel')
-#endif
     end subroutine test_get_current_rss_bytes
 
     !---------------- syslib_c2fortran_string ----------------

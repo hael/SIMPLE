@@ -5,6 +5,10 @@
 # ------------------------------------------------------------------------------
 # Basic compiler sanity checks
 # ------------------------------------------------------------------------------
+# CMake sets UNIX and CYGWIN for MSYS too.
+if(NOT UNIX OR CYGWIN)
+    message(FATAL_ERROR "SIMPLE requires a native POSIX target (Linux or macOS).")
+endif()
 if(NOT CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
     message(FATAL_ERROR "Only GFortran is supported for Fortran. Found: ${CMAKE_Fortran_COMPILER_ID}")
 endif()
@@ -67,16 +71,9 @@ endif()
 # ------------------------------------------------------------------------------
 if(APPLE)
     add_compile_definitions(__FreeBSD__ MACOSX)
-elseif(WIN32)
-    add_compile_definitions(_WIN32 WINDOWS)
 else()
-    add_compile_definitions(__linux__ LINUX)
+    add_compile_definitions(__linux__)
 endif()
-add_compile_definitions(
-    GNU       # your historic define
-    USE_F08=1 # Fortran 2008 support
-    $<$<CONFIG:Debug>:_DEBUG>
-)
 
 # ------------------------------------------------------------------------------
 # Fortran compile flags

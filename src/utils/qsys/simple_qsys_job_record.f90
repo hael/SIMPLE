@@ -37,7 +37,7 @@
 !==============================================================================
 module simple_qsys_job_record
 use simple_defs,         only: logfhandle, XLONGSTRLEN
-use simple_timer,        only: simple_gettime
+use simple_timer,        only: timer_int_kind, simple_gettime
 use simple_defs_fname,   only: JOB_INFO_EXT
 use simple_string,       only: string
 use simple_string_utils, only: int2str
@@ -176,10 +176,12 @@ contains
     ! checks in a row that found it gone. At the second, the job is lost: JOB_LOST_EXIT_CODE is
     ! written as its exit status (by temporary and rename) and .true. returned.
     logical function check_job_lost( exit_code_fname, last_check, nmisses, interval_s ) result( l_lost )
-        class(string),     intent(in)    :: exit_code_fname
-        integer,           intent(inout) :: last_check, nmisses
-        integer, optional, intent(in)    :: interval_s
-        integer :: tnow, interval
+        class(string),           intent(in)    :: exit_code_fname
+        integer(timer_int_kind), intent(inout) :: last_check
+        integer,                 intent(inout) :: nmisses
+        integer, optional,       intent(in)    :: interval_s
+        integer(timer_int_kind) :: tnow
+        integer                 :: interval
         l_lost   = .false.
         interval = JOB_LIVENESS_S
         if( present(interval_s) ) interval = interval_s

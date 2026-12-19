@@ -6,6 +6,7 @@ use simple_test_utils, only: begin_test_suite, end_test_suite, reset_test_report
 ! core library tester modules
 use simple_ansi_ctrls_tester,                 only: run_all_ansi_ctrls_tests
 use simple_string_tester,                     only: run_all_string_tests
+use simple_timer_tester,                      only: run_all_timer_tests
 use simple_syslib_tester,                     only: run_all_syslib_tests
 use simple_fileio_tester,                     only: run_all_fileio_tests
 use simple_epu_xml_tester,                    only: run_all_epu_xml_tests
@@ -384,6 +385,7 @@ contains
         integer,          intent(inout) :: n
         call add_suite(s, n, 'ANSI formatting',      run_all_ansi_ctrls_tests)
         call add_suite(s, n, 'string',               run_all_string_tests)
+        call add_suite(s, n, 'timer',                run_all_timer_tests)
         call add_suite(s, n, 'syslib',               run_all_syslib_tests)
         call add_suite(s, n, 'fileio',               run_all_fileio_tests)
         call add_suite(s, n, 'EPU XML',              run_all_epu_xml_tests)

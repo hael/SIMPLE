@@ -42,7 +42,7 @@ use simple_error,                      only: simple_exception
 use simple_string,                     only: string
 use simple_fileio,                     only: simple_getcwd, file_exists, simple_touch
 use simple_syslib,                     only: dir_exists, symlink, simple_abspath
-use simple_timer,                      only: simple_gettime
+use simple_timer,                      only: timer_int_kind, simple_gettime
 use simple_cmdline,                    only: cmdline
 use simple_parameters,                 only: parameters
 use simple_commander_base,             only: commander_base
@@ -107,7 +107,7 @@ contains
         logical                          :: l_stop, l_stopping, l_last_loop
         logical                          :: l_restart_seen(NSTAGES) ! a restart request in the last answer, acted on once
         integer                          :: id, nmics_stop, loop_counter, rc, max_frame_bytes
-        integer                          :: stop_times(NSTAGES)     ! when each stage was asked to stop (0: not yet)
+        integer(timer_int_kind)          :: stop_times(NSTAGES)     ! when each stage was asked to stop (0: not yet)
         ! the command line
         l_existing_pickrefs = cline%defined('pickrefs')
         l_existing_box      = cline%defined('box_extract')

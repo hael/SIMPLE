@@ -15,7 +15,7 @@ usage: $(basename "$0") [--build-dir DIR] [MODE|TEST] [CTEST_OPTIONS...]
 
 Rerun tests from an existing build; this script never configures or compiles.
 
-  (no mode), fast  run the registry-checked, 30-second fast gate
+  (no mode), fast  run the static checks and fast suites (60-second budget)
   library          run tests labelled library
   highlevel        run tests labelled highlevel
   platform         run tests labelled platform

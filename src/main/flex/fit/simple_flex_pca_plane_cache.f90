@@ -196,13 +196,13 @@ contains
         class(parameters), intent(in)  :: params
         type(string),      intent(out) :: path
         integer(8),        intent(out) :: mtime
-        integer, allocatable :: statbuf(:)
+        integer(timer_int_kind), allocatable :: statbuf(:)
         integer :: stat_status
         path = simple_abspath(params%projfile)
         stat_status = 0
         call simple_file_stat(path, stat_status, statbuf)
         if( stat_status /= 0 ) THROW_HARD('plane cache could not stat the project file')
-        mtime = int(statbuf(10),8)
+        mtime = statbuf(10)
         deallocate(statbuf)
     end subroutine project_provenance
 

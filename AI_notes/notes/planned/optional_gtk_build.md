@@ -2,8 +2,9 @@
 
 Status, 2026-11-30: approved by the owner ("implement the plan"); Phases 1-2 written and built; Phase 1
 exits a-d met on the owner's Mac (ON -> OFF -> ON, second Progress entry); Phase 0 waived (not run, see
-Progress). Open: the Phase 2 owner-side exit (a plain `./compile_csbclust.sh` on the HPC box), after the change is
-committed and pushed; the nightly CI leg of decision 10 went with its job on 2026-12-18. Base: `36107a9b7`
+Progress). The Phase 2 HPC check remains open. Use `./compile_clean.sh --exclude-gtk` after loading
+the site's modules. The cluster wrapper was retired on 2026-12-19 and the nightly CI leg of decision 10
+went with its job on 2026-12-18. Base: `36107a9b7`
 (one untracked file, `doc/implementation_notes/planned/cryosparc_particle_import.md`, not touched). Owner:
 Dibyajyoti Maity. Revises the 2026-11-24 ruling "GTK in every build" ([select2D.md](../completed/select2D.md), context line 15, which
 points here) into "GTK by default, with an opt-out".
@@ -145,12 +146,9 @@ Exit, all on the Mac in the existing `build/`:
 
 ### Phase 2: scripts, CI, docs (decisions 9-11)
 
-Exit: `bash -n` passes for the nine scripts; each `--help` lists `--exclude-gtk` and `compile_csbclust.sh`'s
-also `--include-gtk` (`--help` exits before cmake); `rg -l -- --exclude-gtk compile_*.sh` lists nine;
-`ci_build.yml` parses as YAML, its Linux coarray step carries `--exclude-gtk` and its apt line has no
-`libgtk-3-dev`. Owner-side: the next nightly `Build_coarray` Linux leg is green; on the HPC box a plain
-`./compile_csbclust.sh` configures without `gtk3-devel`, builds, passes the fast gate, and `ldd` of
-`simple_test_exec` shows no gtk.
+The original script and CI checks are recorded below. The remaining check on the HPC box is that
+`./compile_clean.sh --exclude-gtk` configures without `gtk3-devel`, builds and passes the fast gate,
+and `ldd build/bin/simple_test_exec` shows no GTK dependency.
 
 ## Change types
 

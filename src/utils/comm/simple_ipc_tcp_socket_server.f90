@@ -141,10 +141,6 @@ contains
         integer                   :: i, iport
         if( .not. c_associated(thread_args_ptr) ) return
         if( .not. c_associated(thread_funloc)   ) return
-#if defined(_WIN32)
-        write(logfhandle,'(A)') '>>> IPC_TCP_SOCKET start_listener: POSIX sockets stubbed on _WIN32; listener disabled'
-        return
-#endif
         call c_f_pointer(thread_args_ptr, args)
         ! Mutex is initialised by the owner of listener_args before calling start_listener.
         self%port = -1
@@ -247,9 +243,8 @@ contains
         character(len=64)              :: token
         logical                        :: first
         self%server_ips = string('')
-#if defined(_WIN32) || defined(__FreeBSD__)
-        return ! On Windows and MacOS, skip IP discovery since the server socket binds to INADDR_ANY on all interfaces.
-        ! On Windows, POSIX sockets are not supported at all, so the listener is disabled and server_ips is unused.
+#if defined(__FreeBSD__)
+        return ! macOS lacks hostname -I. The server binds to INADDR_ANY.
 #endif
         cmd  = 'hostname -I' // c_null_char
         mode = 'r'           // c_null_char

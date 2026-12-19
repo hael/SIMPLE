@@ -36,7 +36,7 @@ use simple_string_utils,                             only: int2str_pad
 use simple_defs_fname,                               only: METADATA_EXT, MRC_EXT, STREAM_MOLDIAM
 use simple_ori,                                      only: ori
 use simple_oris,                                     only: oris
-use simple_timer,                                    only: simple_gettime
+use simple_timer,                                    only: timer_int_kind, simple_gettime
 use simple_string,                                   only: string
 use simple_syslib,                                   only: file_exists, simple_abspath, simple_chdir, simple_mkdir, simple_rename
 use simple_fileio,                                   only: get_fpath, simple_copy_file, simple_touch
@@ -109,10 +109,11 @@ contains
         class(stream_stage_pool2D),  allocatable :: pool
         class(stream_stage_solve3D), allocatable :: s3D
         class(cmdline),              allocatable :: cline
-        type(string) :: cwd_saved, root, dir_refpick, dir_sieve, dir_pool, dir_3D
-        type(string) :: truth1, truth2, oritab, all_stk, stk1, stk2
-        integer      :: nfail0, t0
-        logical      :: l_done, l_cannot_start_3D, l_have_refs
+        type(string)            :: cwd_saved, root, dir_refpick, dir_sieve, dir_pool, dir_3D
+        type(string)            :: truth1, truth2, oritab, all_stk, stk1, stk2
+        integer                 :: nfail0
+        integer(timer_int_kind) :: t0
+        logical                 :: l_done, l_cannot_start_3D, l_have_refs
         allocate(cline)
         write(*,'(A)') 'test_sieve_to_solve3D'
         nfail0 = tests_failed
@@ -218,12 +219,13 @@ contains
         class(stream_stage_pool2D),           allocatable :: pool
         class(stream_stage_solve3D),          allocatable :: s3D
         class(cmdline),                       allocatable :: cline
-        type(string) :: cwd_saved, root, dir_movies, dir_pre, dir_optics, dir_initial_input, dir_initial, &
+        type(string)            :: cwd_saved, root, dir_movies, dir_pre, dir_optics, dir_initial_input, dir_initial, &
             &dir_refpick, dir_sieve, dir_pool, dir_3D
-        type(string) :: truth1, truth2, truth1_cmp, truth2_cmp, pickrefs, pickrefs1, pickrefs2, &
+        type(string)            :: truth1, truth2, truth1_cmp, truth2_cmp, pickrefs, pickrefs1, pickrefs2, &
             &ptcl_stk, ptcl_stk1, ptcl_stk2
-        integer      :: nfail0, t0, nprocessed
-        logical      :: l_done, l_pre_active, l_initial_input_ready, l_initial_active, l_cannot_start_3D
+        integer                 :: nfail0, nprocessed
+        integer(timer_int_kind) :: t0
+        logical                 :: l_done, l_pre_active, l_initial_input_ready, l_initial_active, l_cannot_start_3D
         allocate(cline)
         write(*,'(A)') 'test_movies_to_solve3D'
         nfail0 = tests_failed

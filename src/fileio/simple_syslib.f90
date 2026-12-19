@@ -49,7 +49,6 @@ interface
         integer(c_int) :: rmdir
     end function rmdir
 
-#if !defined(_WIN32)
     ! unlink() deletes a name from the filesystem. On success, zero is
     ! returned. On error, -1 is returned and errno is set.
     function unlink(pathname) bind(C, name="unlink")
@@ -57,7 +56,6 @@ interface
         character(c_char), dimension(*), intent(in) :: pathname
         integer(c_int) :: unlink
     end function unlink
-#endif
 
     ! mkdir() attempts to create a directory named pathname. mkdir returns zero
     ! on success, or -1 if an error occurred (in which case, errno is set
@@ -471,12 +469,12 @@ end interface
 ! devices -- slow disk for the particle stacks, fast one for the cache -- so the
 ! verdict is keyed on st_dev rather than being a single process-wide value.
 integer, parameter :: MAX_IO_DEVS = 8
-integer :: io_dev_ids(MAX_IO_DEVS)  = -1
-integer :: io_dev_caps(MAX_IO_DEVS) = 0
-integer :: n_io_devs                = 0
-logical :: l_io_env_probed          = .false.
-integer :: io_nstreams_env          = 0
-logical :: l_io_rot_notice_emitted  = .false.
+integer(int64) :: io_dev_ids(MAX_IO_DEVS)  = -1
+integer        :: io_dev_caps(MAX_IO_DEVS) = 0
+integer        :: n_io_devs                = 0
+logical        :: l_io_env_probed          = .false.
+integer        :: io_nstreams_env          = 0
+logical        :: l_io_rot_notice_emitted  = .false.
 
 contains
 
@@ -716,9 +714,10 @@ contains
     function io_nstreams_for_device( fname, report ) result( cap )
         class(*), intent(in) :: fname
         logical,  intent(in) :: report
-        integer, allocatable :: statbuf(:)
+        integer(int64), allocatable :: statbuf(:)
+        integer(int64)    :: devid
         character(len=32) :: envval
-        integer           :: cap, idev, ival, envlen, envstat, devid, stat_status
+        integer           :: cap, idev, ival, envlen, envstat, stat_status
         ! environment override, resolved once and applied to every device
         if( .not. l_io_env_probed )then
             l_io_env_probed = .true.
@@ -947,17 +946,16 @@ contains
     end function simple_chmod
 
     !  Wrapper for POSIX system call stat
-    subroutine simple_file_stat( filename, status, buffer)
-        class(*),             intent(in)    :: filename
-        integer,              intent(inout) :: status
-        integer, allocatable, intent(inout) :: buffer(:) ! POSIX stat struct
-        if( allocated(buffer) ) deallocate(buffer)
-        allocate(buffer(13), source=0)
+    subroutine simple_file_stat( filename, status, buffer )
+        class(*),                    intent(in)    :: filename
+        integer,                     intent(inout) :: status
+        integer(int64), allocatable, intent(out)   :: buffer(:) ! POSIX stat struct
+        allocate(buffer(13), source=0_int64)
         select type(filename)
             type is(string)
-                status = stat(filename%to_char(), buffer)
+                status = int(stat(filename%to_char(), buffer))
             type is(character(*))
-                status = stat(trim(adjustl(filename)), buffer)
+                status = int(stat(trim(adjustl(filename)), buffer))
             class default
                 call simple_exception('Unsupported type', __FILENAME__ , __LINE__)
         end select
@@ -1146,10 +1144,6 @@ contains
         class(*),          intent(in)  :: f
         integer, optional, intent(out) :: status
 
-#if defined(_WIN32) 
-        call del_file(f)
-        if (present(status)) status = 0
-#else
         character(kind=c_char,len=:), allocatable :: path
         integer :: io_status, err
         io_status = 0
@@ -1174,7 +1168,6 @@ contains
         end if
         deallocate(path)
         if( present(status) ) status = io_status
-#endif
     end subroutine simple_rmfile
 
     ! ensure C-strings get converted to fortran-style strings
@@ -1283,12 +1276,8 @@ contains
         integer                    :: sz, funit, ios, i, nlines, pid
         pid     = getpid()
         tmpfile = '__simple_filelist_'//int2str(pid)//'__'
-#if defined(_WIN32)
-        cmd = 'cmd /c dir /b /a-d "'//trim(pattern)//'" > "'//tmpfile%to_char()//'"'
-#else
         cmd = 'ls -1dp -- '//trim(pattern)//' 2>/dev/null | grep -v "/$" > '//&
             &tmpfile%to_char()
-#endif
         call exec_cmdline( cmd, suppress_errors=.true.)
         if( .not. file_exists(tmpfile) )then
             if( allocated(list) ) deallocate(list)
@@ -1341,19 +1330,11 @@ contains
         if( present(chronological) ) l_chrono = chronological
         tmpfile = '__simple_filelist_'//int2str(part_glob)//'__'
         ! builds command
-#if defined(_WIN32)
-        if( l_chrono )then
-            cmd = 'powershell -NoProfile -Command "Get-ChildItem -Path '''//dir%to_char()//''' -File | Sort-Object LastWriteTime | Where-Object { $_.Name -match '''//adjustl(trim(regexp))//''' } | ForEach-Object { $_.Name }" > "'//tmpfile%to_char()//'"'
-        else
-            cmd = 'powershell -NoProfile -Command "Get-ChildItem -Path '''//dir%to_char()//''' -File | Where-Object { $_.Name -match '''//adjustl(trim(regexp))//''' } | ForEach-Object { $_.Name }" > "'//tmpfile%to_char()//'"'
-        endif
-#else
         if( l_chrono )then
             cmd = 'ls -1f -rt '//dir%to_char()//' | grep -E '''//adjustl(trim(regexp))//''' > '//tmpfile%to_char()
         else
             cmd = 'ls -1f '//dir%to_char()//' | grep -E '''//adjustl(trim(regexp))//''' > '//tmpfile%to_char()
         endif
-#endif
         call exec_cmdline(cmd, suppress_errors=.true.)
         if( .not. file_exists(tmpfile) )then
             if( allocated(list) ) deallocate(list)

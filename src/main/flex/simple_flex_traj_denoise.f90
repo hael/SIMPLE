@@ -731,10 +731,10 @@ contains
     ! spinning (their spinning would count as BLAS threads)
     subroutine probe_blas
         integer,  parameter   :: NP     = 512, NREP = 8
-        real,     parameter   :: WARMUP = 0.1 ! s
+        real(dp), parameter   :: WARMUP = 0.1_dp ! s
         real(sp), allocatable :: a(:,:), b(:,:), c(:,:)
         integer(timer_int_kind) :: t0
-        real                    :: c0, c1, wall, ratio
+        real(dp)                :: c0, c1, wall, ratio
         integer                 :: irep
         if( l_blas_probed ) return
         allocate(a(NP,NP), b(NP,NP), c(NP,NP))
@@ -743,17 +743,17 @@ contains
         t0 = tic()
         do
             call sgemm('N', 'N', NP, NP, NP, 1.0, a, NP, b, NP, 0.0, c, NP)
-            if( real(toc(t0)) >= WARMUP ) exit
+            if( toc(t0) >= WARMUP ) exit
         end do
         call cpu_time(c0)
         t0 = tic()
         do irep = 1, NREP
             call sgemm('N', 'N', NP, NP, NP, 1.0, a, NP, b, NP, 0.0, c, NP)
         end do
-        wall = max(real(toc(t0)), 1.e-6)
+        wall = max(toc(t0), 1.e-6_dp)
         call cpu_time(c1)
         ratio           = (c1 - c0) / wall
-        l_blas_threaded = ratio > 1.8
+        l_blas_threaded = ratio > 1.8_dp
         l_blas_probed   = .true.
         if( l_blas_threaded )then
             write(logfhandle,'(A,F6.2,A)') 'Trajectory flex: BLAS cpu/wall ', ratio, &

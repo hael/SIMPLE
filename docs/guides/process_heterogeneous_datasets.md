@@ -111,8 +111,8 @@ simple_exec prg=particle_sieving \
   nparts=<CONCURRENT_CHUNKS> nthr=<THREADS_PER_CHUNK>
 ```
 
-Here `nparts` means the number of sieving chunks run at the same time, not MPI
-partitions within one chunk. Each concurrent chunk uses `nthr` threads. Start
+`nparts` sets the number of sieving chunks that run at the same time.
+Each chunk uses `nthr` OpenMP threads. Start
 conservatively if memory is limited. The standard coarse and fine sieving
 settings are used when their advanced parameters are omitted.
 

@@ -427,9 +427,6 @@ contains
         type(gui_stage_status) :: stage_status
         integer                :: rc
         write(*,'(A)') 'test_fork_gui_status'
-#if defined(_WIN32)
-        write(*,'(A)') 'skipped: forked processes are unavailable on Windows'
-#else
         call fork%start(name=string('TEST_HEARTBEAT_STAGE'))
         rc = c_usleep(FORK_POLL_TIME * 5)
         stage_status = fork_gui_status(fork)
@@ -442,7 +439,6 @@ contains
         stage_status = fork_gui_status(fork)
         call assert_int(GUI_STAGE_STATUS_FINISHED, stage_status%status, 'a stopped child reports finished')
         call assert_true(stage_status%stoptime > 0,                     'with its stop time')
-#endif
     end subroutine test_fork_gui_status
 
     ! ---- fixtures ------------------------------------------------------------

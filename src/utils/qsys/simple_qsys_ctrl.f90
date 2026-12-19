@@ -73,7 +73,7 @@ type qsys_ctrl
     type(string),                      allocatable     :: script_names(:)                  ! per-partition script file paths
     type(string),                      allocatable     :: jobs_done_fnames(:)              ! per-partition completion sentinel file paths
     type(string),                      allocatable     :: jobs_exit_code_fnames(:)         ! per-partition exit-code file paths
-    integer,                           allocatable     :: jobs_last_check(:)               ! per-partition latest liveness check
+    integer(timer_int_kind),           allocatable     :: jobs_last_check(:)               ! per-partition latest liveness check
     integer,                           allocatable     :: jobs_nmisses(:)                  ! per-partition liveness checks in a row that found the job gone
     ! --- scheduler state ---
     class(qsys_base),                  pointer         :: myqsys                 => null() ! polymorphic scheduler backend (not owned)
@@ -220,8 +220,8 @@ contains
                   self%script_names(fromto_part(1):fromto_part(2)),        &
                   self%jobs_done_fnames(fromto_part(1):fromto_part(2)),    &
                   self%jobs_exit_code_fnames(fromto_part(1):fromto_part(2)) )
-        allocate(self%jobs_last_check(fromto_part(1):fromto_part(2)), self%jobs_nmisses(fromto_part(1):fromto_part(2)),&
-            &source=0)
+        allocate(self%jobs_last_check(fromto_part(1):fromto_part(2)), source=0_timer_int_kind)
+        allocate(self%jobs_nmisses(fromto_part(1):fromto_part(2)), source=0)
         allocate(self%jobs_failed(fromto_part(1):fromto_part(2)), source=.false.)
         if( self%stream ) then
             ! In streaming mode jobs start as 'done' (free slot) and are filled on demand.

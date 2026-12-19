@@ -88,23 +88,24 @@ contains
         complex,             allocatable :: pft_ref(:,:)
         real,                allocatable :: prob(:,:), conf_held(:), radius_held(:)
         logical,             allocatable :: held(:), recov(:,:)
-        integer,             allocatable :: pinds(:), batches(:,:), statbuf(:), mode_all(:), held_inds(:), group_held(:)
+        integer,             allocatable :: pinds(:), batches(:,:), mode_all(:), held_inds(:), group_held(:)
         integer,             allocatable :: k99_held(:), mode_held_s(:), group_of(:), stkinds(:)
         character(len=:),    allocatable :: msg
         real,                allocatable :: pose_m(:,:), shift_m(:,:), lmin_m(:) ! the mode pass: each row's best pose
-        type(ptcl_read_session)     :: reads
-        type(polar_feats)           :: feats
-        type(polar_feat)            :: feat
-        type(polar_feat_work)       :: feat_wk
-        type(polar_feats_cache)     :: cache
-        type(prob_row_file)         :: rows, frozen_rows
-        type(prob_row_marginal)     :: unused_marginal
-        type(prob_row_record)       :: rec
-        type(prob_fill_profile)     :: profile
-        type(pose_student)          :: student
-        type(ori)                   :: o
-        type(string)                :: base, fname_rows, fname_feats, fname_stats, fname_header, fname_grid, projpath
-        type(student_pred)          :: pred
+        type(ptcl_read_session) :: reads
+        type(polar_feats)       :: feats
+        type(polar_feat)        :: feat
+        type(polar_feat_work)   :: feat_wk
+        type(polar_feats_cache) :: cache
+        type(prob_row_file)     :: rows, frozen_rows
+        type(prob_row_marginal) :: unused_marginal
+        type(prob_row_record)   :: rec
+        type(prob_fill_profile) :: profile
+        type(pose_student)      :: student
+        type(ori)               :: o
+        type(string)            :: base, fname_rows, fname_feats, fname_stats, fname_header, fname_grid, projpath
+        type(student_pred)      :: pred
+        integer(int64), allocatable :: statbuf(:)
         integer(int64)              :: key(POLAR_FEATS_NHEAD), mtime, vol_hash
         integer(timer_int_kind)     :: t0, t_all
         real(timer_int_kind)        :: rt_prep, rt_batch, rt_fill, rt_rows, rt_all, rt_train, rt_cand(size(STUDENT_WIDTHS))
@@ -210,7 +211,7 @@ contains
         projpath = simple_abspath(params%projfile)
         call simple_file_stat(projpath, stat_status, statbuf)
         if( stat_status /= 0 ) THROW_HARD('could not stat the project file; learn_pose_student')
-        mtime = int(statbuf(10),int64)
+        mtime = statbuf(10)
         key   = polar_feats_contract(projpath%to_char(), mtime, build%spproj_field%get_noris(), params%box, params%box_crop, &
             &params%smpd, pinds, build%pftc%get_pftsz(), params%kfromto, wk, trim(params%ctf) /= 'no', planes == 3)
         l_cache = .false.

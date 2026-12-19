@@ -38,12 +38,15 @@ labels.
 The fast tier is the build-time gate. Library and supported platform tests may
 run overnight; high-level tests run only when explicitly selected with CTest.
 
-**The fast gate is part of the build.** Every `compile_*.sh` build
-runs `scripts/run_fast_gate.sh` between `make` and `make install`. It first
-runs the static gate, `scripts/check_tree.sh`: the declaration formatter's own tests, then the checks shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
+**The fast gate is part of the build.** The build scripts and Pixi run
+`scripts/check_tree.sh` before compilation, including when tests are excluded.
+This static gate tests the formatter, compiler selection, build scripts and
+compiler probe, then runs the checks shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
 `guide_imports`, `omp_allocatable`, `submodule_linkage`, `import_tiers`, `comment_refs`, `optional_last`,
 `code_forms`, `use_only`, `visibility`, `decl_layout`) and SIMPLE's own (`test_registry`, `flex_dag`, `final_rec_cleanup`,
-`cli_chain`, `mlx_seam`) (section 4.5); in a build with MLX it runs mlx-fortran's checker of handle lifetimes
+`cli_chain`, `mlx_seam`) (section 4.5). With tests enabled, builds call
+`scripts/run_fast_gate.sh` with `--after-static` between compilation and installation.
+Standalone calls include the static gate. In a build with MLX the fast gate runs mlx-fortran's checker of handle lifetimes
 (`share/mlxf/check_consumer.py` of the library's install) on the device code (`src/main/**/mlx/`); then
 `ctest -L fast` with half the cores rounded up, then
 `scripts/simple_check.py ctest_budget`, which
@@ -56,7 +59,7 @@ does not track: the library globs its sources, so such a file builds locally
 and is missing from a commit of the tree (the nightly build broke twice that
 way, on 2026-10-28 and 2026-10-31). Tests are on by default in every compile script;
 `--exclude-tests` (`BUILD_TESTS=OFF`) builds the library and executables only
-and skips the gate, for when only the executables are needed.
+and skips the post-build tests.
 
 Each fast suite has a 600 s CTest deadline to allow slower or shared hosts
 to finish. This is separate from the warning-only 60 s total budget. CTest's
@@ -97,7 +100,7 @@ tester module (section 4.1).
 
 | suite | sub-suites |
 | --- | --- |
-| `unit_core` | ANSI formatting, string, syslib, fileio, EPU XML (the beam shift of EPU metadata), stack I/O, class sample I/O, character hash, hash, value-reference hash, linked list, record list, command line, parameters |
+| `unit_core` | ANSI formatting, string, timer, syslib, fileio, EPU XML (the beam shift of EPU metadata), stack I/O, class sample I/O, character hash, hash, value-reference hash, linked list, record list, command line, parameters |
 | `unit_ori` | orientation, orientation collection, symmetry, Euler shift |
 | `unit_image` | image, mrc2jpeg, mrc validate, image header, Fourier iterator, B-spline smoother, masks, nano mask, volume shape, binary image, segmentation, CTF, image serialisation, reference picking correlation (the reference picker's batched correlation against a brute force, a team of three against one thread) |
 | `unit_numerics` | online variance, random draws, affinity propagation, hierarchical clustering, k-means, k-center, Gaussian mixture, extreme deconvolution, statistics, linear algebra, Kaiser-Bessel kernel, `search, sort, locate`, decay schedules, cavg quality relations, cavg quality selection, cavg quality nano, quality logistic, optimisers, nonlinear conjugate gradient (the engine of `reconstruct3D_wave` on analytic objectives), low-pass stages, dose series, dose curve, shift search, truth metrics (state matching, adjusted Rand index, the null accuracy, map matching, discrimination, the frame, hand and point-group conventions of poses), class student alignment (the class student's alignment after prediction: a planted rotation and shift beyond the window recovered over the disk, the planted class kept from any place in the list, a team of four as one thread) |
@@ -226,10 +229,10 @@ simple_test_exec test=nightly                           # the whole high-level s
 compiling; it runs the fast gate when given no mode, and takes
 `--build-dir <dir>`. `make check` in the build directory runs the same fast gate
 as the compile scripts. The day-to-day loop in an existing `build/` is
-`./recompile.sh`: `make -C build -j<n>`, `scripts/run_fast_gate.sh build`, then
+`./recompile.sh` runs the static checks, `make -C build -j<n>`, `scripts/run_fast_gate.sh build --after-static`, then
 `make -C build -j<n> install`, with cmake rerun first when a source file under
 `src/` was added or removed (the library globs its sources at configure time);
-`--no-gate` leaves out the gate. The compile scripts run that sequence from a
+`--no-gate` skips the post-build tests and keeps the static checks. The compile scripts run that sequence from a
 fresh directory. `simple_test_exec` parses its command line against the
 generated argument vocabulary, so a key that only the front door reads
 (`seed_offset`, `target`, `nseeds`, `dir1`, `dir2`, `keep_outputs`) is also
@@ -532,8 +535,7 @@ Answer these in order.
    - **highlevel** when it runs a pipeline that starts `simple_exec` or
      distributed workers, on simulated data, and is gated against the
      simulation truth (section 6).
-   - **platform** when it needs child processes, a launcher (`mpirun`) or a
-     device.
+   - **platform** when it needs child processes, a launcher or a device.
 
 ### 3.2 Admission to the fast gate
 

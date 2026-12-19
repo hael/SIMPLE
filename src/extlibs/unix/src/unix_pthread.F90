@@ -7,7 +7,7 @@ module unix_pthread
     implicit none
     public
 
-#if defined (__linux__) || defined (_WIN32)
+#if defined (__linux__)
 
     integer(kind=c_int), parameter :: PTHREAD_CREATE_DETACHED = 1
 

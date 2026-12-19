@@ -1,6 +1,5 @@
 !@descr: unit tests for simple_persistent_worker_server
-! The whole suite needs the listener thread, so Windows and __FreeBSD__ builds (the Mac build
-! defines it) skip it.
+! The whole suite needs the listener thread, so the macOS build (__FreeBSD__) skips it.
 module simple_persistent_worker_server_tester
 use simple_persistent_worker_server,       only: persistent_worker, persistent_worker_server, TCP_BUFSZ,&
     &forget_inherited_persistent_worker
@@ -9,7 +8,7 @@ use simple_persistent_worker_message_task, only: qsys_persistent_worker_message_
 use simple_string,                         only: string
 implicit none
 
-#if !defined(_WIN32) && !defined(__FreeBSD__)
+#if !defined(__FreeBSD__)
 integer, parameter :: TEST_NWORKERS           = 1
 integer, parameter :: TEST_NTHR_WORKERS       = 1
 integer, parameter :: MAX_QUEUE_FILL_ATTEMPTS = 1200
@@ -22,7 +21,7 @@ private
 contains
 
     subroutine run_all_persistent_worker_server_tests()
-#if defined(_WIN32) || defined(__FreeBSD__)
+#if defined(__FreeBSD__)
         write(*,'(A)') '**** skipping persistent worker server tests on this platform ****'
 #else
         write(*,'(A)') '**** running all persistent worker server tests ****'
@@ -46,7 +45,7 @@ contains
 #endif
     end subroutine run_all_persistent_worker_server_tests
 
-#if !defined(_WIN32) && !defined(__FreeBSD__)
+#if !defined(__FreeBSD__)
     subroutine test_module_defaults_and_constants()
         write(*,'(A)') 'test_module_defaults_and_constants'
         ! These constants are part of the server-worker wire protocol; their

@@ -24,6 +24,7 @@
 !   same record, exit status, liveness check and cancel.
 !==============================================================================
 module simple_qsys_async_job
+use simple_timer,           only: timer_int_kind
 use simple_defs,            only: CWD_GLOB, logfhandle
 use simple_string,          only: string
 use simple_defs_fname,      only: JOB_INFO_EXT
@@ -45,12 +46,12 @@ integer, parameter :: ASYNC_JOB_FAILED  = 3 ! exited with a non-zero status
 
 type :: qsys_async_job
     private
-    type(string) :: dir             ! absolute job directory
-    type(string) :: label
-    type(string) :: exit_code_fname ! absolute
-    integer      :: last_check = 0  ! the latest liveness check (check_job_lost)
-    integer      :: nmisses    = 0  ! liveness checks in a row that found the job gone
-    logical      :: l_started  = .false.
+    type(string)            :: dir             ! absolute job directory
+    type(string)            :: label
+    type(string)            :: exit_code_fname ! absolute
+    integer(timer_int_kind) :: last_check = 0  ! the latest liveness check (check_job_lost)
+    integer                 :: nmisses    = 0  ! liveness checks in a row that found the job gone
+    logical                 :: l_started  = .false.
   contains
     procedure :: start
     procedure :: start_seq

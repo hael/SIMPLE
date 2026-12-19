@@ -519,9 +519,10 @@ contains
     ! host cannot be told; a job gone at two checks in a row gets the lost status written
     subroutine test_job_liveness()
         character(len=*), parameter :: EXIT_CODE = 'EXIT_CODE_live'
-        type(string) :: cwd_saved, root, host
-        integer      :: nfail0, last_check, nmisses, code
-        logical      :: l_lost, err
+        type(string)            :: cwd_saved, root, host
+        integer                 :: nfail0, nmisses, code
+        integer(timer_int_kind) :: last_check
+        logical                 :: l_lost, err
         write(*,'(A)') 'test_job_liveness'
         nfail0 = tests_failed
         call enter_fixture('qsys_job_liveness', cwd_saved, root)

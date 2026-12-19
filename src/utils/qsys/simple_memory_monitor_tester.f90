@@ -13,7 +13,6 @@ type :: capture_row
     logical           :: found = .false.
 end type
 
-#ifndef _WIN32
 interface
     function map_plant(bytes) bind(C, name='simple_capture_test_map') result(region)
         import c_size_t, c_ptr
@@ -27,12 +26,10 @@ interface
         integer(c_int) :: rc
     end function
 end interface
-#endif
 
 contains
 
     module subroutine run_all_memory_monitor_tests()
-#ifndef _WIN32
         type(capture_row) :: startup, before, live, after, quiet
         class(cmdline), allocatable :: cline
         type(string)   :: cwd, root
@@ -159,9 +156,6 @@ contains
             endif
         endif
         call leave_fixture(cwd, root, failures)
-#else
-        write(*,'(A)') 'POSIX memory capture is unavailable on Windows'
-#endif
     end subroutine
 
     subroutine read_row(line, row)

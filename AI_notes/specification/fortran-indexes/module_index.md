@@ -5131,6 +5131,7 @@ Uses:
 - `simple_test_tools_tester`
 - `simple_test_truth_metrics_tester`
 - `simple_test_utils`
+- `simple_timer_tester`
 - `simple_trail_chain_manifest`
 - `simple_tseries_denoise_tester`
 - `simple_tseries_prep4tracking_tester`
@@ -13563,7 +13564,6 @@ Private symbols:
 - `automask2D_set` — subroutine
 - `automask3D` — subroutine
 - `automask3D_binarize` — subroutine
-- `binary_imat_to_pix` — subroutine
 - `envmask3D_from_lmask` — subroutine
 - `estimate_spher_mask_diam` — subroutine
 
@@ -21642,6 +21642,7 @@ Uses:
 - `simple_qsys_job_record`
 - `simple_string`
 - `simple_syslib`
+- `simple_timer`
 
 Public symbols:
 - `qsys_async_job` — type
@@ -31304,7 +31305,7 @@ Files:
 - `utils/runtime/simple_timer.f90`
 
 Uses:
-- `ifport`
+- `iso_fortran_env`
 - `simple_defs`
 
 Public symbols:
@@ -31327,6 +31328,7 @@ Files:
 - `utils/runtime/simple_timer_omp.f90`
 
 Uses:
+- `omp_lib`
 - `simple_defs`
 
 Public symbols:
@@ -31337,6 +31339,21 @@ Public symbols:
 - `tickrate_omp` — function
 - `toc_omp` — function
 - `tocprint_omp` — function
+
+---
+## Module: simple_timer_tester
+
+Files:
+- `utils/runtime/simple_timer_tester.f90`
+
+Uses:
+- `iso_fortran_env`
+- `simple_defs`
+- `simple_test_utils`
+- `simple_timer`
+
+Public symbols:
+- `run_all_timer_tests` — subroutine
 
 ---
 ## Module: simple_trail_chain_manifest

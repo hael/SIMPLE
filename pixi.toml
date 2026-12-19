@@ -56,13 +56,13 @@ cmd = """cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBU
   -DCMAKE_Fortran_COMPILER=$CONDA_PREFIX/bin/gfortran -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3"""
 
 [tasks.compile]
-description = "Compile build/ on every core, or CMAKE_BUILD_PARALLEL_LEVEL jobs"
-cmd = '''bash -c 'source scripts/simple_build_jobs.sh && cmake --build build --parallel "$(simple_build_jobs)"' '''
+description = "Check the source tree and compile build/ on every core, or CMAKE_BUILD_PARALLEL_LEVEL jobs"
+cmd = '''bash -c 'source scripts/simple_build_jobs.sh && jobs=$(simple_build_jobs) && scripts/check_tree.sh "$CONDA_PREFIX/bin/python3" && cmake --build build --parallel "$jobs"' '''
 depends-on = ["configure"]
 
 [tasks.gate]
-description = "Run the fast gate (the static checks and the fast test suites) on build/"
-cmd = "scripts/run_fast_gate.sh build"
+description = "Run the fast test suites on build/ after the static checks and compilation"
+cmd = "scripts/run_fast_gate.sh build --after-static"
 depends-on = ["compile"]
 
 [tasks.install]

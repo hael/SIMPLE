@@ -34,58 +34,16 @@ function(simple_fetch_pinned_archive label url archive sha256)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# OpenMP (required by default)
+# Only Fortran uses OpenMP. The C and C++ helpers also build with Apple Clang.
 # ------------------------------------------------------------------------------
-
-if(USE_OPENMP)
-    # CMake 3.25 has good OpenMP Fortran support with GCC 14+
-    find_package(OpenMP COMPONENTS Fortran C CXX)
-    if(OpenMP_Fortran_FOUND AND OpenMP_C_FOUND AND OpenMP_CXX_FOUND)
-        message(STATUS "OpenMP: using CMake OpenMP targets")
-        add_compile_definitions(OPENMP)
-        list(APPEND SIMPLE_LIBRARIES
-            OpenMP::OpenMP_Fortran
-            OpenMP::OpenMP_C
-            OpenMP::OpenMP_CXX
-        )
-    elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-        # Fallback: manual flags for GNU if FindOpenMP fails for some reason
-        message(WARNING
-            "OpenMP: CMake's FindOpenMP failed; falling back to -fopenmp for GNU.\n"
-            "Check your toolchain / CMake version if this persists."
-        )
-        string(APPEND CMAKE_Fortran_FLAGS " -fopenmp")
-        string(APPEND CMAKE_C_FLAGS       " -fopenmp")
-        string(APPEND CMAKE_CXX_FLAGS     " -fopenmp")
-        add_compile_definitions(OPENMP)
-        # libgomp is usually pulled automatically by -fopenmp
-    else()
-        message(FATAL_ERROR
-            "OpenMP requested but could not be configured.\n"
-            "Compiler is not GNU and FindOpenMP failed."
-        )
-    endif()
-endif()
+find_package(OpenMP REQUIRED COMPONENTS Fortran)
+list(APPEND SIMPLE_LIBRARIES OpenMP::OpenMP_Fortran)
 
 # SIMPLE uses Threads directly.
 find_package(Threads REQUIRED)
 
 if(USE_MLX)
     include(MLXF)
-endif()
-
-# ------------------------------------------------------------------------------
-# MPI (optional)
-# ------------------------------------------------------------------------------
-if(USE_MPI)
-    find_package(MPI REQUIRED COMPONENTS Fortran C)
-    if(MPI_Fortran_FOUND)
-        add_compile_definitions(USING_MPI)
-        list(APPEND SIMPLE_LIBRARIES MPI::MPI_Fortran)
-        message(STATUS "MPI enabled")
-    else()
-        message(FATAL_ERROR "MPI requested but not found")
-    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -115,7 +73,7 @@ set(SIMPLE_OPENBLAS_NUM_THREADS 128)
 # cannot share the Fortran OpenMP runtime gets the sequential build with the
 # locked allocator (USE_LOCKING: safe when called from several threads), which
 # also stays on the calling thread; its serial-region products run on one core.
-if(USE_OPENMP AND CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
     set(SIMPLE_OPENBLAS_FLAVOUR "OpenMP")
     set(SIMPLE_OPENBLAS_THREAD_FLAGS "USE_THREAD=1" "USE_OPENMP=1")
 else()
@@ -392,7 +350,6 @@ if(TIFF_FOUND)
         find_library(WEBP_LIBRARY NAMES webp) # (optional, used by TIFF if available)
         find_library(DEFLATE_LIBRARY NAMES deflate) # (optional, used by TIFF if available)
     endif()
-    add_compile_definitions(USING_TIFF=1)
     include_directories(${TIFF_INCLUDE_DIR})
     list(APPEND SIMPLE_LIBRARIES
         ${TIFF_LIBRARY}
@@ -695,11 +652,6 @@ if(USE_MLX)
 else()
     message(STATUS " MLX (mlx-fortran):   NO")
 endif()
-if(USE_MPI)
-    message(STATUS " MPI:                 YES")
-else()
-    message(STATUS " MPI:                 NO")
-endif()
-message(STATUS " OpenMP:              YES")
+message(STATUS " OpenMP (Fortran):    ${OpenMP_Fortran_FOUND}")
 message(STATUS " ZLIB_LIBRARY:        YES")
 message(STATUS "==================================")

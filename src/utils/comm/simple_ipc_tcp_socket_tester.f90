@@ -1,6 +1,5 @@
 !@descr: unit tests for IPC TCP client/helpers/server split modules
-! Windows runs only the helper tests; __FreeBSD__ builds (the Mac build defines it) also skip the
-! listener-thread and client round-trip tests.
+! The macOS build defines __FreeBSD__ and skips the listener-thread and client round-trip tests.
 module simple_ipc_tcp_socket_tester
 use, intrinsic :: iso_c_binding,   only: c_int, c_short, c_char, c_int16_t, c_int32_t, c_size_t, c_ptr, &
     &c_null_char, c_null_ptr, c_associated, c_f_pointer, c_loc, c_funloc
@@ -20,7 +19,7 @@ implicit none
 public :: run_all_ipc_tcp_socket_tests
 private
 
-#if !defined(_WIN32) && !defined(__FreeBSD__)
+#if !defined(__FreeBSD__)
 integer, parameter :: TEST_UNREACHABLE_PORT = 65000
 integer, parameter :: HELLO_BUF_LEN         = 12
 integer, parameter :: NO_LISTENER_BUF_LEN   = 11
@@ -35,7 +34,6 @@ contains
         call test_helpers_poll_fds_bounds_and_zero()
         call test_helpers_fd_is_healthy_invalid_fd()
         call test_helpers_accept_connection_invalid_fd()
-#if !defined(_WIN32)
         ! server module coverage
         call test_server_find_ips_and_port_range()
 #if !defined(__FreeBSD__)
@@ -45,7 +43,6 @@ contains
         ! client module and integration coverage
         call test_client_server_roundtrip()
         call test_client_send_recv_without_server_fails()
-#endif
 #endif
         write(*,'(A)') '**** IPC TCP socket tests done ****'
     end subroutine run_all_ipc_tcp_socket_tests
@@ -86,7 +83,6 @@ contains
         call assert_true(conn_fd < 0_c_int, 'accept_connection should fail for invalid listener fd')
     end subroutine test_helpers_accept_connection_invalid_fd
 
-#if !defined(_WIN32)
     subroutine test_server_find_ips_and_port_range()
         type(ipc_tcp_socket_server) :: server
         type(string)                :: ips
@@ -271,7 +267,6 @@ contains
             call repl_msg(conn_fd, out_msg, nwrite, ok)
         end if
     end subroutine listener_echo_ok_once
-#endif
 #endif
 
 end module simple_ipc_tcp_socket_tester

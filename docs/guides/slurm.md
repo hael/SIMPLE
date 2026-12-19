@@ -85,17 +85,6 @@ export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 srun ./my_threaded_program input.dat
 ```
 
-For an MPI program, request multiple tasks and launch it with `srun`; do not
-assume `mpirun` has the right integration on a new cluster.
-
-```bash
-#SBATCH --nodes=2
-#SBATCH --ntasks=64
-#SBATCH --cpus-per-task=1
-
-srun ./my_mpi_program input.dat
-```
-
 For GPUs, consult local documentation for the required partition and GPU type.
 A common request looks like this:
 

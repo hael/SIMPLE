@@ -83,8 +83,7 @@ set(NICE_PY_PACKAGES
   dirsync==2.2.6
 )
 
-# pysqlite3-binary publishes no Windows/MSYS2 wheels, and NICE only swaps
-# sqlite3 for pysqlite3 at runtime on Linux.
+# NICE only swaps sqlite3 for pysqlite3 at runtime on Linux.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   list(APPEND NICE_PY_PACKAGES
     pysqlite3-binary==0.5.4.post2

@@ -18,13 +18,9 @@ integer,         parameter :: OS_MACOSX  =  0
     integer, parameter :: OS_PLATFORM =  OS_LINUX
 #endif
 character(len=*),parameter :: FC_COMPILER_CMAKE_VERSION= "@CMAKE_Fortran_COMPILER_VERSION@"
-#ifdef GNU
 character(len=*),parameter :: FC_COMPILER= "GNU gfortran"
 integer :: FC_COMPILER_VERSION(3) = (/ __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__ /)
 integer, parameter :: FORTRAN_COMPILER = FC_GNU_COMPILER
-#else
-# error 'Compiler must be GNU'
-#endif
 character,        parameter :: PATH_SEPARATOR = "/"
 character(len=2), parameter :: PATH_HERE      = "./"
 character(len=3), parameter :: PATH_PARENT    = "../"

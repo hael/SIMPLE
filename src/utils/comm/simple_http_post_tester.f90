@@ -1,7 +1,7 @@
 !@descr: unit tests for simple_http_post against a loopback HTTP server (no network beyond localhost)
 ! An ipc_tcp_socket_server listener thread on 127.0.0.1 echoes a POST body with 201; a body-less
 ! request (libcurl then sends a GET) gets a canned JSON document with 200. The request tests need
-! that thread, so Windows and __FreeBSD__ builds (the Mac build defines it) skip them.
+! that thread, so the macOS build (__FreeBSD__) skips them.
 module simple_http_post_tester
 use, intrinsic :: iso_c_binding,  only: c_int, c_ptr, c_char, c_size_t, c_null_ptr, c_associated, c_f_pointer, c_loc, c_funloc
 use unix,                         only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, &
@@ -18,7 +18,7 @@ private
 #include "simple_local_flags.inc"
 
 integer, parameter :: UNUSED_PORT = 65000
-#if !defined(_WIN32) && !defined(__FreeBSD__)
+#if !defined(__FreeBSD__)
 integer,          parameter :: REQ_BUF  = 4096
 integer,          parameter :: RESP_BUF = 1024
 character(len=*), parameter :: CRLF     = achar(13)//achar(10)
@@ -33,7 +33,7 @@ contains
     subroutine run_all_http_post_tests()
         write(*,'(A)') '**** running all http post tests ****'
         call test_create_and_kill()
-#if defined(_WIN32) || defined(__FreeBSD__)
+#if defined(__FreeBSD__)
         write(*,'(A)') '**** skipping the loopback request tests on this platform (listener thread) ****'
 #else
         call test_request_no_body()
@@ -61,7 +61,7 @@ contains
         call assert_true(.not. post%initialised(), 'post is uninitialised after kill()')
     end subroutine test_create_and_kill
 
-#if !defined(_WIN32) && !defined(__FreeBSD__)
+#if !defined(__FreeBSD__)
     subroutine init_listener_args( largs )
         type(listener_args), intent(inout) :: largs
         integer(c_int) :: rc

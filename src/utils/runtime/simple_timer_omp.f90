@@ -1,31 +1,25 @@
 !@descr: very precise timer for use in OpenMP sections
 module simple_timer_omp
-use simple_defs
-!$ use omp_lib
+use simple_defs, only: dp, logfhandle
+use omp_lib,     only: omp_get_wtime
 implicit none
-real(dp), save :: last_time_point_mp = REAL(0., dp) ! Starting timesamp
-public :: tic_omp, tickrate_omp
-public :: toc_omp, tdiff_omp, tocprint_omp
-public :: now_omp, reset_timer_omp
-public :: last_time_point_mp
+public :: tic_omp, tickrate_omp, toc_omp, tdiff_omp, tocprint_omp, now_omp, reset_timer_omp, last_time_point_mp
 private
-#include "simple_local_flags.inc"
+real(dp) :: last_time_point_mp = 0.0_dp
 
 contains
 
-    ! Force timestamps and clock rate to zero
     subroutine reset_timer_omp()
-        last_time_point_mp = REAL(0., dp)
+        last_time_point_mp = 0.0_dp
     end subroutine reset_timer_omp
 
     ! Get the clock tick count per second
     real(dp) function tickrate_omp()
-        tickrate_omp = REAL(1.0, dp)
+        tickrate_omp = 1.0_dp
     end function tickrate_omp
 
-    ! Get system_clock timestamp
     real(dp) function tic_omp()
-        tic_omp = OMP_get_wtime()
+        tic_omp = omp_get_wtime()
         last_time_point_mp = tic_omp
     end function tic_omp
 
@@ -34,18 +28,17 @@ contains
         real(dp), intent(in)           :: tend
         real(dp), intent(in), optional :: tstart
         if (present(tstart)) last_time_point_mp = tstart
-        ! Calulate the time difference
-        tdiff_omp = REAL(tend - last_time_point_mp, dp)
+        tdiff_omp = tend - last_time_point_mp
     end function tdiff_omp
 
     ! Complete the timing regime using a reference timestamp or the one
     !  in last_time_point_mp
     real(dp) function toc_omp(start_optional)
         real(dp), intent(in), optional :: start_optional
-        real(dp) :: end_point_mp = REAL(0.0, dp)
+        real(dp) :: end_point_mp
         if (present(start_optional)) last_time_point_mp = start_optional
-        end_point_mp = OMP_get_wtime()
-        toc_omp = tdiff_omp(end_point_mp, last_time_point_mp)
+        end_point_mp = omp_get_wtime()
+        toc_omp = tdiff_omp(end_point_mp)
         last_time_point_mp = end_point_mp
     end function toc_omp
 
@@ -53,11 +46,7 @@ contains
     !  in last_time_point_mp then print the results
     real(dp) function tocprint_omp(start_optional)
         real(dp), intent(in), optional :: start_optional
-        real(dp) :: end_point = REAL(0.0, dp)
-        if (present(start_optional)) last_time_point_mp = start_optional
-        end_point = OMP_get_wtime()
-        tocprint_omp = tdiff_omp(end_point, last_time_point_mp)
-        last_time_point_mp = end_point
+        tocprint_omp = toc_omp(start_optional)
         write (*, '(A,1d20.10)') " Elapsed time ", tocprint_omp
     end function tocprint_omp
 

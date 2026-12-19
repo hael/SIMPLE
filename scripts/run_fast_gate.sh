@@ -17,10 +17,8 @@
 # build. Budget overruns only warn; failed entries still fail the gate.
 # The gate must also fail if CTest exits without a complete report.
 #
-# Before ctest, the static gate, `scripts/check_tree.sh`: the checks shared with
-# XEMA and mlx-fortran (scripts/house/) and SIMPLE's own (scripts/checks/). One
-# finding more than scripts/house_ledger.txt allows fails the gate before any
-# test runs. Source files git does not track are listed as a warning.
+# Standalone runs include the static checks. Builds pass --after-static as
+# the second argument because they already checked the tree before compiling.
 #
 # Called by every compile_*.sh between `make` and `make install` unless
 # --exclude-tests is given (a failed gate installs nothing), and by
@@ -39,8 +37,9 @@ jobs=$(( (ncpu + 1) / 2 )); [ "$jobs" -lt 1 ] && jobs=1
 # The build's interpreter (SIMPLE_PYTHON3, CMakeLists.txt): the python3 on PATH is 3.6 on the Linux build machines.
 PY=$(sed -n 's/^SIMPLE_PYTHON3:INTERNAL=//p' "$BUILD/CMakeCache.txt")
 [ -x "$PY" ] || { echo "run_fast_gate: no SIMPLE_PYTHON3 in $BUILD/CMakeCache.txt (reconfigure); using python3" >&2; PY=python3; }
-# the static gate first (it also warns about untracked sources)
-"$ROOT/scripts/check_tree.sh" "$PY" || exit 1
+if [[ ${2:-} != --after-static ]]; then
+    "$ROOT/scripts/check_tree.sh" "$PY" || exit $?
+fi
 # In a build with MLX the library's installed checker of handle lifetimes reads the device and glue files.
 # The configure records the library's install in the cache (SIMPLE_MLXF_PREFIX, cmake/MLXF.cmake).
 if grep -q '^USE_MLX:BOOL=ON' "$BUILD/CMakeCache.txt"; then

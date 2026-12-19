@@ -21,11 +21,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # ------------------------------------------------------------------------------
 # Build options
 # ------------------------------------------------------------------------------
-# OpenMP is effectively required (always ON by default)
-option(USE_OPENMP "Use OpenMP for parallelization" ON)
-
-# Future / optional parallel models
-option(USE_MPI      "Use MPI for parallelization" OFF)
 option(USE_ARCHOPT  "Use architecture optimization" ON)
 option(BUILD_TESTS  "Build test executables" ON)
 option(NICE         "Install NICE" OFF)
@@ -111,7 +106,7 @@ configure_file(
 include(CompilerConfig)
 
 # ------------------------------------------------------------------------------
-# Dependencies (OpenMP, FFTW, TIFF, MPI, etc.)
+# Dependencies (OpenMP, FFTW, TIFF, etc.)
 #   -> populates SIMPLE_LIBRARIES
 # ------------------------------------------------------------------------------
 include(Dependencies)
@@ -176,11 +171,9 @@ message(STATUS "Fortran compiler:     ${CMAKE_Fortran_COMPILER} (${CMAKE_Fortran
 message(STATUS "C compiler:           ${CMAKE_C_COMPILER} (${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION})")
 message(STATUS "C++ compiler:         ${CMAKE_CXX_COMPILER} (${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})")
 message(STATUS "----------------------------------------")
-message(STATUS "OpenMP:               ${USE_OPENMP}")
 message(STATUS "NICE:                 ${NICE}")
 message(STATUS "GTK (simple_viewer):  ${USE_GTK}")
 message(STATUS "MLX (mlx-fortran):    ${USE_MLX}")
-message(STATUS "MPI:                  ${USE_MPI}")
 message(STATUS "ARCHOPT:              ${USE_ARCHOPT}")
 message(STATUS "Build tests:          ${BUILD_TESTS}")
 message(STATUS "========================================")

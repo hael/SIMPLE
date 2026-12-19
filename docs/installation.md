@@ -1,8 +1,8 @@
 # Installation
 
-This page is for anyone who installs SIMPLE on a Linux workstation, an HPC cluster or a Mac. SIMPLE is built from
-source, from `master`, the branch it is developed in ([how SIMPLE is developed](guides/development_model.md)), and
-every build runs its own tests before it installs.
+This guide covers building SIMPLE on Linux and macOS, including Linux HPC clusters. SIMPLE uses POSIX system calls
+for files, worker processes and sockets. Build from the [`master` branch](guides/development_model.md).
+By default, the build runs its own tests before installation.
 
 There are two routes. The recommended one uses [Pixi](https://pixi.prefix.dev/latest/), a package manager that puts
 the compilers and libraries SIMPLE needs into a folder of the checkout, from the conda-forge channel. It needs no
@@ -60,7 +60,7 @@ pixi run build
 
 The first time, this command creates the environment, with exactly the package versions recorded in `pixi.lock`.
 Then it runs four steps, each of which is also a task of its own: `configure` sets up a Release build with its tests
-in `build/`, `compile` compiles it, `gate` runs the fast gate (the static checks and the fast test suites), and
+in `build/`, `compile` checks the source tree and compiles it, `gate` runs the fast test suites, and
 `install` installs into `build/`, only after the gate has passed. `pixi task list` lists the tasks.
 
 The first build takes a few minutes on a multicore workstation; most of it is compiling, SIMPLE's own OpenBLAS
@@ -158,7 +158,7 @@ requirements below.
 | --- | --- |
 | Platform | Linux or macOS with a supported GNU Fortran toolchain |
 | CMake | 3.25 or newer for the core build; 3.26 or newer for NICE |
-| Fortran | GNU Fortran 14.0 or newer; automatic compiler detection selects 14.2 or newer |
+| Fortran | GNU Fortran 14.0 or newer with OpenMP support |
 | C and C++ | GCC/G++ on Linux; Clang (Apple's, or conda-forge's as the Pixi build uses) or GCC/G++ on macOS |
 | Build tools | GNU make, Git, and Perl |
 | Python | 3.7 or newer for core build scripts and tests |
@@ -168,12 +168,14 @@ requirements below.
 | GPU route (MLX) | When `USE_MLX=ON` (the default on Apple silicon and on Linux with an NVIDIA driver): Homebrew's `mlx` and `mlx-c` on macOS; the CUDA toolkit (12.8, 12.9 or 13.0) and cuDNN 9 on Linux |
 | NICE web interface | Python 3.10–3.13 with `sqlite3` and `venv`; Python 3.12 is the build helper's first choice |
 
-Use a matching GNU C, C++ and Fortran toolchain where possible. CMake selects an available GNU toolchain
-automatically; explicit compiler paths are described under
+On first configuration, SIMPLE checks `gfortran-16`, `gfortran-15`, `gfortran-14` and `gfortran` and selects
+the newest version at least 14.2. It looks for matching GCC and G++ alongside that compiler. If no candidate
+qualifies, CMake tries its default compiler. A toolchain file or an explicit Fortran compiler skips this search.
+You can set `FC`, `CC` and `CXX` in the environment or supply paths as described under
 [Custom compilers and library paths](#custom-compilers-and-library-paths).
 
 SIMPLE builds its pinned OpenBLAS for BLAS and LAPACK and, when the desktop viewer is enabled, its pinned gtk-fortran
-with the selected compiler. GTK 3 itself comes from the system's package manager. MPI, CUDA, and system BLAS or
+with the selected compiler. GTK 3 itself comes from the system's package manager. CUDA and system BLAS or
 LAPACK packages are not required for the standard CPU build. The authoritative configuration is in
 [CMakeLists.txt](https://github.com/hael/SIMPLE-Cryo/blob/master/CMakeLists.txt),
 [CompilerConfig.cmake](https://github.com/hael/SIMPLE-Cryo/blob/master/cmake/CompilerConfig.cmake),
@@ -256,9 +258,10 @@ For a clean Release build in one command, the repository also provides:
 ./compile_clean.sh --jobs 8
 ```
 
-It recreates `build/`, builds the tests, runs the fast gate and installs only after the gate passes. Use the commands
-above to keep an existing build folder. `CMAKE_BUILD_PARALLEL_LEVEL` sets the parallel jobs of the other build
-scripts, for example `CMAKE_BUILD_PARALLEL_LEVEL=8 ./compile_debug.sh`.
+The clean, debug and GUI scripts check the source tree before replacing the checkout's `build/` folder.
+They compile SIMPLE and its tests, run the fast suites and install only after those tests pass.
+Use `./recompile.sh` to update an existing build with its current settings. All four scripts accept
+`--jobs N` or `-j N`. This takes precedence over `CMAKE_BUILD_PARALLEL_LEVEL`, which defaults to the available cores.
 
 ### Load the environment
 
@@ -412,8 +415,10 @@ OpenMP-threaded FFTW the upstream option is `--enable-openmp`; see the
 | `USE_ARCHOPT` | `ON` | Tune the code for the processor that builds it |
 
 With Pixi, pass an option to `pixi run configure`, as under [Options with Pixi](#options-with-pixi); without it, to
-`cmake -S . -B build`. The build scripts accept `--exclude-tests` to leave out the tests and the fast gate,
-`--exclude-gtk` to leave out the desktop viewer and `--exclude-mlx` to build without mlx-fortran. With CMake,
+`cmake -S . -B build`. The clean, debug and GUI scripts accept `--exclude-tests` to skip compiling and running tests,
+`--exclude-gtk` to leave out the desktop viewer and `--exclude-mlx` to build without mlx-fortran.
+`./recompile.sh --no-gate` skips running the fast suites. Both ways of skipping tests still check the source tree.
+With CMake,
 `-DBUILD_TESTS=OFF` leaves out the tests; then skip the `scripts/run_fast_gate.sh` step, which needs them. For an
 incremental debug build, set `-DCMAKE_BUILD_TYPE=Debug` in the existing build folder; `./compile_debug.sh` instead
 recreates `build/`.

@@ -312,7 +312,7 @@ contains
         call del_file(UPSTREAM//'/'//STREAM_IDLE_MARKER)
         call stage%update_final_ingestion()
         call assert_false(stage%l_final, 'the marker gone: final ingestion withdrawn')
-        call assert_int(0, stage%upstream_done_since, 'and the wait starts again')
+        call assert_true(stage%upstream_done_since == 0, 'and the wait starts again')
         call stage%kill
         call cline%kill
         call leave_fixture(cwd_saved, root, nfail0)

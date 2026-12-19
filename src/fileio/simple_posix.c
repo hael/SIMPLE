@@ -6,9 +6,6 @@
  *
  *   Michael Eager   2018
  */
-#ifdef _WIN32
-struct FTW { int dummy; };
-#endif
 #define  _POSIX_C_SOURCE 200809L
 #define _THREAD_SAFE
 #define _DEFAULT_SOURCE
@@ -19,7 +16,6 @@ struct FTW { int dummy; };
 #define _BSD_SOURCE
 #define __DARWIN_C_SOURCE
 #endif
-#ifndef _WIN32
 #include <sys/types.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -27,161 +23,25 @@ struct FTW { int dummy; };
 #include <fcntl.h> // for open, O_RDWR, O_CREAT
 #include <fts.h>               /* file traversal */
 #include <sys/wait.h>
-#endif
 #if defined(__linux__)
 #include <sys/sysmacros.h>     /* major()/minor() on modern glibc */
-#endif
-#ifdef _WIN32
-#include <windows.h>
-#include <direct.h> // for _mkdir
-#define mkdir _mkdir
-struct stat {
-    DWORD st_mode;
-};
-#define S_IFMT 0
-#define S_IFDIR FILE_ATTRIBUTE_DIRECTORY
-#define S_ISDIR(m) (((m) & FILE_ATTRIBUTE_DIRECTORY) == FILE_ATTRIBUTE_DIRECTORY)
-/* Define POSIX permission macros as no-ops for Windows */
-#ifndef S_IRWXU
-#define S_IRWXU 0777
-#endif
-#ifndef S_IRWXG
-#define S_IRWXG 0070
-#endif
-static int stat(const char *path, struct stat *buf) {
-    DWORD attr = GetFileAttributesA(path);
-    if (attr == INVALID_FILE_ATTRIBUTES) return -1;
-    buf->st_mode = attr;
-    return 0;
-}
-#include <fcntl.h>           /* Definition of AT_* constants */
-#endif
-/* FTW struct for file tree walk: POSIX or stub for Windows */
-#ifdef _WIN32
-// Windows stub for waitpid and macros
-#include <sys/types.h> /* for pid_t */
-#define WNOHANG 1
-#define WUNTRACED 2
-#define WCONTINUED 4
-static int waitpid(pid_t pid, int *status, int options) { return -1; }
-#define WIFEXITED(x) 0
-#define WIFSIGNALED(x) 0
-#define WIFSTOPPED(x) 0
-#define WIFCONTINUED(x) 0
-#define WEXITSTATUS(x) 0
-#define WTERMSIG(x) 0
-#define WSTOPSIG(x) 0
 #endif
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>          /*     extern int errno;   */
-#ifndef _WIN32
 #include <pwd.h>
-#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
-#ifndef _WIN32
 #include <unistd.h>       /* getpid()  */
 #include <sys/resource.h>
 #include <pthread.h>
-#else
-#include <process.h>
-#endif
-#ifdef _WIN32
-#include <windows.h>
-// Windows stub for DIR and directory functions
-typedef struct {
-    HANDLE hFind;
-    WIN32_FIND_DATA findFileData;
-    int first;
-    char pattern[MAX_PATH];
-} DIR;
-
-static DIR *opendir(const char *name) {
-    DIR *dir = (DIR *)malloc(sizeof(DIR));
-    snprintf(dir->pattern, MAX_PATH, "%s/*", name);
-    dir->hFind = FindFirstFileA(dir->pattern, &dir->findFileData);
-    dir->first = 1;
-    if (dir->hFind == INVALID_HANDLE_VALUE) {
-        free(dir);
-        return NULL;
-    }
-    return dir;
-}
-
-static struct dirent {
-    char d_name[MAX_PATH];
-    unsigned char d_type;
-} _dirent;
-
-#ifndef DT_DIR
-#define DT_DIR 4
-#endif
-
-static struct dirent *readdir(DIR *dir) {
-    if (!dir) return NULL;
-    while (1) {
-        WIN32_FIND_DATA *fd = &dir->findFileData;
-        if (dir->first) {
-            dir->first = 0;
-        } else {
-            if (!FindNextFileA(dir->hFind, fd)) return NULL;
-        }
-        if (strcmp(fd->cFileName, ".") == 0 || strcmp(fd->cFileName, "..") == 0) continue;
-        strncpy(_dirent.d_name, fd->cFileName, MAX_PATH);
-        _dirent.d_type = (fd->dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ? DT_DIR : 0;
-        return &_dirent;
-    }
-}
-
-static int closedir(DIR *dir) {
-    if (!dir) return -1;
-    FindClose(dir->hFind);
-    free(dir);
-    return 0;
-}
-#else
 #include <dirent.h>      /* DIR and scandir,DT_DIR */
-#endif
 #include <time.h>
-#ifndef _WIN32
 #include <glob.h>
-#else
-// Windows stub for glob_t and glob functions
-typedef struct {
-    int gl_pathc;
-    char **gl_pathv;
-    int gl_offs;
-} glob_t;
-
-#define GLOB_NOMATCH 1
-static int glob(const char *pattern, int flags, void *errfunc, glob_t *pglob) { return GLOB_NOMATCH; }
-static void globfree(glob_t *pglob) { }
-#endif
-#ifndef _WIN32
 #include <regex.h>
-#else
-// Windows stub for regex_t and regex functions
-typedef int regex_t;
-#define REG_EXTENDED 0
-#define REG_ICASE 0
-#define REG_NOSUB 0
-#ifndef REG_NOMATCH
-#define REG_NOMATCH -1
-#endif
-static int regcomp(regex_t *preg, const char *regex, int cflags) { return -1; }
-static int regexec(const regex_t *preg, const char *string, size_t nmatch, void *pmatch, int eflags) { return -1; }
-static void regfree(regex_t *preg) { }
-static int regerror(int errcode, const regex_t *preg, char *errbuf, size_t errbuf_size) { return 0; }
-#endif
 #include <limits.h>      /* PATH_MAX */
-#ifdef __linux__
-#include <limits.h>
-#endif
-#ifndef _WIN32
 #include <ftw.h>
-#endif
 /* By default, print all messages of severity info and above.  */
 static int global_debug = 1;
 /* Name of this program */
@@ -259,54 +119,31 @@ void f2cstr(char* f_str, char* c_str, unsigned length)
 
 int simple_sync_file_path(const char *path)
 {
-#ifdef _WIN32
-    HANDLE handle = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    int status;
-    if(handle == INVALID_HANDLE_VALUE) return -1;
-    status = FlushFileBuffers(handle) ? 0 : -1;
-    CloseHandle(handle);
-    return status;
-#else
     int fd = open(path, O_RDONLY);
     int status;
     if(fd < 0) return -1;
     status = fsync(fd);
     if(close(fd) != 0 && status == 0) status = -1;
     return status;
-#endif
 }
 
 int simple_sync_directory_path(const char *path)
 {
-#ifdef _WIN32
-    (void)path;
-    return 0;
-#else
     int fd = open(path, O_RDONLY);
     int status;
     if(fd < 0) return -1;
     status = fsync(fd);
     if(close(fd) != 0 && status == 0) status = -1;
     return status;
-#endif
 }
 
 int simple_atomic_replace_path(const char *source, const char *destination)
 {
-#ifdef _WIN32
-    return MoveFileExA(source, destination,
-        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ? 0 : -1;
-#else
     return rename(source, destination);
-#endif
 }
 
 int simple_redirect_output(char *path, int *len)
 {
-#ifdef _WIN32
-    return -1;
-#else
     char *cpath = NULL;
     int fd;
     if(path == NULL || len == NULL || *len < 1) return -1;
@@ -333,14 +170,10 @@ int simple_redirect_output(char *path, int *len)
     }
     close(fd);
     return 0;
-#endif
 }
 
 int simple_restore_output(void)
 {
-#ifdef _WIN32
-    return -1;
-#else
     int status = 0;
     fflush(NULL);
     if(saved_stdout_fd >= 0) {
@@ -354,7 +187,6 @@ int simple_restore_output(void)
         saved_stderr_fd = -1;
     }
     return status;
-#endif
 }
 
 int isdir(char* pathname, int* len, size_t ivf_pathname)
@@ -441,38 +273,6 @@ int makedir(char *path,
       ENOTDIR pathname is relative and dirfd is a file descriptor referring to a
       file other than a directory.
     */
-    #ifdef _WIN32
-    char _path[LONGSTRLEN];
-    char *p;
-    errno = 0;
-    if(*charLen > sizeof(_path) - 1) {
-        errno = ENAMETOOLONG;
-        return -1;
-    }
-    strncpy(_path, path, *charLen);
-    _path[*charLen] = '\0';
-    for(p = _path + 1; *p; p++) {
-        if(*p == '/') {
-            *p = '\0';
-            if(_mkdir(_path) != 0) {
-                if(errno != EEXIST) {
-                    fprintf(stderr, "makedir %s\nerrno:%d msg:%s\n", _path, errno, strerror(errno));
-                    perror("Failed : _mkdir in simple_posix::makedir");
-                    return -1;
-                }
-            }
-            *p = '/';
-        }
-    }
-    if(_mkdir(_path) != 0) {
-        if(errno != EEXIST) {
-            fprintf(stderr, "makedir %s\nerrno:%d msg:%s\n", _path, errno, strerror(errno));
-            perror("Failed : _mkdir in simple_posix::makedir");
-            return -1;
-        }
-    }
-    return 0;
-    #else
     char *cpath = F90to_cstring(path, *charLen);
     // fprintf(stderr, "makedir  %d  %d %s  %s\n",  *charLen, strlen(path), path, cpath);
     if(cpath == NULL) {
@@ -515,7 +315,6 @@ int makedir(char *path,
         }
     }
     return 0;
-    #endif
 }
 
 // Recursive remove directory
@@ -644,7 +443,6 @@ int list_dirs(char * path, int*len, char * fout, int*len_fout, int* count, size_
             struct dirent *dir;
             while((dir = readdir(d)) != NULL) {
                 int is_directory = dir->d_type == DT_DIR;
-#ifndef _WIN32
                 // NFS and other network filesystems may not populate d_type.
                 if(!is_directory && dir->d_type == DT_UNKNOWN) {
                     struct stat entry_stat;
@@ -652,7 +450,6 @@ int list_dirs(char * path, int*len, char * fout, int*len_fout, int* count, size_
                         is_directory = S_ISDIR(entry_stat.st_mode);
                     }
                 }
-#endif
                 if(is_directory && strcmp(dir->d_name, ".") != 0 && strcmp(dir->d_name, "..") != 0) {
                     fprintf(f, "%s\n", dir->d_name);
                     fcount++;
@@ -715,22 +512,14 @@ char * lrealpath(const char *filename)
        to realpath() (it could always overflow).  On those systems, we
        skip this.  */
     /* Find out the max path size.  */
-    #ifdef _WIN32
-    long path_max = 260; // MAX_PATH for Windows
-    #else
     long path_max = pathconf("/", _PC_PATH_MAX);
-    #endif
     if(path_max > 0) {
         /* PATH_MAX is bounded.  */
         char *buf, *rp, *ret;
         buf = (char *) malloc(path_max);
         if(buf == NULL)
             return NULL;
-        #ifdef _WIN32
-        rp = _fullpath(buf, filename, path_max);
-        #else
         rp = realpath(filename, buf);
-        #endif
         ret = strdup(rp ? rp : filename);
         free(buf);
         return ret;
@@ -764,9 +553,7 @@ int  get_absolute_pathname(char* in, int* inlen, char* out, int* outlen)
     out[*outlen] = '\0';
 
     c2fstr(resolved, out, *outlen, sizeof(resolved));
-#ifndef _WIN32
     out[0] = '/';
-#endif
 
     free(filein);
     free(resolved);
@@ -786,9 +573,7 @@ int  get_absolute_pathname(char* in, int* inlen, char* out, int* outlen)
 #include <mach/vm_task.h>
 #include <mach/task.h>
 #else
-#ifndef _WIN32
 #include <sys/sysinfo.h>
-#endif
 #endif
 int get_sysinfo(long* HWMusage, long*totalram, long* sharedram, long* bufferram, long* totalhigh)
 {
@@ -848,14 +633,6 @@ int get_sysinfo(long* HWMusage, long*totalram, long* sharedram, long* bufferram,
     *totalhigh = free_memory + used_memory; /* Total high water mark memory size */
     *HWMusage =  used_memory;               /* high memory size used */
 
-        #elif defined(_WIN32)
-        // Not available on Windows, stub out
-        *totalram = 0;
-        *sharedram = 0;
-        *bufferram = 0;
-        *totalhigh = 0;
-        *HWMusage = 0;
-        return 0;
 #else
         struct sysinfo s;
         if( sysinfo(&s) ) {
@@ -883,9 +660,6 @@ static int64_t rss_peak_before_reset;
  * saved before any Linux interval reset. */
 int64_t simple_peak_rss_bytes(void)
 {
-#ifdef _WIN32
-    return -1;
-#else
     struct rusage usage;
     if (getrusage(RUSAGE_SELF, &usage) != 0) return -1;
 #ifdef __APPLE__
@@ -897,7 +671,6 @@ int64_t simple_peak_rss_bytes(void)
 #else
     return (int64_t)usage.ru_maxrss * 1024;
 #endif
-#endif
 }
 
 /* Current resident set size for the current process, normalized to bytes.
@@ -905,9 +678,7 @@ int64_t simple_peak_rss_bytes(void)
  * although an allocator is free to retain released pages. */
 int64_t simple_current_rss_bytes(void)
 {
-#ifdef _WIN32
-    return -1;
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
     struct task_basic_info info;
     mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
     if (task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return -1;
@@ -1126,10 +897,6 @@ void simple_io_set_faults(int64_t max_chunk, int eintr_every, int no_advice)
 
 int simple_ro_open(const char *path, int len)
 {
-#ifdef _WIN32
-    (void)path; (void)len;
-    return -ENOSYS;
-#else
     char *cpath = F90to_cstring((char *)path, len);
     int fd;
     if (cpath == NULL) return -ENOMEM;
@@ -1138,28 +905,18 @@ int simple_ro_open(const char *path, int len)
     } while (fd < 0 && errno == EINTR);
     free(cpath);
     return fd < 0 ? -errno : fd;
-#endif
 }
 
 int simple_ro_close(int fd)
 {
-#ifdef _WIN32
-    (void)fd;
-    return -ENOSYS;
-#else
     /* a close interrupted by a signal has still released the descriptor on Linux: never retry */
     return close(fd) != 0 && errno != EINTR ? -errno : 0;
-#endif
 }
 
 /* All of [off, off+n) into buf: short reads are continued and EINTR retried. Returns the bytes read,
  * fewer than n only at end of file, or -errno. */
 int64_t simple_pread_full(int fd, void *buf, int64_t n, int64_t off)
 {
-#ifdef _WIN32
-    (void)fd; (void)buf; (void)n; (void)off;
-    return -ENOSYS;
-#else
     int64_t done = 0;
     while (done < n) {
         size_t want = (size_t)(n - done);
@@ -1180,7 +937,6 @@ int64_t simple_pread_full(int fd, void *buf, int64_t n, int64_t off)
         done += got;
     }
     return done;
-#endif
 }
 
 /* Readahead hint for [off, off+len): 0 when given, 1 where the platform has no such advice, -errno */
@@ -1222,15 +978,10 @@ int simple_open_fd_count(void)
 /* Soft limit on open descriptors (the unit tests' descriptor-exhaustion child); 0 or -errno */
 int simple_set_open_files_limit(int nmax)
 {
-#ifdef _WIN32
-    (void)nmax;
-    return -ENOSYS;
-#else
     struct rlimit rl;
     if (getrlimit(RLIMIT_NOFILE, &rl) != 0) return -errno;
     rl.rlim_cur = (rlim_t)nmax;
     return setrlimit(RLIMIT_NOFILE, &rl) == 0 ? 0 : -errno;
-#endif
 }
 
 #ifdef __APPLE__
@@ -1296,9 +1047,6 @@ static void *simple_prefetch_main(void *arg)
 
 void *simple_prefetch_new(void)
 {
-#ifdef _WIN32
-    return NULL;
-#else
     simple_prefetcher *p = (simple_prefetcher *)calloc(1, sizeof(simple_prefetcher));
     int created = 0;
     if (p == NULL) return NULL;
@@ -1334,7 +1082,6 @@ void *simple_prefetch_new(void)
         return NULL;
     }
     return p;
-#endif
 }
 
 /* The window buffer, at least nbytes long; call only with no job pending (after a drain). NULL when
@@ -1420,7 +1167,7 @@ void simple_prefetch_free(void *h)
 
 /* Is the block device backing PATH a spinning disk?  Returns 1 for rotational,
  * 0 for solid state and -1 when the question cannot be answered -- which covers
- * macOS, Windows, network and distributed filesystems, and device-mapper stacks
+ * macOS, network and distributed filesystems, and device-mapper stacks
  * whose st_dev has no /sys/dev/block entry.  Callers must treat -1 as unknown
  * rather than as either answer.  For a partition the queue/ directory belongs
  * to the parent disk, hence the second probe through "..". */
@@ -1469,7 +1216,6 @@ int simple_fs_is_rotational(char *path, int *len)
  * than as zero. */
 long long simple_fs_avail_bytes(char *path, int *len)
 {
-#ifndef _WIN32
     struct statvfs vbuf;
     char *cpath;
     long long avail;
@@ -1484,11 +1230,6 @@ long long simple_fs_avail_bytes(char *path, int *len)
     avail = (long long)vbuf.f_bavail * (long long)vbuf.f_frsize;
     if(avail < 0) return -1LL;
     return avail;
-#else
-    (void)path;
-    (void)len;
-    return -1LL;
-#endif
 }
 
 #ifdef __linux__
@@ -1603,7 +1344,6 @@ static int64_t cgroup_headroom(const char **kind)
 extern int proc_reset_footprint_interval(pid_t) __attribute__((weak_import));
 #endif
 
-#ifndef _WIN32
 /* A capture fixture must release the physical pages immediately at unmap. */
 void *simple_capture_test_map(size_t bytes)
 {
@@ -1614,7 +1354,6 @@ void *simple_capture_test_map(size_t bytes)
     for (size_t i = 0; i < bytes; i += (size_t)page) region[i] = 1;
     return region;
 }
-#endif
 
 /* Returned with the named marker, under the sampler lock. */
 typedef struct {
@@ -1627,7 +1366,6 @@ typedef struct {
 /* Process-wide periodic memory telemetry.  The sampler and its file I/O stay
  * entirely in C, apart from the Fortran runtime.  Named phase samples are
  * serialized through the same mutex. */
-#ifndef _WIN32
 static const char monitor_csv_header[] =
     "run_id,elapsed_s,pid,program,phase,current_rss_bytes,peak_rss_bytes,current_rss_mib,peak_rss_mib,"
     "footprint_bytes,lifetime_footprint_hwm_bytes,interval_peak_bytes,interval_peak_kind,"
@@ -1871,7 +1609,6 @@ static void memory_monitor_register_atfork(void)
     pthread_atfork(memory_monitor_atfork_prepare, memory_monitor_atfork_parent,
                    memory_monitor_atfork_child);
 }
-#endif
 
 /* An independent benchmark can span any number of monitor boundaries. */
 void simple_begin_rss_benchmark(void)
@@ -1903,11 +1640,6 @@ int simple_memory_monitor_start_c(const char *filename, int filename_length,
                                   const char *program, int program_length,
                                   int interval_seconds, int run_id)
 {
-#ifdef _WIN32
-    (void)filename; (void)filename_length; (void)program; (void)program_length;
-    (void)interval_seconds; (void)run_id;
-    return -1;
-#else
     char filename_buffer[4096];
     int file_is_empty, thread_status;
     memory_monitor_copy_safe(filename_buffer, sizeof(filename_buffer), filename, filename_length);
@@ -1961,30 +1693,20 @@ int simple_memory_monitor_start_c(const char *filename, int filename_length,
     start_monitor_interval_locked();
     pthread_mutex_unlock(&memory_monitor.mutex);
     return 0;
-#endif
 }
 
 int simple_memory_monitor_report_c(const char *phase, int phase_length, int boundary,
                                    simple_memory_sample *sample)
 {
-#ifdef _WIN32
-    (void)phase; (void)phase_length; (void)boundary; (void)sample;
-    return -1;
-#else
     int status;
     pthread_mutex_lock(&memory_monitor.mutex);
     status = memory_monitor_write_sample_locked(phase, phase_length, boundary, 0, sample);
     pthread_mutex_unlock(&memory_monitor.mutex);
     return status;
-#endif
 }
 
 int simple_memory_monitor_stop_c(simple_memory_sample *sample)
 {
-#ifdef _WIN32
-    (void)sample;
-    return -1;
-#else
     int status;
     pthread_mutex_lock(&memory_monitor.mutex);
     if (!memory_monitor.running) {
@@ -2003,7 +1725,6 @@ int simple_memory_monitor_stop_c(simple_memory_sample *sample)
     memory_monitor.interval_valid = 0;
     pthread_mutex_unlock(&memory_monitor.mutex);
     return status;
-#endif
 }
 
 int unlink_cb(const char *fpath, const struct stat *sb, int typeflag, struct FTW *ftwbuf)
@@ -2223,11 +1944,9 @@ int simple_allowed_cpus(int which, int *cpus, int maxn)
  * as descriptors 3 and 4, writes that report a reader that is gone instead of raising SIGPIPE,
  * reaping, a monotonic clock, the lane's parent watchdog and the program's own path. Where the platform lacks a call the function returns minus ENOSYS.
  * ------------------------------------------------------------------------------------------------ */
-#ifndef _WIN32
 #include <spawn.h>
 #include <signal.h>
 extern char **environ;
-#endif
 #if defined(__linux__)
 #include <sched.h>
 #endif
@@ -2238,10 +1957,7 @@ extern char **environ;
 /* A pipe whose two ends close on exec: fds[0] reads, fds[1] writes. 0 or minus errno. */
 int simple_pipe_cloexec(int *fds)
 {
-#ifdef _WIN32
-    (void)fds;
-    return -ENOSYS;
-#elif defined(__linux__)
+#if defined(__linux__)
     if (pipe2(fds, O_CLOEXEC) != 0) return -errno;
     return 0;
 #else
@@ -2262,30 +1978,20 @@ int simple_pipe_cloexec(int *fds)
 /* Sets (on != 0) or clears O_NONBLOCK on fd. 0 or minus errno. */
 int simple_fd_set_nonblock(int fd, int on)
 {
-#ifdef _WIN32
-    (void)fd; (void)on;
-    return -ENOSYS;
-#else
     int flags = fcntl(fd, F_GETFL, 0);
     if (flags < 0) return -errno;
     flags = on ? (flags | O_NONBLOCK) : (flags & ~O_NONBLOCK);
     if (fcntl(fd, F_SETFL, flags) != 0) return -errno;
     return 0;
-#endif
 }
 
 /* Makes fd close on exec. 0 or minus errno. */
 int simple_fd_set_cloexec(int fd)
 {
-#ifdef _WIN32
-    (void)fd;
-    return -ENOSYS;
-#else
     int flags = fcntl(fd, F_GETFD, 0);
     if (flags < 0) return -errno;
     if (fcntl(fd, F_SETFD, flags | FD_CLOEXEC) != 0) return -errno;
     return 0;
-#endif
 }
 
 /* Starts the program of nargs NUL-separated arguments (args, args_len bytes; the first names the program,
@@ -2294,10 +2000,6 @@ int simple_fd_set_cloexec(int fd)
  * and no signal is blocked. Returns the child's pid, or minus errno (the program not started included). */
 int simple_spawn_lane(const char *args, int args_len, int nargs, int fd_in, int fd_out)
 {
-#ifdef _WIN32
-    (void)args; (void)args_len; (void)nargs; (void)fd_in; (void)fd_out;
-    return -ENOSYS;
-#else
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t          attr;
     sigset_t                   defaults, none;
@@ -2363,7 +2065,6 @@ int simple_spawn_lane(const char *args, int args_len, int nargs, int fd_in, int 
     free(argv);
     if (rc != 0) return -rc;
     return (int)pid;
-#endif
 }
 
 /* Writes n bytes of buf to fd, retrying interrupted writes, so that a reader that is gone is reported as minus
@@ -2373,10 +2074,6 @@ int simple_spawn_lane(const char *args, int args_len, int nargs, int fd_in, int 
  * would block), else minus errno. */
 long simple_write_nosigpipe(int fd, const void *buf, long n)
 {
-#ifdef _WIN32
-    (void)fd; (void)buf; (void)n;
-    return -ENOSYS;
-#else
     sigset_t pipe_set, old_set, pending;
     long     done = 0;
     int      err = 0, was_pending, sig;
@@ -2408,17 +2105,12 @@ long simple_write_nosigpipe(int fd, const void *buf, long n)
     pthread_sigmask(SIG_SETMASK, &old_set, NULL);
     if (done > 0) return done;
     return err ? -(long)err : 0;
-#endif
 }
 
 /* Waits for child pid (not blocking with nohang), retrying interrupted waits. Returns pid once it has ended,
  * *state 1 with its exit status in *code or 2 with the signal that ended it; 0 while it runs; minus errno. */
 int simple_reap_child(int pid, int nohang, int *state, int *code)
 {
-#ifdef _WIN32
-    (void)pid; (void)nohang; (void)state; (void)code;
-    return -ENOSYS;
-#else
     int   status = 0;
     pid_t w;
     *state = 0;
@@ -2436,7 +2128,6 @@ int simple_reap_child(int pid, int nohang, int *state, int *code)
         *code  = WTERMSIG(status);
     }
     return (int)w;
-#endif
 }
 
 /* Gives the heap's free memory back to the system where the C library can (glibc's malloc_trim), so that what a
@@ -2456,16 +2147,11 @@ int simple_release_free_heap(void)
 /* Nanoseconds on the monotonic clock, or -1. */
 int64_t simple_monotonic_ns(void)
 {
-#ifdef _WIN32
-    return -1;
-#else
     struct timespec ts;
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return -1;
     return (int64_t)ts.tv_sec * 1000000000LL + (int64_t)ts.tv_nsec;
-#endif
 }
 
-#ifndef _WIN32
 static pthread_t watchdog_thread;
 static int       watchdog_running   = 0;
 static int       watchdog_stop      = 0;
@@ -2491,7 +2177,6 @@ static void *watchdog_main(void *unused)
     }
     return NULL;
 }
-#endif
 
 /* Starts the parent watchdog: every period_ms it compares the process's parent with parent_pid and ends the
  * process with exit_code (no clean-up) when they differ, the main thread blocked anywhere included. It reads
@@ -2499,10 +2184,6 @@ static void *watchdog_main(void *unused)
  * is already another, or minus errno. */
 int simple_parent_watchdog_start(int parent_pid, int period_ms, int exit_code)
 {
-#ifdef _WIN32
-    (void)parent_pid; (void)period_ms; (void)exit_code;
-    return -ENOSYS;
-#else
     int rc;
     if (watchdog_running) return -EALREADY;
     if (getppid() != (pid_t)parent_pid) return -ESRCH;
@@ -2514,21 +2195,16 @@ int simple_parent_watchdog_start(int parent_pid, int period_ms, int exit_code)
     if (rc != 0) return -rc;
     watchdog_running = 1;
     return 0;
-#endif
 }
 
 /* Stops and joins the parent watchdog; a no-op when it does not run. */
 int simple_parent_watchdog_stop(void)
 {
-#ifdef _WIN32
-    return -ENOSYS;
-#else
     if (!watchdog_running) return 0;
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
     pthread_join(watchdog_thread, NULL);
     watchdog_running = 0;
     return 0;
-#endif
 }
 
 /* The path of the running program in buf (buflen bytes, not terminated); returns its length or minus errno. */

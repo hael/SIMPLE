@@ -42,16 +42,6 @@
 ! macro is expanded
 #     define MAYBEWRAP(PROCEDURE) PROCEDURE , wrap_/**/PROCEDURE
 #   endif
-!   ifdef __INTEL_COMPILER
-! Intel's fpp does support the more contemporary ## concatenation
-! operator, but doesn't treat the C/C++ comments the same way.
-! If you use the gfortran approach and pass the -noB switch to
-! fpp, the macro will expand, but with a space between wrap_ and
-! whatever PROCEDURE expands to
-! Intel doesn't support ISO 10646 yet, but this is here to
-! ease the transition once they do.
-!     define MAYBEWRAP(PROCEDURE) PROCEDURE , wrap_##PROCEDURE
-!   endif
 # else
 #   define MAYBEWRAP(PROCEDURE) PROCEDURE
 # endif

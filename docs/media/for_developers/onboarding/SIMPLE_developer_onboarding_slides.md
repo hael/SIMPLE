@@ -65,9 +65,9 @@ May 21, 2026
 
 - Current checkout is CMake-first: root `CMakeLists.txt` is the entry point and exports `compile_commands.json`.
 - This checkout requires CMake 3.25+ and GCC/GFortran 14+ in the active CMake path.
-- Required dependencies include FFTW3, TIFF/JPEG/ZLIB, libcurl; NICE work also needs the Python/Django web stack.
-- Defaults: `USE_OPENMP=ON`, `BUILD_TESTS=ON` (also the `compile_*.sh` default; `--exclude-tests` passes `OFF`), `NICE=OFF`, local install prefix under `build/`.
-- Optional paths: `NICE=ON`, `USE_MPI`; `USE_MLX` (mlx-fortran, the GPU route) is on by default on Apple silicon and on Linux with NVIDIA's driver.
+- Required dependencies include Fortran OpenMP, FFTW3, TIFF/JPEG/ZLIB and libcurl. NICE also needs Python and Django.
+- Builds include tests by default (`BUILD_TESTS=ON`). Pass `--exclude-tests` to `compile_*.sh` to omit them. The default install prefix is under `build/`.
+- Enable NICE with `NICE=ON`. The GPU route (`USE_MLX`) defaults to on for Apple silicon and Linux with NVIDIA's driver.
 
 ```bash
 mkdir build
@@ -83,8 +83,8 @@ cmake --install .
 - `compile_debug.sh`: debug build.
 - `compile_gui.sh`: NICE-enabled build.
 - `pixi.toml` (`pixi run build`): a Pixi workspace that takes GCC/GFortran, FFTW, TIFF, JPEG, GTK, Python, and CMake from conda-forge, then builds, tests, and installs.
-- `compile_csbclust.sh`: module-based HPC build.
-- Every `compile_*.sh` builds the test code (`simple_test_exec` and the `*_tester` modules) and runs the fast test gate before installing (`AI_notes/policies/test_environment_policy.md`); `--exclude-tests` skips both.
+- For a headless cluster, load the site's compiler modules and run `./compile_clean.sh --exclude-gtk`.
+- Each script checks the source tree before compilation and runs the fast tests before installation. `--exclude-tests` keeps the source checks and omits building and running tests.
 - After install: source `build/add2.bashrc`, or add `build/bin`, `build/scripts`, and `SIMPLE_PATH` manually.
 
 # Wiki, CI, and Team Workflow

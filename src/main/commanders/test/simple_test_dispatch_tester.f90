@@ -26,7 +26,6 @@ integer(c_pid_t) :: dispatcher_pid = 0
 contains
 
     subroutine run_all_test_dispatch_tests()
-#if !defined(_WIN32)
         write(*,'(A)') '**** running all test dispatch tests ****'
         ! the probes that leave processes outside the session are found and stopped through /proc
         if( .not. proc_available() )then
@@ -35,7 +34,6 @@ contains
         endif
         call test_outcomes()
         call test_interrupt()
-#endif
     end subroutine run_all_test_dispatch_tests
 
     ! every probe ends as it should, in time, and leaves no process behind

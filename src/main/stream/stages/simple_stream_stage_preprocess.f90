@@ -49,7 +49,7 @@ use simple_string,                         only: string
 use simple_fileio,                         only: basename, del_file, file_exists, filepath, fname2format, simple_touch,&
     &simple_abspath, simple_getcwd, stemname
 use simple_syslib,                         only: simple_mkdir, dir_exists, simple_rename
-use simple_timer,                          only: simple_gettime, cast_time_char
+use simple_timer,                          only: timer_int_kind, simple_gettime, cast_time_char
 use simple_cmdline,                        only: cmdline
 use simple_image,                          only: image
 use simple_oris,                           only: oris
@@ -128,11 +128,11 @@ type :: stream_stage_preprocess
     real                                 :: astig_thres         = 0.
     real                                 :: icefrac_thres       = 0.
     integer                              :: import_counter      = 0         ! last import index given to a movie
-    integer                              :: last_movie_time     = 0         ! when a new movie was last seen
+    integer(timer_int_kind)              :: last_movie_time     = 0         ! when a new movie was last seen
     integer                              :: nmic_star           = 0         ! micrographs in the last STAR snapshot (above STAR_EVERY_NMICS)
     integer                              :: n_failed_jobs       = 0
     integer                              :: prev_stacksz        = 0
-    integer                              :: last_injection      = 0         ! time of the last import
+    integer(timer_int_kind)              :: last_injection      = 0         ! time of the last import
     integer                              :: nmovs2importperiter = 0
     logical                              :: l_sj_dirs           = .false.   ! movies arrive in <dir_movies>/<xx>/Data/ folders
     logical                              :: l_xml_meta          = .false.   ! per-movie XML metadata in dir_meta

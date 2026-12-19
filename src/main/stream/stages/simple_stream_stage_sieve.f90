@@ -48,7 +48,7 @@ use simple_string,                               only: string
 use simple_string_utils,                         only: int2str
 use simple_fileio,                               only: del_file, file_exists, simple_abspath
 use simple_syslib,                               only: dir_exists, simple_mkdir
-use simple_timer,                                only: simple_gettime, cast_time_char
+use simple_timer,                                only: timer_int_kind, simple_gettime, cast_time_char
 use simple_cmdline,                              only: cmdline
 use simple_oris,                                 only: oris
 use simple_parameters,                           only: parameters
@@ -98,9 +98,9 @@ type :: stream_stage_sieve
     integer                                    :: latest_ytiles       = 0
     integer                                    :: n_mics_imported     = 0
     integer                                    :: n_ptcls_imported    = 0
-    integer                                    :: last_import_time    = 0
-    integer                                    :: last_watch          = 0         ! time of the last watch of the upstream folder
-    integer                                    :: upstream_done_since = 0         ! when reference picking was first seen idle or stopped; 0: it is not
+    integer(timer_int_kind)                    :: last_import_time    = 0
+    integer(timer_int_kind)                    :: last_watch          = 0         ! time of the last watch of the upstream folder
+    integer(timer_int_kind)                    :: upstream_done_since = 0         ! when reference picking was first seen idle or stopped; 0: it is not
     logical                                    :: l_final             = .false.   ! final ingestion is set
     logical                                    :: l_attached          = .false.   ! the upstream completed-sets folder exists and is watched
     logical                                    :: l_waiting_logged    = .false.

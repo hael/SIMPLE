@@ -23,7 +23,7 @@ type stream_watcher
     integer,      public              :: n_history   = 0   ! history of movies detected
     integer,      public              :: rate        = 0   ! current rate of movie detection
     integer                           :: report_time = 600 ! a file is reported once untouched this long; negative: as soon as listed
-    integer                           :: ratetime    = 0   ! time of last rate checkpoint
+    integer(timer_int_kind)           :: ratetime    = 0   ! time of last rate checkpoint
     integer                           :: raten       = 0   ! number imported at last rate checkpoint
     integer                           :: n_watch     = 0   ! number of times the folder has been watched
     logical                           :: exists      = .false.
@@ -110,12 +110,12 @@ contains
         integer,                   intent(out)   :: n_movies
         type(string), allocatable, intent(out)   :: movies(:)
         integer,      optional,    intent(in)    :: max_nmovies
-        type(string), allocatable :: farray(:)
-        integer,      allocatable :: fileinfo(:)
-        logical,      allocatable :: is_new_movie(:)
-        integer      :: tnow, last_accessed, last_modified, last_status_change ! in seconds
-        integer      :: i, io_stat, n_lsfiles, cnt
-        type(string) :: fname
+        type(string),   allocatable :: farray(:)
+        integer(int64), allocatable :: fileinfo(:)
+        logical,        allocatable :: is_new_movie(:)
+        integer(timer_int_kind) :: tnow, last_accessed, last_modified, last_status_change ! in seconds
+        integer                 :: i, io_stat, n_lsfiles, cnt
+        type(string)            :: fname
         if( allocated(movies) ) deallocate(movies)
         n_movies = 0
         if( .not.self%exists )return
@@ -190,7 +190,7 @@ contains
             ! on the first watch, or a second one in the same second, no time has passed since
             ! ratetime: the rate is left as it is rather than divided by zero
         else if( tnow > self%ratetime )then
-            self%rate = nint(3600.0 * (self%n_history - self%raten) / (tnow - self%ratetime))
+            self%rate = nint(3600.0_dp * (self%n_history - self%raten) / real(tnow - self%ratetime, dp))
             self%ratehistory(size(self%ratehistory)) = self%rate
         endif
     end subroutine watch
