@@ -455,24 +455,4 @@ contains
         automask2D_mskrad = min(automask2D_mskrad, max_mskrad)
     end function automask2D_mskrad
 
-    subroutine binary_imat_to_pix( imat, pix )
-        integer,              intent(in)    :: imat(:,:,:)
-        integer, allocatable, intent(inout) :: pix(:,:)
-        integer :: i, j, ipix, npix
-        if( size(imat,3) /= 1 ) THROW_HARD('2D binary mask expected; binary_imat_to_pix')
-        if( allocated(pix) ) deallocate(pix)
-        npix = count(imat(:,:,1) > 0)
-        allocate(pix(2,npix), source=0)
-        if( npix < 1 ) return
-        ipix = 0
-        do j = 1, size(imat,2)
-            do i = 1, size(imat,1)
-                if( imat(i,j,1) <= 0 ) cycle
-                ipix = ipix + 1
-                pix(:,ipix) = [i,j]
-            end do
-        end do
-        if( ipix /= npix ) THROW_HARD('support pixel count mismatch; binary_imat_to_pix')
-    end subroutine binary_imat_to_pix
-
 end module simple_image_msk
