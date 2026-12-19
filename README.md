@@ -10,8 +10,8 @@ SIMPLE processes single-particle cryo-EM and nanoparticle electron microscopy da
 <p align="center"><b><a href="https://hael.github.io/SIMPLE-Cryo/">Read the documentation: hael.github.io/SIMPLE-Cryo</a></b></p>
 
 [![Documentation](https://img.shields.io/badge/docs-hael.github.io%2FSIMPLE--Cryo-1b779d)](https://hael.github.io/SIMPLE-Cryo/)
-[![Build SIMPLE](https://github.com/hael/SIMPLE-Cryo/actions/workflows/ci_build.yml/badge.svg?branch=master)](https://github.com/hael/SIMPLE-Cryo/actions/workflows/ci_build.yml)
-[![Test SIMPLE](https://github.com/hael/SIMPLE-Cryo/actions/workflows/ci_test.yml/badge.svg?branch=master)](https://github.com/hael/SIMPLE-Cryo/actions/workflows/ci_test.yml)
+[![Build on push](https://github.com/hael/SIMPLE-Cryo/actions/workflows/ci_push.yml/badge.svg?branch=master&event=push)](https://github.com/hael/SIMPLE-Cryo/actions/workflows/ci_push.yml)
+[![Static gate](https://github.com/hael/SIMPLE-Cryo/actions/workflows/static_gate.yml/badge.svg?branch=master&event=push)](https://github.com/hael/SIMPLE-Cryo/actions/workflows/static_gate.yml)
 
 This page tells a first-time visitor what SIMPLE does and how to install it. The
 [documentation](https://hael.github.io/SIMPLE-Cryo/) has the tutorials, the guides, the algorithms and the command

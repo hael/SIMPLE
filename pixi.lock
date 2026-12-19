@@ -60,6 +60,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/cudnn-9.26.0.51-hf99eb4f_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/dbus-1.16.2-he8c428d_2.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/epoxy-1.5.10-h7cc23a3_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/expat-2.11.0-hd2095e1_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fftw-3.3.11-nompi_ha3e756b_102.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.18.4-h4db4eae_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/freetype-2.15.0-h83a4d98_1.conda
@@ -241,6 +242,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/conda-gcc-specs-15.3.0-h8846f6e_8.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/dbus-1.16.2-he8c428d_2.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/epoxy-1.5.10-h7cc23a3_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/expat-2.11.0-hd2095e1_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fftw-3.3.11-nompi_ha3e756b_102.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.18.4-h4db4eae_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/freetype-2.15.0-h83a4d98_1.conda
@@ -376,6 +378,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/conda-gcc-specs-15.3.0-hbdd0822_8.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/dbus-1.16.2-h5208175_2.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/epoxy-1.5.10-h5bc82ec_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/expat-2.11.0-h4154aff_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/fftw-3.3.11-nompi_h4874141_102.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/fontconfig-2.18.4-ha4b22b4_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/freetype-2.15.0-h3c7014a_1.conda
@@ -530,6 +533,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/compiler-rt23-23.1.7-h6158462_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/conda-gcc-specs-15.3.0-hbd7c16d_8.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/epoxy-1.5.10-h75c7e09_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/osx-64/expat-2.11.0-h3332baf_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/fftw-3.3.11-nompi_h1aac4b9_102.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/fontconfig-2.18.4-h0555eca_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/freetype-2.15.0-h0239fbc_1.conda
@@ -544,8 +548,6 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/glib-tools-2.90.2-h4e1b0c0_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/graphite2-1.3.15-h2fb4741_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/gtk3-3.24.52-h15a0333_3.conda
-      - conda: https://conda.anaconda.org/conda-forge/osx-64/gxx-15.3.0-hab12b76_8.conda
-      - conda: https://conda.anaconda.org/conda-forge/osx-64/gxx_impl_osx-64-15.3.0-h62c8f2b_8.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/hicolor-icon-theme-0.17-h9b258c2_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/icu-79.1-py314h75928e5_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/jbig-2.2-had63097_0.conda
@@ -646,6 +648,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/compiler-rt23-23.1.7-ha11b98b_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/conda-gcc-specs-15.3.0-h64e22ab_8.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/epoxy-1.5.10-hbfe8426_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/expat-2.11.0-h367fcd6_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/fftw-3.3.11-nompi_h24d2f3d_102.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/fontconfig-2.18.4-he47a414_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/freetype-2.15.0-hada4c1b_1.conda
@@ -660,8 +663,6 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/glib-tools-2.90.2-hc89946d_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/graphite2-1.3.15-h784d473_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/gtk3-3.24.52-h27750d9_3.conda
-      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/gxx-15.3.0-h500d687_8.conda
-      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/gxx_impl_osx-arm64-15.3.0-h3bf9071_8.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/hicolor-icon-theme-0.17-h5ce3bf5_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/icu-79.1-py311h7f96da7_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/jbig-2.2-h74c22ad_0.conda
@@ -1210,6 +1211,20 @@ packages:
     - epoxy >=1.5.10,<1.6.0a0
   size: 418383
   timestamp: 1797245859948
+- conda: https://conda.anaconda.org/conda-forge/linux-64/expat-2.11.0-hd2095e1_0.conda
+  sha256: c55333b379c242d3990a56a3ef60013b0ea3704e2416a3072b6895e1d2d5ab03
+  md5: 6c3af4208262d8f183890c457a74afcb
+  depends:
+  - __glibc >=2.17,<3.0.a0
+  - libexpat 2.11.0 hd2095e1_0
+  - libgcc >=15
+  license: MIT
+  license_family: MIT
+  run_exports:
+    weak:
+    - libexpat >=2.11.0,<3.0a0
+  size: 162510
+  timestamp: 1795647417509
 - conda: https://conda.anaconda.org/conda-forge/linux-64/fftw-3.3.11-nompi_ha3e756b_102.conda
   sha256: 2f4fc2fd6996f182948b430dcb77e38da509b278cbfdf7ec1a067ad4f16a26a8
   md5: d5f0e394e977aa051fc1ea5f063fc46a
@@ -3448,6 +3463,19 @@ packages:
     - epoxy >=1.5.10,<1.6.0a0
   size: 420203
   timestamp: 1797245857732
+- conda: https://conda.anaconda.org/conda-forge/linux-aarch64/expat-2.11.0-h4154aff_0.conda
+  sha256: 4e064fe1da19d236a5d8041b038aca46f3915b8e7b6b8b85394d0e6a014990ab
+  md5: 1954f7054437bb1e43bb1d52ea77bbb9
+  depends:
+  - libexpat 2.11.0 h4154aff_0
+  - libgcc >=15
+  license: MIT
+  license_family: MIT
+  run_exports:
+    weak:
+    - libexpat >=2.11.0,<3.0a0
+  size: 156623
+  timestamp: 1795647411127
 - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/fftw-3.3.11-nompi_h4874141_102.conda
   sha256: 87cee8d85d7e44c88e7033a73117aeda50e323488c0d4eb02ebf968ece14b95f
   md5: 1445f850004a0c64148617fe65a85ae9
@@ -5584,6 +5612,19 @@ packages:
     - epoxy >=1.5.10,<1.6.0a0
   size: 283818
   timestamp: 1797245987649
+- conda: https://conda.anaconda.org/conda-forge/osx-64/expat-2.11.0-h3332baf_0.conda
+  sha256: d9e2ad828eca5caa264a6d5189c7ea4518cdcda624602b13cc4e0ec1c7b9ac5e
+  md5: 48701ab73f9bdf447d6f3090b0761a72
+  depends:
+  - __osx >=11.0
+  - libexpat 2.11.0 h3332baf_0
+  license: MIT
+  license_family: MIT
+  run_exports:
+    weak:
+    - libexpat >=2.11.0,<3.0a0
+  size: 155098
+  timestamp: 1795646383430
 - conda: https://conda.anaconda.org/conda-forge/osx-64/fftw-3.3.11-nompi_h1aac4b9_102.conda
   sha256: c66ac1f2bf3f53132797d40eb247dd3bcc4f8caa7e9f27fa54f6072c724f41e5
   md5: 8fa5544e6f424d22cfc6278cca854e3c
@@ -5800,30 +5841,6 @@ packages:
     - adwaita-icon-theme
   size: 5288364
   timestamp: 1797247547424
-- conda: https://conda.anaconda.org/conda-forge/osx-64/gxx-15.3.0-hab12b76_8.conda
-  sha256: 98e4f837502e9fdb48a849895c6914555f36bcb18e93381a501cd5ca2fd3645d
-  md5: 972e96ce6a678fd320d9d4088da04671
-  depends:
-  - conda-gcc-specs
-  - gcc 15.3.0 hab12b76_8
-  - gxx_impl_osx-64 15.3.0 h62c8f2b_8
-  license: BSD-3-Clause
-  license_family: BSD
-  run_exports: {}
-  size: 101625
-  timestamp: 1797030739255
-- conda: https://conda.anaconda.org/conda-forge/osx-64/gxx_impl_osx-64-15.3.0-h62c8f2b_8.conda
-  sha256: 1df10668f01fd1f78ccb97b480f6504e5f172e258e0ba297b0d35653beafc777
-  md5: 2c38436d700229e8379884ae0d4395a9
-  depends:
-  - gcc_impl_osx-64 15.3.0 h44eba1c_8
-  - libcxx-devel
-  - tzdata
-  license: GPL-3.0-only WITH GCC-exception-3.1
-  license_family: GPL
-  run_exports: {}
-  size: 13546059
-  timestamp: 1797030646841
 - conda: https://conda.anaconda.org/conda-forge/osx-64/hicolor-icon-theme-0.17-h9b258c2_4.conda
   sha256: bfddf31472e0d69242f872e99d71418111488bd6f4f8bf88d7096a67bf6cab38
   md5: 43dd1134a9fdff3e3265b2caca745077
@@ -7056,6 +7073,19 @@ packages:
     - epoxy >=1.5.10,<1.6.0a0
   size: 296264
   timestamp: 1797246170446
+- conda: https://conda.anaconda.org/conda-forge/osx-arm64/expat-2.11.0-h367fcd6_0.conda
+  sha256: 1ba5321252dd616718ecf26496fed440d0308203fc3a8a252914507390fbd939
+  md5: 3329bc366fae07db10475c2546c7465c
+  depends:
+  - __osx >=11.0
+  - libexpat 2.11.0 h367fcd6_0
+  license: MIT
+  license_family: MIT
+  run_exports:
+    weak:
+    - libexpat >=2.11.0,<3.0a0
+  size: 147980
+  timestamp: 1795645997418
 - conda: https://conda.anaconda.org/conda-forge/osx-arm64/fftw-3.3.11-nompi_h24d2f3d_102.conda
   sha256: 579e7b24458ad0ed805002028f00eb781b5667c2cb386e4fc491210dac649463
   md5: c5792093340cca978616abaf984f87cc
@@ -7272,30 +7302,6 @@ packages:
     - adwaita-icon-theme
   size: 9326836
   timestamp: 1797245883056
-- conda: https://conda.anaconda.org/conda-forge/osx-arm64/gxx-15.3.0-h500d687_8.conda
-  sha256: 85b8036156854cc7e3250561fe8654e0051ac0285d95fa2d01d8b8b98be28104
-  md5: 62ad69c96cd55786ec97e07d665ee05d
-  depends:
-  - conda-gcc-specs
-  - gcc 15.3.0 h500d687_8
-  - gxx_impl_osx-arm64 15.3.0 h3bf9071_8
-  license: BSD-3-Clause
-  license_family: BSD
-  run_exports: {}
-  size: 101777
-  timestamp: 1797026138138
-- conda: https://conda.anaconda.org/conda-forge/osx-arm64/gxx_impl_osx-arm64-15.3.0-h3bf9071_8.conda
-  sha256: 71e114dba15b0eaac7f544d69acd3a75dad7401e65a7428d33e7df7e16e9f4d7
-  md5: 1e45d287c15aa75323e7afa6cd9b4407
-  depends:
-  - gcc_impl_osx-arm64 15.3.0 hdd9f9fa_8
-  - libcxx-devel
-  - tzdata
-  license: GPL-3.0-only WITH GCC-exception-3.1
-  license_family: GPL
-  run_exports: {}
-  size: 12267010
-  timestamp: 1797026092259
 - conda: https://conda.anaconda.org/conda-forge/osx-arm64/hicolor-icon-theme-0.17-h5ce3bf5_4.conda
   sha256: 0a84cd6899057d9947ed3e26a659744ba8cb1905495379442867e848b15f1a28
   md5: c62e3c5262c80792f8767b26f5542ca9

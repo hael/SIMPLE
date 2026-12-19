@@ -343,7 +343,15 @@ set(SIMPLE_MLXF_PREFIX "${_simple_mlxf_prefix}" CACHE INTERNAL "the mlx-fortran 
 # Homebrew symlinks the package into its common prefix. Import it from the
 # formula so only mlx-c's directory enters the run path ahead of Pixi's libraries.
 if(APPLE AND IS_SYMLINK "${MLXC_DIR}")
+    get_filename_component(_mlxc_prefix "${MLXC_DIR}/../../.." ABSOLUTE)
+    set(_mlxc_opt "${_mlxc_prefix}/opt/mlx-c/share/cmake/MLXC")
     file(REAL_PATH "${MLXC_DIR}" MLXC_DIR)
+    if(IS_DIRECTORY "${_mlxc_opt}")
+        file(REAL_PATH "${_mlxc_opt}" _mlxc_opt_real)
+        if(_mlxc_opt_real STREQUAL MLXC_DIR)
+            set(MLXC_DIR "${_mlxc_opt}")
+        endif()
+    endif()
 endif()
 find_package(mlxf CONFIG PATHS "${_simple_mlxf_prefix}" NO_DEFAULT_PATH)
 if(NOT mlxf_FOUND)

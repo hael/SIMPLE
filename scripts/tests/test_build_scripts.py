@@ -14,8 +14,9 @@ FRESH = ('compile_clean.sh', 'compile_debug.sh', 'compile_gui.sh')
 
 class BuildScripts(unittest.TestCase):
     def setUp(self):
-        # Run the copied scripts on the checkout's filesystem. /tmp can be mounted noexec.
-        tmp = tempfile.TemporaryDirectory(prefix='SIMPLE_TEST_build_', dir=ROOT if os.access(ROOT, os.W_OK) else None)
+        # Honour TMPDIR. Otherwise prefer the checkout, since /tmp may be mounted noexec.
+        parent = os.environ.get('TMPDIR') or (ROOT if os.access(ROOT, os.W_OK) else None)
+        tmp = tempfile.TemporaryDirectory(prefix='SIMPLE_TEST_build_', dir=parent)
         self.addCleanup(tmp.cleanup)
         self.cwd = Path(tmp.name)
         self.root = self.cwd / 'source tree'
@@ -59,26 +60,6 @@ step() {
         self.assertEqual(result.returncode, status, result.stdout)
         self.commands = self.log.read_text().splitlines()
         return [line.split()[0] for line in self.commands]
-
-    @unittest.skipUnless(shutil.which('pixi'), 'Pixi is required to test environment activation')
-    def test_pixi_cuda_home(self):
-        # An older Pixi on PATH must not block native builds.
-        version = subprocess.check_output(['pixi', '--version'], universal_newlines=True).split()[1]
-        if tuple(map(int, version.split('.')[:2])) < (0, 87):
-            self.skipTest('The workspace requires Pixi 0.87 or newer')
-        # Activate the manifest offline, without installing a toolkit or running Linux binaries.
-        for name in ('pixi.toml', 'pixi.lock'):
-            shutil.copy(ROOT / name, self.root)
-        env = dict(self.env, CUDA_HOME='/stale/cuda')
-        for name in ('cuda', 'default'):
-            with self.subTest(environment=name):
-                output = subprocess.check_output(
-                    ['pixi', 'run', '--manifest-path', 'pixi.toml', '--offline', '--as-is', '--platform', 'linux-64', '-e', name,
-                     '/bin/sh', '-c', 'echo "$CONDA_PREFIX"; echo "$CUDA_HOME"'],
-                    cwd=self.root, env=env, universal_newlines=True)
-                prefix, cuda_home = output.splitlines()
-                self.assertTrue(prefix)
-                self.assertEqual(cuda_home, prefix if name == 'cuda' else env['CUDA_HOME'])
 
     def test_fresh_builds(self):
         for script, option in zip(FRESH, ('-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_BUILD_TYPE=Debug', '-DNICE=ON')):

@@ -12,8 +12,9 @@ MODULE = ROOT / 'cmake' / 'AutoDetectGCC.cmake'
 
 class CompilerSearchTests(unittest.TestCase):
     def setUp(self):
-        # CMake executes the mock drivers. /tmp can be mounted noexec.
-        tmp = tempfile.TemporaryDirectory(prefix='SIMPLE_TEST_gcc_', dir=ROOT if os.access(ROOT, os.W_OK) else None)
+        # Honour TMPDIR. Otherwise prefer the checkout, since /tmp may be mounted noexec.
+        parent = os.environ.get('TMPDIR') or (ROOT if os.access(ROOT, os.W_OK) else None)
+        tmp = tempfile.TemporaryDirectory(prefix='SIMPLE_TEST_gcc_', dir=parent)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         for name, version in [('gfortran-16', '16.1.0'), ('gfortran-15', '15.3.0'),

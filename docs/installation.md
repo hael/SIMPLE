@@ -113,7 +113,8 @@ pixi run build
 ```
 
 When an update changes `pixi.lock`, Pixi updates the environment first. The build then compiles what changed, runs the
-gate and installs.
+gate and installs. If an existing macOS build still names Pixi's G++ in `build/CMakeCache.txt`, run
+`pixi run configure --fresh` once before `pixi run build` to select Clang.
 
 ### Options with Pixi
 
@@ -139,9 +140,9 @@ The environment is in `.pixi/`, the build and the installation in `build/`, and 
 libraries it builds once (OpenBLAS, gtk-fortran and mlx-fortran) in `.deps/`. Pixi keeps the packages it downloads in a
 cache in your home folder, shared by all checkouts; `pixi info` shows where.
 
-To use the environment's compilers, CMake or Python 3.12 by hand, open a shell in it with `pixi shell`, or run one
-command with `pixi run`, for example `pixi run ctest --test-dir build -L fast`. A batch script that needs the
-environment activates it with
+Both `pixi shell` and `pixi run` select the environment's GFortran and set `CC` and `CXX` to Clang on macOS
+or GCC and G++ on Linux. For example, run `pixi run ctest --test-dir build -L fast` to use the environment's
+CTest. A batch script that needs the environment activates it with
 
 ```shell
 eval "$(pixi shell-hook --manifest-path /absolute/path/to/SIMPLE-Cryo/pixi.toml)"
@@ -262,11 +263,12 @@ On Linux, a visible NVIDIA GPU enables the [MLX build](#the-gpu-route-mlx) by de
 It needs the CUDA compiler (`nvcc`) and cuDNN development files in addition to the driver.
 
 The clean, debug and GUI scripts check the source tree before replacing the checkout's `build/` folder.
-The static checks can run with `/tmp` mounted `noexec` when the checkout is writable.
-For a read-only checkout, point `TMPDIR` at a writable directory that permits execution.
 They compile SIMPLE and its tests, run the fast suites and install only after those tests pass.
 Use `./recompile.sh` to update an existing build with its current settings. All four scripts accept
 `--jobs N` or `-j N`. Without this option the scripts use `CMAKE_BUILD_PARALLEL_LEVEL` if set, or all available cores.
+
+The static checks run temporary scripts under `TMPDIR` if set. Choose a writable directory that permits
+execution. With `TMPDIR` unset, the checks prefer a writable checkout so that `/tmp` can be mounted `noexec`.
 
 ### Load the environment
 

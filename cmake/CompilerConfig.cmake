@@ -139,13 +139,6 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O3 ${ARCH_FLAG} -fPIC"
     CACHE STRING "Release flags for C++" FORCE)
 set(CMAKE_CXX_FLAGS_DEBUG "-O0 -g -fPIC"
     CACHE STRING "Debug flags for C++" FORCE)
-# Pixi's macOS G++ uses libc++. Its headers select the Apple silicon std::string
-# layout only under Clang. A different layout from the dylib corrupts STAR labels
-# before main. Homebrew G++ uses libstdc++ and needs no override.
-if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$"
-        AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND "c++" IN_LIST CMAKE_CXX_IMPLICIT_LINK_LIBRARIES)
-    add_compile_definitions($<$<COMPILE_LANGUAGE:CXX>:_LIBCPP_ABI_ALTERNATE_STRING_LAYOUT>)
-endif()
 
 # Suppress Clang deployment version warning on macOS
 if(APPLE AND CMAKE_C_COMPILER_ID MATCHES "Clang|AppleClang")
@@ -157,13 +150,6 @@ endif()
 # enough Mach-O load-command space so that longer installed paths fit.
 if(APPLE)
     string(APPEND CMAKE_EXE_LINKER_FLAGS " -Wl,-headerpad_max_install_names")
-    if(DEFINED ENV{PIXI_PROJECT_ROOT} AND CMAKE_Fortran_COMPILER STREQUAL "$ENV{CONDA_PREFIX}/bin/gfortran")
-        # Pixi's compiler already adds the environment's lib directory. The
-        # driver's default paths add it twice more. Link with the final paths
-        # so install_name_tool need not rewrite the signed executables.
-        string(APPEND CMAKE_EXE_LINKER_FLAGS " -nodefaultrpaths")
-        set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
-    endif()
 endif()
 
 # Linux: link the compiler's own Fortran runtime into the executables. A

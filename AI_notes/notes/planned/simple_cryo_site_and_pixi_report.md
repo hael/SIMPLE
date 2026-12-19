@@ -205,7 +205,7 @@ directory out of the search path for Pixi's FFTW, TIFF and GTK.
 
 The next failure was a deadlock in `unit_parallel suite=openmp_loops`. Pixi's `libgomp.dylib` resolves to LLVM
 libomp. The loop-start lock for GNU libgomp blocked the team there. Linking the same test without the lock passed
-all six checks. CMake now checks the resolved library. The fast gate also propagates a failed CTest process even
+all six checks. The initial fix checked the resolved library in CMake. The fast gate also propagates a failed CTest process even
 when the timing report is incomplete. The original interrupted run had counted only the 14 passing entries.
 
 With the fixes, `pixi run build` passed all 15 fast suites and installed with MLX and GTK enabled. In a clean
@@ -223,6 +223,39 @@ native builds retain the caller's settings.
 The offline activation test failed with the original manifest and passed with the change. On Linux the
 preflight selected the same Pixi CUDA 13.0, cuDNN 9.26.0 and GCC 15.3.0 on Blackwell with a stale
 `CUDA_HOME` and with it unset. The test used the existing lock file.
+
+### Compiler selection and run paths
+
+On `d27192aee` the macOS Pixi build selected Clang but passed GFortran's `-nodefaultrpaths` to Clang
+in the global linker flags. CMake reported missing threads because Clang rejected the option in its
+link probes. The proposed shell expression `${SIMPLE_CMAKE_ARGS:-}` also reached CMake literally under
+Pixi 0.87. The shared configure command expands `$SIMPLE_CMAKE_ARGS` directly. On macOS it caches the
+Fortran flag and links with the installed run paths so installation can preserve the signatures.
+
+Activation selects the compiler drivers for tasks and shells. Clang owns C and C++ on macOS, so the
+private libc++ layout override is gone. GFortran still pulls in GCC. The lock change removed G++
+and its implementation package on the two Mac platforms. The Apple silicon shim checks the loaded
+OpenMP runtime itself. The library filename no longer determines whether the shim is compiled.
+
+On a fresh configure, GTK was found but its include paths were empty. Fontconfig requires `expat.pc`,
+which the transitive `libexpat` package omits. Adding `expat` at the locked library version restored
+`pkg-config --cflags gtk+-3.0` and CMake's `GTK3_INCLUDE_DIRS` without upgrading any packages.
+
+Homebrew's `opt/mlx-c` is used only when it resolves to the package selected by the library. The loader
+trace showed Pixi's FFTW, TIFF and LLVM OpenMP, and two libc++ libraries, Pixi's and Apple's. SIMPLE
+calls MLX through the C interface. The two runtimes remain a consideration if C++ objects ever cross
+that boundary.
+
+The static gate no longer invokes Pixi. An offline check ran the actual configure task against a CMake
+probe for the four default platforms and Linux CUDA, with stale compiler and CUDA paths inherited.
+Both build-test suites passed with `TMPDIR` unset and with a path containing spaces.
+
+The locked Apple silicon build with mlx-fortran `a3a0679` passed all 15 fast suites. All seven
+installed executables matched the build outputs byte for byte and passed signature verification.
+Reconfiguring through Make outside Pixi left the link command unchanged. The installed test executable
+passed six OpenMP loop checks with LLVM and 14 Metal polar device checks. A native GNU build passed
+the six loop checks with libgomp. The UI JSON parsed with 167 programs. A Linux GPU build that
+compiles MLX from scratch remains unverified.
 
 ## 9. The tree against the base
 

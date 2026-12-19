@@ -10,8 +10,6 @@ platforms = ["linux-64", "osx-arm64", "osx-64", "linux-aarch64"]
 requires-pixi = ">=0.87"
 
 [dependencies]
-gcc = "15.*"
-gxx = "15.*"
 gfortran = "15.*"
 cmake = ">=3.25"
 make = "*"
@@ -29,10 +27,14 @@ libcurl = "*"
 gtk3 = "*"
 # glibconfig.h, which GTK 3's pkg-config flags name; libglib alone lacks it
 glib = "*"
+# Fontconfig needs expat.pc to report GTK's include paths.
+expat = "*"
 python = "3.12.*"
 
 # ar, ld, nm and ranlib under their plain names, which CMake looks for; conda-forge's compilers bring them prefixed
 [target.linux.dependencies]
+gcc = "15.*"
+gxx = "15.*"
 binutils = "*"
 
 # On macOS conda-forge's g++ compiles against libc++, and a long std::string it assigns is freed wrongly by the
@@ -41,19 +43,24 @@ binutils = "*"
 [target.osx.dependencies]
 clangxx = "23.*"
 
-[target.osx.tasks.configure]
-description = "Configure a Release build with tests in build/"
-cmd = """cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DFORTLS=OFF -DNICE=OFF \
-  -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_C_COMPILER=$CONDA_PREFIX/bin/clang -DCMAKE_CXX_COMPILER=$CONDA_PREFIX/bin/clang++ \
-  -DCMAKE_Fortran_COMPILER=$CONDA_PREFIX/bin/gfortran -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3"""
+[activation.env]
+FC = "$CONDA_PREFIX/bin/gfortran"
+CMAKE_PREFIX_PATH = "$CONDA_PREFIX"
 
-# The steps of docs/installation.md's standard build, with the environment's compilers, libraries and Python named
-# explicitly so that nothing outside the environment is picked up.
+[target.linux.activation.env]
+CC = "$CONDA_PREFIX/bin/gcc"
+CXX = "$CONDA_PREFIX/bin/g++"
+
+[target.osx.activation.env]
+CC = "$CONDA_PREFIX/bin/clang"
+CXX = "$CONDA_PREFIX/bin/clang++"
+# Link the signed executables with their final paths. Only GFortran understands -nodefaultrpaths.
+SIMPLE_CMAKE_ARGS = "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_Fortran_FLAGS=-nodefaultrpaths"
+
 [tasks.configure]
 description = "Configure a Release build with tests in build/"
 cmd = """cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DFORTLS=OFF -DNICE=OFF \
-  -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_C_COMPILER=$CONDA_PREFIX/bin/gcc -DCMAKE_CXX_COMPILER=$CONDA_PREFIX/bin/g++ \
-  -DCMAKE_Fortran_COMPILER=$CONDA_PREFIX/bin/gfortran -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3"""
+  -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3 $SIMPLE_CMAKE_ARGS"""
 
 [tasks.compile]
 description = "Check the source tree and compile build/ on every core, or CMAKE_BUILD_PARALLEL_LEVEL jobs"

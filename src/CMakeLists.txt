@@ -116,19 +116,9 @@ set(SIMPLE_EXTLIB_WRAPPER_SOURCES
 
 set_source_files_properties(${SIMPLE_VENDOR_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
 
-# Only GNU libgomp needs the loop-start lock on Apple silicon. Pixi's
-# libgomp.dylib points to LLVM libomp, which can wait for the team inside
-# loop start and deadlock if the other threads are waiting for the lock.
-if(APPLE AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
-    set(_simple_gomp "${OpenMP_gomp_LIBRARY}")
-    if(NOT _simple_gomp)
-        execute_process(COMMAND "${CMAKE_Fortran_COMPILER}" -print-file-name=libgomp.dylib
-            OUTPUT_VARIABLE _simple_gomp OUTPUT_STRIP_TRAILING_WHITESPACE)
-    endif()
-    file(REAL_PATH "${_simple_gomp}" _simple_gomp)
-    if(_simple_gomp MATCHES "/libgomp([.][0-9]+)*[.]dylib$")
-        list(APPEND UTILS_src "utils/parallel/simple_omp_loop_start.c")
-    endif()
+# The shim checks the loaded OpenMP runtime and takes the lock only for GNU libgomp.
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+    list(APPEND UTILS_src "utils/parallel/simple_omp_loop_start.c")
 endif()
 
 # Generated simple_args.f90

@@ -43,9 +43,10 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 If CMake is missing, the static gate runs the independent checks first.
 A broken rule still fails with status 1. Otherwise the gate reports the
 compiler selection tests as `NOT RUN` (status 2).
-The build-script and compiler selection suites execute temporary copies of
-scripts and mock drivers in the checkout because `/tmp` may be mounted
-`noexec`. A read-only checkout needs an executable temporary directory.
+The build-script and compiler selection suites run their temporary scripts
+and mock drivers under `TMPDIR` when set. Otherwise they prefer a writable
+checkout because `/tmp` may be mounted `noexec`. A read-only checkout needs
+a temporary directory that permits execution.
 The gate also tests the formatter and compiler probe and runs the checks
 shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
 `guide_imports`, `omp_allocatable`, `submodule_linkage`, `import_tiers`, `comment_refs`, `optional_last`,
