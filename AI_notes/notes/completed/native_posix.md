@@ -203,4 +203,12 @@ On macOS the GNU 15.3 wrapper and tester linked into the test driver and
 passed all 144 syslib assertions. Truncating the modification time in a
 temporary copy failed both 2040 checks. All 13 fields matched the host
 on a 4,294,967,423-byte sparse file, its symlink and a directory. The C
-source cross-compiled for x86-64 Linux. A native Linux run is still needed.
+source cross-compiled for x86-64 Linux. The Ubuntu 26.04 push build of
+`d998c2f91` passed all 15 fast entries with GNU Fortran 15.2.
+
+On RHEL 8 an XFS volume accepted the 2040 request but stored 2147483647.
+The access time also changed independently after the file closed. The test
+reads both fields with the host's `stat` and requires a modification time
+of 2208988800 or exactly the 2038 limit. Both Fortran paths must return the
+stored value. All 146 syslib checks passed on RHEL 8 and macOS. A temporary
+32-bit conversion on macOS failed both modification time checks again.

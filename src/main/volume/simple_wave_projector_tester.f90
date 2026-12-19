@@ -764,7 +764,8 @@ contains
             call os%set_ori(i, o)
             call o%kill
         end do
-        ! a weak, smooth blob (2 voxels) four voxels downstream of the centre, off the axis, within the central
+        ! A 1 V peak gives about 1.2 mrad through the centre, above single-precision noise in the vacuum wave.
+        ! A smooth blob (2 voxels) four voxels downstream of the centre, off the axis, within the central
         ! half of the box: a sharp one has content near the Nyquist sphere, where the cube is truncated and the
         ! paraboloid's fractional heights are interpolated from few samples along l
         allocate(v(BOX,BOX,BOX))
@@ -772,7 +773,7 @@ contains
             do j = 1, BOX
                 do i = 1, BOX
                     d2 = real(i-BOX/2-1-2)**2 + real(j-BOX/2-1+1)**2 + real(k-BOX/2-1-4)**2
-                    v(i,j,k) = 0.5 * exp(-d2 / 8.)
+                    v(i,j,k) = exp(-d2 / 8.)
                 end do
             end do
         end do
