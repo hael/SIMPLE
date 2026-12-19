@@ -285,19 +285,29 @@ contains
     !---------------- simple_file_stat ----------------
 
     subroutine test_simple_file_stat()
+        integer(int64), parameter   :: JAN_2040 = 2208988800_int64
         integer(int64), allocatable :: buf(:)
         type(string) :: fname
         integer      :: istat
         write(*,'(A)') 'test_simple_file_stat'
         fname = 'stat_test.txt'
-        call simple_touch(fname)
+        call exec_cmdline('printf abc > stat_test.txt && TZ=UTC0 touch -t 204001010000.00 stat_test.txt', exitstat=istat)
+        call assert_int(0, istat, 'stat: create fixture dated 1 January 2040 UTC')
         call simple_file_stat(fname, istat, buf)
         call assert_int(0, istat, 'stat: simple_file_stat status')
         call assert_true(allocated(buf), 'stat: buffer allocated')
         call assert_int(13, size(buf), 'stat: buffer size 13')
         call assert_int(64, storage_size(buf), 'stat: 64-bit file timestamps')
-        if (allocated(buf)) deallocate(buf)
+        call assert_true(buf(8) == 3_int64, 'stat: file size in bytes')
+        call assert_true(buf(9) == JAN_2040, 'stat: post-2038 access time')
+        call assert_true(buf(10) == JAN_2040, 'stat: post-2038 modification time')
+        call simple_file_stat('stat_test.txt', istat, buf)
+        call assert_int(0, istat, 'stat: character path')
+        call assert_true(buf(10) == JAN_2040, 'stat: character path preserves the modification time')
         call del_file(fname)
+        call simple_file_stat(fname, istat, buf)
+        call assert_true(istat /= 0, 'stat: missing file reports an error')
+        call assert_true(all(buf == 0_int64), 'stat: missing file leaves zero fields')
     end subroutine test_simple_file_stat
 
     !---------------- is_io / is_open ----------------

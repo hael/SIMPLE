@@ -946,20 +946,23 @@ contains
         end select
     end function simple_chmod
 
-    !  Wrapper for POSIX system call stat
+    ! Keep the 13 fields of GNU STAT, including file size and Unix times, at 64 bits.
     subroutine simple_file_stat( filename, status, buffer )
         class(*),                    intent(in)    :: filename
         integer,                     intent(inout) :: status
-        integer(int64), allocatable, intent(out)   :: buffer(:) ! POSIX stat struct
+        integer(int64), allocatable, intent(out)   :: buffer(:)
+        character(kind=c_char, len=:), allocatable :: path
+        interface
+            function c_stat_path( path, values ) bind(c, name="simple_stat_path")
+                import :: c_char, c_int, c_int64_t
+                character(kind=c_char), intent(in)    :: path(*)
+                integer(c_int64_t),     intent(inout) :: values(13)
+                integer(c_int) :: c_stat_path
+            end function c_stat_path
+        end interface
+        call syslib_c_path(filename, path)
         allocate(buffer(13), source=0_int64)
-        select type(filename)
-            type is(string)
-                status = int(stat(filename%to_char(), buffer))
-            type is(character(*))
-                status = int(stat(trim(adjustl(filename)), buffer))
-            class default
-                call simple_exception('Unsupported type', __FILENAME__ , __LINE__)
-        end select
+        status = c_stat_path(path, buffer)
     end subroutine simple_file_stat
 
     logical function is_io(unit)

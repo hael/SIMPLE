@@ -188,3 +188,19 @@ three compiler search tests. Both suites now create their disposable
 executables in the writable checkout. Read-only checkouts keep Python's
 temporary directory selection. The full static gate passed with the same
 execution restriction in place.
+
+### File metadata on GNU Fortran 15
+
+The Ubuntu push build of `08637af4a` stopped at the two calls to the
+Fortran `stat` intrinsic in `simple_syslib`. GNU Fortran 15.2 required a
+32-bit array. GNU 15.3 reproduced the error on macOS and GNU 16.2 had
+accepted the 64-bit array. The wrapper now uses POSIX `stat` through
+`simple_posix.c`, retaining the 13 GNU fields in order as 64-bit integers.
+This keeps the stream watcher's three times, the device ID and the
+modification times used by the plane and pose caches intact.
+
+On macOS the GNU 15.3 wrapper and tester linked into the test driver and
+passed all 144 syslib assertions. Truncating the modification time in a
+temporary copy failed both 2040 checks. All 13 fields matched the host
+on a 4,294,967,423-byte sparse file, its symlink and a directory. The C
+source cross-compiled for x86-64 Linux. A native Linux run is still needed.

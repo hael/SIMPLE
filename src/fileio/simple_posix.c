@@ -181,6 +181,27 @@ int simple_restore_output(void)
     return status;
 }
 
+/* Preserve the GNU Fortran STAT field order on compilers with a 32-bit intrinsic. */
+int simple_stat_path(const char *path, int64_t values[13])
+{
+    struct stat info;
+    if (stat(path, &info) != 0) return errno;
+    values[0]  = info.st_dev;
+    values[1]  = info.st_ino;
+    values[2]  = info.st_mode;
+    values[3]  = info.st_nlink;
+    values[4]  = info.st_uid;
+    values[5]  = info.st_gid;
+    values[6]  = info.st_rdev;
+    values[7]  = info.st_size;
+    values[8]  = info.st_atime;
+    values[9]  = info.st_mtime;
+    values[10] = info.st_ctime;
+    values[11] = info.st_blksize;
+    values[12] = info.st_blocks;
+    return 0;
+}
+
 int isdir(char* pathname, int* len, size_t ivf_pathname)
 {
     if(pathname == NULL  || *len < 1) {

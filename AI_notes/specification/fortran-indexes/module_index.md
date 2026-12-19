@@ -30283,6 +30283,7 @@ Private symbols:
 Local symbols (enclosing procedure scope):
 - `exec_cmdline::raise_sys_error` — subroutine
 - `get_cpu_info::cut_c_string` — function
+- `simple_file_stat::c_stat_path` — function
 
 ---
 ## Module: simple_syslib_tester
