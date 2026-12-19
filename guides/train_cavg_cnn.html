@@ -1,0 +1,3073 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the SIMPLE cryo-EM image processing and reconstruction platform.">
+      
+      
+      
+        <link rel="canonical" href="https://hael.github.io/SIMPLE-Cryo/guides/train_cavg_cnn.html">
+      
+      
+        <link rel="prev" href="process_heterogeneous_datasets.html">
+      
+      
+        <link rel="next" href="memory_estimator.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/SIMPLE_favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Sorting class averages with the CNN - SIMPLE-Cryo</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#how-to-sort-2d-class-averages-with-the-class-average-cnn" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="SIMPLE-Cryo" class="md-header__button md-logo" aria-label="SIMPLE-Cryo" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo_on_dark.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SIMPLE-Cryo
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Sorting class averages with the CNN
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/hael/SIMPLE-Cryo" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE-Cryo
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../installation.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../algorithms/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Algorithms
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="set_up_claude_code.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Develop
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="SIMPLE-Cryo" class="md-nav__button md-logo" aria-label="SIMPLE-Cryo" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo_on_dark.png" alt="logo">
+
+    </a>
+    SIMPLE-Cryo
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/hael/SIMPLE-Cryo" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE-Cryo
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="quickstart.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="development_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How SIMPLE is developed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../tutorials/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/betagal/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beta-galactosidase: movies to map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="project_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="relocating_project_data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relocating project data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="process_heterogeneous_datasets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneous data sets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sorting class averages with the CNN
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="train_cavg_cnn.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sorting class averages with the CNN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#predict-on-your-class-averages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predict on your class averages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#group-the-kept-classes-into-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Group the kept classes into objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#predict-inside-simple-without-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predict inside SIMPLE, without Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#label-real-class-averages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Label real class averages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#train-a-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Train a model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-the-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="memory_estimator.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory estimator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="simulated_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulated validation workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="slurm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SLURM for beginners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="slurm_job_arrays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SLURM job arrays
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../algorithms/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algorithms
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Algorithms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/motion_correction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Motion correction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/ctf_estimation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CTF estimation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/particle_picking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Particle picking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/refine2d_class_averaging.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refine2D and class averaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/solve2d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve2D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/sampling_and_fractional_updates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling and fractional updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/solve3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve3D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/refine3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refine3D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/refine3d_local.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local 3D refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/reconstruction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3D reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/nonuniform_filtering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonuniform filtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/automasking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automasking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/postprocessing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Map postprocessing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_15" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../algorithms/heterogeneity_analysis/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity analysis
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_15" id="__nav_4_15_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_15_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_15">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Heterogeneity analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/refine3d_states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/refine3d_states_cavgs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State refinement from class averages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/classify3d_refs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-guided classification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/flex_pca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flex PCA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/streaming_pipeline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/pose_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The pose student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/center_ptcls.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Centring particles at scale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/class_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The class student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/continuous_inplane_refinement_solve2D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Continuous in-plane refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/automatic_gain_flip.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gain-reference flip detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/dose_filter3D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dose-series accumulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/fractionate_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fractionate model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_24" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../algorithms/single/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SINGLE
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_24" id="__nav_4_24_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SINGLE
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/single/atomic_density_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The atomic density model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/single/atomicity_prior.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The atomicity prior
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reconstruct3D_wave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reconstruct3D_wave
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reproject
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_movie.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_movie
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_particles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_particles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_scattering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_scattering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/update_project.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    update_project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release_notes/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Develop
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Develop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="set_up_claude_code.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting up a machine with Claude Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="debug_fortran.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Fortran
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gdb.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Useful GDB commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="git.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Useful Git commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gui_onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The batch GUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#predict-on-your-class-averages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predict on your class averages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#group-the-kept-classes-into-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Group the kept classes into objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#predict-inside-simple-without-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predict inside SIMPLE, without Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#label-real-class-averages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Label real class averages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#train-a-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Train a model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-the-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="how-to-sort-2d-class-averages-with-the-class-average-cnn">How to sort 2D class averages with the class-average CNN</h1>
+<p><code>scripts/sscnn/</code> holds a convolutional network that sorts 2D class averages into three groups:</p>
+<ul>
+<li><strong>junk</strong>: ice, carbon edges, ethane, aggregates, empty classes;</li>
+<li><strong>secondary structure present</strong>: protein with visible helices or sheets;</li>
+<li><strong>likely protein</strong>: protein without visible secondary structure.</li>
+</ul>
+<p>It is trained only on simulated data. EMDB maps are run through SIMPLE's own particle simulation and <code>solve2D</code>, so the truth of every class is known. One script, <code>scripts/sscnn/sscnn.py</code>, does everything: the Python environment, the training set, training with cross-validation, prediction on your class averages, and a summary report.</p>
+<p>The model and its validation are described in <a href="https://github.com/hael/SIMPLE-Cryo/blob/master/scripts/sscnn/CNN.md">scripts/sscnn/CNN.md</a>, and the simulation in <a href="https://github.com/hael/SIMPLE-Cryo/blob/master/scripts/sscnn/README.md">scripts/sscnn/README.md</a>.</p>
+<p><strong>How well it works:</strong> on held-out proteins, protein against junk is near perfect (AUC 0.995) and secondary structure against likely protein reaches AUC 0.96. Protein-against-junk selections looked good on two real datasets; whether the secondary-structure output carries over to real class averages is still open.</p>
+<p><strong>Grouping into 3D objects (not yet tried on real data):</strong> the network has a second part, the same-object head, that compares the class averages it keeps, groups them into the 3D objects they are projections of, and so estimates how many objects a selection holds (a contaminant, or the same complex with and without a subunit). Model v4 has it. On held-out proteins it tells one object from an unrelated protein well (AUC 0.97) and from the same complex with a part missing poorly (AUC 0.80), and it finds one object in 85% of the selections that hold one. v4 is slightly worse than v3 at the three groups, so v3 stays the model inside SIMPLE: see <a href="#group-the-kept-classes-into-objects">Group the kept classes into objects</a>.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li><strong>SIMPLE</strong>, built. <code>sscnn.py</code> uses <code>--simple</code>, else <code>$SIMPLE_PATH</code>, else the SIMPLE install it sits in, else the repository's <code>build/</code>. Only training needs SIMPLE.</li>
+<li><strong>Python 3.9 or newer.</strong> <code>sscnn.py</code> uses the standard library only, and on first use makes its own environment with numpy and PyTorch:</li>
+<li>location: <code>~/.cache/simple/sscnn_venv</code> by default, or <code>--venv</code>, or <code>$SSCNN_VENV</code>;</li>
+<li>PyTorch: the CUDA build when <code>nvidia-smi</code> finds a GPU, the CPU build otherwise (<code>--torch</code>).</li>
+<li><strong>Internet access:</strong> to PyPI for the environment, and to EMDB and RCSB for training.</li>
+<li><strong>For training:</strong> a large machine. The full set of 48 entries is 384 SIMPLE runs: about 13 hours on 72 cores (5 entries at once, 14 threads each, about 29 runs an hour), plus about 3 hours of training on one GPU, and about 25 GB of disk. The composition runs of the same-object head add up to 2 runs an entry (about 3 more hours), and the head about doubles the training time.</li>
+</ul>
+<p><code>make install</code> copies the scripts to <code>$SIMPLE_PATH/scripts/sscnn/</code>. None of them is run by SIMPLE's build or fast gate.</p>
+<h2 id="predict-on-your-class-averages">Predict on your class averages</h2>
+<p>With a trained model (a <code>model.pt</code>, or a model folder from training):</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>predict<span class="w"> </span>--model-dir<span class="w"> </span>MODEL_DIR<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stk<span class="w"> </span>proj/2_solve2D/cavgs_iter030.mrc<span class="w"> </span>--cls<span class="w"> </span>proj/2_solve2D/classdoc_ranked.txt
+</code></pre></div>
+<ul>
+<li><strong>Input:</strong> the class averages and their <code>_even</code> and <code>_odd</code> halves, which <code>solve2D</code> writes beside them. Any pixel size and box works; the images are resampled to the model's 2 Å and 160 px.</li>
+<li><strong><code>--cls</code></strong> takes SIMPLE's class document. It adds each class's population and resolution, and the number of particles in the classes kept.</li>
+<li><strong>Several stacks:</strong> repeat <code>--stk</code> (and <code>--cls</code>).</li>
+<li><strong>A model file elsewhere:</strong> <code>--model path/to/model.pt</code>.</li>
+<li><strong>Output:</strong> written to <code>MODEL_DIR/predictions/NAME.*</code>:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NAME.tsv</code></td>
+<td>per class: the three probabilities, the predicted group, population and resolution</td>
+</tr>
+<tr>
+<td><code>NAME.html</code></td>
+<td>the class averages grouped by prediction, each captioned with its probability, particles and resolution, with brightness and contrast sliders</td>
+</tr>
+<tr>
+<td><code>NAME.json</code></td>
+<td>the record the summary report reads</td>
+</tr>
+</tbody>
+</table>
+<p>The current best model's Fortran weights are in <code>scripts/sscnn/weights/cavg_cnn_v3.bin</code> (installed to
+<code>$SIMPLE_PATH/scripts/sscnn/weights/</code>): model v3, trained on 46 simulated proteins with full variant
+coverage. The file is kept out of git for now (<code>.gitignore</code>), so a fresh clone lacks it: export it from a <code>model.pt</code>
+as below, or copy it from a colleague.</p>
+<h2 id="group-the-kept-classes-into-objects">Group the kept classes into objects</h2>
+<p>A model trained with the same-object head (the default of <code>train</code>) adds this to <code>predict</code>, with no further option:</p>
+<ul>
+<li><strong>In the log:</strong> the number of objects among the classes not called junk, the classes in each, and the classes in none.</li>
+<li><strong>In <code>NAME.tsv</code>:</strong> two more columns for every kept class. <code>object</code> is its object (1, 2, ... by falling number of classes; 0: in none). <code>p_same</code> is its mean probability of being the same object as the other classes of its object; for a class in none, as those of the nearest object.</li>
+<li><strong>In <code>NAME.html</code>:</strong> the kept classes again, by object, and those in no object.</li>
+<li><strong><code>--same-prior</code></strong> (after <code>--</code> with <code>sscnn.py predict</code>; default 0.5) is the prior probability that two kept classes are one object. Most datasets hold one object, so a value above 0.5 is defensible; it gives fewer objects.</li>
+<li><strong><code>--min-group</code></strong> (2) is the number of classes a group needs to count as an object.</li>
+</ul>
+<p>How it works, and what the cross-validation reports about it, is in <a href="https://github.com/hael/SIMPLE-Cryo/blob/master/scripts/sscnn/CNN.md#same-object">scripts/sscnn/CNN.md</a>. Three things to know before relying on it:</p>
+<ul>
+<li><strong>It errs towards too many objects.</strong> In cross-validation (model v4) it found one object in 85% of the selections that hold one and two or more in the rest; with 2, 3 and 4 objects the number was right in 67%, 51% and 45%. Read a second object as a question, and try <code>--same-prior</code> above 0.5.</li>
+<li><strong>A missing part is seen less than half the time.</strong> 41% of the pairs of a complex and the same complex without some chains are called one object, against 6% of the pairs of unrelated proteins.</li>
+<li><strong>It has not been run on real class averages.</strong></li>
+<li><strong>It builds no volume.</strong> The classes of an object are those the network takes for views of one thing; that they fit one reconstruction is not checked.</li>
+<li><strong>It is Python only.</strong> <code>cavg_cnn_predict</code> inside SIMPLE gives the three groups, not the objects.</li>
+</ul>
+<h2 id="predict-inside-simple-without-python">Predict inside SIMPLE, without Python</h2>
+<p>SIMPLE runs a trained model itself, in Fortran with the libraries its build already links. Export the model once:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>setup
+~/.cache/simple/sscnn_venv/bin/python<span class="w"> </span>-I<span class="w"> </span>scripts/sscnn/export_fortran.py<span class="w"> </span>--model<span class="w"> </span>MODEL_DIR/model.pt<span class="w"> </span>--out<span class="w"> </span>cavg_cnn_weights.bin
+</code></pre></div>
+<p>then, on any project with class averages:</p>
+<div class="highlight"><pre><span></span><code>simple_exec<span class="w"> </span><span class="nv">prg</span><span class="o">=</span>cavg_cnn_predict<span class="w"> </span><span class="nv">projfile</span><span class="o">=</span>proj.simple<span class="w"> </span><span class="nv">infile</span><span class="o">=</span><span class="nv">$SIMPLE_PATH</span>/scripts/sscnn/weights/cavg_cnn_v3.bin<span class="w"> </span><span class="nv">nthr</span><span class="o">=</span><span class="m">16</span>
+</code></pre></div>
+<ul>
+<li><strong>Output:</strong> <code>cavg_cnn_predictions.txt</code> in the execution folder, one line per class: <code>class</code>, <code>pop</code>, <code>res</code>, <code>p_junk</code>, <code>p_ss</code>, <code>p_likely</code> and <code>group</code> (<code>junk</code>, <code>secondary_structure</code>, <code>likely_protein</code>, or <code>empty</code> for a class without particles).</li>
+<li><strong>Read-only:</strong> the program reads the project's class averages, their <code>_even</code> and <code>_odd</code> halves and the class populations, and changes nothing in the project. It makes no selection.</li>
+<li><strong>The three groups only:</strong> the same-object head is not part of the exported weights (<code>export_fortran.py</code> leaves it out, and says so).</li>
+<li><strong>The same numbers as Python:</strong> it prepares the images exactly as <code>cnn_ss.py predict</code> does and runs the same network. On three real stacks (205 classes) its probabilities differ from PyTorch's by at most 2 × 10⁻⁷, every group and every empty class agrees, and the table is byte-identical at any thread count.</li>
+<li><strong>Speed:</strong> 100 class averages of 320 px take about 3 s at 16 threads and 31 s on one.</li>
+<li><strong>The code:</strong> the network is <code>src/main/learn/simple_cavg_cnn.f90</code>, the input preparation <code>src/main/cavg_quality/simple_cavg_cnn_input.f90</code>, the program's body <code>src/main/cavg_quality/simple_cavg_cnn_predict.f90</code>. Tests: <code>simple_test_exec test=unit_numerics suite=cavg_cnn</code> and <code>suite=cavg_cnn_input</code>, against a small committed model (<code>testdata/cavg_cnn/</code>) whose PyTorch outputs they reproduce.</li>
+</ul>
+<h2 id="label-real-class-averages">Label real class averages</h2>
+<p>To collect labelled real class averages for training, make a labelling page where the data are:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/label_cavgs.py<span class="w"> </span>proj/2_solve2D/proj.simple<span class="w"> </span>run/3_cavg_cnn_predict<span class="w"> </span>--dataset<span class="w"> </span>NAME<span class="w"> </span>--out<span class="w"> </span>labels.html
+</code></pre></div>
+<ul>
+<li><strong>Inputs, in any mix:</strong> a project with class averages (a <code>.simple</code> file, such as <code>solve2D</code>'s); a
+  <code>cavg_cnn_predictions.txt</code>; or a folder, searched for those tables (a <code>cavg_cnn_predict</code> folder, or a
+  <code>scripts/mic_training_generator.py</code> output with all its runs).</li>
+<li><strong>The labels:</strong> secondary structure (helices or sheets visible), likely protein, protein with secondary structure
+  unsure, junk, and can't tell.</li>
+<li><strong><code>--blind</code></strong> leaves the CNN's calls out, so they cannot sway the labels. Otherwise the classes of a prediction
+  table are grouped by the CNN's call.</li>
+<li><strong><code>--dataset</code></strong> names the data in the labels. Give runs of the same sample the same name: cross-validation will hold
+  out whole datasets.</li>
+<li><strong>Labelling:</strong> the page is one self-contained HTML file. Copy it anywhere and open it in a browser, without a
+  server or Python. Labels are kept in the browser as you go. <strong>Export TSV</strong> writes them, one row per class
+  (stack, class, population, resolution, label, the CNN's call, curator, time), and <strong>Import TSV</strong> loads an export
+  to continue.</li>
+<li><strong>Label every class of a run</strong>, not only those the CNN gets wrong, and label some runs blind.</li>
+<li><strong>Training on the labels:</strong> give the exported TSV to <code>train</code>, which adds the labelled classes to the simulated ones:</li>
+</ul>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>train<span class="w"> </span>--set<span class="w"> </span>SET_DIR<span class="w"> </span>--model-dir<span class="w"> </span>MODEL_DIR<span class="w"> </span>--labels<span class="w"> </span>labels.tsv<span class="w"> </span>--recollect
+</code></pre></div>
+<ul>
+<li><code>--labels</code> may be repeated. <code>--recollect</code> is needed whenever the labels change.</li>
+<li><strong>What is read:</strong> each labelled class from its stack and the stack's <code>_even</code> and <code>_odd</code> halves, at the path in the TSV. They must still be there: the page holds pictures, not the data.</li>
+<li><strong>What is trained on:</strong> classes labelled secondary structure, likely protein or junk. Those labelled protein (secondary structure unsure) or unsure, and unlabelled ones, are left out and counted in the log.</li>
+<li><strong>Cross-validation holds out whole datasets</strong> (the <code>--dataset</code> name), and <code>cv_report</code> gives the real classes' results apart from the simulated ones'. With one dataset the real numbers come from one fold only.</li>
+<li><strong>The same-object head does not use them:</strong> which 3D object a real class shows is not known.</li>
+<li><strong>Not tried with real labels yet:</strong> the mechanics were tested with made-up labels on two stacks of a <code>particle_sieving_2</code> run. Real classes weigh as much as simulated ones, so a few hundred among tens of thousands may change little.</li>
+<li><strong>From <code>particle_sieving_2</code>:</strong> label a project of the run, such as <code>&lt;run&gt;/seed/&lt;project&gt;.simple</code> (the seed's <code>solve2D</code> class averages) or a round's. Every step's class averages have their halves beside them.</li>
+<li><strong>One labelling for all frozen rounds:</strong> once the references are frozen, class <em>k</em> is the same class in every later round. Label the frozen references (the project of the last round before the first <code>round_&lt;nn&gt;_cavgs</code> folder), export, and copy the labels to the frozen rounds' own averages:</li>
+</ul>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/copy_frozen_labels.py<span class="w"> </span>labels.tsv<span class="w"> </span>--out<span class="w"> </span>labels_all.tsv
+</code></pre></div>
+<ul>
+<li>Give <code>labels_all.tsv</code> to <code>train --labels</code>. The copies keep the dataset name, so cross-validation holds them out with the references.</li>
+<li>A round's class of fewer than <code>--min-pop</code> (50) particles is not copied. In a run with batches of 1,000 that left 25 to 30 of 73 labelled classes a round.</li>
+<li>The label is the reference's: a class labelled secondary structure may show none in a round with few particles.</li>
+<li>Labels of the seed or an earlier round are of other classes; the script stops on them.</li>
+<li>Do not rotate or shift the copies beforehand: the training already turns, mirrors and shifts every class anew each epoch.</li>
+</ul>
+<h2 id="train-a-model">Train a model</h2>
+<p>The whole chain in one command:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>all<span class="w"> </span>--set<span class="w"> </span>SET_DIR<span class="w"> </span>--model-dir<span class="w"> </span>MODEL_DIR<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stk<span class="w"> </span>proj/2_solve2D/cavgs_iter030.mrc<span class="w"> </span>--cls<span class="w"> </span>proj/2_solve2D/classdoc_ranked.txt
+</code></pre></div>
+<p>or step by step:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>setup
+python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>build<span class="w">  </span>--set<span class="w"> </span>SET_DIR<span class="w"> </span>--jobs<span class="w"> </span><span class="m">4</span><span class="w"> </span>--nthr<span class="w"> </span><span class="m">14</span>
+python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>train<span class="w">  </span>--set<span class="w"> </span>SET_DIR<span class="w"> </span>--model-dir<span class="w"> </span>MODEL_DIR
+python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>report<span class="w"> </span>--set<span class="w"> </span>SET_DIR<span class="w"> </span>--model-dir<span class="w"> </span>MODEL_DIR
+</code></pre></div>
+<ul>
+<li><strong><code>build</code></strong> reads <code>scripts/sscnn/entries.tsv</code> (or <code>--entries</code>). Per entry it:</li>
+<li>checks EMDB's reported resolution (it must be better than 4.5 Å);</li>
+<li>downloads both half maps and the fitted model;</li>
+<li>makes low-passed and phase-randomised versions of the map at 15, 30 and 50 Å, the negatives;</li>
+<li>makes the composition variant, the map without its smallest chains (at least 15% of the model): a second object of the same complex, for the same-object head. An entry whose model has one chain gets none;</li>
+<li>simulates particles in up to ten runs with junk added (two of the map, six of the negatives, two of the composition variant), runs <code>solve2D</code>, and records the ground truth of every class.</li>
+</ul>
+<p>It is restartable: finished runs are kept, and new entries, or variants missing from an older set, are added on the next run. <strong>A set built without composition runs</strong> (an older set): building it again downloads and prepares every entry's maps again and adds only those runs (<code>-- --sub-runs 0</code> to leave them out).
+- <strong><code>train</code></strong> collects the classes into <code>MODEL_DIR/data</code> (<code>--recollect</code> after the set has grown). It then runs 5-fold cross-validation by protein, so a protein is never in both training and validation, and trains the final model, <code>MODEL_DIR/model.pt</code>.
+- <strong>The same-object head</strong> is trained with the rest by default. Without composition runs in the set it still trains, on unrelated proteins only. <code>-- --pair-weight 0</code> trains the model without it, exactly as before it existed; use it to see whether the head costs the three groups anything.
+- <strong>Options of the underlying scripts:</strong> after <code>--</code> for one step, or as quoted strings with <code>all</code> (<code>--build-args</code>, <code>--train-args</code>, <code>--predict-args</code>). For example:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>train<span class="w"> </span>--set<span class="w"> </span>SET_DIR<span class="w"> </span>--model-dir<span class="w"> </span>MODEL_DIR<span class="w"> </span>--<span class="w"> </span>--epochs<span class="w"> </span><span class="m">30</span>
+</code></pre></div>
+<ul>
+<li><strong>On a remote machine,</strong> run it detached:</li>
+</ul>
+<div class="highlight"><pre><span></span><code>nohup<span class="w"> </span>python3<span class="w"> </span>scripts/sscnn/sscnn.py<span class="w"> </span>all<span class="w"> </span>...<span class="w"> </span>&gt;<span class="w"> </span>sscnn.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+<p>Each step also logs to <code>SET_DIR/build.log</code> or <code>MODEL_DIR/cnn.log</code>.
+- <strong>Adding entries:</strong> append them to <code>entries.tsv</code> and never reorder it. Find candidates with <code>scripts/sscnn/emdb_search.py</code>, which filters by resolution, half maps, a fitted model and molecular weight. EMDB's weight field is often wrong, so check a candidate's deposited model as well.</p>
+<h2 id="read-the-reports">Read the reports</h2>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What to look at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MODEL_DIR/summary.html</code></td>
+<td>the set (each entry's status, size, map-model correlation and runs), the training data, the model's settings, the cross-validation and every prediction, with links</td>
+</tr>
+<tr>
+<td><code>MODEL_DIR/cv_report.html</code></td>
+<td>the confusion matrix, results per fold and per protein, a breakdown by kind of class (map, low-pass and phase-randomised cutoffs by particle SNR, junk by kind), the same-object tables, and galleries of the most confident errors</td>
+</tr>
+<tr>
+<td><code>MODEL_DIR/predictions/NAME.html</code></td>
+<td>your class averages by predicted group</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The per-protein table</strong> is the honest measure of how the model does on a protein it has never seen. Its errors cluster by protein.</li>
+<li><strong>The same-object tables</strong> (held-out proteins only):</li>
+<li>pairs of classes from different runs: how well one object is told from unrelated proteins, and from the same complex with a part missing;</li>
+<li>unrelated pairs called the same, by similarity of size and of noise. Classes of one dataset share a noise level and often a size, so a higher share among similar pairs means too few objects on real data;</li>
+<li>made-up selections of 1 to 4 held-out objects: how often the number of objects is estimated right, and how well the classes are grouped (adjusted Rand index; 1 is perfect), with the table of true against estimated number.</li>
+<li><strong>The SNR-band line</strong> in the cross-validation guards against a shortcut: if the secondary-structure AUC within each particle-SNR band falls well below the overall AUC, the network is reading the noise level instead of the structure.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>The secondary-structure label is the simulation's map, not what shows.</strong> A class from the full map counts as secondary structure even when noise or the view hides its helices. The output therefore means "consistent with a full-resolution protein map" more than "helices visible".</li>
+<li><strong>Simulated junk is five simple kinds.</strong> Lobed multi-domain complexes (an antigen with several nanobodies, for example) can look like the simulated aggregates.</li>
+<li><strong>Fixed sampling:</strong> 2 Å per pixel in a 320 Å box. Wider particles are cropped.</li>
+<li><strong>The halves are needed.</strong> Class averages from other software, which has no halves, need a model trained with <code>--channels avg</code>.</li>
+<li><strong>The same-object head is untested on real data.</strong> It learns from 46 proteins and their composition variants, which are cut from the map rather than reconstructed; conformational states are not in the set.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="process_heterogeneous_datasets.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Heterogeneous data sets">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Heterogeneous data sets
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="memory_estimator.html" class="md-footer__link md-footer__link--next" aria-label="Next: Memory estimator">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Memory estimator
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.indexes", "navigation.footer", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+      
+    
+  </body>
+</html>

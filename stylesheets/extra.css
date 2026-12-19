@@ -1,0 +1,81 @@
+/* The colours of the SIMPLE logo: its blue (#2298c9) for the header and the links, its orange (#da831a) for what
+   the pointer is on, its yellow (#dcd22d) for highlighted text. Each is darkened or lightened, keeping its hue,
+   until text in it has a contrast of at least 4.5 to 1 with the white page (WCAG 2). White on the header blue is
+   5.0 to 1. The site has one scheme, light on white. */
+:root > * {
+  --md-primary-fg-color: #1b779d;
+  --md-primary-fg-color--light: #2298c9;
+  --md-primary-fg-color--dark: #145a77;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #aa6614;
+  --md-accent-fg-color--transparent: #aa66141a;
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: #ffffffb3;
+  --md-typeset-a-color: #1b779d;
+  --md-typeset-mark-color: #dcd22d66;
+}
+
+/* The logo on the home page, centred. */
+.md-typeset .home-logo {
+  text-align: center;
+  margin: 0.5em 0 1em;
+}
+
+.md-typeset .home-logo img {
+  max-width: 100%;
+  height: auto;
+}
+
+.md-typeset .home-tagline {
+  text-align: center;
+  font-size: 1.1em;
+  max-width: 36em;
+  margin: 0 auto 1.5em;
+}
+
+/* A figure still to be made: a dashed box of the intended size, with a caption that begins "Suggested image:" and
+   says what the image shows and where it could come from. The box's width and shape are set on the figure:
+   style="--figure-width: 640px; --figure-ratio: 16 / 9". */
+.md-typeset figure.figure-placeholder {
+  margin: 1.5em auto;
+  width: var(--figure-width, 560px);
+  max-width: 100%;
+}
+
+.md-typeset .figure-placeholder .figure-placeholder__box {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: var(--figure-ratio, 16 / 9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.12rem dashed var(--md-primary-fg-color--light);
+  border-radius: 0.4rem;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 0.6rem,
+    var(--md-default-fg-color--lightest) 0.6rem 1.2rem
+  );
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .figure-placeholder .figure-placeholder__box p {
+  margin: 0;
+}
+
+.md-typeset .figure-placeholder .figure-placeholder__box .twemoji {
+  --md-icon-size: 2.4rem;
+}
+
+.md-typeset .figure-placeholder figcaption {
+  max-width: 100%;
+  font-style: italic;
+  color: var(--md-default-fg-color--light);
+}
+
+/* The wordmark is too wide to read at the header's height: the header shows the site name alone, and the wordmark
+   stays on the home page and at the top of the menu on narrow screens. */
+.md-header__button.md-logo {
+  display: none;
+}
