@@ -84,8 +84,12 @@ def imported_from(text, name):
     return None
 
 
+# a derived type's first line: type[, attributes] :: name, or type name without the double colon
+TYPE_HEAD = r"^\s*type\s*(?:(,[^:\n]*)?::\s*%s\b|\s+%s\s*(?:!.*)?$)"
+
+
 def type_home(root, files, tname):
-    t_re = re.compile(r"(?im)^\s*type\s*(?:,[^:\n]*)?::\s*%s\b" % re.escape(tname))
+    t_re = re.compile(TYPE_HEAD % (re.escape(tname), re.escape(tname)), re.I | re.M)
     hits = [f for f in files if not is_test_only(f) and t_re.search(read(root, f))]
     if len(hits) != 1:
         sys.exit("type %s: %d defining files %s" % (tname, len(hits), hits))
@@ -94,7 +98,7 @@ def type_home(root, files, tname):
 
 
 def type_block(text, tname):
-    m = re.search(r"(?ims)^\s*type\s*(,[^:\n]*)?::\s*%s\b.*?^\s*end\s*type" % re.escape(tname), text)
+    m = re.search(TYPE_HEAD % (re.escape(tname), re.escape(tname)) + r".*?^\s*end\s*type", text, re.I | re.M | re.S)
     return m
 
 

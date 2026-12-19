@@ -5,6 +5,22 @@ use simple_ui_param,            only: ui_param
 use simple_ui_descriptor_types, only: ui_choices
 implicit none
 #include "simple_local_flags.inc"
+public :: set_ui_params, algorithm, angerr, astigthreshold, astigtol, automsk, automsk_refine3D, backgr_subtr, &
+    &bfac, bfac_model, box, box_extract, center_pdb, clip, cls_init, clust_crit, combine_eo, cs, ctf, ctf_yes, &
+    &ctfpatch, ctfresthreshold, deftab, dferr, dfmax, dfmin, dir_movies, e1, e2, e3, eer_fraction, element, &
+    &envfsc, envmsklp, ewald, flipgain, fraca, fraction_dose_target, fit_phshift, frcs, gainref, hp, &
+    &icefracthreshold, job_memory_per_task, kv, lp, lp_backgr, lp_pick, lp_track, lplim_crit, max_dose, &
+    &maxits, mcconvention, mcpatch, mcpatch_thres, mirr, ml_reg, moldiam, moldiam_max, mskdiam, mul, &
+    &nboxes_max, nchunks, ncls, neg, ncpus, ngpus, nparts, nptcls, nptcls_per_cls, nran, nrestarts, nsample, &
+    &nspace, cont_view, mirr_proj, mlx, nstates, nthr, nu_evidence_lp, nu_msk_sig, numlen, nxpatch, nypatch, &
+    &objfun, oritab, oritab2, oritype, outfile, outside, outstk, outvol, particle_density, pcontrast, pdbout, &
+    &pgrp, pgrp_start, phshift_max, phshift_min, phshift_step, pick_roi, picker, pickrefs, projfile, &
+    &projfile_merged, projfile_ref, projfile_target, projname, projtab, prune, pspecsz, quality_context, &
+    &quality_mode, quality_model, qsys_name, qsys_partition, qsys_qos, qsys_reservation, remap_cls, script, &
+    &score_states, skip_rejection, sherr, smpd, smpd_downscale, smpd_target, starfile, startit, stk, stk2, &
+    &stktab, time_per_image, total_dose, trs, trs_mc, update_frac, user_account, user_email, user_project, &
+    &vol_dim, walltime, wave_model, wcrit, wfloat16, width, zerodose
+private
 ! declare common params here, with name same as flag
 type(ui_param) :: algorithm
 type(ui_param) :: angerr
@@ -15,16 +31,12 @@ type(ui_param) :: automsk_refine3D
 type(ui_param) :: backgr_subtr
 type(ui_param) :: bfac
 type(ui_param) :: bfac_model
-type(ui_param) :: blocktree
 type(ui_param) :: box
 type(ui_param) :: box_extract
 type(ui_param) :: center_pdb
 type(ui_param) :: clip
 type(ui_param) :: cls_init
 type(ui_param) :: clust_crit
-type(ui_param) :: cn
-type(ui_param) :: cn_max
-type(ui_param) :: cn_min
 type(ui_param) :: combine_eo
 type(ui_param) :: cs
 type(ui_param) :: ctf
@@ -41,7 +53,6 @@ type(ui_param) :: eer_fraction
 type(ui_param) :: element
 type(ui_param) :: envfsc
 type(ui_param) :: envmsklp
-type(ui_param) :: eo
 type(ui_param) :: ewald
 type(ui_param) :: flipgain
 type(ui_param) :: fraca
@@ -49,7 +60,6 @@ type(ui_param) :: fraction_dose_target
 type(ui_param) :: fit_phshift
 type(ui_param) :: frcs
 type(ui_param) :: gainref
-type(ui_param) :: graphene_filt
 type(ui_param) :: hp
 type(ui_param) :: icefracthreshold
 type(ui_param) :: job_memory_per_task
@@ -59,43 +69,29 @@ type(ui_param) :: lp_backgr
 type(ui_param) :: lp_pick
 type(ui_param) :: lp_track
 type(ui_param) :: lplim_crit
-type(ui_param) :: lpthres
 type(ui_param) :: max_dose
-type(ui_param) :: max_rad
 type(ui_param) :: maxits
-type(ui_param) :: maxnchunks
 type(ui_param) :: mcconvention
 type(ui_param) :: mcpatch
 type(ui_param) :: mcpatch_thres
-type(ui_param) :: min_rad
 type(ui_param) :: mirr
 type(ui_param) :: ml_reg
-type(ui_param) :: ml_reg_chunk
-type(ui_param) :: ml_reg_pool
 type(ui_param) :: moldiam
 type(ui_param) :: moldiam_max
 type(ui_param) :: mskdiam
 type(ui_param) :: mul
 type(ui_param) :: nboxes_max
 type(ui_param) :: nchunks
-type(ui_param) :: nchunksperset
 type(ui_param) :: ncls
-type(ui_param) :: ncls_start
 type(ui_param) :: neg
-type(ui_param) :: niceprocid
-type(ui_param) :: niceserver
 type(ui_param) :: ncpus
 type(ui_param) :: ngpus
 type(ui_param) :: nparts
-type(ui_param) :: nparts_chunk
-type(ui_param) :: nparts_pool
 type(ui_param) :: nptcls
 type(ui_param) :: nptcls_per_cls
 type(ui_param) :: nran
 type(ui_param) :: nrestarts
 type(ui_param) :: nsample
-type(ui_param) :: nsearch
-type(ui_param) :: nsig
 type(ui_param) :: nspace, cont_view
 type(ui_param) :: mirr_proj
 type(ui_param) :: mlx
@@ -110,7 +106,6 @@ type(ui_param) :: objfun
 type(ui_param) :: oritab
 type(ui_param) :: oritab2
 type(ui_param) :: oritype
-type(ui_param) :: outdir
 type(ui_param) :: outfile
 type(ui_param) :: outside
 type(ui_param) :: outstk
@@ -142,32 +137,22 @@ type(ui_param) :: qsys_partition
 type(ui_param) :: qsys_qos
 type(ui_param) :: qsys_reservation
 type(ui_param) :: remap_cls
-type(ui_param) :: remove_chunks
 type(ui_param) :: script
 type(ui_param) :: score_states
 type(ui_param) :: skip_rejection
 type(ui_param) :: sherr
-type(ui_param) :: sigma
 type(ui_param) :: smpd
 type(ui_param) :: smpd_downscale
 type(ui_param) :: smpd_target
-type(ui_param) :: star_datadir
-type(ui_param) :: star_mic
-type(ui_param) :: star_model
-type(ui_param) :: star_ptcl
 type(ui_param) :: starfile
 type(ui_param) :: startit
-type(ui_param) :: startype
-type(ui_param) :: stepsz
 type(ui_param) :: stk
-type(ui_param) :: stk_backgr
 type(ui_param) :: stk2
 type(ui_param) :: stktab
 type(ui_param) :: time_per_image
 type(ui_param) :: total_dose
 type(ui_param) :: trs
 type(ui_param) :: trs_mc
-type(ui_param) :: tseries
 type(ui_param) :: update_frac
 type(ui_param) :: user_account
 type(ui_param) :: user_email
@@ -178,7 +163,6 @@ type(ui_param) :: wave_model
 type(ui_param) :: wcrit
 type(ui_param) :: wfloat16
 type(ui_param) :: width
-type(ui_param) :: winsz
 type(ui_param) :: zerodose
 
 contains
@@ -235,10 +219,6 @@ contains
                                        '(line|free){line}', .false., 'line', &
             &choices=ui_choices([character(len=4) :: 'line', 'free']))
 
-        call blocktree%set_param(      'blocktree',       'file',   'Block tree binary file', &
-                                       'Pre-computed block tree binary file (.bin)', &
-                                       'e.g. pool_block_tree.bin', .false., '')
-
         call box%set_param(            'box',             'num',    'Particle box size', &
                                        'Particle box size(in pixels), even', &
                                        '# pixels of box', .true., 0.)
@@ -262,18 +242,6 @@ contains
         call clust_crit%set_param(     'clust_crit',      'multi',  'Clustering criterion', &
                                        'Clustering criterion(sig|sig_clust|cc|res|hybrid){hybrid}','', .false., 'hybrid', &
             &choices=ui_choices([character(len=9) :: 'sig', 'sig_clust', 'cc', 'res', 'hybrid']))
-
-        call cn%set_param(             'cn',              'num',    'Fixed std coordination number', &
-                                       'Minimum std cn to consider for dipole calc ', &
-                                       '8', .false., 8.)
-
-        call cn_max%set_param(         'cn_max',          'num',    'Maximum std coordination number', &
-                                       'Maximum std cn to consider ', &
-                                       '12', .false., 12.)
-
-        call cn_min%set_param(         'cn_min',          'num',    'Minimum std coordination number', &
-                                       'Minimum std cn to consider ', &
-                                       '4', .false., 4.)
 
         call combine_eo%set_param(     'combine_eo',      'binary', 'Whether e/o references are combined for final alignment(yes|no){no}', &
                                        'whether e/o references are combined for final alignment(yes|no){no}','', .false., 'no', &
@@ -348,10 +316,6 @@ contains
                                        'Low-pass limit used to generate the density envelope used for automasking', &
                                        'in Angstroms{20}', .false., ENVMSKLP_DEFAULT)
 
-        call eo%set_param(             'eo',              'binary', 'Gold-standard FSC for filtering and resolution estimation', &
-                                       'Gold-standard FSC for filtering and resolution estimation(yes|no){no}','', .false., 'no', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
-
         call ewald%set_param(          'ewald',           'multi',  'Ewald-sphere curvature', &
                                        'Ewald-sphere curvature of the wave models: neg samples the paraboloid kz = -lambda |k|^2/2 '//&
                                        '(specter''s negative sign), pos the opposite one, no the central section(neg|pos|no){neg}', &
@@ -377,10 +341,6 @@ contains
         call gainref%set_param(        'gainref',         'file',   'Gain reference', &
                                        'Gain reference image', &
                                        'input image e.g. gainref.mrc', .false., '')
-
-        call graphene_filt%set_param(  'graphene_filt',   'binary', 'Omit graphene bands from corr calc', &
-                                       'Omit graphene bands from corr calc(yes|no){no}','', .false., 'no', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
         call hp%set_param(             'hp',              'num',    'High-pass limit', &
                                        'High-pass resolution limit', &
@@ -418,25 +378,13 @@ contains
                                        'FSC criterion for determining the low-pass limit(0.143-0.5){0.143}', &
                                        'low-pass FSC criterion(0.143-0.5){0.143}', .false., 0.143)
 
-        call lpthres%set_param(        'lpthres',         'num',    'Resolution rejection threshold', &
-                                       'Classes with lower resolution are iteratively rejected in Angstroms{30}', &
-                                       'give rejection threshold in angstroms{30}', .false., 30.)
-
         call max_dose%set_param(       'max_dose',        'num',    'Maximum dose threshold(e/A2)', &
                                        'Threshold for maximum dose and number of frames used during movie alignment(e/A2), if <=0 all frames are used{0.0}', &
                                        '{0.0}', .false., 0.0)
 
-        call max_rad%set_param(        'max_rad',         'num',    'Maximum radius in A', &
-                                       'Maximum radius in A {300.}', &
-                                       '{300.}', .true., 300.)
-
         call maxits%set_param(         'maxits',          'num',    'Max iterations', &
                                        'Maximum number of iterations', &
                                        'Max # iterations', .false., 100.)
-
-        call maxnchunks%set_param(     'maxnchunks',      'num',    'Number of subsets after which 2D analysis ends', &
-                                       'After this number of subsets has been classified all processing will stop(0=no end){0}', &
-                                       '{0}', .false., 0.0)
 
         call mcconvention%set_param(   'mcconvention',    'str',    'Frame of reference during movie alignment', &
                                        'Frame of reference during movie alignment; simple/unblur/motioncorr:central; relion:first(simple|unblur|relion|motioncorr){simple}', &
@@ -450,24 +398,12 @@ contains
                                        'Whether to use the threshold for motion correction patch solution(yes|no){yes}','', .false., 'yes', &
             &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
-        call min_rad%set_param(        'min_rad',         'num',    'Minimum radius in A', &
-                                       'Minimum radius in A {50.} ', &
-                                       '{50.}', .true., 50.)
-
         call mirr%set_param(           'mirr',            'multi',  'Perform mirroring', &
                                        'Whether to mirror and along which axis(no|x|y){no}','', .false., 'no', &
             &choices=ui_choices([character(len=2) :: 'no', 'x', 'y']))
 
         call ml_reg%set_param(         'ml_reg',          'binary', 'ML regularization', &
                                        'Regularization (ML-style) based on the signal power(yes|no){yes}','', .false., 'yes', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
-
-        call ml_reg_chunk%set_param(   'ml_reg_chunk',    'binary', 'Subset ML regularization', &
-                                       'Subset Regularization (ML-style) based on the signal power(yes|no){no}','', .false., 'yes', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
-
-        call ml_reg_pool%set_param(    'ml_reg_pool',     'binary', 'Pool ML regularization', &
-                                       'Pool Regularization (ML-style) based on the signal power(yes|no){no}','', .false., 'yes', &
             &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
         call moldiam%set_param(        'moldiam',         'num',    'Molecular diameter', &
@@ -494,17 +430,9 @@ contains
                                        'Maximum number of particles subsets (chunks) to classify simultaneously', &
                                        '# of subsets', .true., 2.)
 
-        call nchunksperset%set_param(  'nchunksperset',   'num',    'Number of subsets to group', &
-                                       'Number of particles subsets (chunks) to group into a independent set', &
-                                       '# of subsets per set', .false., 1.)
-
         call ncls%set_param(           'ncls',            'num',    'Number of 2D clusters', &
                                        'Number of groups to sort the particles into prior to averaging to create 2D class averages with improved SNR', &
                                        '# 2D clusters', .true., 200.)
-
-        call ncls_start%set_param(     'ncls_start',      'num',    'Number of 2D clusters per subset of particles', &
-                                       'Number of class averages used in the independent 2D analysis of each subset of particles', &
-                                       '# 2D clusters / subset', .true., 50.)
 
         call neg%set_param(            'neg',             'binary', 'Invert contrast', &
                                        'Invert contrast(yes|no){no}','', .false., 'no', &
@@ -520,14 +448,6 @@ contains
         call nparts%set_param(         'nparts',          'num',    'Number of computing nodes', &
                                        'Number of partitions for distributed memory execution. One part typically corresponds to one CPU socket in the distributed system. On a single-socket machine there may be speed benefits to dividing the jobs into a few (2-4) partitions, depending on memory capacity', &
                                        'divide job into # parts', .true., 1.0)
-
-        call nparts_chunk%set_param(   'nparts_chunk',    'num',    'Number of computing nodes per subset', &
-                                       'Number of computing nodes allocated to 2D analysis of each particles subset (chunk){1}', &
-                                       '# of nodes per subset{1}', .false., 1.0)
-
-        call nparts_pool%set_param(    'nparts_pool',     'num',    'Number of computing nodes for the pooled subsets', &
-                                       'Number of computing nodes allocated to 2D analysis of the pooled particles subsets', &
-                                       '# of nodes for the pooled subsets', .false., 2.0)
 
         call nptcls%set_param(         'nptcls',          'num',    'Number of particles', &
                                        'Number of particle images', &
@@ -548,10 +468,6 @@ contains
         call nsample%set_param(        'nsample',         'num',    'Number of particles to sample', &
                                        'Number of particles to sample each iteration', &
                                        '# particles to sample', .false., 0.)
-
-        call nsig%set_param(           'nsig',            'num',    'Number of sigmas for outlier removal', &
-                                       'Number of standard deviations threshold for pixel outlier removal{6}', &
-                                       '# standard deviations{6}', .false., 6.)
 
         call cont_view%set_param('cont_view', 'multi', 'Continuous polar view solver', &
             &'Solve one view per active state on polar sections, from a seed drawn among up to topk proposals of the '//&
@@ -720,8 +636,8 @@ contains
             &choices=ui_choices([character(len=12) :: 'chunk100mics', 'sieve', 'pool', 'nano']))
 
         call qsys_name%set_param(      'qsys_name',       'multi',  'Queue system kind', &
-                                       'Queue system kind(local|coarray|slurm|pbs|lsf|sge)','', .false., 'local', &
-            &choices=ui_choices([character(len=7) :: 'local', 'coarray', 'slurm', 'pbs', 'lsf', 'sge']))
+                                       'Queue system kind(local|slurm|pbs|lsf|sge)','', .false., 'local', &
+            &choices=ui_choices([character(len=5) :: 'local', 'slurm', 'pbs', 'lsf', 'sge']))
 
         call qsys_partition%set_param( 'qsys_partition',  'str',    'Name of SLURM/PBS/LSF partition', &
                                        'Name of target partition of distributed computer system (SLURM/PBS/LSF)', &
@@ -737,10 +653,6 @@ contains
 
         call remap_cls%set_param(      'remap_cls',       'binary', 'Whether to remap 2D clusters', &
                                        'Whether to remap the number of 2D clusters(yes|no){no}','', .false., 'no', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
-
-        call remove_chunks%set_param(  'remove_chunks',   'binary', 'Whether to remove subsets', &
-                                       'Whether to remove subsets after completion(yes|no){yes}','', .false., 'yes', &
             &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
         call script%set_param(         'script',          'binary', 'Generate script for shared-mem exec on cluster', &
@@ -773,22 +685,6 @@ contains
                                        'Distance between neighbouring pixels in Angstroms', &
                                        'pixel size in Angstroms', .true., 1.0)
 
-        call star_datadir%set_param(   'star_datadir',    'file',   'STAR project data directory', &
-                                       'Pathname of STAR image/data files', &
-                                       'e.g. Micrographs', .false., '')
-
-        call star_mic%set_param(       'star_mic',        'file',   'Micrographs STAR file name', &
-                                       'Micrographs STAR-formatted filename', &
-                                       'e.g. micrographs.star', .true., '')
-
-        call star_model%set_param(     'star_model',      'file',   'Model STAR file name', &
-                                       'Model STAR-formatted filename', &
-                                       'e.g. model.star', .true., '')
-
-        call star_ptcl%set_param(      'star_ptcl',       'file',   'Particles STAR file name', &
-                                       'Particles STAR-formatted filename', &
-                                       'e.g. particles.star', .true., '')
-
         call starfile%set_param(       'starfile',        'file',   'STAR-format file name', &
                                        'STAR-formatted filename', &
                                        'e.g. proj.star', .false., '')
@@ -797,21 +693,9 @@ contains
                                        'Index of first iteration when starting from a previous run', &
                                        'start iterations from here', .false., 1.0)
 
-        call startype%set_param(       'startype',        'str',    'STAR-format export type', &
-                                       'STAR experiment type used to define variables in export file', &
-                                       'e.g. micrographs or class2d or refine3d', .false., '')
-
-        call stepsz%set_param(         'stepsz',          'num',    'Steps size in A', &
-                                       'Step size in A {10.} ', &
-                                       '{10.}', .true., 10.)
-
         call stk%set_param(            'stk',             'file',   'Particle image stack', &
                                        'Particle image stack', &
                                        'xxx.mrc file with particles', .false., '')
-
-        call stk_backgr%set_param(      'stk_backgr',      'file',   'background power spectra stack, eg NP_X_background_pspec.mrc', &
-                                       'background power spectra stack', &
-                                       'xxx.mrc file with bg spectra', .true., '')
 
         call stk2%set_param(           'stk2',            'file',   'Second Particle image stack', &
                                        'Particle image stack', &
@@ -836,10 +720,6 @@ contains
         call trs_mc%set_param(         'trs',           'num',    'Max shift per iter in pixels{10.}', &
                                        'Maximum half-width for bund-constrained search of movie frame shifts', &
                                        'max shift per iter in pixels{10}', .false., 10.0)
-
-        call tseries%set_param(        'tseries',         'binary', 'Stack is time-series', &
-                                       'Stack is time-series(yes|no){no}','', .false., 'no', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
         call update_frac%set_param(    'update_frac',     'num',    'Fractional update per iteration', &
                                        'Fraction of particles to update per iteration in incremental learning scheme for accelerated convergence rate(0.1-0.5){1.}', &

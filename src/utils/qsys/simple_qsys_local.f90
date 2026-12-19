@@ -16,7 +16,6 @@ type, extends(qsys_base) :: qsys_local
     procedure :: new               => new_local_env
     procedure :: submit_cmd        => get_local_submit_cmd
     procedure :: write_instr       => write_local_header
-    procedure :: write_array_instr => write_local_array_header
     procedure :: kill              => kill_local_env
 end type qsys_local
 
@@ -45,14 +44,6 @@ contains
         class(chash),      intent(in) :: q_descr
         integer, optional, intent(in) :: fhandle
     end subroutine write_local_header
-
-    ! writes the array header instructions
-    subroutine write_local_array_header( self, q_descr, parts_fromto, fhandle, nactive )
-        class(qsys_local), intent(in) :: self
-        class(chash),      intent(in) :: q_descr
-        integer,           intent(in) :: parts_fromto(2)
-        integer, optional, intent(in) :: fhandle, nactive
-    end subroutine write_local_array_header
 
     ! is a destructor
     subroutine kill_local_env( self )

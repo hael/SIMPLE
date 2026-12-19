@@ -37,8 +37,8 @@ Silent ones first: nothing reports these.
   `solve3D` with `screen` to `exec_screen` (unreachable: `screen` is no accepted key); the front
   doors rewrite the project's job descriptions after the commander (policy section 8).
 - `strategies/parallelization/simple_exec_helpers.f90` is library code: commanders get `set_shmem_flag` (deletes `nparts` when
-  it is 1) and `set_master_num_threads` (sets the OpenMP team from `SLURM_CPUS_PER_TASK`, else at
-  most `NTHR_SHMEM_MAX`) through `simple_commanders_api`, and strategies call them too. A module-level
+  it is 1) through `simple_commanders_api`, and strategies call it too; a distributed master's threads come
+  from `set_master_threads` of `src/main/resources/simple_master_layout.f90`. A module-level
   import added there reaches every importer of that umbrella (skill `simple-main-apis`).
 - Loud: a name no router matches stops after the chain ("not recognized"); a case for a name the UI
   does not register never runs, because `cmdline%parse` stops first: add no alias case (the stream's

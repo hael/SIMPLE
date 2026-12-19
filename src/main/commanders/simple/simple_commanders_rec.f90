@@ -20,11 +20,6 @@ type, extends(commander_base) :: commander_rec3D_worker
     procedure :: execute      => exec_rec3D_distr_worker
 end type commander_rec3D_worker
 
-type, extends(commander_base) :: random_rec_commander
-  contains
-    procedure :: execute      => exec_random_rec
-end type random_rec_commander
-
 contains
 
     ! reconstruct3D_wave: shared memory, the strategy routine on this run's one parameters and builder
@@ -128,24 +123,5 @@ contains
         pinds = pack(rows, rows >= fromto(1) .and. rows <= fromto(2))
         deallocate(rows)
     end subroutine read_part_rows
-
-    subroutine exec_random_rec( self, cline )
-        class(random_rec_commander), intent(inout) :: self
-        class(cmdline),              intent(inout) :: cline
-        type(commander_rec3D) :: xrec3D
-        type(parameters)      :: params
-        type(builder)         :: build
-        call cline%set('oritype', 'ptcl3D')
-        if( .not. cline%defined('mkdir')   ) call cline%set('mkdir',   'yes'   )
-        call build%init_params_and_build_spproj(cline, params)
-        call build%spproj%os_ptcl3D%rnd_oris
-        call build%spproj%write_segment_inside('ptcl3D', params%projfile)
-        call cline%set('mkdir', 'no') ! to avoid nested dirs
-        call cline%set('prg',   'rec3D')
-        call xrec3D%execute(cline)
-        call build%spproj_field%kill
-        call build%kill_general_tbox
-        call simple_end('**** SIMPLE_RANDOM_REC NORMAL STOP ****', print_simple=.false.)
-    end subroutine exec_random_rec
 
 end module simple_commanders_rec

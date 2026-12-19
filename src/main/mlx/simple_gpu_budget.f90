@@ -9,7 +9,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: GIB
 implicit none
 
-public :: gpu_budget, gpu_runtime_reserve, gpu_cache_cap
+public :: gpu_budget, gpu_runtime_reserve, gpu_cache_cap, gpu_share_count
 private
 
 ! what a part's runtime takes of the device beside MLX's arrays: of memory the device shares with the host, and of a
@@ -28,6 +28,7 @@ type :: gpu_budget
     integer(int64) :: share     = 0_int64  ! this part's share
     integer(int64) :: tile      = 0_int64  ! the bytes a tile's arrays may take
     integer(int64) :: resident  = 0_int64  ! the bytes that stay on the device across the part's calls
+    integer(int64) :: top       = 0_int64  ! the most that stayed there at once since the budget was made
     integer(int64) :: cache     = 0_int64  ! the cap of MLX's cache
     integer(int64) :: cache_cap = -1_int64 ! a cap the caller set on the cache; -1 none
     integer        :: nparts    = 1
@@ -36,10 +37,12 @@ type :: gpu_budget
     procedure :: new
     procedure :: hold_resident
     procedure :: cap_cache
+    procedure :: device_memory
     procedure :: share_bytes
     procedure :: tile_bytes
     procedure :: work_bytes
     procedure :: resident_bytes
+    procedure :: resident_top_bytes
     procedure :: cache_bytes
     procedure :: largest_buffer
     procedure :: describe
@@ -53,6 +56,14 @@ contains
         logical, intent(in) :: shares_host
         gpu_runtime_reserve = merge(RUNTIME_RESERVE_HOST, RUNTIME_RESERVE_OWN, shares_host)
     end function gpu_runtime_reserve
+
+    ! The parts that share one device: those of nparts that run at once (nconcurrent: the lanes or computing units;
+    ! below 1, all of them), at least one
+    pure integer function gpu_share_count( nparts, nconcurrent )
+        integer, intent(in) :: nparts, nconcurrent
+        gpu_share_count = max(1, nparts)
+        if( nconcurrent > 0 ) gpu_share_count = max(1, min(nparts, nconcurrent))
+    end function gpu_share_count
 
     ! the cap of a planned part's MLX cache, which the part's budget takes as its cap: one more working set of its device
     ! demand (what stays resident and the work in flight), so that a pass reuses what the last one freed; never below
@@ -94,6 +105,7 @@ contains
         class(gpu_budget), intent(inout) :: self
         integer(int64),    intent(in)    :: nbytes
         self%resident = max(0_int64, self%resident + nbytes)
+        self%top      = max(self%top, self%resident)
         self%cache    = max(CACHE_FLOOR, self%share - self%tile - self%resident)
         if( self%cache_cap >= 0_int64 ) self%cache = min(self%cache, self%cache_cap)
     end subroutine hold_resident
@@ -105,6 +117,12 @@ contains
         self%cache_cap = max(0_int64, nbytes)
         call self%hold_resident(0_int64)
     end subroutine cap_cache
+
+    ! the device's memory (bytes); -1 unknown
+    integer(int64) function device_memory( self )
+        class(gpu_budget), intent(in) :: self
+        device_memory = self%device
+    end function device_memory
 
     integer(int64) function share_bytes( self )
         class(gpu_budget), intent(in) :: self
@@ -130,6 +148,12 @@ contains
         class(gpu_budget), intent(in) :: self
         resident_bytes = self%resident
     end function resident_bytes
+
+    ! the most that stayed on the device at once since the budget was made: what a pass's record sets its peak against
+    integer(int64) function resident_top_bytes( self )
+        class(gpu_budget), intent(in) :: self
+        resident_top_bytes = self%top
+    end function resident_top_bytes
 
     integer(int64) function cache_bytes( self )
         class(gpu_budget), intent(in) :: self
@@ -163,6 +187,7 @@ contains
         self%share    = 0_int64
         self%tile     = 0_int64
         self%resident = 0_int64
+        self%top      = 0_int64
         self%cache    = 0_int64
         self%cache_cap = -1_int64
         self%nparts   = 1

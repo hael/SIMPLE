@@ -24,9 +24,10 @@ use simple_matcher_gpu_pass,        only: matcher_gpu_pass
 use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes, &
     &memory_sample, cpu_list, get_current_footprint_bytes
 use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
-    &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
+    &write_ptcl_read_bench_context, ptcl_read_session, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name, pass_buffer_bytes, open_record_buffer, seal_record_buffer
 use simple_strategy3D_eval,         only: strategy3D_eval
+use simple_master_layout,           only: ptcl_buffer_budget
 use simple_allocation_record,       only: allocation_record
 use simple_strategy3D_greedy_sub,   only: strategy3D_greedy_sub
 use simple_strategy3D_greedy,       only: strategy3D_greedy
@@ -60,7 +61,6 @@ type :: refine3D_ctrl
     logical                       :: do_buffer_records
     logical                       :: do_pipeline ! the probabilistic pipeline: the fill and the selection per batch, in this process
   contains
-    procedure :: print_flags
 end type refine3D_ctrl
 
 contains
@@ -454,21 +454,19 @@ contains
             use simple_resource_demand,  only: demand
             use simple_defs_resources,   only: RES_SAFETY_PART
             type(demand)   :: d
-            integer(int64) :: res, work, cache
+            integer(int64) :: cache
             integer        :: band_cmd(2)
             logical        :: l_neigh
-            ! a part that made a GPU budget is charged its work share and cache also after a refused device fell back to the
-            ! CPU route; the references' bytes are those held while they were resident
-            res   = gpu_resident
-            work  = gpu_pass%budget%work_bytes()
-            cache = gpu_pass%budget%cache_bytes()
+            ! the device terms are those the plan charges a GPU part (gpu_part_device), the measurement beside them;
+            ! the cache is the one the part's budget set
+            cache   = gpu_pass%budget%cache_bytes()
             l_neigh = trim(ctrl%refine_mode) == 'prob_neigh'
             ! the estimate at the band the pass allocated for, the command's band restored after
             band_cmd       = p_ptr%kfromto
             p_ptr%kfromto  = band_used
             call refine3D_part_demand(p_ptr, nptcls2update, batchsz_max, nbatches, nthr_team, ctrl%do_pipeline .and. &
                 &(.not. l_neigh .or. trim(p_ptr%prob_neigh_mode) == 'state'), .not. l_neigh, ctrl%do_buffer_records, &
-                &res, work, cache, max(0_int64, held_start), gpu_pass%l_particles, d)
+                &gpu_pass%on_gpu(), cache, max(0_int64, held_start), gpu_pass%l_particles, d)
             p_ptr%kfromto = band_cmd
             if( .not. l_alloc )then
                 call write_resources_record(d, p_ptr%which_iter, batchsz_max, nthr_team, &
@@ -678,9 +676,9 @@ contains
             integer :: nrefs, nthreads, preferred
             batchsz_max     = min(nptcls, p_ptr%nthr * BATCHTHRSZ)
             if( l_alloc )then
-                pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr, alloc)
+                pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr%spproj, alloc)
             else
-                pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr)
+                pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr%spproj)
             endif
             if( ctrl%do_pipeline )then
                 nrefs = p_ptr%nspace * p_ptr%nstates
@@ -985,19 +983,6 @@ contains
         end subroutine maybe_write_orientations
 
     end subroutine refine3D_exec
-
-    ! debugging convenience function
-    subroutine print_flags( ctrl )
-        class(refine3D_ctrl), intent(in) :: ctrl
-        write(logfhandle,*) 'refine_mode           : ', ctrl%refine_mode
-        write(logfhandle,*) 'oritype               : ', ctrl%oritype
-        write(logfhandle,*) 'do_write_partial_recs : ', ctrl%do_write_partial_recs
-        write(logfhandle,*) 'do_prob_align         : ', ctrl%do_prob_align
-        write(logfhandle,*) 'do_sigma_mode         : ', ctrl%do_sigma_mode
-        write(logfhandle,*) 'do_write_oris         : ', ctrl%do_write_oris
-        write(logfhandle,*) 'do_bench              : ', ctrl%do_bench
-        write(logfhandle,*) 'do_buffer_records     : ', ctrl%do_buffer_records
-    end subroutine print_flags
 
     ! This part's partial reconstructions of the updated particles: by hard state labels, or with
     ! m_estimator=flex by the frozen weights of the project's state weight set

@@ -54,40 +54,6 @@ contains
     ! FT / image conversion
     !===========================
 
-    module subroutine img2ft( self, img )
-        class(image), intent(inout) :: self
-        class(image), intent(inout) :: img
-        integer :: h,k,l,lims(3,2),logi(3),phys(3)
-        integer :: xcnt,ycnt,zcnt
-        if( .not.(self.eqdims.img) )then
-            write(logfhandle,*) 'self%ldim: ', self%ldim
-            write(logfhandle,*) 'img%ldim:  ', img%ldim
-            THROW_HARD('non-equal dims; img2ft')
-        endif
-        call img%zero_and_flag_ft
-        xcnt = 0
-        ycnt = 0
-        zcnt = 0
-        lims = self%loop_lims(3)
-        do h=lims(1,1),lims(1,2)
-            xcnt = xcnt + 1
-            if( xcnt > self%ldim(1) ) cycle
-            ycnt = 0
-            do k=lims(2,1),lims(2,2)
-                ycnt = ycnt + 1
-                if( ycnt > self%ldim(2) ) cycle
-                zcnt = 0
-                do l=lims(3,1),lims(3,2)
-                    zcnt = zcnt + 1
-                    if( zcnt > self%ldim(3) ) cycle
-                    logi = [h,k,l]
-                    phys = self%comp_addr_phys(h,k,l)
-                    call img%set_fcomp(logi, phys, cmplx(self%rmat(xcnt,ycnt,zcnt),0.))
-                end do
-            end do
-        end do
-    end subroutine img2ft
-
     module subroutine ft2img( self, which, img )
         class(image),     intent(inout) :: self
         character(len=*), intent(in)    :: which
@@ -1093,53 +1059,6 @@ contains
         end where
         spec = real(dspec, kind=sp)
     end subroutine norm_noise_mask_fft_powspec
-
-    ! keep serial
-    module subroutine mask_fft( self, mskrad )
-        class(image), intent(inout) :: self
-        real,         intent(in)    :: mskrad
-        real(c_float), parameter :: EPS_E = 1.e-4_c_float
-        real(c_float), parameter :: ONE   = 1.0_c_float
-        integer       :: n1, n2, h1, h2, i, j, ii, jj, minlen
-        real(c_float) :: temp(self%ldim(1), self%ldim(2)), r2, scale_cmat, cjs2
-        real(c_float) :: v_val
-        n1 = self%ldim(1)
-        n2 = self%ldim(2)
-        h1 = n1/2
-        h2 = n2/2
-        ! ============================================================
-        ! FUSED PASS:
-        !   - apply soft mask
-        !   - fftshift using temp buffer
-        ! ============================================================
-        minlen = minval(self%ldim(1:2))
-        minlen = min(nint(2.0*(mskrad + COSMSKHALFWIDTH)), minlen)
-        do j = 1, n2
-            cjs2 = mem_msk_cs2(j)
-            do i = 1, n1
-                v_val = self%rmat(i, j, 1)
-                ! soft mask
-                r2    = mem_msk_cs2(i) + cjs2
-                v_val = v_val * cosedge_r2_2d(r2, minlen, mskrad)
-                temp(i, j) = v_val
-            end do
-        end do
-        ! fftshift (store back into self%rmat)
-        do j = 1, n2
-            jj = mod(j + h2 - 1, n2) + 1
-            do i = 1, n1
-                ii = mod(i + h1 - 1, n1) + 1
-                self%rmat(ii, jj, 1) = temp(i, j)
-            end do
-        end do
-        ! ============================================================
-        ! FFT (FFTW r2c) + scale with reciprocal
-        ! ============================================================
-        call execute_r2c(self)
-        scale_cmat = 1.0_c_float / real(n1*n2, c_float)
-        self%cmat  = self%cmat * scale_cmat
-        self%ft    = .true.
-    end subroutine mask_fft
 
     module subroutine mask_pad_fft( self, mskrad, self_out )
         class(image), intent(inout) :: self

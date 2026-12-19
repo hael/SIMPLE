@@ -10,11 +10,13 @@ use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custo
     &mlx_peak_memory, mlx_active_memory, mlx_cache_memory,&
     &MLX_DTYPES, MLX_DEVICES, MLX_FFT_NORMS
 use simple_gpu_array_device,       only: gpu_array
-use simple_gpu_array_mlx,          only: hold_array, held_array, GPU_KERNEL_PLAIN
+use simple_gpu_array_mlx,          only: hold_array, held_array
+use simple_gpu_kernel_text,        only: GPU_KERNEL_PLAIN
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_IMAGES, GPU_SENT_PTCL_NUMBERS, GPU_FETCHED_POWERS, GPU_FETCHED_PTCLS,&
     &GPU_FETCHED_OBS
-use simple_ptcl_prep_device,       only: ptcl_prep_device, ptcl_prep_setup, PREP_NSCALARS
+use simple_ptcl_prep_device,       only: ptcl_prep_device, ptcl_prep_setup, PREP_NSCALARS, ptcl_prep_pft_bytes,&
+    &ptcl_prep_ctf_bytes, ptcl_prep_held_bytes
 implicit none
 
 public :: ptcl_prep_device_mlx
@@ -237,6 +239,7 @@ type, extends(ptcl_prep_device) :: ptcl_prep_device_mlx
     procedure          :: prepare
     procedure          :: fetch
     procedure          :: fetch_obs
+    procedure          :: held_bytes
     procedure          :: describe
     procedure          :: kill
     procedure, private :: drop
@@ -581,8 +584,8 @@ contains
         call self%traffic%add_fetched(GPU_FETCHED_POWERS, int(n, int64) * 4_int64 * int(self%nk, int64))
         powers(:,1:n) = pw(:,1:n)
         call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory(), cache=mlx_cache_memory())
-        call hold_array(pft, apft, n, 8_int64 * int(self%pftsz, int64) * int(self%nk, int64) * int(nch*nb, int64))
-        call hold_array(ctf, actf, n, 4_int64 * int(self%pftsz, int64) * int(self%nk, int64) * int(nch*nb, int64))
+        call hold_array(pft, apft, n, ptcl_prep_pft_bytes(self%pftsz, self%nk, nch*nb))
+        call hold_array(ctf, actf, n, ptcl_prep_ctf_bytes(self%pftsz, self%nk, nch*nb))
         if( l_obs ) call hold_array(obs, aobs, n, 8_int64 * nhc * int(nch*nb, int64))
         do j = 1, nch
             call cpft(j)%kill()
@@ -675,6 +678,14 @@ contains
         !$omp end parallel do
         call ao%kill()
     end subroutine fetch_obs
+
+    pure integer(int64) function held_bytes( self, n )
+        class(ptcl_prep_device_mlx), intent(in) :: self
+        integer,                     intent(in) :: n
+        integer :: nb
+        nb         = max(1, self%nb)
+        held_bytes = ptcl_prep_held_bytes(self%pftsz, self%nk, nb * ((max(0, n) + nb - 1) / nb))
+    end function held_bytes
 
     function describe( self ) result( line )
         class(ptcl_prep_device_mlx), intent(in) :: self

@@ -24,7 +24,7 @@ char_constructor 5 src/main/volume/simple_frozen_accum_tester.f90
 # goto: 34 in 1 files
 goto 34 src/main/opt/simple_opt_lbfgsb.f90
 
-# public_attribute: 45 in 12 files
+# public_attribute: 37 in 11 files
 public_attribute 1 src/main/cavg_quality/simple_cavg_quality_relations.f90
 public_attribute 1 src/main/class/simple_strategy2D_utils.f90
 public_attribute 14 src/main/stream/shared/simple_stream_state.f90
@@ -36,9 +36,8 @@ public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_client.f90
 public_attribute 6 src/utils/comm/simple_ipc_tcp_socket_helpers.f90
 public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_server.f90
 public_attribute 5 src/utils/qsys/simple_forked_process.f90
-public_attribute 8 src/utils/runtime/simple_timer.f90
 
-# use_only: 833 in 493 files
+# use_only: 816 in 490 files
 use_only 1 production/simple_exec.f90
 use_only 1 production/simple_persistent_worker.f90
 use_only 1 production/simple_private_exec_driver.f90
@@ -151,7 +150,7 @@ use_only 2 src/main/image/simple_ftexp_shsrch_tester.f90
 use_only 1 src/main/image/simple_ftiter.f90
 use_only 2 src/main/image/simple_ftiter_tester.f90
 use_only 1 src/main/image/simple_gauran_tester.f90
-use_only 2 src/main/image/simple_histogram.f90
+use_only 1 src/main/image/simple_histogram.f90
 use_only 4 src/main/image/simple_image.f90
 use_only 2 src/main/image/simple_image_bin.f90
 use_only 1 src/main/image/simple_image_ctf.f90
@@ -415,11 +414,11 @@ use_only 1 src/main/ui/simple/simple_ui_volume.f90
 use_only 1 src/main/ui/simple_private_prgs.f90
 use_only 1 src/main/ui/simple_test/simple_test_ui_class.f90
 use_only 1 src/main/ui/simple_test/simple_test_ui_highlevel.f90
-use_only 9 src/main/ui/simple_ui.f90
+use_only 6 src/main/ui/simple_ui.f90
 use_only 1 src/main/ui/simple_ui_hash_tester.f90
 use_only 7 src/main/ui/simple_ui_modules.f90
 use_only 1 src/main/ui/simple_ui_params_common.f90
-use_only 8 src/main/ui/simple_ui_program.f90
+use_only 7 src/main/ui/simple_ui_program.f90
 use_only 1 src/main/ui/simple_ui_visibility_tester.f90
 use_only 1 src/main/ui/single/single_ui_atom.f90
 use_only 1 src/main/ui/single/single_ui_map.f90
@@ -464,7 +463,6 @@ use_only 2 src/utils/comm/simple_framed_pipe_tester.f90
 use_only 1 src/utils/comm/simple_ipc_tcp_socket_client.f90
 use_only 1 src/utils/comm/simple_ipc_tcp_socket_helpers.f90
 use_only 1 src/utils/comm/simple_ipc_tcp_socket_server.f90
-use_only 5 src/utils/comm/simple_stream_communicator.f90
 use_only 1 src/utils/filter/simple_bspline_smoother.f90
 use_only 2 src/utils/filter/simple_bspline_smoother_tester.f90
 use_only 1 src/utils/filter/simple_butterworth.f90
@@ -497,13 +495,11 @@ use_only 1 src/utils/math/simple_srch_sort_loc.f90
 use_only 3 src/utils/math/simple_srch_sort_loc_tester.f90
 use_only 2 src/utils/math/simple_stat.f90
 use_only 3 src/utils/math/simple_stat_tester.f90
-use_only 1 src/utils/math/simple_testfuns.f90
 use_only 6 src/utils/parallel/simple_map_reduce.f90
 use_only 1 src/utils/persistent_worker/simple_persistent_worker_server.f90
 use_only 1 src/utils/qsys/simple_mem_estimator.f90
-use_only 1 src/utils/qsys/simple_qsys_coarray.f90
 use_only 2 src/utils/qsys/simple_qsys_ctrl.f90
-use_only 2 src/utils/qsys/simple_qsys_ctrl_tester.f90
+use_only 1 src/utils/qsys/simple_qsys_ctrl_tester.f90
 use_only 2 src/utils/qsys/simple_qsys_env.f90
 use_only 1 src/utils/qsys/simple_qsys_env_tester.f90
 use_only 1 src/utils/qsys/simple_qsys_factory.f90
@@ -517,7 +513,7 @@ use_only 1 src/utils/qsys/simple_qsys_sge.f90
 use_only 1 src/utils/qsys/simple_qsys_slurm.f90
 use_only 3 src/utils/runtime/simple_jiffys.f90
 use_only 1 src/utils/runtime/simple_progress.f90
-use_only 5 src/utils/runtime/simple_timer.f90
+use_only 1 src/utils/runtime/simple_timer.f90
 use_only 1 src/utils/runtime/simple_timer_omp.f90
 use_only 8 src/utils/structs/simple_chash.f90
 use_only 5 src/utils/structs/simple_chash_tester.f90
@@ -533,7 +529,7 @@ use_only 2 src/utils/text/simple_string.f90
 use_only 4 src/utils/text/simple_string_tester.f90
 use_only 3 src/utils/text/simple_string_utils.f90
 
-# visibility: 111 in 111 files
+# visibility: 109 in 109 files
 visibility 1 src/fileio/simple_error.f90
 visibility 1 src/fileio/simple_fileio.f90
 visibility 1 src/fileio/simple_syslib.f90
@@ -615,7 +611,6 @@ visibility 1 src/main/ui/simple/simple_ui_viewer.f90
 visibility 1 src/main/ui/simple/simple_ui_volume.f90
 visibility 1 src/main/ui/simple_ui_modules.f90
 visibility 1 src/main/ui/simple_ui_param.f90
-visibility 1 src/main/ui/simple_ui_params_common.f90
 visibility 1 src/main/ui/simple_ui_program.f90
 visibility 1 src/main/ui/simple_ui_utils.f90
 visibility 1 src/main/ui/single/single_ui_atom.f90
@@ -636,7 +631,6 @@ visibility 1 src/utils/math/simple_math_ft.f90
 visibility 1 src/utils/math/simple_neighs.f90
 visibility 1 src/utils/math/simple_srch_sort_loc.f90
 visibility 1 src/utils/math/simple_stat.f90
-visibility 1 src/utils/math/simple_testfuns.f90
 visibility 1 src/utils/parallel/simple_map_reduce.f90
 visibility 1 src/utils/persistent_worker/message/simple_persistent_worker_message_types.f90
 visibility 1 src/utils/qsys/simple_mem_estimator.f90

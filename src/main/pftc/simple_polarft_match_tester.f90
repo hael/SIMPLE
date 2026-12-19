@@ -1,8 +1,10 @@
-!@descr: unit tests of the shift lattices of the device's match: spacing, the cap on a window's shifts, the covered radius
+!@descr: unit tests of the shift lattices of the device's match (spacing, the cap on a window's shifts, the covered radius) and of its work
 module simple_polarft_match_tester
 use simple_defs_pftc,    only: PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_MAP_CENTRED, PFTC_MAP_CENTRING, PFTC_NMAPS,&
-    &PFTC_SCREEN_SPACING, PFTC_SCREEN_MAX_SHIFTS, PFTC_SCREEN_MIN_SHIFTS
-use simple_pftc_device,  only: pftc_shift_lattice
+    &PFTC_SCREEN_SPACING, PFTC_SCREEN_MAX_SHIFTS, PFTC_SCREEN_MIN_SHIFTS, PFTC_MATCH_NFLIGHT
+use iso_fortran_env,     only: int64
+use simple_pftc_device,  only: pftc_shift_lattice, pftc_match_setup, pftc_match_work_bytes, pftc_match_flight_bytes,&
+    &pftc_match_alive_chunk_bytes
 use simple_polarft_calc, only: match_screen_shell, hex_shift_count, hex_shift_lattice, match_shift_lattices
 use simple_test_utils,   only: assert_true, assert_int
 implicit none
@@ -16,6 +18,7 @@ contains
         call test_hex_lattice()
         call test_screen_shell()
         call test_pass_lattices()
+        call test_work_bytes()
     end subroutine run_all_polarft_match_tests
 
     ! the largest distance of a point of the disk of radius from its nearest lattice shift, over a fine grid
@@ -124,5 +127,39 @@ contains
         call assert_true(maps(PFTC_MAP_DISK)%centre_max < 0. .and. maps(PFTC_MAP_WINDOW)%centre_max < 0., 'no hexagonal lattice centres')
         call assert_int(0, maps(PFTC_MAP_CENTRING)%nsh, 'the centring lattice is not a hexagonal one: the load takes the host''s')
     end subroutine test_pass_lattices
+
+    ! The work a pass puts on the device: a centred tile's chunk holds the centring lattice's arrays beside its own, no
+    ! other tile's does; a held batch counts three times, itself and once more in each of the two tiles whose rows are alive
+    subroutine test_work_bytes()
+        integer,        parameter :: KFROMTO(2) = [2, 43], BOX = 128, BOX_CROP = 104, PFTSZ = 88
+        real,           parameter :: TRS = 5., RDISK = 23.
+        integer(int64), parameter :: HELD = 1000000_int64
+        type(pftc_match_setup) :: setup
+        integer(int64)         :: plain, centred, step, chunks(PFTC_NMAPS)
+        write(*,'(A)') 'test_work_bytes'
+        chunks = 0_int64
+        chunks([PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_MAP_CENTRED, PFTC_MAP_CENTRING]) = [5_int64, 10_int64, 5_int64, 7_int64]
+        call assert_true(pftc_match_alive_chunk_bytes(chunks) == 12_int64, 'a centred chunk holds the centring lattice''s too')
+        chunks(PFTC_MAP_CENTRING) = 3_int64
+        call assert_true(pftc_match_alive_chunk_bytes(chunks) == 10_int64, 'no other chunk holds it')
+        allocate(setup%maps(PFTC_NMAPS))
+        call match_shift_lattices(KFROMTO, BOX, BOX_CROP, PFTSZ, TRS, RDISK, setup%maps)
+        setup%pftsz   = PFTSZ
+        setup%kfromto = KFROMTO
+        setup%box     = BOX
+        setup%nspace  = 100
+        setup%nstates = 1
+        setup%nper    = 100
+        setup%rim     = 0.45 * real(BOX)
+        plain = pftc_match_work_bytes(setup)
+        setup%maps(PFTC_MAP_CENTRING) = setup%maps(PFTC_MAP_DISK)
+        centred = pftc_match_work_bytes(setup)
+        step    = centred - plain
+        call assert_true(step > 0_int64 .and. mod(step, int(PFTC_MATCH_NFLIGHT, int64)) == 0_int64,&
+            &'a centring lattice adds to each chunk in flight where the centred chunk is the largest')
+        call assert_true(pftc_match_flight_bytes(1000_int64, 100_int64, 2, HELD) -&
+            &pftc_match_flight_bytes(1000_int64, 100_int64, 2, 0_int64) == 3_int64 * HELD,&
+            &'a held batch counts once and once more for each of the two tiles'' rows')
+    end subroutine test_work_bytes
 
 end module simple_polarft_match_tester

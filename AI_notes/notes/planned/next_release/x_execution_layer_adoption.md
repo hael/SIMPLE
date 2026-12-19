@@ -86,7 +86,7 @@ executable.
 | Merged distributed output byte-identical to serial, gated on two split geometries; every parallel path has a bit-identity test | Equivalence required in principle; many reductions are order-dependent | Adopt with a declared class per path: `bit_identical` or `governed_tolerance`; new kernels reduce lane-locally and merge in fixed order |
 | Typed `qsys_settings` value object; unset field omits the directive; CLI-pure, no environment fallbacks | `chash` queue descriptor; `SIMPLE_QSYS*` env fallbacks; `compenv` persisted in the project | Adopt the typed object with precedence cline > compenv > env; reject CLI purity (compenv is a NICE contract) |
 | Golden-script test per backend | None | Adopt first, before touching script generation |
-| Rejected in X: persistent worker pool, coarray, SLURM arrays, memory estimator | Serve streaming and scale here | Keep; must not regress |
+| Rejected in X: persistent worker pool, memory estimator | Serve streaming and scale here | Keep; must not regress |
 
 ### 3.1 The role resolver, and what stays
 
@@ -177,7 +177,7 @@ Each step has a characterization gate captured on unchanged `master` first.
 
 | Step | Content | Gate |
 |---|---|---|
-| E0 | Characterize: accept/reject matrix in the `command line` sub-suite (`simple_cmdline_tester.f90`); golden scripts for local/SLURM/PBS/SGE/LSF/persistent-worker/coarray; job-description round trip; role table (command-line shape x factory, including `nparts=1` and `fromp`/`top` without `part`, section 3.1); inventory of missing-key overrides and command-object read-backs | Passes on unchanged master; each role disagreement has a recorded decision |
+| E0 | Characterize: accept/reject matrix in the `command line` sub-suite (`simple_cmdline_tester.f90`); golden scripts for local/SLURM/PBS/SGE/LSF/persistent-worker; job-description round trip; role table (command-line shape x factory, including `nparts=1` and `fromp`/`top` without `part`, section 3.1); inventory of missing-key overrides and command-object read-backs | Passes on unchanged master; each role disagreement has a recorded decision |
 | E1 | Typed `cmdline` (tag, growable, strict getters); `to_string` as the only job description; status-returning parse; exit codes in the executables; overlength refusal | E0 matrix unchanged except documented exit-code changes; golden scripts byte-identical |
 | E2 | Ranges/strictness/finiteness on `ui_param`; registered program is the parse authority; help and JSON render the domain; retire `simple_args.f90` after a superset check | Enforced domain equals advertised domain per program; JSON gains fields only; no default changes |
 | E3 | Per program: literal missing-key overrides become declared defaults; `derived` marker; presence-semantic key list; `default_audit.py` reports nothing for migrated programs | CLI behavior unchanged; JSON defaults unchanged except where the audit previously failed |
@@ -208,7 +208,7 @@ gates (local end to end; schedulers at script level until a cluster run).
 
 ## 8. Not in scope
 
-The `prg=key=val` grammar; merging executables; removing the persistent-worker,
-coarray, array, or subproject paths; a derived part count by default; any
+The `prg=key=val` grammar; merging executables; removing the persistent-worker or
+subproject paths; a derived part count by default; any
 change to the `.simple` format or to `compenv` semantics; retrofitting
 existing kernels to section 4.

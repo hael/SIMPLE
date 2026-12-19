@@ -10,7 +10,8 @@ use simple_classaverager, only: cavger_new, cavger_transf_oridat, cavger_read_eu
     cavger_write_contribution
 use simple_qsys_env,      only: qsys_env
 use simple_qsys_funs,     only: qsys_declare_part_finished, qsys_cleanup
-use simple_exec_helpers,  only: set_shmem_flag, set_master_num_threads
+use simple_exec_helpers,  only: set_shmem_flag
+use simple_master_layout, only: set_master_threads
 implicit none
 
 public :: make_cavgs_hooks
@@ -426,7 +427,7 @@ contains
         type(builder) :: build_tmp
         integer       :: ncls_here
         ! Master threads (original intent)
-        call set_master_num_threads(self%nthr_master, string('REFINE2D'))
+        call set_master_threads(cline, 'REFINE2D', self%nthr_master)
         ! Parse parameters & project-field to set ncls default for ptcl2D
         call build_tmp%init_params_and_build_spproj(cline, params)
         ncls_here = build_tmp%spproj_field%get_n('class')
@@ -457,7 +458,7 @@ contains
         if( .not. associated(self%hooks%run_cavgassemble) )then
             THROW_HARD('make_cavgs_master_strategy: run_cavgassemble hook not set')
         endif
-        call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, array=L_USE_SLURM_ARR, extra_params=params)
+        call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, extra_params=params)
         cline_cavgassemble = cline
         call self%hooks%run_cavgassemble(cline_cavgassemble, self%nthr_master)
         call cline_cavgassemble%kill

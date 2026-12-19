@@ -7,8 +7,7 @@ use simple_cmdline,    only: cmdline
 use simple_sp_project, only: sp_project
 implicit none
 
-public :: restarted_exec, async_exec, gen_exec_cmd, script_exec, exec_screen
-public :: update_job_descriptions_in_project, copy_project_file_to_root_dir, set_master_num_threads
+public :: restarted_exec, script_exec, exec_screen, update_job_descriptions_in_project
 public :: set_shmem_flag
 private
 #include "simple_local_flags.inc"
@@ -151,37 +150,6 @@ contains
         call cline_screen%kill
     end subroutine exec_screen
 
-    subroutine async_exec( cline, executable, output )
-        class(cmdline), intent(inout) :: cline
-        class(string),  intent(in)    :: executable, output
-        type(string) :: cmd
-        type(chash)  :: job_descr
-        if( .not. cline%defined('projfile') )then
-            THROW_HARD('projfile needs to be defined on command line')
-        endif
-        call cline%gen_job_descr(job_descr)
-        ! compose the command line
-        cmd = string('nohup ')//executable//' '//job_descr%chash2str()//' > '//output//' &'
-        ! execute asynchronously
-        call exec_cmdline(cmd, waitflag=.false., suppress_errors=.true.)
-        call job_descr%kill
-    end subroutine async_exec
-
-    function gen_exec_cmd( cline, executable, output ) result( cmd )
-        class(cmdline),          intent(inout) :: cline
-        class(string),           intent(in)    :: executable
-        class(string), optional, intent(in)    :: output
-        type(string) :: cmd
-        type(chash)  :: job_descr
-        call cline%gen_job_descr(job_descr)
-        if( present(output) )then
-            cmd = executable//' '//job_descr%chash2str()//' > '//output
-        else
-            cmd = executable//' '//job_descr%chash2str()
-        endif
-        call job_descr%kill
-    end function gen_exec_cmd
-
     subroutine script_exec( cline, prg, executable )
         class(cmdline), intent(inout) :: cline
         class(string),  intent(in)    :: prg, executable
@@ -230,38 +198,6 @@ contains
             call spproj%write_non_data_segments(projfile)
         endif
     end subroutine update_job_descriptions_in_project
-
-    subroutine copy_project_file_to_root_dir( params, cline )
-        class(parameters), intent(inout) :: params
-        class(cmdline),    intent(in)    :: cline
-        type(string) :: exec
-        logical      :: tests(3)
-        if( .not. associated(params%ptr2prg) ) return
-        exec = params%ptr2prg%get_executable()
-        if( exec == 'simple_private_exec' ) return
-        tests(1) = trim(params%mkdir) .eq. 'yes'
-        tests(2) = params%ptr2prg%requires_sp_project()
-        tests(3) = file_exists(params%projfile)
-        if( all(tests) ) call simple_copy_file(params%projfile, string('../')//params%projfile)
-    end subroutine copy_project_file_to_root_dir
-
-    ! deals with # multiprocessing threads of the master process in distributed execution
-    subroutine set_master_num_threads( nthr, str )
-        integer,       intent(inout) :: nthr
-        class(string), intent(in)    :: str
-        character(len=STDLEN) :: nthr_str
-        integer               :: envlen, iostat,nthr_here
-        call get_environment_variable('SLURM_CPUS_PER_TASK', nthr_str, envlen)
-        if( envlen > 0 )then
-            nthr_here = str2int(trim(nthr_str), iostat)
-        else
-            nthr_here = omp_get_max_threads()
-            nthr_here = min(NTHR_SHMEM_MAX, nthr_here)
-        end if
-        call omp_set_num_threads(nthr_here)
-        write(logfhandle,'(A,A,A,I6)')'>>> # SHARED-MEMORY THREADS USED BY ', str%to_char(),' MASTER PROCESS: ', nthr_here
-        nthr = nthr_here
-    end subroutine set_master_num_threads
 
     ! deals with logical flag for shared memory execution
     logical function set_shmem_flag( cline )

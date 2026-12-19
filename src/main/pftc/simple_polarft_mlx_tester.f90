@@ -14,8 +14,8 @@ use simple_gpu_device,              only: gpu_device
 use simple_gpu_traffic,             only: gpu_traffic
 use simple_gpu_array_device,        only: gpu_array
 use simple_pftc_device,             only: pftc_match_device, pftc_shift_lattice, pftc_match_setup, pftc_match_rim,&
-    &pftc_match_work_bytes
-use simple_polarft_calc,            only: match_work_bytes
+    &pftc_match_work_bytes, pftc_match_resident_bytes
+use simple_polarft_calc,            only: match_work_bytes, match_resident_bytes
 use simple_pftc_device_factory,     only: make_pftc_match_device
 use simple_rnd,                     only: rnd_key, rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
 use simple_string,                  only: string
@@ -126,12 +126,12 @@ contains
         allocate(fx)
         do pass = 1, 2
             call standin_calc(fx, .false., scope)
-            call assert_true(fx%calc%on_matcher(), 'the calculator holds its matching device')
+            call assert_true(fx%calc%describe_matcher() /= 'no device', 'the calculator holds its matching device')
             call load_pass(fx, status, message)
             call assert_int(0, status, 'the stand-in takes the pass')
             call match_pass(fx)
             call fx%calc%drop_matcher
-            call assert_true(.not. fx%calc%on_matcher(), 'the dropped device leaves the calculator on the host')
+            call assert_true(fx%calc%describe_matcher() == 'no device', 'the dropped device leaves the calculator on the host')
             call fx%kill
         enddo
         deallocate(fx)
@@ -150,7 +150,7 @@ contains
         call assert_true(status /= 0, 'a refused pass is a status')
         call assert_char('the stand-in refuses', message, 'with the device''s reason')
         call fx%calc%drop_matcher
-        call assert_true(.not. fx%calc%on_matcher(), 'the dropped device leaves the calculator on the host')
+        call assert_true(fx%calc%describe_matcher() == 'no device', 'the dropped device leaves the calculator on the host')
         call fx%kill
         deallocate(fx)
     end subroutine test_host_refusal
@@ -325,9 +325,24 @@ contains
             write(*,'(A)') '    '//line
             call assert_true(index(line, INFLIGHT(ishort)) > 0, 'a work share of the work less '//int2str(ishort)//&
                 &' byte(s) holds'//INFLIGHT(ishort)//'; '//label)
+            if( ishort == 0 ) call assert_true(budget%resident_bytes() == pftc_match_resident_bytes(setup),&
+                &'the device holds the pass''s resident bytes by the port''s size function; '//label)
             call fx%calc%drop_matcher
             call budget%kill
         enddo
+        ! a batch held on the device that leaves no room for one chunk beside the rows is refused at the load
+        call budget%new(2_int64 * work + gpu_runtime_reserve(gpu%shares_host_memory()), gpu%largest_buffer_bytes(), 1,&
+            &gpu%shares_host_memory())
+        call make_pftc_match_device(budget, traffic, device, status, message)
+        call fx%calc%adopt_matcher(device)
+        call fx%calc%expect_held(fx%calc%get_nptcls(), budget%work_bytes())
+        call fx%calc%load_matcher(nrefs, [(i, i=1,nrefs)], spec%nspace, spec%nstates, nper, PROJS_NS, sigma_px,&
+            &radius_disk, status, message)
+        call assert_true(status /= 0, 'a held batch of the work share leaves no room and is refused; '//label)
+        if( status /= 0 ) write(*,'(A)') '    '//message
+        call fx%calc%drop_matcher
+        call fx%calc%expect_held(0, 0_int64)
+        call budget%kill
         planned = setup
         planned%maps(PFTC_MAP_CENTRING) = setup%maps(PFTC_MAP_DISK)
         planned%nper = spec%nspace
@@ -335,6 +350,9 @@ contains
             &radius_disk, spec%nspace, spec%nstates) == pftc_match_work_bytes(planned),&
             &'the planner''s estimate from the parameters is the count of the pass''s set-up; '//label)
         call assert_true(pftc_match_work_bytes(planned) >= work, 'and no less than the pass''s work; '//label)
+        call assert_true(match_resident_bytes(setup%pftsz, setup%kfromto, spec%box, spec%box_crop, fx%p%msk_crop, fx%p%trs,&
+            &radius_disk, spec%nspace, spec%nstates) == pftc_match_resident_bytes(setup),&
+            &'the planner''s resident bytes from the parameters are the device''s; '//label)
         call gpu%kill
         call fx%kill
         deallocate(fx)

@@ -28,7 +28,6 @@ type, abstract :: pftc_view_device
     procedure(check_refs_port), deferred :: check_refs
     procedure(load_refs_port),  deferred :: load_refs
     procedure(load_ptcls_port), deferred :: load_ptcls
-    procedure(capacity_port),   deferred :: capacity
     procedure(eval_port),       deferred :: eval
     procedure(describe_port),   deferred :: describe
     procedure(kill_port),       deferred :: kill
@@ -71,12 +70,6 @@ abstract interface
         integer,                       intent(out)   :: status
         character(len=:), allocatable, intent(out)   :: message
     end subroutine load_ptcls_port
-
-    ! the entries one call of eval takes at the loaded sizes (at least 1)
-    integer function capacity_port( self )
-        import :: pftc_view_device
-        class(pftc_view_device), intent(in) :: self
-    end function capacity_port
 
     ! n entries: the particle slot and the reference of each, its geometry, and its sums a shell
     subroutine eval_port( self, n, slots, refs, geom, sums, status, message )

@@ -33,7 +33,7 @@ labels.
 | `fast` | 15 area suites `unit_<area>` | every `compile_*.sh` build (unless `--exclude-tests`), before installation | unit tests of the library: hermetic, in-process, one thread, seconds |
 | `library` | 6 library suites `lib_<area>` and the PCG entries `rec3D_solve` and `rec3D_frac_update` | nightly | longer numerical tests on generated data: realistic sizes, minutes |
 | `highlevel` | 23 high-level gates | explicit CTest command only | long simulated pipelines and commander integrations, including independent molecular and nanoparticle suites |
-| `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `mlx` (`test=gpu_route` covers route selection, traffic, node probing, polar device rows, `polar device joint inpl screen`, `projector device` and `pcg_reconstruction`; registered with `USE_MLX`), `coarrays` when CMake finds the capability | by hand, nightly where the machine has the capability, and `coarrays` during `compile_coarrays.sh` | tests that need child processes, a launcher, a display or GPU hardware; `coarrays` is the capability-gated two-image synchronization suite |
+| `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `mlx` (`test=gpu_route` covers route selection, traffic, node probing, polar device rows, `polar device joint inpl screen`, `projector device` and `pcg_reconstruction`; registered with `USE_MLX`) | by hand, and nightly where the machine has the capability | tests that need child processes, a display or GPU hardware |
 
 The fast tier is the build-time gate. Library and supported platform tests may
 run overnight; high-level tests run only when explicitly selected with CTest.
@@ -76,16 +76,9 @@ product on the OpenMP threads and stays on the calling thread inside a team.
 Thread-consistency checks still run with multiple workers. Full-machine thread stress can be run directly through
 `simple_test_exec` without these CTest limits.
 
-`compile_coarrays.sh` runs the same fast gate as the other build scripts and
-then runs the capability-gated two-image synchronization suite before
-installation. A failure in either gate prevents installation. The coarray
-suite is registered only when `USE_COARRAYS=ON` and an OpenCoarrays launcher is
-found. It can also be rerun explicitly after a coarray build with
-`cd build && ctest -R '^coarrays$' --no-tests=error --output-on-failure`.
-
 **The process budget.** The number of CTest entries is fixed in
 `SIMPLE_CTEST_BUDGET` (`production/CMakeLists.txt`, currently 47: 15 fast,
-8 library, 23 highlevel and 1 platform; the capability-gated `gtk`, `mlx` and `coarrays`
+8 library, 23 highlevel and 1 platform; the capability-gated `gtk` and `mlx`
 are added when registered, so a default build with GTK has 48, and 49 with MLX) and
 configuration fails when it does not match. A CTest entry is an isolation unit, not a place for one more check:
 checks are added inside existing suites. A new entry needs a stated reason and
@@ -110,7 +103,7 @@ tester module (section 4.1).
 | `unit_numerics` | online variance, random draws, affinity propagation, hierarchical clustering, k-means, k-center, Gaussian mixture, extreme deconvolution, statistics, linear algebra, Kaiser-Bessel kernel, `search, sort, locate`, decay schedules, cavg quality relations, cavg quality selection, cavg quality nano, quality logistic, optimisers, nonlinear conjugate gradient (the engine of `reconstruct3D_wave` on analytic objectives), low-pass stages, dose series, dose curve, shift search, truth metrics (state matching, adjusted Rand index, the null accuracy, map matching, discrimination, the frame, hand and point-group conventions of poses), class student alignment (the class student's alignment after prediction: a planted rotation and shift beyond the window recovered over the disk, the planted class kept from any place in the list, a team of four as one thread) |
 | `unit_project` | STAR file, STAR project, STAR stream export, binoris, project records, project merge, class compatibility, particle sieve, micrograph import, micrograph selection, micrograph subset, particle subset, optics groups, optics maps, solve3D manifest, project superset, solve3D addon report, state weight set, cavgs work project, eo partition |
 | `unit_motion` | motion gain, motion alignment, motion model, particle extractor, fraction dose metadata |
-| `unit_ui` | UI JSON, GUI metadata, GUI assembler, UI hash, UI visibility |
+| `unit_ui` | GUI metadata, GUI assembler, UI hash, UI visibility |
 | `unit_ipc` | IPC TCP socket, HTTP POST, persistent worker message, persistent worker server, stream pipe (localhost only) |
 | `unit_reconstruction` | rec3D backend, observation noise, class-average carry-over, class-average in-plane entries (the weighted accumulation of one particle plane at several in-plane angles), trailing chain identity, trailing chain store (the chain a refine3D master holds for its run: a held half writes `write_raw_accum`'s bytes, a blend from memory equals the blend from the file), refine3D provenance, dose series manifest, frozen accumulator, volume pair metrics, FSC phase repeatability, iteration FSC correction (the mask-corrected iteration FSC of `envfsc=yes`: the density-mask oracle, the NU mask's selection, the iteration's seed, the unmasked-finer guard, the record's mask conventions and their matching), nonuniform filtering, NU envelope fallback, density cutoff taper, half-map enhancement, solve3D_cavgs stage rules, state assignment rules, atomic prior, rec lattice (the gather and scatter of planes on the Ewald paraboloid and of a particle's spectrum cube), wave field, wave imaging, wave multislice, wave projector (the wave operators of `reconstruct3D_wave` and `simulate_scattering`: adjoint and finite-difference checks, the weak-phase identity, the curvature's sign and size, specter's golden images, thread identity at 1, 11, 16 and 24 threads; `AI_notes/policies/3D/wave_model_policy.md`), wave simulation (the wave mode of `simulate_particles`: its weak-signal limit against the Fourier-projection particle, the second order, per-particle B-factors, the detector's noise statistics) |
 | `unit_pftc_align2D3D` | polar correlation, polar shift map, polar shift map kernel, polar shift rows, continuous in-plane, refine3D in-plane state, 2D probability table, 3D probability table, matcher memory, sigma2 state, sigma2 bootstrap, cavg registration, cavgs state match, solve2D stage rules |
@@ -539,8 +532,8 @@ Answer these in order.
    - **highlevel** when it runs a pipeline that starts `simple_exec` or
      distributed workers, on simulated data, and is gated against the
      simulation truth (section 6).
-   - **platform** when it needs child processes, a launcher (`cafrun`,
-     `mpirun`) or a device.
+   - **platform** when it needs child processes, a launcher (`mpirun`) or a
+     device.
 
 ### 3.2 Admission to the fast gate
 
@@ -602,7 +595,7 @@ machine (a cluster node, say). Then run the gate before the work counts as
 done. Every push to master that touches code is built on Linux with the fast gate
 within minutes (`ci_push.yml`), which catches a file left out of a commit, a
 compile error under another compiler version and a gate failure. The nightly
-workflows build Debug, NICE GUI, bundled-numerics and coarray configurations
+workflows build Debug, NICE GUI and bundled-numerics configurations
 and run the platform, library and high-level labels; a separate
 benchmark-dataset workflow runs short real-data subsets and publishes its FSC
 and resolution gates. What the longer tiers find shows the next morning on the
@@ -1030,8 +1023,7 @@ minutes after the push. A newer push cancels the build of an older one.
 
 - `ci_build.yml` checks that the build configurations stay viable: on Linux and
   macOS a Debug build with `./compile_debug.sh` and the NICE GUI with
-  `./compile_gui.sh`, plus the coarray configuration with
-  `./compile_coarrays.sh` where the platform has it. Every configuration uses
+  `./compile_gui.sh`. Every configuration uses
   SIMPLE's bundled OpenBLAS. Each compile script runs the fast gate before
   installing. After `./compile_gui.sh` it runs the NICE Django suite in the GUI
   build's venv: `cd nice && DJANGO_SETTINGS_MODULE=nice_project.settings_local
@@ -1616,7 +1608,6 @@ written as `sub-suite` (entry).
 | `class_sample`, `class_sample_test` | `class sample I/O` (`unit_core`) |
 | `clustering` | deleted; it called `affinity propagation` (`unit_numerics`) |
 | `cmdline` | `command line` (`unit_core`) |
-| `coarrays` | the capability-gated platform suite `coarrays`; the coarray-linked private executable runs two images through initial and final synchronization barriers |
 | `continuous_3D_pcg_reconstruction` | `observation noise` (`unit_reconstruction`) and `half-set` (`lib_reconstruction`) |
 | `continuous_inplane_cc_grad`, `continuous_inplane_hybrid_grad`, `continuous_inplane_rotation2D_stage1_validation`, `continuous_inplane_rotation2D_route_identity` | `continuous in-plane` (`unit_pftc_align2D3D`) |
 | `continuous_inplane_refine3D` | `refine3D in-plane state` and `continuous in-plane` (`unit_pftc_align2D3D`) |

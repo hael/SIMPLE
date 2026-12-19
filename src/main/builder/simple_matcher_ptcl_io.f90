@@ -3,7 +3,7 @@ module simple_matcher_ptcl_io
 use simple_pftc_srch_api
 use simple_builder,                only: builder
 use simple_stack_read_session,     only: stack_read_session, stack_read_counts
-use simple_syslib,                 only: get_peak_rss_bytes, get_node_mem_in_use_bytes, get_node_mem_total_bytes
+use simple_syslib,                 only: get_peak_rss_bytes, get_node_mem_in_use_bytes
 use simple_image_slab,             only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
 use simple_image,                  only: image
 use simple_cartesian_fourier,      only: extract_native_fourier_plane
@@ -17,9 +17,9 @@ public :: prep_rec_observation, prep_rec_observation_ptcl
 public :: rec_state_half, rec_obs_oris, rec_obs_arrays, read_rec_obs_batch
 public :: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since
 public :: write_ptcl_read_bench_context, write_mem_bench_context
-public :: ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, pass_buffer_status_name, pass_buffer_bytes
+public :: fill_pass_buffer, release_pass_buffer, pass_buffer_status_name, pass_buffer_bytes
 public :: open_record_buffer, records_open, record_slot, put_record, seal_record_buffer, take_records
-public :: get_rec_observation, get_records
+public :: get_rec_observation
 public :: BUFFER_FILLED, BUFFER_OFF, BUFFER_OVER_BUDGET, BUFFER_NO_MEMORY, BUFFER_RECORDS
 public :: pass_team
 public :: imgbatch_bytes, pass_buffer_need_bytes, run_all_matcher_ptcl_io_tests
@@ -329,38 +329,6 @@ contains
 
     end subroutine read_ptcl_batch
 
-    ! The particle buffer's budget in bytes: half the task memory a queue system grants (job_memory_per_task);
-    ! otherwise the node's physical memory over twice the processes it runs (the parts and their master, or one
-    ! process in shared memory)
-    integer(int64) function ptcl_buffer_budget( params, build, alloc ) result( budget )
-        use simple_allocation_record, only: allocation_record
-        use simple_qsys_funs,         only: qsys_local_base
-        class(parameters),                  intent(in) :: params
-        class(builder),                     intent(in) :: build
-        class(allocation_record), optional, intent(in) :: alloc
-        type(string)   :: qsys
-        integer(int64) :: total
-        integer        :: nprocs
-        ! a part of a planned layout has its lane's host share
-        if( present(alloc) )then
-            budget = alloc%host_bytes()
-            return
-        endif
-        if( build%spproj%compenv%get_noris() > 0 )then
-            if( build%spproj%compenv%isthere(1, 'qsys_name') .and. build%spproj%compenv%isthere(1, 'job_memory_per_task') )then
-                qsys = build%spproj%compenv%get_str(1, 'qsys_name')
-                if( .not. (qsys_local_base(qsys%to_char()) .or. qsys .eq. 'coarray') )then
-                    budget = int(build%spproj%compenv%get_int(1, 'job_memory_per_task'),int64) * 1024_int64**2 / 2_int64
-                    return
-                endif
-            endif
-        endif
-        nprocs = 1
-        if( params%nparts > 1 ) nprocs = params%nparts + 1
-        total  = get_node_mem_total_bytes()
-        budget = max(0_int64, total) / int(2 * nprocs,int64)
-    end function ptcl_buffer_budget
-
     ! Reads the pass's share pinds(1:n) once, in order through reads, into the particle buffer; then every
     ! batch of these particles is copied from it. Returns BUFFER_FILLED, or BUFFER_OFF (no budget or no particle),
     ! BUFFER_OVER_BUDGET or BUFFER_NO_MEMORY with the buffer left empty and the batches read from the stacks.
@@ -510,13 +478,6 @@ contains
         call pass_slab%get(pass_slot(iptcl - pass_lo + 1), obs)
         if( l_taper ) call obs%taper_edges_particle(nint(COSMSKHALFWIDTH), edge_mean)
     end subroutine get_rec_observation
-
-    ! imgs (box_crop) receive the records of particles take_records accepted, copied in parallel
-    subroutine get_records( pinds, imgs )
-        integer,      intent(in)    :: pinds(:)
-        class(image), intent(inout) :: imgs(:)
-        call pass_slab%get_many(pass_slot(pinds - pass_lo + 1), imgs)
-    end subroutine get_records
 
     integer(int64) function pass_buffer_bytes()
         pass_buffer_bytes = pass_slab%bytes()

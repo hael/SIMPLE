@@ -325,24 +325,4 @@ contains
         self%rmat = self%rmat / maxval(self%rmat(1:self%ldim(1),c(2),1))
     end subroutine disc_sideview
 
-    module subroutine cylinder( self, ldim, smpd, height, radius )
-        class(image), intent(inout) :: self
-        integer,      intent(in)    :: ldim(3)
-        real,         intent(in)    :: smpd, height, radius
-        real    :: rsq,radiussq
-        integer :: icenter(3),i,j,k
-        call self%new(ldim, smpd)
-        icenter  = nint(real(self%ldim/2.))+1
-        radiussq = radius**2
-        do k = 1,self%ldim(3)
-            if( real(abs(k-icenter(3))) > height/2. ) cycle
-            do j = 1,self%ldim(2)
-                do i = 1,self%ldim(1)
-                    rsq = (i-icenter(1))**2 + (j-icenter(2))**2
-                    if( rsq < radiussq ) self%rmat(i,j,k) = 1
-                enddo
-            enddo
-        enddo
-    end subroutine cylinder
-
 end submodule simple_image_core

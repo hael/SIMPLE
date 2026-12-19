@@ -1,11 +1,11 @@
 !@descr: unit test routines for the project container as a whole (sp_project)
-! The phase-shift policy across the record front doors (add_single_movie/add_stk/add_stktab,
-! get_micparams/get_ctfparams, text and binary serialisation), the write/read round trip of the mic and
-! particle segments, what the project file must not persist, partial alignment documents merged back
-! (merge_algndocs), the GUI's JSON view of a segment (print_segment_json: windows, sorting, histogram and
-! plot blocks, absent optionals), the hand-back of class states to particles (map_cls3D_states2ptcls), the
-! metadata-only prune of deselected stacks and particles (prune_particles), its row map (ptcl_rows_match) and
-! the fold of a state's work project back into its parent (merge_state_rows).
+! The phase-shift policy across the record front doors (add_stk/add_stktab, get_ctfparams, text and binary
+! serialisation), the write/read round trip of the mic and particle segments, what the project file must not
+! persist, partial alignment documents merged back (merge_algndocs), the GUI's JSON view of a segment
+! (print_segment_json: windows, sorting, histogram and plot blocks, absent optionals), the hand-back of class
+! states to particles (map_cls3D_states2ptcls), the metadata-only prune of deselected stacks and particles
+! (prune_particles), its row map (ptcl_rows_match) and the fold of a state's work project back into its parent
+! (merge_state_rows).
 module simple_sp_project_tester
 use simple_core_module_api ! string, oris, ctfparams, del_file, filepath, syslib, PI, ran3, logfhandle
 use simple_test_utils ! assertions etc.
@@ -350,15 +350,12 @@ contains
         type(string)     :: stknames(1)
         write(*,'(A)') 'test_phase_records'
         call write_dummy_stack(IMG_FILE, 1)
-        ! zero phase through the movie and stack front doors
+        ! zero phase through the stack front door
         ctfvars = zero_phase_ctf()
-        call proj%add_single_movie(string(IMG_FILE), ctfvars)
         call proj%add_stk(string(IMG_FILE), ctfvars)
-        call assert_phase_at(proj%os_mic,    1, 'zero phase os_mic',    0.)
         call assert_phase_at(proj%os_stk,    1, 'zero phase os_stk',    0.)
         call assert_phase_at(proj%os_ptcl2D, 1, 'zero phase os_ptcl2D', 0.)
         call assert_phase_at(proj%os_ptcl3D, 1, 'zero phase os_ptcl3D', 0.)
-        call assert_int(1, proj%os_mic%get_noris(),    'add_single_movie adds one micrograph')
         call assert_int(1, proj%os_stk%get_noris(),    'add_stk adds one stack')
         call assert_int(1, proj%os_ptcl2D%get_noris(), 'add_stk adds the stack particles to ptcl2D')
         call assert_int(1, proj%os_ptcl3D%get_noris(), 'add_stk adds the stack particles to ptcl3D')
@@ -386,19 +383,10 @@ contains
         ! a phase beyond pi survives every mapping boundary
         mapped = ctfvars
         mapped%phshift = PI + PI/4.
-        call proj%add_single_movie(string(IMG_FILE), mapped)
         call proj%add_stk(string(IMG_FILE), mapped)
-        call assert_phase_at(proj%os_mic,    1, 'mapped os_mic',    PI + PI/4.)
         call assert_phase_at(proj%os_stk,    1, 'mapped os_stk',    PI + PI/4.)
         call assert_phase_at(proj%os_ptcl2D, 1, 'mapped os_ptcl2D', PI + PI/4.)
         call assert_phase_at(proj%os_ptcl3D, 1, 'mapped os_ptcl3D', PI + PI/4.)
-        mapped = proj%get_micparams(1)
-        call assert_real(PI + PI/4., mapped%phshift, TOL, 'os_mic -> ctfparams keeps the phase beyond pi')
-        call assert_real(300., mapped%kv,    TOL, 'os_mic -> ctfparams carries the voltage')
-        call assert_real(2.7,  mapped%cs,    TOL, 'os_mic -> ctfparams carries Cs')
-        call assert_real(0.1,  mapped%fraca, TOL, 'os_mic -> ctfparams carries the amplitude contrast')
-        call assert_real(0.,   mapped%dfx,   TOL, 'a movie record has no defocus yet (add_single_movie stores optics only)')
-        call assert_real(0.,   mapped%angast, TOL, 'a movie record has no astigmatism angle yet')
         mapped = proj%get_ctfparams('stk', 1)
         call assert_real(PI + PI/4., mapped%phshift, TOL, 'os_stk -> ctfparams keeps the phase beyond pi')
         mapped = proj%get_ctfparams('ptcl2D', 1)
@@ -412,10 +400,8 @@ contains
         mapped%phshift = TWOPI + PI + PI/4.
         mapped%dfx     = ctfvars%dfx
         mapped%dfy     = ctfvars%dfy
-        call proj%add_single_movie(string(IMG_FILE), mapped)
         call proj%add_stk(string(IMG_FILE), mapped)
         call assert_phase_at(proj%os_ptcl2D, 1, 'wrapped os_ptcl2D', PI + PI/4.)
-        call assert_phase_at(proj%os_mic,    1, 'wrapped os_mic',    PI + PI/4.)
         call proj%kill
     end subroutine test_phase_records
 

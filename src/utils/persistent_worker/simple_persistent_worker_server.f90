@@ -87,7 +87,6 @@ type persistent_worker_server
     procedure :: queue_task ! submit a task request to the listener thread
     procedure :: get_port ! return the TCP port being listened on
     procedure :: get_host_ips ! return the local IP address list
-    procedure :: get_queue_pressure_workers_required ! estimated workers needed for queued backlog + running tasks
     procedure :: get_n_active_workers ! number of currently connected/registered workers
     procedure :: set_warmup_cooldown_enabled ! enable/disable listener-side warmup/cooldown autoscaling
     procedure :: claim_warmup_worker_ids ! claim and clear pending warm-up worker slot requests
@@ -305,26 +304,6 @@ contains
         type(string) :: host_ips
         host_ips = self%host_ips
     end function get_host_ips
-
-    ! Return estimated number of workers required to execute all currently
-    ! queued AND already-dispatched/running tasks, based on total thread
-    ! demand and configured nthr_per_worker. Returns 0 when server state
-    ! is unavailable.
-    function get_queue_pressure_workers_required( self ) result( n_workers_required )
-        class(persistent_worker_server), intent(in) :: self
-        integer             :: n_workers_required
-        integer(kind=c_int) :: rc
-        n_workers_required = 0
-        if( .not. associated(self%listener_args) .or. .not. associated(self%worker_data) ) return
-        rc = c_pthread_mutex_lock(self%listener_args%mutex)
-        if( rc /= 0 ) then
-            write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER get_queue_pressure_workers_required: mutex_lock failed, rc=', rc
-            return
-        end if
-        n_workers_required = self%worker_data%queue_pressure_workers_required
-        rc = c_pthread_mutex_unlock(self%listener_args%mutex)
-        if( rc /= 0 ) write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER get_queue_pressure_workers_required: mutex_unlock failed, rc=', rc
-    end function get_queue_pressure_workers_required
 
     ! Return the number of currently connected/registered workers (live identity),
     ! refreshed on every worker heartbeat. Returns 0 when server state is unavailable.

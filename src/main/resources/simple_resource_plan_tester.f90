@@ -3,6 +3,8 @@ submodule (simple_resource_plan) simple_resource_plan_tester
 use simple_core_module_api
 use simple_test_utils
 use simple_node,            only: node
+use simple_master_layout,   only: run_master_threads => master_threads, ptcl_buffer_share
+use simple_syslib,          only: get_node_mem_total_bytes
 use simple_resource_demand, only: DEMAND_FIXED, DEMAND_PER_PTCL, DEMAND_PER_THREAD
 implicit none
 
@@ -18,10 +20,35 @@ contains
         call test_plan_table
         call test_given_team
         call test_planned_iteration
-        call test_mutations
+        call test_planned_children
         call test_admission
         call test_allocation_records
+        call test_master_layout
     end subroutine run_all_resource_plan_tests
+
+    ! the master's team is every core of the allowance under ncpus; a process's particle buffer is its lane's host
+    ! share under a plan, half the task memory a cluster queue grants, or the node's memory over twice its processes
+    subroutine test_master_layout()
+        type(node)              :: survey
+        type(allocation_record) :: alloc
+        integer(int64)          :: mem
+        integer                 :: nprocs
+        write(*,'(A)') 'test_master_layout'
+        call survey%new(look_gpu=.false.)
+        nprocs = survey%ncpus()
+        call survey%kill
+        call assert_int(nprocs, run_master_threads(0), 'no ncpus: the master takes every processor')
+        call assert_int(min(2, nprocs), run_master_threads(2), 'ncpus=2 caps the master''s team')
+        call alloc%new(.false., 4, 3_int64 * GB, 0_int64, 0_int64, 0, 64)
+        call assert_true(ptcl_buffer_share(4, 'slurm', 8192, alloc) == 3_int64 * GB, 'a planned part takes its lane''s share')
+        call alloc%kill
+        call assert_true(ptcl_buffer_share(4, 'slurm', 8192) == 4_int64 * 1024_int64**3, 'a cluster part half its task''s memory')
+        mem = max(0_int64, get_node_mem_total_bytes())
+        call assert_true(ptcl_buffer_share(4, 'local', 8192) == mem / 10_int64,&
+            &'four local parts and their master: the node''s memory over ten')
+        call assert_true(ptcl_buffer_share(4, 'slurm', 0) == mem / 10_int64, 'a cluster queue that grants no memory: the same')
+        call assert_true(ptcl_buffer_share(1, 'local', 0) == mem / 2_int64, 'one process: half the node''s memory')
+    end subroutine test_master_layout
 
     ! the survey of this machine without the GPU, and the caps of its allowance
     subroutine test_survey()
@@ -137,8 +164,7 @@ contains
         type(allowance)         :: allowed
         type(demand)            :: part, master
         type(allocation_record) :: rec
-        character(len=:), allocatable :: why
-        integer :: given(4), lanes(4), teams(4), i, ilane
+        integer                 :: given(4), lanes(4), teams(4), i
         write(*,'(A)') 'test_given_team'
         given = [0, 10, 4, 64]
         lanes = [4,  3, 4,  1]
@@ -152,11 +178,10 @@ contains
             call assert_true(plan%fits(), 'a team of '//int2str(given(i))//' given: a plan')
             call assert_int(lanes(i), plan%lanes(), 'a team of '//int2str(given(i))//' given: lanes')
             call assert_int(teams(i), plan%lane_threads(), 'a team of '//int2str(given(i))//' given: threads of a lane')
-            call assert_true(plan%consistent(allowed, why), 'a team of '//int2str(given(i))//' given: the plan holds together '//why)
-            do ilane = 1, plan%lanes()
-                call plan%allocation(ilane, rec)
-                call assert_int(teams(i), rec%threads(), 'every lane has the same team')
-            end do
+            call assert_shares_fit(plan, allowed, 'a team of '//int2str(given(i))//' given')
+            call plan%allocation(rec)
+            call assert_true(index(rec%to_text(), 'threads: '//int2str(teams(i))//new_line('a')) > 0, &
+                &'a team of '//int2str(given(i))//' given: the parts'' record names the team')
         end do
         ! the GPU route on a node without a GPU is no plan
         call plan%new(allowed, 2, part, part, master, 1.0, 1.0, 1000, .true.)
@@ -209,7 +234,7 @@ contains
             do icard = 1, 3
                 call described%new_described(112, 256_int64 * GB, 0_int64, merge(1, 0, cards(icard) > 0_int64), cards(icard), .false.)
                 call allowed%new(described, 0, -1)
-                call plan_allowed(params, allowed, 2_int64 * GB, .true., plan, described%gpu_why_not())
+                call plan_allowed(params, allowed, 2_int64 * GB, .false., plan, described%gpu_why_not())
                 if( plan%fits() )then
                     write(*,'(A)') 'mlx='//trim(keys(ikey))//' '//plan%describe(icard)
                 else
@@ -241,7 +266,7 @@ contains
         params%l_nthr_absent = .false.
         call described%new_described(112, 256_int64 * GB, 0_int64, 0, 0_int64, .false.)
         call allowed%new(described, 0, -1)
-        call plan_allowed(params, allowed, 2_int64 * GB, .true., plan)
+        call plan_allowed(params, allowed, 2_int64 * GB, .false., plan)
         write(*,'(A)') 'nthr=10 '//plan%describe(1)
         call assert_true(plan%fits(), 'nthr=10: the workstation holds the iteration')
         call assert_int(11, plan%lanes(), 'nthr=10: eleven lanes')
@@ -251,47 +276,72 @@ contains
         call described%kill
     end subroutine test_planned_iteration
 
-    ! a plant of each kind of breach makes the checks fail: a wrong lane count, a team too large for the cores, a
-    ! GPU lane outside the lanes, a CPU lane among GPU lanes, a device share below its demand, a share above the
-    ! headroom; the unplanted plan passes
-    subroutine test_mutations()
-        type(resource_plan), allocatable :: plan, planted
-        type(allowance) :: allowed
-        type(demand)    :: part, master
-        character(len=:), allocatable :: why
-        write(*,'(A)') 'test_mutations'
-        allocate(plan, planted)
-        call make_case(30, 103079215104_int64, 0_int64, 1, 77800000000_int64, .true., 0, -1, allowed, part, master)
-        call plan_most(plan, allowed, part, master, .true.)
-        call assert_true(plan%consistent(allowed, why), 'the M5 plan holds together')
-        planted = plan
-        planted%nlanes = planted%nlanes + 1
-        call assert_false(planted%consistent(allowed, why), 'a planted extra lane is caught: '//why)
-        planted = plan
-        planted%team = planted%team + 1
-        call assert_false(planted%consistent(allowed, why), 'a planted thread on every team is caught: '//why)
-        planted = plan
-        planted%team = planted%team - 1
-        call assert_false(planted%consistent(allowed, why), 'a planted team below the even division is caught: '//why)
-        planted = plan
-        planted%ngpu = planted%nlanes + 1
-        call assert_false(planted%consistent(allowed, why), 'a planted GPU lane outside the lanes is caught: '//why)
-        planted = plan
-        planted%ngpu = planted%nlanes - 1
-        call assert_false(planted%consistent(allowed, why), 'a planted CPU lane among GPU lanes is caught: '//why)
-        planted = plan
-        planted%device_share = 0_int64
-        call assert_false(planted%consistent(allowed, why), 'a planted empty device share is caught: '//why)
-        planted = plan
-        planted%spare = allowed%host_bytes()
-        call assert_false(planted%consistent(allowed, why), 'a planted share above the headroom is caught: '//why)
+    ! solve3D's children on the GPU at a box of 240 on a described workstation of 112 processors with a card of
+    ! 47.8 GiB: the insertion's work counts the blocks of its half lattice that the planes' sphere reaches (counted
+    ! here voxel by voxel), and every planned part's work share, as its budget makes it, holds that work
+    subroutine test_planned_children()
+        use simple_parameters,        only: parameters
+        use simple_refine3D_demand,   only: plan_allowed
+        use simple_rec_insert_device, only: rec_insert_work_bytes
+        use simple_gpu_budget,        only: gpu_budget
+        integer(int64),    parameter   :: CARD = 51324859187_int64
+        class(parameters), allocatable :: params
+        type(node)          :: described
+        type(allowance)     :: allowed
+        type(resource_plan) :: plan
+        type(gpu_budget)    :: budget
+        integer             :: ir, r
+        write(*,'(A)') 'test_planned_children'
+        do ir = 1, 2
+            r = merge(4, 13, ir == 1)
+            call assert_true(rec_insert_work_bytes(2 * r) == 9216_int64 * reached_blocks(r), &
+                &'the insertion''s work at radius '//int2str(r)//' is three grids of the blocks the sphere reaches')
+        end do
+        allocate(params)
+        params%nptcls        = 150000
+        params%box           = 240
+        params%smpd          = 1.3
+        params%box_crop      = 240
+        params%smpd_crop     = 1.3
+        params%pgrp          = 'c1'
+        params%mlx           = 'yes'
+        params%l_nthr_absent = .true.
+        call described%new_described(112, 256_int64 * GB, 0_int64, 1, CARD, .false.)
+        call allowed%new(described, 0, -1)
+        call plan_allowed(params, allowed, 2_int64 * GB, .true., plan, described%gpu_why_not())
+        write(*,'(A)') 'children '//plan%describe(1)
+        call assert_true(plan%fits(), 'the card holds the children''s reconstruction')
+        call assert_int(plan%lanes(), plan%gpu_lanes(), 'every child lane is on the GPU')
+        call budget%new(CARD, -1_int64, plan%gpu_lanes(), .false.)
+        call assert_true(budget%work_bytes() >= rec_insert_work_bytes(params%box), &
+            &'a planned child part''s work share holds the insertion at the particles'' box')
+        call budget%kill
         call plan%kill
-        call planted%kill
-        call part%kill
-        call master%kill
         call allowed%kill
-        deallocate(plan, planted)
-    end subroutine test_mutations
+        call described%kill
+
+    contains
+
+        ! the blocks of 8 by 8 by 4 voxels (x from 0, y and z from below the sphere) holding a voxel within 2r+2.7
+        integer(int64) function reached_blocks( r ) result( n )
+            integer, intent(in) :: r
+            logical, allocatable :: hit(:,:,:)
+            integer :: x, y, z, lo, hi
+            lo = -(2*r + 8)
+            hi = 2*r + 11
+            allocate(hit(0:hi/8, floor(real(lo)/8.):hi/8, floor(real(lo)/4.):hi/4), source=.false.)
+            do z = lo, hi
+                do y = lo, hi
+                    do x = 0, hi
+                        if( real(x)**2 + real(y)**2 + real(z)**2 > (2. * r + 2.7)**2 ) cycle
+                        hit(x/8, floor(real(y)/8.), floor(real(z)/4.)) = .true.
+                    end do
+                end do
+            end do
+            n = count(hit)
+        end function reached_blocks
+
+    end subroutine test_planned_children
 
     ! an iteration admits as many lanes as its headroom holds, never more than at the start, none below one part
     subroutine test_admission()
@@ -354,7 +404,7 @@ contains
         type(demand)            :: part, master
         type(allocation_record) :: expected, got
         type(string)            :: cwd_saved, root
-        integer                 :: nfail0, status, lane
+        integer                 :: nfail0, status
         write(*,'(A)') 'test_allocation_records'
         nfail0 = tests_failed
         call enter_fixture('resource_plan_records', cwd_saved, root)
@@ -363,15 +413,14 @@ contains
         call plan_most(plan, allowed, part, master, .true.)
         call plan%fill_lanes(lanes)
         call assert_int(2, lanes%admitted(), 'the table admits the plan''s two lanes')
-        call assert_true(lanes%lane_label(1) == 'gpu' .and. lanes%lane_label(2) == 'gpu', 'both are GPU lanes')
-        do lane = 1, 2
-            ! the text a resident lane's JOB carries reads back to the lane's allocation
-            call plan%allocation(lane, expected)
-            call got%read_text(lanes%lane_record(lane), status)
-            call assert_int(0, status, 'a lane''s record text reads back whole')
-            call assert_true(got%same(expected), 'and is the lane''s allocation')
-        end do
-        call got%read_text('kind: cpu'//new_line('a')//'threads: 4', status)
+        call assert_int(5, lanes%threads(), 'of five threads each')
+        ! the text a resident lane's JOB carries reads back to the parts' allocation
+        call plan%allocation(expected)
+        call got%read_text(lanes%lane_record(), status)
+        call assert_int(0, status, 'the record text reads back whole')
+        call assert_true(got%to_text() == expected%to_text(), 'and is the parts'' allocation')
+        call assert_true(got%is_gpu() .and. got%gpu_lanes() == 2, 'on the GPU, which the two lanes share')
+        call got%read_text('GPU: no'//new_line('a')//'threads: 4', status)
         call assert_int(1, status, 'a record text with fields missing does not read')
         call got%kill
         call expected%kill
@@ -429,8 +478,6 @@ contains
         type(allowance)         :: allowed
         type(demand)            :: part, master
         type(allocation_record) :: rec
-        character(len=:), allocatable :: why
-        integer :: i
         call make_case(ncores, mem, in_use, ngpus_node, gpu_mem, unified, ncpus, ngpus, allowed, part, master)
         call plan_most(plan, allowed, part, master, allowed%gpus() > 0)
         call assert_int(nlanes, plan%lanes(), label//': lanes')
@@ -438,18 +485,31 @@ contains
         call assert_int(ngpu, plan%gpu_lanes(), label//': GPU lanes')
         call assert_int(allowed%cores(), plan%master_threads(), label//': the master has every core')
         call assert_int(nlanes, plan%parts(), label//': one part per lane')
-        call assert_true(plan%on_gpu() .eqv. (ngpu > 0), label//': whether the plan has a GPU lane')
-        call assert_true(plan%consistent(allowed, why), label//': the plan holds together '//why)
-        do i = 1, plan%lanes()
-            call plan%allocation(i, rec)
-            call assert_true(rec%is_gpu() .eqv. (i <= ngpu), label//': the GPU lanes are the first lanes')
-            call assert_int(merge(ngpu, 0, i <= ngpu), rec%gpu_lanes(), label//': a GPU lane''s record names the GPU lanes')
-        end do
+        call assert_true(plan%on_gpu() .eqv. (ngpu > 0), label//': whether the plan is on the GPU')
+        call assert_shares_fit(plan, allowed, label)
+        call plan%allocation(rec)
+        call assert_true(rec%is_gpu() .eqv. (ngpu > 0), label//': the parts'' record names the route')
+        call assert_int(ngpu, rec%gpu_lanes(), label//': and the lanes that share the device')
         call rec%kill
         call plan%kill
         call part%kill
         call master%kill
         call allowed%kill
     end subroutine check_case
+
+    ! the host shares of a layout that fits lie within the headroom beside the master's, and on the GPU each device share
+    ! holds a part's charged device demand and the shares lie within the device
+    subroutine assert_shares_fit( plan, allowed, label )
+        use simple_gpu_budget, only: gpu_runtime_reserve
+        type(resource_plan), intent(in) :: plan
+        type(allowance),     intent(in) :: allowed
+        character(len=*),    intent(in) :: label
+        call assert_true(plan%charged_master + int(plan%nlanes, int64) * plan%lane_host_bytes() <= allowed%host_bytes(),&
+            &label//': the host shares fit the headroom')
+        if( .not. plan%l_gpu ) return
+        call assert_true(plan%device_share >= plan%charged_device, label//': a device share holds a part')
+        call assert_true(int(plan%nlanes, int64) * (plan%device_share + gpu_runtime_reserve(allowed%shares_host())) <=&
+            &allowed%device_bytes(), label//': the device shares fit the device')
+    end subroutine assert_shares_fit
 
 end submodule simple_resource_plan_tester

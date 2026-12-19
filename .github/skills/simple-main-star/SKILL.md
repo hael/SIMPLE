@@ -24,7 +24,7 @@ Silent ones first: nothing reports these.
   `import_ptcls2D`/`import_ptcls3D` leave origins in Angstrom until `finalise_ptcl_import`, which
   divides both `ptcl2D` and `ptcl3D` by each stack's `smpd` once and clears the mark. Order:
   import one field, copy it into the other, finalise, once per import: a second finalise, a new
-  particle import before the finalise, and `export_mics`/`export_cls2D`/`assign_optics` of an
+  particle import before the finalise, and `export_cls2D`/`assign_optics` of an
   unfinalised import stop (`ptcl_import_open`). A project written without the finalise is not
   caught. `import_ptcls` finalises itself. The finalise moves the optics constants (`kv`, `cs`,
   `fraca`, `smpd`, `detpix`, `mag`) to the stacks and strips them from the particle rows, which have no
@@ -43,10 +43,9 @@ Silent ones first: nothing reports these.
   then row i of each is taken to be the same micrograph.
 - Every writer writes `<name>.tmp` and renames it when complete (`simple_rename` replaces the target
   atomically, so the file is never absent) (`starfile`, `starproject_stream`,
-  `export_mics`, `export_cls2D`, `export_opticsgroups`, the `relion_project` writers);
+  `export_cls2D`, `export_opticsgroups`, the `relion_project` writers);
   `export_stardata` stops on a file name without `.tmp`. A new writer does the same. An export does
-  not change its project: `export_cls2D` adds its `stk` and `ncls` to a copy of the `cls2D` rows
-  (`export_mics` still numbers the micrograph rows it is given: `nmics`, `micid`).
+  not change its project: `export_cls2D` adds its `stk` and `ncls` to a copy of the `cls2D` rows.
 - Batch `assign_optics` groups hierarchically, the stream's p02 by single linkage: ruled to move
   batch to the stream's grouping (after comparing both on one data set with beam tilt). Do not
   extend the hierarchical one.

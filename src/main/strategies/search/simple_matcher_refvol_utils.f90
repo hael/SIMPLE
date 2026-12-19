@@ -15,7 +15,7 @@ public :: read_filter_reproject_refvols
 public :: pick_lp_est_state, estimate_lp_from_refs
 public :: any_volume_source_defined, complete_volume_source_defined
 public :: complete_volume_source_available
-public :: reprojection_model_available, adopt_reprojection_model_range
+public :: adopt_reprojection_model_range
 public :: read_reprojection_model, materialize_reprojection_model_from_volumes
 public :: read_cart_refvols, read_cart_refvols_view
 public :: remove_ref_section_files
@@ -61,16 +61,6 @@ contains
             endif
         enddo
     end function complete_volume_source_available
-
-    logical function reprojection_model_available( params ) result( l_available )
-        class(parameters), intent(in) :: params
-        integer :: header(4)
-        l_available = .false.
-        if( .not. file_exists(refine3D_reproj_model_fname('even')) ) return
-        if( .not. file_exists(refine3D_reproj_model_fname('odd'))  ) return
-        call read_reprojection_model_header(header)
-        l_available = reprojection_model_header_compatible(params, header)
-    end function reprojection_model_available
 
     ! Remove the derived references of an iteration: the polar reprojection model and the
     ! prepared Cartesian reference volumes (nothing else deletes them).

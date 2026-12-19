@@ -37,8 +37,8 @@ parallel caller or a new section cutter.
 - `fft`: `shift_phorig` (quadrant swap; THROW_HARD for odd dims), r2c, divide by product(ldim).
   `ifft`: c2r, clear the padding, swap back. `fft_noshift`: no swap, any box, no inverse of its own.
 - `shift`/`oshift`: multiply by exp(+i sum(h_i s_i shconst_i)), so out(x) = in(x + s)
-  (`simple_image_tester.f90`, `test_shifts`). `shift` transforms on demand; `shift2Dserial` and
-  `shift2D_demoivre` assume Fourier space.
+  (`simple_image_tester.f90`, `test_shifts`). `shift` transforms on demand; `shift2Dserial` assumes
+  Fourier space.
 
 ## pad and clip (`simple_image_geom.f90`)
 
@@ -56,7 +56,7 @@ parallel caller or a new section cutter.
 
 | memo | made by | read by | guard |
 | --- | --- | --- | --- |
-| mask coordinates | `memoize_mask_coords` | `mask2D_*`, `mask3D_*`; the fused `mask_fft`, `mask_pad_fft`, `ifft_mask_fft`, `ifft_mask_pad_fft` | THROW_HARD inside a region; `mask2D_*`/`mask3D_*` re-memoize on a box change outside a region and stop inside; the fused kernels do not check |
+| mask coordinates | `memoize_mask_coords` | `mask2D_*`, `mask3D_*`; the fused `mask_pad_fft`, `ifft_mask_fft`, `ifft_mask_pad_fft` | THROW_HARD inside a region; `mask2D_*`/`mask3D_*` re-memoize on a box change outside a region and stop inside; the fused kernels do not check |
 | power-spectrum geometry | `memoize_powspec_coords(mskrad)` | `norm_noise_mask_fft_powspec` | the same, keyed on box and mskrad |
 | CTF Fourier maps | `memoize_ft_maps(ldim, smpd)` (`simple_memoize_ft_maps.f90`), `forget_ft_maps` | `apply_ctf`, `apply_ctf_wpad` (in real space it pads to 2*ldim and needs the maps of that box), the `*_ctf_flip` kernels, `ft_map_ctf_kernel` | THROW_HARD inside a region; `apply_ctf` stops on another box (`ft_maps_match`; `prepimg4align_cart` checks by `ft_map_get_farray_shape`), the `*_ctf_flip` kernels do not check |
 | polarizer geometry | `memoize4polarize(pdim)` (KB alpha 1, unpadded image; kept for corrmat, `strategy2D_utils`, graphene subtraction), `memoize4polarize_oversamp(pdim)` (KBALPHA, image padded by OSMPL_PAD_FAC, result times pf^2) | `polarize`, `polarize_oversamp` (given the caller's `pdim`) | THROW_HARD inside a region; the readers stop unless box, `pdim` and mode match (`polar_memo_valid`); one geometry per process |

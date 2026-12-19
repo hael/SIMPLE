@@ -104,12 +104,6 @@ contains
         self%xmlloc=''
     end subroutine init_dynamic_defaults
 
-    module function is_final_planned_iter(self) result(final_planned)
-        class(parameters), intent(in) :: self
-        logical :: final_planned
-        final_planned = (self%which_iter - self%startit + 1) >= self%maxits
-    end function is_final_planned_iter
-
     module subroutine set_img_format(self, ext)
         class(parameters), intent(inout) :: self
         character(len=*),  intent(in)    :: ext

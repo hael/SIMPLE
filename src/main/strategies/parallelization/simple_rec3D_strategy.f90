@@ -156,14 +156,14 @@ contains
     ! =====================================================================
 
     subroutine distr_initialize(self, params, build, cline)
-        use simple_exec_helpers, only: set_master_num_threads
+        use simple_master_layout, only: set_master_threads
         class(rec3D_distr_strategy), intent(inout) :: self
         type(parameters),            intent(inout) :: params
         type(builder),               intent(inout) :: build
         class(cmdline),              intent(inout) :: cline
         logical :: fall_over
         ! master thread count
-        call set_master_num_threads(self%nthr_master, string('rec3D'))
+        call set_master_threads(cline, 'rec3D', self%nthr_master)
         ! parse parameters and project
         call build%init_params_and_build_spproj(cline, params)
         call sync_resolved_rec_params(params, cline)

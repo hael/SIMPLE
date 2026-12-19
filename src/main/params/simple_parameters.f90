@@ -64,7 +64,6 @@ type :: parameters
     character(len=3)               :: update_missing         = 'no'   ! update only active particles with updatecnt==0(yes|no){no}
     character(len=3)               :: force_lp_range         = 'no'   ! force solve3D low-pass stages to use lpstart/lpstop directly(yes|no){no}
     character(len=3)               :: gauref                 = 'no'   ! Whether to apply a gaussian filter to the polar reference(yes|no){no}
-    character(len=3)               :: gen_model              = 'no'   ! fit generative model and write generated/denoised particles(yes|no){no}
     character(len=3)               :: guinier                = 'no'   ! calculate Guinier plot(yes|no){no}
     character(len=3)               :: graphene_filt          = 'no'   ! filter out graphene bands in correlation search(yes|no){no}
     character(len=3)               :: greedy_sampling        = 'yes'  ! selection tools: take each class's best-scoring particles(yes|no){yes}
@@ -87,10 +86,8 @@ type :: parameters
     character(len=3)               :: mirr                   = 'no'   ! mirror(no|x|y){no}
     character(len=3)               :: mirr_proj              = 'no'   ! generate paired 3D references by mirroring(no|yes){no}
     character(len=3)               :: mkdir                  = 'no'   ! make auto-named execution directory(yes|no){no}
-    character(len=8)               :: mlx                    = 'no'   ! GPU route through MLX for the steps that have one: no, yes (stop without a usable GPU) or auto (each part looks at its node)(no|yes|auto){no}
+    character(len=8)               :: mlx                    = 'no'   ! GPU route through MLX for the steps that have one: no, yes (stop without a usable GPU) or auto (a look at the node: a distributed master's once for all its parts)(no|yes|auto){no}
     character(len=3)               :: ml_reg                 = 'yes'  ! apply ML regularization to class averages or volume(yes|no){yes}
-    character(len=3)               :: ml_reg_chunk           = 'no'   ! apply ML regularization to class averages or volume in chunks(yes|no){no}
-    character(len=3)               :: ml_reg_pool            = 'no'   ! apply ML regularization to class averages or volume in pool(yes|no){no}
     character(len=3)               :: neg                    = 'no'   ! invert contrast of images(yes|no){no}
     character(len=3)               :: noise_norm             = 'yes'  ! image normalization based on background/foreground standardization(yes|no){yes}
     character(len=3)               :: norm                   = 'no'   ! do statistical normalisation avg(yes|no){no}
@@ -150,7 +147,6 @@ type :: parameters
     character(len=3)               :: trail_rec              = 'no'   ! trailing (weighted average) reconstruction when update_frac=yes(yes|no){no}
     character(len=3)               :: trsstats               = 'no'   ! provide origin shift statistics(yes|no){no}
     character(len=3)               :: tseries                = 'no'   ! images represent a time-series(yes|no){no}
-    character(len=3)               :: updated                = 'no'   ! whether parameters has been updated; not a command-line key
     character(len=3)               :: use_model              = 'yes'  ! use model for class-average rejection in sieve(yes|no){yes}
     character(len=3)               :: vis                    = 'no'   ! visualise(yes|no)
     character(len=3)               :: verbose_exit           = 'yes'  ! Whether to write a indicator file when task completes(yes|no){no}
@@ -280,7 +276,6 @@ type :: parameters
     character(len=STDLEN)          :: filter           = 'no'        ! filter type{no}
     character(len=STDLEN)          :: flag             = 'dummy'     ! convenience flag for testing purpose
     character(len=STDLEN)          :: flipgain         = 'no'        ! gain reference flipping (no|x|y|xy|yx)
-    character(len=STDLEN)          :: graph            = 'euc'       ! class split graph metric(euc|ori){euc}
     character(len=STDLEN)          :: multivol_mode    = 'single'    ! multivolume mode
     character(len=STDLEN)          :: imgkind          = 'ptcl'      ! type of image(ptcl|cavg|mic|movie){ptcl}
     character(len=STDLEN)          :: import_type      = 'auto'      ! type of import(auto|mic|ptcl2D|ptcl3D){auto}
@@ -306,8 +301,7 @@ type :: parameters
     integer                        :: student_k        = 0             ! fixed number of mirror pairs to search, zero uses the calibrated cone{0}
     integer                        :: student_width    = 0             ! fixed pose student channel width, zero selects by held-out recovery{0}
     character(len=STDLEN)          :: prob_neigh_mode  = 'state'       ! prob_neigh neighborhood mode(state|geom|shc|snhc){state}
-    character(len=STDLEN)          :: qsys_name        = 'local'       ! name of queue system (local|coarray|slurm|pbs|lsf|sge)
-    character(len=STDLEN)          :: qsys_partition2D = ''            ! partition name for streaming 2D analysis
+    character(len=STDLEN)          :: qsys_name        = 'local'       ! name of queue system (local|slurm|pbs|lsf|sge)
     character(len=STDLEN)          :: quality_mode     = 'apply'       ! class-average quality mode(apply|analyze|learn|evaluate|promote){apply}
     ! class-average quality context: sieve=small hard-gate-only chunks, chunk=larger learned chunks, pool=pre-3D pooled classes
     character(len=STDLEN)          :: quality_context  = 'chunk'       ! analysis hard-gate context(chunk|pool|sieve)
@@ -320,7 +314,6 @@ type :: parameters
     character(len=STDLEN)          :: sort             = ''            ! key to sort oris on
     character(len=STDLEN)          :: speckind         = 'sqrt'        ! power spectrum kind(real|power|sqrt|log|phase){sqrt}
     character(len=STDLEN)          :: split_mode       = 'even'
-    character(len=STDLEN)          :: startype         = ''            ! export type for STAR format (micrograph|select|extract|class2d|initmodel|refine3d|post){all}
     character(len=STDLEN)          :: states           = ''            ! comma-separated list of states
     character(len=STDLEN)          :: state_pops       = ''            ! simulate_particles: comma-separated population fractions of the states{equal}
     character(len=STDLEN)          :: stats            = 'no'          ! provide statistics(yes|no|print){no}
@@ -346,8 +339,6 @@ type :: parameters
     integer                        :: clip           = 0   ! clipped image box size(in pixels)
     integer                        :: clustind       = 0   ! cluster index
     integer                        :: cn             = 8   ! fixed std coord number for atoms in nanos
-    integer                        :: cn_max         = 12  ! max std coord number for atoms in nanos
-    integer                        :: cn_min         = 4   ! min std coord number for atoms in nanos
     integer                        :: cn_stop        = 10  ! rotational symmetry order stop index{10}
     integer                        :: edge           = 6   ! edge size for softening molecular envelope(in pixels)
     integer                        :: eer_fraction   = 20  ! # of EER raw frames to sum into a movie fraction
@@ -360,10 +351,8 @@ type :: parameters
     integer                        :: fromf          = 1   ! frame start index
     integer                        :: grow           = 0   ! # binary layers to grow(in pixels)
     integer                        :: halfwin        = 0   ! trajectory_denoise flex: window half-width in frames (0: the whole trajectory)
-    integer                        :: hpind_fsc            ! high-pass Fourier index for FSC; not a command-line key
-    integer                        :: iptcl                 = 1
-    integer                        :: istart                = 0
-    integer                        :: job_memory_per_task2D = JOB_MEMORY_PER_TASK_DEFAULT
+    integer                        :: iptcl          = 1
+    integer                        :: istart         = 0
     integer                        :: kfromto(2)
     integer                        :: ldim(3)              = 0
     integer                        :: maxits               = 100    ! maximum # iterations
@@ -381,7 +370,6 @@ type :: parameters
     integer                        :: nboxes_max           = 0
     integer                        :: nchunks              = 0
     integer                        :: nchunks_in_parallel  = 1      ! max # of chunks run in parallel (0 = all at once)
-    integer                        :: nchunksperset        = 0
     integer                        :: ncunits              = 0      ! # computing units, can be < nparts{nparts}
     integer                        :: ncls                 = 500    ! # clusters
     integer                        :: ncls_coarse          = 0      ! # coarse clusters
@@ -389,8 +377,6 @@ type :: parameters
     integer                        :: nclust               = 20     ! # class-average groups of balance=cavg sampling and cls_expansion{20}
     integer                        :: nptcls_coarse        = 0      ! # coarse particles
     integer                        :: nptcls_fine          = 0      ! # fine particles
-    integer                        :: nsubcls_min          = 3      ! minimum subclasses per parent class for class splitting
-    integer                        :: nsubcls_max          = 10     ! maximum subclasses per parent class for class splitting
     integer                        :: ncls_start           = 10     ! minimum # clusters for 2D streaming
     integer                        :: ndiscrete            = 0      ! # discrete orientations
     integer                        :: neigs                = 0      ! # of eigenvectors {0=>auto for Nyström kPCA}
@@ -478,7 +464,6 @@ type :: parameters
     integer                        :: state                = 1   ! state to extract
     integer                        :: stepf                = 3   ! Incremental frame step size{3}
     integer                        :: stepsz               = 1   ! size of step{1}
-    integer                        :: tofny                = 0   ! not a command-line key
     integer                        :: top                  = 1
     integer                        :: topk                 = 3   ! refine3D/solve3D prob modes: poses a particle enters the iteration's reconstruction at, the committed draw and up to topk-1 extras, the refined entries of its row of highest posterior at the particle's own temperature within the insertion cone of the committed pose (rotation and shift moving the rim by less than the map's FSC=0.5 resolution), each with its share of that posterior; the search and the final reconstruction see the committed pose alone; 1 = the committed pose alone, the single-draw run bit for bit{3}
     integer                        :: tof                  = 0   ! end index
@@ -491,7 +476,6 @@ type :: parameters
     integer                        :: xcoord               = 0   ! x coordinate{0}
     integer                        :: ycoord               = 0   ! y coordinate{0}
     integer                        :: xdim                 = 0   ! x dimension(in pixles)
-    integer                        :: xdimpd               = 0   ! not a command-line key
     integer                        :: ydim                 = 0   ! y dimension(in pixles)
     ! real variables in ascending alphabetical order
     real                           :: amsklp               = 8.  ! low-pass limit for NU evidence and standalone envelope generation(in A)
@@ -505,7 +489,6 @@ type :: parameters
     real                           :: beta                 = 0.0               ! Convenience parameter{0.0}
     real                           :: bfac                 = 200               ! bfactor for sharpening/low-pass filtering(in A**2){200.}
     real                           :: bfacerr              = 50.               ! bfactor error in simulated images(in A**2){0}
-    real                           :: bw_ratio             = 0.3               ! ratio between foreground-background pixel desired in edge detection
     real                           :: cenlp                = 20.               ! low-pass limit for binarisation in centering(in A){30 A}
     real                           :: cont_conv_frac       = CONT_CONV_FRAC    ! refine=cont convergence: stable fraction per state and streak coverage{0.9}
     real                           :: cont_conv_rot        = CONT_CONV_ROT_DEG ! refine=cont convergence: largest rotation of a stable particle(in degrees){0.5}
@@ -517,24 +500,20 @@ type :: parameters
     real                           :: dfmax                = DFMAX_DEFAULT     ! maximum expected defocus(in microns)
     real                           :: dfmin                = DFMIN_DEFAULT     ! minimum expected defocus(in microns)
     real                           :: dstep                = 0.                ! not a command-line key
-    real                           :: dsteppd              = 0.                ! not a command-line key
     real                           :: e1                   = 0.                ! 1st Euler(in degrees){0}
     real                           :: e2                   = 0.                ! 2nd Euler(in degrees){0}
     real                           :: e3                   = 0.                ! 3d Euler(in degrees){0}
     real                           :: envmsklp             = ENVMSKLP_DEFAULT  ! low-pass limit for density-envelope generation(in A)
-    real                           :: eps                  = 0.5               ! learning rate
+    real                           :: eps                  = 0.5  ! learning rate
     real                           :: eps_bounds(2)        = [0.5,1.0]
     real                           :: eullims(3,2)         = 0.
-    real                           :: extr_init            = EXTRINITHRES      ! initial extremal ratio (0-1)
     real                           :: fny                  = 0.   ! not a command-line key
     real                           :: fraca                = 0.1  ! fraction of amplitude contrast used for fitting CTF{0.1}
-    real                           :: fracdeadhot          = 0.05 ! fraction of dead or hot pixels{0.01}
     real                           :: frac_best            = 1.0  ! selection tools: fraction of best particles to sample from per class
     real                           :: frac_worst           = 1.0  ! fraction of worst particles to sample from per class in balanced selection
     real                           :: frac_diam            = 0.5  ! fraction of atomic diameter
     real                           :: fracsrch             = 0.9  ! fraction of serach space scanned for convergence
     real                           :: fraction_dose_target = FRACTION_DOSE_TARGET_DEFAULT ! dose (in e/A2)
-    real                           :: frac_outliers        = 0.
     real                           :: ftol                 = 1e-6
     real                           :: gaufreq              = -1.0 ! Full width at half maximum frequency for the gaussian filter
     real                           :: hp                   = 100. ! high-pass limit(in A)
@@ -544,7 +523,6 @@ type :: parameters
     real                           :: lambda               = 1.0
     real                           :: lam_bounds(2)        = [0.05,1.0]
     real                           :: lp                   = 20.               ! low-pass limit(in A)
-    real                           :: lp2D                 = 20.               ! low-pass limit(in A)
     real                           :: lp_backgr            = 20.               ! low-pass for solvent blurring (in A)
     real                           :: lp_ctf_estimate      = LP_CTF_ESTIMATE   ! low-pass limit 4 ctf_estimate(in A)
     real                           :: lp_pick              = PICK_LP_DEFAULT   ! low-pass limit 4 picker(in A)
@@ -555,23 +533,16 @@ type :: parameters
     real                           :: lpstart_ini3D       = 0.   ! start low-pass limit(in A){15}
     real                           :: lpstop_ini3D        = 8.0  ! stop low-pass limit(in A){8}
     real                           :: lpstop_pickrefs     = 0.   ! solve3D_cavgs low-pass stop of the stream's picking references (in A; 0: the initial analysis' default)
-    real                           :: lpstop2D            = 8.0  ! stop low-pass limit(in A){8}
     real                           :: lpstop_coarse       = 0.   ! stop low-pass limit(in A){0}
     real                           :: lpexit              = 0.   ! internal: end the stage once FSC=0.5 resolves finer than this (in A; 0: off)
     real                           :: lpstop_fine         = 0.   ! stop low-pass limit(in A){0}
-    real                           :: lpthres             = STREAM_RES_THRESHOLD
     real                           :: local_ang_bound     = -1.  ! refine3D_states local projection-angle override in degrees; negative is automatic
     real                           :: local_shift_bound   = -1.  ! refine3D_states local shift override in pixels; negative is automatic
     real                           :: min_state_frac      = 0.   ! flex_pca population floor: fraction of embedded particles every delivered state must hold; 0=off
     real                           :: max_dose            = 0.   ! maximum dose threshold (e/A2)
-    real                           :: max_rad             = 0.   ! particle longest  dim (in pixels); not a command-line key
-    real                           :: min_rad             = 100. ! particle shortest dim (in pixels); not a command-line key
     real                           :: moldiam             = 140. ! molecular diameter(in A)
     real                           :: moldiam_max         = 500. ! upper bound molecular diameter(in A)
-    real                           :: moldiam_refine      = 0.   ! upper bound molecular diameter(in A)
-    real                           :: moldiam_ring        = 0.   ! ring picker diameter(in A)
     real                           :: model_gate_nsd      = 0.   ! trajectory_solve3D model gate: cut in robust spreads below the median (0 = K_MODEL)
-    real                           :: moment              = 0.   ! not a command-line key
     real                           :: msk                 = 0.   ! mask radius(in pixels)
     real                           :: msk_crop            = 0.   ! mask radius(in pixels)
     real                           :: msk_box             = 0.   ! the box's mask radius (in pixels; the polar shift map's disk particles); not a command-line key
@@ -581,43 +552,42 @@ type :: parameters
     real                           :: mul                 = 1.   ! origin shift multiplication factor{1}
     real                           :: noise_sdev          = 0.   ! additive Gaussian detector-noise standard deviation{0}
     real                           :: ndev                = 2.5  ! # deviations in one-cluster clustering
-    real                           :: ndev2D              = CLS_REJECT_STD ! # deviations for 2D class selection/rejection
-    real                           :: nsig                = 2.5            ! # sigmas
-    real                           :: nu_msk_sig          = 3.0            ! NU evidence envelope mask threshold, in MADs above the solvent null{3.0}
-    real                           :: osmpd               = 0.             ! target output pixel size
-    real                           :: overlap             = 0.9            ! required parameters overlap for convergence
-    real                           :: phshift_max         = 180.           ! maximum fitted phase shift(in degrees){180}
-    real                           :: phshift_min         = 0.             ! minimum fitted phase shift(in degrees){0}
-    real                           :: phshift_step        = 10.            ! phase-shift grid step(in degrees){10}
-    real                           :: prob_athres         = 10.            ! angular bound of the SHC strategies' in-plane samplers (refine=neigh, the 2D *_smpl modes) and of the dense table's refined set (projs_ns with the mean pose change); the tables' draws take no threshold
-    real                           :: prob_beta           = PROB_BETA      ! set by the workflows, not a UI input: the iteration's tempering factor on the particle temperature of every posterior draw of the probability tables (in-plane, direction, class, neighbourhood); PROB_BETA flat, ramped to prob_beta_end by the annealing tail{0.3}
-    real                           :: prob_beta_end       = 0.    ! set by the workflows, not a UI input: the factor the run anneals to once its resolution stops gaining: a geometric ramp from prob_beta over the last PROB_BETA_TAIL iterations, then the run ends (1 = the physical posterior); 0 = prob_beta, no annealing; solve2D and solve3D set 1 on their last stage{0.0}
-    real                           :: sigma2_weight_start = 0.    ! internal: scoring-noise log-blend weight at the start of this refine invocation (below 0: white ceiling to anchor){0}
-    real                           :: sigma2_weight_end   = 1.    ! internal: scoring-noise log-blend weight at the end of this refine invocation{1}
-    real                           :: sigma2_weight       = 0.    ! internal: current scoring-noise log-blend weight, forwarded to workers{0}
-    real                           :: rec_athres          = 10.   ! angle threshold for reconstruction
-    real                           :: regpass_fsc         = 0.143 ! refine3D_auto: FSC value of the startup pair defining the registration-pass band{0.143}
-    real                           :: res_target          = 3.    ! resolution target in A
-    real                           :: res_threshold       = -1.   ! resolution threshold in A (-1 means no threshold)
-    real                           :: rtol                = 0.    ! PCG relative residual tolerance; <=0 runs exactly maxits_rec{0}
-    real                           :: lambda_atm          = 0.    ! atomicity prior strength relative to the data precision per voxel; 0 = the moment estimate{0}
-    real                           :: bfac_data           = 0.    ! atomicity prior: B (A^2) added to the narrowest kernel; fitted on the base map when not given
-    real                           :: rtol_atm            = 0.    ! atomicity-prior solve: stop at this true L2 relative residual; <=0 runs exactly maxits_atm{0}
-    real                           :: scale               = 1.    ! image scale factor{1}
-    real                           :: scale_movies        = 1.    ! movie scale factor; not a command-line key
-    real                           :: sherr               = 0.    ! shift error(in pixels){2}
-    real                           :: sigma               = 1.0   ! for gaussian function generation {1.}
-    real                           :: shift_sigma         = 10.   ! the polar shift map: sigma (in A) of the Gaussian prior on a particle's shift from its current origin, the picking error's width; a particle not yet centred, or whose prior width exceeds a third of the window, searches a disk of 3 sigma with a coarse map, the others the window, and the map initialises every refinement; on in the probability tables and the classic polar modes with a shift search, off elsewhere and under objfun=cc, which refuses an explicit key(0: the window search){10}
-    real                           :: smpd                = 1.3   ! sampling distance; same as EMANs apix(in A)
-    real                           :: smpd_downscale              ! sampling distance for movie downscaling; native smpd when omitted
-    real                           :: smpd_target = 0.5           ! target sampling distance; same as EMANs apix(in A) refers to paddep cavg/volume
-    real                           :: smpd_crop   = 2.            ! sampling distance; same as EMANs apix(in A) refers to cropped cavg/volume
+    real                           :: nsig                = 2.5  ! # sigmas
+    real                           :: nu_msk_sig          = 3.0  ! NU evidence envelope mask threshold, in MADs above the solvent null{3.0}
+    real                           :: osmpd               = 0.   ! target output pixel size
+    real                           :: overlap             = 0.9  ! required parameters overlap for convergence
+    real                           :: phshift_max         = 180. ! maximum fitted phase shift(in degrees){180}
+    real                           :: phshift_min         = 0.   ! minimum fitted phase shift(in degrees){0}
+    real                           :: phshift_step        = 10.  ! phase-shift grid step(in degrees){10}
+    real                           :: prob_athres         = 10.  ! angular bound of the SHC strategies' in-plane samplers (refine=neigh, the 2D *_smpl modes) and of the dense table's refined set (projs_ns with the mean pose change); the tables' draws take no threshold
+    real                           :: prob_beta           = PROB_BETA    ! set by the workflows, not a UI input: the iteration's tempering factor on the particle temperature of every posterior draw of the probability tables (in-plane, direction, class, neighbourhood); PROB_BETA flat, ramped to prob_beta_end by the annealing tail{0.3}
+    real                           :: prob_beta_end       = 0.           ! set by the workflows, not a UI input: the factor the run anneals to once its resolution stops gaining: a geometric ramp from prob_beta over the last PROB_BETA_TAIL iterations, then the run ends (1 = the physical posterior); 0 = prob_beta, no annealing; solve2D and solve3D set 1 on their last stage{0.0}
+    real                           :: sigma2_weight_start = 0.           ! internal: scoring-noise log-blend weight at the start of this refine invocation (below 0: white ceiling to anchor){0}
+    real                           :: sigma2_weight_end   = 1.           ! internal: scoring-noise log-blend weight at the end of this refine invocation{1}
+    real                           :: sigma2_weight       = 0.           ! internal: current scoring-noise log-blend weight, forwarded to workers{0}
+    real                           :: rec_athres          = 10.          ! angle threshold for reconstruction
+    real                           :: regpass_fsc         = 0.143        ! refine3D_auto: FSC value of the startup pair defining the registration-pass band{0.143}
+    real                           :: res_target          = 3.           ! resolution target in A
+    real                           :: res_threshold       = -1.          ! resolution threshold in A (-1 means no threshold)
+    real                           :: rtol                = 0.           ! PCG relative residual tolerance; <=0 runs exactly maxits_rec{0}
+    real                           :: lambda_atm          = 0.           ! atomicity prior strength relative to the data precision per voxel; 0 = the moment estimate{0}
+    real                           :: bfac_data           = 0.           ! atomicity prior: B (A^2) added to the narrowest kernel; fitted on the base map when not given
+    real                           :: rtol_atm            = 0.           ! atomicity-prior solve: stop at this true L2 relative residual; <=0 runs exactly maxits_atm{0}
+    real                           :: scale               = 1.           ! image scale factor{1}
+    real                           :: scale_movies        = 1.           ! movie scale factor; not a command-line key
+    real                           :: sherr               = 0.           ! shift error(in pixels){2}
+    real                           :: sigma               = 1.0          ! for gaussian function generation {1.}
+    real                           :: shift_sigma         = 10.          ! the polar shift map: sigma (in A) of the Gaussian prior on a particle's shift from its current origin, the picking error's width; a particle not yet centred, or whose prior width exceeds a third of the window, searches a disk of 3 sigma with a coarse map, the others the window, and the map initialises every refinement; on in the probability tables and the classic polar modes with a shift search, off elsewhere and under objfun=cc, which refuses an explicit key(0: the window search){10}
+    real                           :: smpd                = 1.3          ! sampling distance; same as EMANs apix(in A)
+    real                           :: smpd_downscale                     ! sampling distance for movie downscaling; native smpd when omitted
+    real                           :: smpd_target = 0.5                  ! target sampling distance; same as EMANs apix(in A) refers to paddep cavg/volume
+    real                           :: smpd_crop   = 2.                   ! sampling distance; same as EMANs apix(in A) refers to cropped cavg/volume
     real                           :: smpd_targets2D(2)
-    real                           :: snr           = 0.          ! signal-to-noise ratio
-    real                           :: snr_noise_reg = 0.          ! signal to noise ratio of noise regularization
-    real                           :: tau           = TAU_DEFAULT ! fudge factor controlling ML regularization strength
+    real                           :: snr           = 0.                 ! signal-to-noise ratio
+    real                           :: snr_noise_reg = 0.                 ! signal to noise ratio of noise regularization
+    real                           :: tau           = TAU_DEFAULT        ! fudge factor controlling ML regularization strength
     real                           :: tilt_thres    = 0.05
-    real                           :: thres         = 0.          ! threshold (binarisation: 0-1; distance filer: in pixels)
+    real                           :: thres         = 0.                 ! threshold (binarisation: 0-1; distance filer: in pixels)
     real                           :: tiltgroupmax  = 0
     real                           :: total_dose
     real                           :: trs                      = 0.      ! maximum halfwidth shift(in pixels)
@@ -653,7 +623,6 @@ type :: parameters
     logical                        :: l_noise_reg              = .false. ! not a command-line key
     logical                        :: l_neigh                  = .false. ! not a command-line key
     logical                        :: l_pdb_bfac               = .false. ! not a command-line key
-    logical                        :: l_species_list           = .false. ! element= is a comma-separated species list (detect_atomic_species); not a command-line key
     logical                        :: l_nonuniform             = .false. ! not a command-line key
     logical                        :: l_nthr_absent            = .false. ! no nthr above 0 was given: parts divide the cores; not a command-line key
     logical                        :: l_nonuniform_lpset       = .false. ! not a command-line key
@@ -694,7 +663,6 @@ type :: parameters
     procedure, private :: validate_parameter_consistency
     procedure, private :: set_img_format
     procedure          :: new
-    procedure          :: is_final_planned_iter
 end type parameters
 
 interface
@@ -777,11 +745,6 @@ interface
         class(parameters), intent(inout) :: self
         character(len=*),  intent(in)    :: ext
     end subroutine set_img_format
-
-    module function is_final_planned_iter(self) result(final_planned)
-        class(parameters), intent(in) :: self
-        logical :: final_planned
-    end function is_final_planned_iter
 
 end interface
 

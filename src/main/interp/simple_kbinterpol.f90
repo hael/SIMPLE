@@ -367,65 +367,6 @@ contains
         end if
     end function bessi0
 
-    ! returns the modified Bessel function I0(x) for any real x
-    ! p.378 Handbook of Mathematical Functions, Abramowitz and Stegun
-    elemental pure real(dp) function bessi0_dp( x )
-        real(dp), intent(in) :: x
-        real(dp) :: y, ax
-        ax = x ! abs(x)  !! Assumption 1:  beta * sqrt(arg) is always positive
-        if ( ax < 3.75d0 ) then
-            y= x / 3.75d0
-            y=y*y
-            bessi0_dp=1.0d0+&
-                y*(3.5156229d0 + y*(3.0899424d0 + y*(1.2067492d0 +&
-                y*(0.2659732d0 + y*(0.0360768d0 + y* 0.0045813d0)))))
-        else
-            y=3.75d0/ax
-            bessi0_dp=( 0.39894228d0 + y*(  0.01328592d0 +&
-                y*( 0.00225319d0 + y*( -0.00157565d0 + y*( 0.00916281d0 +&
-                y*(-0.02057706d0 + y*(  0.02635537d0 + y*(-0.01647633d0 +&
-                y*  0.00392377d0)))))))) * exp( ax ) / sqrt( ax )
-        end if
-    end function bessi0_dp
-
-    elemental pure real(dp) function bessi1( x )
-        real(dp), intent(in) :: x
-        real(dp) :: y, ax, bx
-        ax = x
-        if ( ax < 3.75d0) then
-            y = x / 3.75d0
-            y = y*y
-            bessi1 = x*(                                             &
-                0.5d0 + y*(0.87890594d0 + y*(0.51498869d0 +          &
-                y*(0.15084934d0 + y*(0.2658733d-1 + y*(0.301532d-2 + &
-                y* 0.32411d-3))))))
-        else
-            y   = 3.75d0 / ax
-            bx  = exp(ax) / sqrt(ax)
-            ax  = 0.39894228d0   + y*(-0.3988024d-1 + y*(-0.362018d-2 + &
-                y*(0.163801d-2   + y*(-0.1031555d-1 + y*(0.2282967d-1 + &
-                y*(-0.2895312d-1 + y*( 0.1787654d-1 + y*(-0.420059d-2))))))))
-            bessi1 = ax*bx
-        end if
-    end function bessi1
-
-    elemental pure real(dp) function bessi0f( x )
-        real(dp), intent(in) :: x
-        real(dp) :: y, ax
-        ax = abs(x)
-        if (ax < 3.75) then
-            y= x / 3.75
-            y=y*y
-            bessi0f=1.0+&
-                y*(3.5156229 + y*(3.0899424 + y*(1.2067492 +&
-                y*(0.2659732 + y*(0.0360768 + y* 0.0045813)))))
-        else
-            y=3.75/ax
-            bessi0f=(exp(ax) *(y *(y *(y *(y *(y *(y *((0.00202623 *y - 0.00850834)* y + 0.0136099) &
-                - 0.0106259) + 0.00473165) - 0.000813662) + 0.00116354) + 0.00686082) + 0.206013))/sqrt(1/y)
-        end if
-    end function bessi0f
-
     elemental pure function sinhc(xin) result (y)
         ! The coefficients are #2029 from Hart & Cheney. (20.36D)
         real(sp), intent(in) :: xin

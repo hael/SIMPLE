@@ -76,12 +76,6 @@ contains
         ind = minloc(dists, dim=1)
     end function get_roind
 
-    module pure integer function get_roind_fast(self, psi)
-        class(polarft_calc), intent(in) :: self
-        real,                intent(in) :: psi
-        get_roind_fast = modulo(nint(psi / self%dang), self%nrots) + 1
-    end function get_roind_fast
-
     module pure real function get_dang(self)
         class(polarft_calc), intent(in) :: self
         get_dang = self%dang
@@ -107,23 +101,6 @@ contains
             THROW_HARD('invalid coordinate dimension in get_polar_coords')
         endif
     end subroutine get_polar_coords
-
-    module subroutine get_ptcl_line(self, iptcl, irot, line)
-        class(polarft_calc), intent(in)    :: self
-        integer,             intent(in)    :: iptcl, irot
-        complex(sp),         intent(inout) :: line(self%kfromto(1):self%kfromto(2))
-        if( iptcl < self%pfromto(1) .or. iptcl > self%pfromto(2) )then
-            write(logfhandle,*) 'iptcl: ', iptcl
-            write(logfhandle,*) 'pfromto: ', self%pfromto
-            THROW_HARD('iptcl is out of range; get_ptcl_line')
-        endif
-        if( irot < 1 .or. irot > self%pftsz )then
-            write(logfhandle,*) 'irot: ', irot
-            write(logfhandle,*) 'pftsz: ', self%pftsz
-            THROW_HARD('irot is out of range; get_ptcl_line')
-        endif
-        line = self%pfts_ptcls(irot,self%kfromto(1):self%kfromto(2),self%pinds(iptcl))
-    end subroutine get_ptcl_line
 
     ! the particle's CTF matrix over the searched shells (ones without a CTF)
     module subroutine get_ref_pft(self, iref, iseven, pft)

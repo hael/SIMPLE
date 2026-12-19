@@ -60,7 +60,6 @@ contains
             call spproj%os_mic%set(imic, 'mic_topo', mic_topo_name)
             call spproj%os_mic%set(imic, 'mic_bin',  mic_bin_name)   
             if( picker%get_nboxes() == 0 ) cycle
-            ! call picker%write_diameters(mic_diam_name)
             call picker%write_pos_and_diams(mic_diam_name, nptcls)
             call spproj%os_mic%set(imic, 'mic_diam', mic_diam_name)
         end do

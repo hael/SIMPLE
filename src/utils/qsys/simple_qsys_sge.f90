@@ -16,7 +16,6 @@ type, extends(qsys_base) :: qsys_sge
     procedure :: new               => new_sge_env
     procedure :: submit_cmd        => get_sge_submit_cmd
     procedure :: write_instr       => write_sge_header
-    procedure :: write_array_instr => write_sge_array_header
     procedure :: kill              => kill_sge_env
 end type qsys_sge
 
@@ -108,14 +107,6 @@ contains
             endif
         endif
     end subroutine write_sge_header
-
-    ! writes the array header instructions
-    subroutine write_sge_array_header( self, q_descr, parts_fromto, fhandle, nactive )
-        class(qsys_sge),   intent(in) :: self
-        class(chash),      intent(in) :: q_descr
-        integer,           intent(in) :: parts_fromto(2)
-        integer, optional, intent(in) :: fhandle, nactive
-    end subroutine write_sge_array_header
 
     ! is a destructor
     subroutine kill_sge_env( self )

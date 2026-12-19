@@ -90,7 +90,7 @@ contains
         call self%indexed_tree%kill
     end subroutine kill
 
-    ! Inherited join_roots dispatches here; a joined parent has no inferred project, model or decision.
+    ! A new root, with its node record reserved.
     integer function add_root( self ) result( inode )
         class(flex_tree), intent(inout) :: self
         inode = self%indexed_tree%add_root()

@@ -9,7 +9,7 @@
 ! (nparts>1); the worker commander runs the worker strategy. The master and shared-memory
 ! roles settle the canonical sigma2 state before any part command line exists.
 module simple_flex_pca_strategy
-use simple_core_module_api,          only: arr2txtfile, chash, del_file, int2str, int2str_pad, L_USE_SLURM_ARR, &
+use simple_core_module_api,          only: arr2txtfile, chash, del_file, int2str, int2str_pad, &
     &logfhandle, simple_exception, simple_mkdir, simple_rmdir, string, tic, timer_int_kind, toc, TXT_EXT
 use simple_builder,                  only: builder
 use simple_cmdline,                  only: cmdline
@@ -21,7 +21,7 @@ use simple_flex_pca_stages,          only: flex_stage_request, FLEX_FIT_ALL, &
 use simple_flex_pca_artifacts,       only: flex_pca_local_part_dir
 use simple_flex_pca_application,     only: flex_pca_application
 use simple_flex_pca_project_gateway, only: ensure_canonical_sigma_state
-use simple_exec_helpers,             only: set_master_num_threads
+use simple_master_layout,            only: set_master_threads
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -61,7 +61,7 @@ type, extends(flex_pca_rounds) :: flex_pca_master_rounds
     type(qsys_env)           :: qenv
     type(chash)              :: job_descr
     type(chash), allocatable :: part_params(:)
-    integer                  :: nthr_master = 1 ! the master process's shared-memory budget (set_master_num_threads)
+    integer                  :: nthr_master = 1 ! the master process's shared-memory budget (set_master_threads)
     integer                  :: nthr_worker = 1 ! the per-worker nthr of the command line, which the part headers request
   contains
     procedure :: plan_partitions => master_plan_partitions
@@ -173,7 +173,7 @@ contains
         integer :: fromp_glob, top_glob, nsel
         ! the master's budget is reported as every distributed master's; the master's own stages run
         ! at params%nthr, which FLEX sizes its per-thread scratch from
-        call set_master_num_threads(self%rounds%nthr_master, string('FLEX_PCA'))
+        call set_master_threads(cline, 'FLEX_PCA', self%rounds%nthr_master)
         call build%init_params_and_build_general_tbox(cline, params, do3d=.true.)
         ! the canonical sigma2 state the workers load, before job_descr
         call ensure_canonical_sigma_state(params, build, cline)
@@ -303,7 +303,7 @@ contains
         write(logfhandle,'(A,A,A,I0,A)') '>>> FLEX_PCA distributing ',trim(req%label),' over ',self%nparts_run,' parts'
         call flush(logfhandle)
         call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, part_params=self%part_params, &
-            &array=L_USE_SLURM_ARR, extra_params=params)
+            &extra_params=params)
         write(logfhandle,'(A,A,A,F8.1)') '>>> FLEX_PCA ',trim(req%label),' qsys round seconds=',toc(t_round)
         call flush(logfhandle)
     end subroutine master_run_stage

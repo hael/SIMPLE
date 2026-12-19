@@ -31,34 +31,6 @@ contains
         call os_tmp%kill
     end subroutine compress
 
-    module subroutine split_state( self, which )
-        use simple_ran_tabu, only: ran_tabu
-        class(oris), intent(inout) :: self
-        integer,     intent(in)    :: which
-        integer, allocatable :: ptcls_in_which(:)
-        integer, allocatable :: states(:)
-        type(ran_tabu) :: rt
-        integer        :: n, nstates, iptcl
-        nstates = self%get_n('state')
-        if( which < 1 .or. which > nstates )then
-            THROW_HARD('which (state) is out of range; split_state')
-        endif
-        call self%get_pinds(which, 'state', ptcls_in_which)
-        n = size(ptcls_in_which)
-        allocate(states(n))
-        rt = ran_tabu(n)
-        call rt%balanced(2, states)
-        do iptcl=1,n
-            if( states(iptcl) == 1 )then
-                ! do nothing, leave this state as is
-            else
-                call self%o(ptcls_in_which(iptcl))%set_state(nstates+1)
-            endif
-        end do
-        call rt%kill
-        deallocate(ptcls_in_which,states)
-    end subroutine split_state
-
     module subroutine split_class( self, which )
         class(oris), intent(inout) :: self
         integer,     intent(in)    :: which

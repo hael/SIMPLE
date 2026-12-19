@@ -1,6 +1,6 @@
-!@descr: a part's allocation: its lane's kind, threads, host and device shares, GPU lanes admitted, batch, MLX cache limit
+!@descr: a part's allocation: its route, threads, host and device shares, GPU lanes admitted, batch, MLX cache limit
 ! The plan writes it as text in its lane table, a resident lane's JOB carries it, and the part reads it back
-! (read_part) and echoes it.
+! (read_part) and echoes it. Every part of a run has the same record.
 module simple_allocation_record
 use, intrinsic :: iso_fortran_env, only: int64
 implicit none
@@ -8,25 +8,21 @@ implicit none
 public :: allocation_record
 private
 
-integer, parameter :: KIND_LEN = 8
-
 type :: allocation_record
     private
-    character(len=KIND_LEN) :: lane_kind  = '' ! 'cpu' or 'gpu'
-    integer(int64)          :: host       = 0  ! host bytes of the part
-    integer(int64)          :: device     = 0  ! device bytes of the part, 0 in a CPU lane
-    integer(int64)          :: cache      = 0  ! the MLX cache limit, 0 in a CPU lane
-    integer                 :: nthr       = 0
-    integer                 :: ngpu_lanes = 0  ! GPU lanes admitted this iteration
-    integer                 :: batch      = 0
-    logical                 :: exists     = .false.
+    logical        :: l_gpu      = .false. ! the run's parts are on the GPU
+    integer(int64) :: host       = 0       ! host bytes of the part
+    integer(int64) :: device     = 0       ! device bytes of the part, 0 on the CPU
+    integer(int64) :: cache      = 0       ! the MLX cache limit, 0 on the CPU
+    integer        :: nthr       = 0
+    integer        :: ngpu_lanes = 0       ! parts admitted this iteration that share the device
+    integer        :: batch      = 0
+    logical        :: exists     = .false.
   contains
     procedure :: new
     procedure :: to_text
     procedure :: read_text
     procedure :: read_part
-    procedure :: same
-    procedure :: threads
     procedure :: host_bytes
     procedure :: device_bytes
     procedure :: cache_bytes
@@ -38,13 +34,13 @@ end type allocation_record
 
 contains
 
-    subroutine new( self, lane_kind, nthr, host, device, cache, ngpu_lanes, batch )
+    subroutine new( self, l_gpu, nthr, host, device, cache, ngpu_lanes, batch )
         class(allocation_record), intent(inout) :: self
-        character(len=*),         intent(in)    :: lane_kind
+        logical,                  intent(in)    :: l_gpu
         integer,                  intent(in)    :: nthr, ngpu_lanes, batch
         integer(int64),           intent(in)    :: host, device, cache
         call self%kill
-        self%lane_kind  = lane_kind
+        self%l_gpu      = l_gpu
         self%nthr       = nthr
         self%host       = host
         self%device     = device
@@ -60,7 +56,7 @@ contains
         class(allocation_record), intent(in) :: self
         character(len=:), allocatable :: txt
         character(len=*), parameter   :: NL = new_line('a')
-        txt = 'kind: '//trim(self%lane_kind)//NL//'threads: '//int2str(self%nthr)//NL// &
+        txt = 'GPU: '//trim(merge('yes', 'no ', self%l_gpu))//NL//'threads: '//int2str(self%nthr)//NL// &
             &'host bytes: '//int64_str(self%host)//NL//'device bytes: '//int64_str(self%device)//NL// &
             &'MLX cache limit: '//int64_str(self%cache)//NL//'GPU lanes: '//int2str(self%ngpu_lanes)//NL// &
             &'batch: '//int2str(self%batch)
@@ -92,7 +88,7 @@ contains
             v = trim(adjustl(line(icolon+1:)))
             nfound = nfound + 1
             select case(k)
-                case('kind');            self%lane_kind = v
+                case('GPU');             self%l_gpu = v == 'yes'
                 case('threads');         read(v,*) self%nthr
                 case('host bytes');      read(v,*) self%host
                 case('device bytes');    read(v,*) self%device
@@ -116,19 +112,6 @@ contains
         integer,                  intent(out)   :: status
         call self%read_text(resident_job_allocation(), status)
     end subroutine read_part
-
-    ! whether two records allocate the same
-    logical function same( self, other )
-        class(allocation_record), intent(in) :: self, other
-        same = self%lane_kind == other%lane_kind .and. self%nthr == other%nthr .and. self%host == other%host .and. &
-            &self%device == other%device .and. self%cache == other%cache .and. self%ngpu_lanes == other%ngpu_lanes .and. &
-            &self%batch == other%batch
-    end function same
-
-    integer function threads( self )
-        class(allocation_record), intent(in) :: self
-        threads = self%nthr
-    end function threads
 
     integer(int64) function host_bytes( self )
         class(allocation_record), intent(in) :: self
@@ -155,14 +138,15 @@ contains
         batch_size = self%batch
     end function batch_size
 
+    ! whether the run's parts are on the GPU
     logical function is_gpu( self )
         class(allocation_record), intent(in) :: self
-        is_gpu = trim(self%lane_kind) == 'gpu'
+        is_gpu = self%l_gpu
     end function is_gpu
 
     subroutine kill( self )
         class(allocation_record), intent(inout) :: self
-        self%lane_kind  = ''
+        self%l_gpu      = .false.
         self%host       = 0
         self%device     = 0
         self%cache      = 0

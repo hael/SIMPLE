@@ -49,6 +49,32 @@ This runs the fast gate, `lib_reconstruction`, `rec3D_solve`, `rec3D_frac_update
 
 After both device runs pass, use paired `solve3D` runs on beta-galactosidase and streptavidin. Match the input, seed, part and thread counts on each machine. Start with one `mlx=no` / `mlx=yes` pair per dataset to check the routes in the BENCH records. For a performance or quality decision, repeat across matched seeds and compare whole-run wall time, the FSC 0.143 crossing, peak memory and bytes transferred per part. The M5 workflow measurements and dense matching acceptance criteria are in the [backend policy](../policies/mlx_backend_policy.md).
 
+## The particle flow on CUDA (after `gpu_particle_flow`, not yet run)
+
+The run of 2026-12-16 to 18 put a particle's whole pass on the device and was built and measured on Metal alone.
+Every kernel has one text for both back ends; on the Mac each text passed clang's CUDA front end and ran on the
+CPU against its Metal reading (`scripts/mlx_cuda_text.py`, 31 kernels, 38 unit cases). Nothing of it has run on
+an NVIDIA card. On the Blackwell host, in this order:
+
+1. Build as above and run `bash scripts/run_mlx_qualification.sh cuda build`. `test=gpu_route mlx=yes` now also
+   holds the suites `polar matching device`, `particle preparation`, `insertion device`, the view solves on the
+   device and the pass whose kept observations do not fit. Retain from its log, beside the numbers above: the
+   device's stages against the double-precision reference (the drawn losses' root mean square at most 6e-4 nats,
+   fitted shifts within 2e-5 pixels), the preparation (polar transform 1e-5, observation 1.5e-6), the insertion
+   (2.5e-5 and 1.7e-5), the residuals (6e-7 and 6.5e-7), the solves against the host's (0.05 degrees, 0.01
+   pixels, 1e-3 of the cost; the ill-conditioned set's gain at least 0.99 of the host's). The bounds were frozen
+   on Metal: a miss on CUDA is reported with its number, not widened.
+2. `simple_test_exec test=lib_polar_matching mlx=yes` (the stages over one to three states, cropped and not, rings
+   of 224 to 2,040 rotations, and the fill on the device against the stand-in at one thread and a team).
+3. The runner's `cuda-texts*` steps where the host has a clang.
+4. One `mlx=no` / `mlx=yes` pair of `solve3D` on beta-galactosidase and on streptavidin (`nparts=3 ncunits=3
+   nthr=10`). In every part's BENCH record: the route is the GPU's, `match3D GPU bytes fetched, particle
+   transforms` is 0, and MLX's peak less the resident bytes is within `match3D GPU work share (bytes)`. Then walls
+   and the final FSC check against the CPU-only run of the same build, over matched seeds before any claim.
+5. What is tuned to the M5 and is a number of a device, to look at once it runs: the chunks in flight and their
+   size in the matching and preparation devices, `SOLVE_THREADS` (128) of the view solves, the insertion's chunk
+   of 512 poses.
+
 ## Results
 
 On 2026-12-12 the three configurations passed with MLX `0.32.4`, mlx-c `0.8.0` and mlx-fortran `f0c2ac227fda`: Metal on the M2 Ultra at `a685aafb`, and CUDA and the MLX-off build on the Blackwell workstation (RTX PRO 5000, 47.8 GiB, driver 580.105.08, CUDA 13.0) at `adc24812`. The two revisions differ only in `scripts/run_fast_gate.sh` and `scripts/profile_build.sh`.

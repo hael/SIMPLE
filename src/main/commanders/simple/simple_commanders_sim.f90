@@ -29,11 +29,6 @@ type, extends(commander_base) :: commander_simulate_movie
     procedure :: execute      => exec_simulate_movie
 end type commander_simulate_movie
 
-type, extends(commander_base) :: commander_simulate_subtomogram
-  contains
-    procedure :: execute      => exec_simulate_subtomogram
-end type commander_simulate_subtomogram
-
 type, extends(commander_base) :: commander_simulate_nanoparticle
   contains
     procedure :: execute      => exec_simulate_nanoparticle
@@ -608,33 +603,6 @@ contains
         end function gen_ptcl_pos
 
     end subroutine exec_simulate_movie
-
-    subroutine exec_simulate_subtomogram( self, cline )
-        use simple_simple_volinterp, only: rotvol
-        class(commander_simulate_subtomogram), intent(inout) :: self
-        class(cmdline),                        intent(inout) :: cline
-        type(parameters) :: params
-        type(builder)    :: build
-        type(image)      :: vol_rot
-        type(ori)        :: o
-        integer          :: iptcl, numlen
-        if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
-        call build%init_params_and_build_general_tbox(cline,params)
-        call vol_rot%new([params%box,params%box,params%box], params%smpd)
-        call build%vol%new([params%box,params%box,params%box],   params%smpd)
-        call build%vol%read(params%vols(1))
-        call build%vol%norm
-        call build%vol%add_gauran(params%snr)
-        call o%new(is_ptcl=.false.)
-        numlen = len(int2str(params%nptcls))
-        do iptcl=1,params%nptcls
-            call o%rnd_ori
-            vol_rot = rotvol(build%vol, o)
-            call vol_rot%write(string('subtomo')//int2str_pad(iptcl,numlen)//params%ext%to_char())
-        end do
-        ! end gracefully
-        call simple_end('**** SIMPLE_SIMULATE_SUBTOMOGRAM NORMAL STOP ****')
-    end subroutine exec_simulate_subtomogram
 
     subroutine exec_simulate_nanoparticle( self, cline )
         use simple_atoms, only: atoms

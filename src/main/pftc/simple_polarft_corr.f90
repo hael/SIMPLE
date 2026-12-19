@@ -1972,26 +1972,6 @@ contains
         sigma_contrib = real(sum(real(pft_ref_tmp_8 * conjg(pft_ref_tmp_8), dp), dim=1) / norm_factor)
     end subroutine sigma_contrib_of_loaded_ref
 
-    ! the values are stored in self%crmat_many(ithr)%r( 1:nrots, ind )
-    ! ind is not the natural reference index (iref) and is left to the user
-    ! to access correctly with get_precalc_objfun_vals( ind, ithr, vals),
-    ! the vector irefs maps ind to iref.
-    ! ithr book-keeping is also left to the user
-    ! TODO: add logical mask to handle empty classes
-    module subroutine gen_many_objfun_vals( self, nr, irefs, iptcl, shift )
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: nr
-        integer,             intent(in)    :: irefs(nr)
-        integer,             intent(in)    :: iptcl
-        real(sp),            intent(in)    :: shift(2)
-        select case(self%p_ptr%cc_objfun)
-            case(OBJFUN_CC)
-                THROW_HARD('Not implemented yet')
-            case(OBJFUN_EUCLID)
-                call self%gen_many_euclids(nr, irefs, iptcl, shift)
-        end select
-    end subroutine gen_many_objfun_vals
-
     module subroutine gen_many_euclids( self, nr, irefs, iptcl, shift )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: nr

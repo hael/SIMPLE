@@ -32,6 +32,7 @@ use simple_test_utils
 use simple_test_sigma2_fixture, only: write_test_sigma2_store
 use simple_forked_process,      only: forked_process, FORK_STATUS_FAILED
 implicit none
+#include "simple_local_flags.inc"
 
 ! evaluates a Euclidean slot after new spectra unprepared it, which must stop
 type, extends(forked_process) :: stale_slot_user
@@ -180,7 +181,7 @@ contains
                     kfrom = SPK_BANDS(1,iband)
                     call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, SPK_BANDS(:,iband))
                     do ipose = 1, SPK_NPOSES
-                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp,&
+                        call pose_normal_terms_dp(calc, 1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp,&
                             &s_dp(kfrom:SPK_KTO))
                         call matinv(h_dp, h_inv, 5, inv_err)
                         call assert_int(0, inv_err, 'the double kernel''s Gauss-Newton matrix inverts')
@@ -259,7 +260,7 @@ contains
                     kfrom = SPK_BANDS(1,iband)
                     call calc%set_ptcl(1, observed, ctfparms, SPK_BANDS(:,iband))
                     do ipose = 1, SPK_NPOSES
-                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp)
+                        call pose_normal_terms_dp(calc, 1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp)
                         call matinv(h_dp, h_inv, 5, inv_err)
                         call assert_int(0, inv_err, 'the double kernel''s cc Gauss-Newton matrix inverts')
                         do ib = 1, size(SPK_NBLOCKS)
@@ -380,7 +381,7 @@ contains
                             ! 0 the oracle, 1 the production kernel, 2 the double kernel
                             o_c(0) = oracle_objective(calc, poses(:,:,ipose), shifts(:,ipose))
                             call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_c(1), g_t, h_t)
-                            call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_c(2), g, h)
+                            call pose_normal_terms_dp(calc, 1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_c(2), g, h)
                             do idamp = 1, size(DAMPINGS)
                                 damped = h
                                 do a = 1, 5
@@ -398,7 +399,7 @@ contains
                                     trial_shift = shifts(:,ipose) + step(4:5)
                                     o_t(0) = oracle_objective(calc, trial_rot, trial_shift)
                                     call calc%pose_normal_terms(1, .true., 1, trial_rot, trial_shift, o_t(1), g_t, h_t)
-                                    call calc%pose_normal_terms_dp(1, .true., 1, trial_rot, trial_shift, o_t(2), g_t, h_t)
+                                    call pose_normal_terms_dp(calc, 1, .true., 1, trial_rot, trial_shift, o_t(2), g_t, h_t)
                                     if( .not. all(ieee_is_finite(o_t) .and. ieee_is_finite(o_c)) ) l_finite = .false.
                                     actual = o_c - o_t
                                     accept = actual > 0._dp .and. actual >= ACCEPT_RATIO*predicted
@@ -487,7 +488,7 @@ contains
                         end do
                         g_oracle = (4._dp*diff(2,:) - diff(1,:))/3._dp
                         call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o, g, h)
-                        call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o, g_dp, h_dp)
+                        call pose_normal_terms_dp(calc, 1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o, g_dp, h_dp)
                         call matinv(h_dp, h_inv, 5, inv_err)
                         call assert_int(0, inv_err, 'the double kernel''s Gauss-Newton matrix inverts')
                         if( .not. (all(ieee_is_finite(g)) .and. all(ieee_is_finite(g_oracle))) ) l_finite = .false.
@@ -532,7 +533,7 @@ contains
         do iband = 1, size(SPK_BANDS,2)
             call calc%set_ptcl(1, observed, ctfparms, SPK_BANDS(:,iband))
             do ipose = 1, SPK_NPOSES
-                call calc%pose_normal_terms_dp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_ref(ipose,iband),&
+                call pose_normal_terms_dp(calc, 1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_ref(ipose,iband),&
                     &g_ref(:,ipose,iband), h_ref(:,:,ipose,iband))
                 call matinv(h_ref(:,:,ipose,iband), hinv_ref(:,:,ipose,iband), 5, inv_err)
                 call assert_int(0, inv_err, 'the double kernel''s cc Gauss-Newton matrix inverts')
@@ -1532,11 +1533,11 @@ contains
                         call set_euclid_slot(calc, 1, observed, ctfparms, sigma2, BANDS(:,iband))
                     endif
                     call calc%pose_normal_terms(1, .true., 1, candidate, candidate_shift, objective, gradient, hessian)
-                    call calc%pose_normal_terms_full_disk(1, .true., 1, candidate, candidate_shift, reference_objective, &
+                    call pose_normal_terms_full_disk(calc, 1, .true., 1, candidate, candidate_shift, reference_objective, &
                         &reference_gradient, reference_hessian)
                     call calc%shift_normal_terms(1, .true., 1, candidate, candidate_shift, shift_objective, &
                         &shift_gradient, shift_hessian)
-                    call calc%shift_normal_terms_full_disk(1, .true., 1, candidate, candidate_shift, &
+                    call shift_normal_terms_full_disk(calc, 1, .true., 1, candidate, candidate_shift, &
                         &reference_shift_objective, reference_shift_gradient, reference_shift_hessian)
                     objective_error = max(objective_error, abs(objective - reference_objective)/abs(reference_objective), &
                         &abs(shift_objective - reference_shift_objective)/abs(reference_shift_objective))
@@ -3357,5 +3358,307 @@ contains
             call del_file(sigma2_state_records_path(path, g, 1, 1))
         end do
     end subroutine remove_sigma2_files
+
+    ! ===== REFERENCE KERNELS =====
+
+    ! pose_normal_terms in double precision over the half plane of the slot's band (every summand is Hermitian
+    ! between Friedel mates): the reference of pose_normal_terms_sp and pose_normal_terms_cc_sp. NaN objective
+    ! when a correlation is undefined
+    subroutine pose_normal_terms_dp( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, iptcl
+        logical,            intent(in)  :: iseven
+        real(dp),           intent(in)  :: rotmat(3,3), shift(2)
+        real(dp),           intent(out) :: objective, gradient(5), hessian(5,5)
+        real(dp), optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):self%ptcls(iptcl)%kfromto(2))
+        complex(dp) :: eh(0:self%ptcls(iptcl)%kfromto(2)), ek(-self%ptcls(iptcl)%kfromto(2):self%ptcls(iptcl)%kfromto(2))
+        complex     :: val, dval(3)
+        complex(dp) :: wp, model, particle, residual, xm, jacobian(3)
+        real(sp)    :: loc(3)
+        real(dp)    :: row1(3), row2(3), fh, fk, fw, m2, q, u(3), l(3), r2, dc_residual
+        real(dp)    :: prediction_power, cross_real, weighted_power, weighted_cross, model_gradient(5)
+        integer     :: a, b, h, k, kto, ihalf, shell
+        logical     :: inside, l_euclid, l_shells
+        call self%check_eval_args(state, iseven, iptcl)
+        ihalf = self%ref_index(iseven)
+        associate( p => self%ptcls(iptcl), cmat => self%refs(ihalf,state)%cmat )
+            kto      = p%kfromto(2)
+            l_euclid = p%objfun == OBJFUN_EUCLID
+            l_shells = present(shell_residual) .and. l_euclid
+            if( present(shell_residual) ) shell_residual = 0._dp
+            call self%shift_phase_tables(shift, eh, ek)
+            ! the padded rotation rows: pixel (h,k) samples h*row1 + k*row2
+            row1 = real(self%padf, dp)*rotmat(1,:)
+            row2 = real(self%padf, dp)*rotmat(2,:)
+            objective        = 0._dp
+            gradient         = 0._dp
+            hessian          = 0._dp
+            prediction_power = 0._dp
+            cross_real       = 0._dp
+            weighted_power   = 0._dp
+            weighted_cross   = 0._dp
+            model_gradient   = 0._dp
+            do k = -kto, kto
+                fk = 2._dp*real(PI, dp)*real(k, dp)/real(self%box, dp)
+                ! the half plane: h > 0, and h = 0 for k > 0; the DC pixel is added once below
+                do h = merge(0, 1, k > 0), kto
+                    shell = self%shells(h,k)
+                    if( shell < p%kfromto(1) .or. shell > kto ) cycle
+                    loc = real(real(h, dp)*row1 + real(k, dp)*row2, sp)
+                    call self%gather(cmat, loc, val, dval, inside)
+                    if( .not. inside ) THROW_HARD('cartft_calc gather location outside the wrap table')
+                    wp       = eh(h)*ek(k)*real(p%transfer(h,k), dp)
+                    model    = wp*cmplx(val, kind=dp)
+                    particle = cmplx(p%observed(h,k), kind=dp)
+                    ! the rotation Jacobians, the derivative along loc x e_a: wp (dV x loc)
+                    l = real(loc, dp)
+                    jacobian(1) = wp*(cmplx(dval(2), kind=dp)*l(3) - cmplx(dval(3), kind=dp)*l(2))
+                    jacobian(2) = wp*(cmplx(dval(3), kind=dp)*l(1) - cmplx(dval(1), kind=dp)*l(3))
+                    jacobian(3) = wp*(cmplx(dval(1), kind=dp)*l(2) - cmplx(dval(2), kind=dp)*l(1))
+                    fh = 2._dp*real(PI, dp)*real(h, dp)/real(self%box, dp)
+                    fw = fh*fh + fk*fk
+                    m2 = real(conjg(model)*model, dp)
+                    xm = conjg(particle)*model
+                    q  = aimag(xm)
+                    do a = 1, 3
+                        u(a) = aimag(conjg(jacobian(a))*model)
+                    end do
+                    weighted_power = weighted_power + fw*m2
+                    weighted_cross = weighted_cross + fw*real(xm, dp)
+                    ! a shift Jacobian is i f model: its gradient terms are -+ f Im(conj(X) M), and
+                    ! model_gradient has no shift component
+                    if( l_euclid )then
+                        residual  = model - particle
+                        r2        = real(conjg(residual)*residual, dp)
+                        objective = objective + r2
+                        if( l_shells ) shell_residual(shell) = shell_residual(shell) + r2
+                        do a = 1, 3
+                            gradient(a) = gradient(a) + real(conjg(jacobian(a))*residual, dp)
+                        end do
+                        gradient(4) = gradient(4) + fh*q
+                        gradient(5) = gradient(5) + fk*q
+                    else
+                        prediction_power = prediction_power + m2
+                        cross_real       = cross_real + real(xm, dp)
+                        do a = 1, 3
+                            gradient(a)       = gradient(a)       + real(conjg(particle)*jacobian(a), dp)
+                            model_gradient(a) = model_gradient(a) + real(conjg(model)*jacobian(a), dp)
+                        end do
+                        gradient(4) = gradient(4) - fh*q
+                        gradient(5) = gradient(5) - fk*q
+                    endif
+                    ! the 15 distinct entries; rotation-shift entries are -f Im(conj(J_a) M)
+                    do a = 1, 3
+                        do b = a, 3
+                            hessian(a,b) = hessian(a,b) + real(conjg(jacobian(a))*jacobian(b), dp)
+                        end do
+                        hessian(a,4) = hessian(a,4) - fh*u(a)
+                        hessian(a,5) = hessian(a,5) - fk*u(a)
+                    end do
+                    hessian(4,4) = hessian(4,4) + fh*fh*m2
+                    hessian(4,5) = hessian(4,5) + fh*fk*m2
+                    hessian(5,5) = hessian(5,5) + fk*fk*m2
+                end do
+            end do
+            ! each half-plane pixel stands for its Friedel mate as well
+            objective        = 2._dp*objective
+            gradient         = 2._dp*gradient
+            hessian          = 2._dp*hessian
+            prediction_power = 2._dp*prediction_power
+            cross_real       = 2._dp*cross_real
+            weighted_power   = 2._dp*weighted_power
+            weighted_cross   = 2._dp*weighted_cross
+            model_gradient   = 2._dp*model_gradient
+            if( l_shells ) shell_residual = 2._dp*shell_residual
+            if( p%kfromto(1) == 0 )then
+                call add_dc_pixel(self, p, cmat, l_euclid, objective, prediction_power, cross_real, dc_residual)
+                if( l_shells ) shell_residual(0) = shell_residual(0) + dc_residual
+            endif
+            do a = 2, 5
+                do b = 1, a - 1
+                    hessian(a,b) = hessian(b,a)
+                end do
+            end do
+            if( l_euclid )then
+                call finalize_euclid_normal_terms(p%power, weighted_power, weighted_cross, objective, gradient, hessian)
+            else
+                call finalize_cc_normal_terms(p%power, prediction_power, cross_real, weighted_power, &
+                    &weighted_cross, model_gradient, objective, gradient, hessian)
+            endif
+        end associate
+    end subroutine pose_normal_terms_dp
+
+    ! shift_normal_terms as it was before the half-plane kernel:
+    ! the full disk, kept as the reference the tests compare the kernel with.
+    subroutine shift_normal_terms_full_disk( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, iptcl
+        logical,            intent(in)  :: iseven
+        real(dp),           intent(in)  :: rotmat(3,3), shift(2)
+        real(dp),           intent(out) :: objective, gradient(2), hessian(2,2)
+        complex     :: val, dval(3), phase
+        complex(dp) :: model, particle, residual, jacobian(2)
+        real(sp)    :: loc(3)
+        real(dp)    :: l_arg, frequency(2), particle_power, prediction_power, cross_real
+        real(dp)    :: frequency_weight, weighted_power, weighted_cross
+        real(dp)    :: model_gradient(2)
+        integer     :: axis, h, jaxis, k, ihalf, objfun, shell
+        logical     :: inside
+        call self%check_eval_args(state, iseven, iptcl)
+        ihalf = self%ref_index(iseven)
+        associate( p => self%ptcls(iptcl), cmat => self%refs(ihalf,state)%cmat )
+            objfun           = p%objfun
+            objective        = 0._dp
+            gradient         = 0._dp
+            hessian          = 0._dp
+            particle_power   = 0._dp
+            prediction_power = 0._dp
+            cross_real       = 0._dp
+            weighted_power   = 0._dp
+            weighted_cross   = 0._dp
+            model_gradient   = 0._dp
+            do k = self%lims2(2,1), self%lims2(2,2)
+                do h = self%lims2(1,1), self%lims2(1,2)
+                    shell = self%shells(h,k)
+                    if( shell < p%kfromto(1) .or. shell > p%kfromto(2) ) cycle
+                    loc = real(self%padf, sp)*real(matmul(real([h, k, 0], dp), rotmat), sp)
+                    call self%gather(cmat, loc, val, dval, inside)
+                    if( .not. inside ) THROW_HARD('cartft_calc gather location outside the wrap table')
+                    l_arg = 2._dp*real(PI, dp)*(real(h, dp)*shift(1) + real(k, dp)*shift(2))/real(self%box, dp)
+                    phase = cmplx(cos(l_arg), sin(l_arg), kind=sp)
+                    model = cmplx(phase*val, kind=dp)
+                    model = model*cmplx(p%transfer(h,k), kind=dp)
+                    particle  = cmplx(p%observed(h,k), kind=dp)
+                    residual  = model - particle
+                    frequency = 2._dp*real(PI, dp)*real([h, k], dp)/real(self%box, dp)
+                    frequency_weight = dot_product(frequency, frequency)
+                    jacobian  = cmplx(0._dp, frequency, kind=dp)*model
+                    select case(objfun)
+                        case(OBJFUN_EUCLID)
+                            objective = objective + real(conjg(residual)*residual, dp)
+                            weighted_power = weighted_power + frequency_weight*real(conjg(model)*model, dp)
+                            weighted_cross = weighted_cross + frequency_weight*real(conjg(particle)*model, dp)
+                            do axis = 1, 2
+                                gradient(axis) = gradient(axis) + real(conjg(jacobian(axis))*residual, dp)
+                                do jaxis = 1, 2
+                                    hessian(axis,jaxis) = hessian(axis,jaxis) + real(conjg(jacobian(axis))*jacobian(jaxis), dp)
+                                end do
+                            end do
+                        case(OBJFUN_CC)
+                            particle_power   = particle_power   + real(conjg(particle)*particle, dp)
+                            prediction_power = prediction_power + real(conjg(model)*model, dp)
+                            cross_real       = cross_real       + real(conjg(particle)*model, dp)
+                            weighted_power   = weighted_power   + frequency_weight*real(conjg(model)*model, dp)
+                            weighted_cross   = weighted_cross   + frequency_weight*real(conjg(particle)*model, dp)
+                            do axis = 1, 2
+                                gradient(axis)       = gradient(axis)       + real(conjg(particle)*jacobian(axis), dp)
+                                model_gradient(axis) = model_gradient(axis) + real(conjg(model)*jacobian(axis), dp)
+                                do jaxis = 1, 2
+                                    hessian(axis,jaxis) = hessian(axis,jaxis) + real(conjg(jacobian(axis))*jacobian(jaxis), dp)
+                                end do
+                            end do
+                    end select
+                end do
+            end do
+            select case(objfun)
+                case(OBJFUN_EUCLID)
+                    call finalize_euclid_normal_terms(p%power, weighted_power, weighted_cross, objective, gradient, hessian)
+                case(OBJFUN_CC)
+                    call finalize_cc_normal_terms(particle_power, prediction_power, cross_real, weighted_power, &
+                        &weighted_cross, model_gradient, objective, gradient, hessian)
+            end select
+        end associate
+    end subroutine shift_normal_terms_full_disk
+
+    ! pose_normal_terms as it was before the half-plane kernel:
+    ! the full disk, kept as the reference the tests compare the kernel with.
+    subroutine pose_normal_terms_full_disk( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, iptcl
+        logical,            intent(in)  :: iseven
+        real(dp),           intent(in)  :: rotmat(3,3), shift(2)
+        real(dp),           intent(out) :: objective, gradient(5), hessian(5,5)
+        complex     :: val, dval(3), phase
+        complex(dp) :: weighted_phase, model, particle, residual, jacobian(5)
+        real(sp)    :: loc(3)
+        real(dp)    :: l_arg, dloc(3,3), frequency(2)
+        real(dp)    :: particle_power, prediction_power, cross_real
+        real(dp)    :: frequency_weight, weighted_power, weighted_cross
+        real(dp)    :: model_gradient(5)
+        integer     :: axis, h, jaxis, k, ihalf, objfun, shell
+        logical     :: inside
+        call self%check_eval_args(state, iseven, iptcl)
+        ihalf = self%ref_index(iseven)
+        associate( p => self%ptcls(iptcl), cmat => self%refs(ihalf,state)%cmat )
+            objfun           = p%objfun
+            objective        = 0._dp
+            gradient         = 0._dp
+            hessian          = 0._dp
+            particle_power   = 0._dp
+            prediction_power = 0._dp
+            cross_real       = 0._dp
+            weighted_power   = 0._dp
+            weighted_cross   = 0._dp
+            model_gradient   = 0._dp
+            do k = self%lims2(2,1), self%lims2(2,2)
+                do h = self%lims2(1,1), self%lims2(1,2)
+                    shell = self%shells(h,k)
+                    if( shell < p%kfromto(1) .or. shell > p%kfromto(2) ) cycle
+                    loc = real(self%padf, sp)*real(matmul(real([h, k, 0], dp), rotmat), sp)
+                    call self%gather(cmat, loc, val, dval, inside)
+                    if( .not. inside ) THROW_HARD('cartft_calc gather location outside the wrap table')
+                    ! columns are loc x e1, loc x e2 and loc x e3
+                    dloc(:,1) = [0._dp, real(loc(3), dp), -real(loc(2), dp)]
+                    dloc(:,2) = [-real(loc(3), dp), 0._dp, real(loc(1), dp)]
+                    dloc(:,3) = [real(loc(2), dp), -real(loc(1), dp), 0._dp]
+                    l_arg = 2._dp*real(PI, dp)*(real(h, dp)*shift(1) + real(k, dp)*shift(2))/real(self%box, dp)
+                    phase = cmplx(cos(l_arg), sin(l_arg), kind=sp)
+                    weighted_phase = cmplx(phase, kind=dp)
+                    weighted_phase = weighted_phase*cmplx(p%transfer(h,k), kind=dp)
+                    model    = weighted_phase*cmplx(val, kind=dp)
+                    particle = cmplx(p%observed(h,k), kind=dp)
+                    residual = model - particle
+                    do axis = 1, 3
+                        jacobian(axis) = weighted_phase*sum(cmplx(dval, kind=dp)*dloc(:,axis))
+                    end do
+                    frequency     = 2._dp*real(PI, dp)*real([h, k], dp)/real(self%box, dp)
+                    frequency_weight = dot_product(frequency, frequency)
+                    jacobian(4:5) = cmplx(0._dp, frequency, kind=dp)*model
+                    select case(objfun)
+                        case(OBJFUN_EUCLID)
+                            objective = objective + real(conjg(residual)*residual, dp)
+                            weighted_power = weighted_power + frequency_weight*real(conjg(model)*model, dp)
+                            weighted_cross = weighted_cross + frequency_weight*real(conjg(particle)*model, dp)
+                            do axis = 1, 5
+                                gradient(axis) = gradient(axis) + real(conjg(jacobian(axis))*residual, dp)
+                                do jaxis = 1, 5
+                                    hessian(axis,jaxis) = hessian(axis,jaxis) + real(conjg(jacobian(axis))*jacobian(jaxis), dp)
+                                end do
+                            end do
+                        case(OBJFUN_CC)
+                            particle_power   = particle_power   + real(conjg(particle)*particle, dp)
+                            prediction_power = prediction_power + real(conjg(model)*model, dp)
+                            cross_real       = cross_real       + real(conjg(particle)*model, dp)
+                            weighted_power   = weighted_power   + frequency_weight*real(conjg(model)*model, dp)
+                            weighted_cross   = weighted_cross   + frequency_weight*real(conjg(particle)*model, dp)
+                            do axis = 1, 5
+                                gradient(axis)       = gradient(axis)       + real(conjg(particle)*jacobian(axis), dp)
+                                model_gradient(axis) = model_gradient(axis) + real(conjg(model)*jacobian(axis), dp)
+                                do jaxis = 1, 5
+                                    hessian(axis,jaxis) = hessian(axis,jaxis) + real(conjg(jacobian(axis))*jacobian(jaxis), dp)
+                                end do
+                            end do
+                    end select
+                end do
+            end do
+            select case(objfun)
+                case(OBJFUN_EUCLID)
+                    call finalize_euclid_normal_terms(p%power, weighted_power, weighted_cross, objective, gradient, hessian)
+                case(OBJFUN_CC)
+                    call finalize_cc_normal_terms(particle_power, prediction_power, cross_real, weighted_power, &
+                        &weighted_cross, model_gradient, objective, gradient, hessian)
+            end select
+        end associate
+    end subroutine pose_normal_terms_full_disk
 
 end submodule simple_cartft_calc_tester

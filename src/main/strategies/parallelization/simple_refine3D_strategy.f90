@@ -26,6 +26,7 @@ use simple_syslib,              only: get_peak_rss_bytes
 use simple_strategy3D_cont,     only: check_cont_seeds
 use simple_refine3D_startup,    only: refine3D_startup
 use simple_string_utils,        only: log_item
+use simple_gpu_open,            only: parts_mlx_key
 use simple_gpu_traffic,         only: gpu_traffic
 use simple_projector_device,    only: projector_device
 implicit none
@@ -1062,8 +1063,9 @@ contains
     ! has one; none on the CPU route, where no call of the GPU library is made. A required route that cannot be
     ! had stops. traffic must live until close_model_projector.
     subroutine open_model_projector( params, traffic, device )
-        use simple_compute_route,            only: compute_route, gpu_route_built
-        use simple_gpu_device,               only: gpu_device
+        use simple_compute_route,            only: compute_route
+        use simple_gpu_budget,               only: gpu_budget
+        use simple_gpu_open,                 only: open_gpu_route
         use simple_projector_device,         only: PROJECTOR_DEVICE_TILE_BYTES
         use simple_projector_device_factory, only: make_projector_device
         type(parameters),                     intent(in)    :: params
@@ -1071,27 +1073,23 @@ contains
         class(projector_device), allocatable, intent(out)   :: device
         character(len=:), allocatable :: message
         type(compute_route) :: route
-        type(gpu_device)    :: gpu
+        type(gpu_budget)    :: budget
         integer             :: status
         call traffic%new
-        call route%new(trim(params%mlx), gpu_route_built())
-        if( route%needs_look() )then
-            if( params%l_cart_refine )then
-                call route%no_gpu_form('a Cartesian pass''s model')
-            else
-                call gpu%new
-                ! the projection on the device is one custom kernel
-                call route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
-                if( route%on_gpu() )then
-                    call make_projector_device(KBWINSZ, KBALPHA, PROJECTOR_DEVICE_TILE_BYTES, gpu%largest_buffer_bytes(),&
-                        &traffic, device, status, message)
-                    if( status /= 0 ) call route%fall_back(message)
-                endif
-                call gpu%kill
-            endif
+        ! the master projects alone: no part shares the device then; the projection is one custom kernel
+        if( params%l_cart_refine )then
+            call open_gpu_route(params%mlx, .true., 1, route, budget, traffic, no_form='a Cartesian pass''s model')
+        else
+            call open_gpu_route(params%mlx, .true., 1, route, budget, traffic)
+        endif
+        if( route%on_gpu() )then
+            call make_projector_device(KBWINSZ, KBALPHA, PROJECTOR_DEVICE_TILE_BYTES, budget%largest_buffer(), traffic,&
+                &device, status, message)
+            if( status /= 0 ) call route%fall_back(message)
         endif
         if( route%refused() ) THROW_HARD(route%why())
         write(logfhandle,'(A)') '>>> REPROJECTION COMPUTE ROUTE '//route%describe()
+        call budget%kill
         call route%kill
     end subroutine open_model_projector
 
@@ -1636,7 +1634,7 @@ contains
     ! ======================================================================
 
     subroutine distr_initialize(self, params, build, cline)
-        use simple_exec_helpers,            only: set_master_num_threads
+        use simple_master_layout,           only: set_master_threads
         use simple_rec3D_strategy,          only: run_rec3D
         use simple_matcher_smpl_and_lplims, only: adopt_run_seed
         use simple_eul_prob_tab_utils,      only: start_shift_state
@@ -1652,7 +1650,7 @@ contains
         logical          :: fall_over, vol_defined
         character(len=8) :: recorded
         ! deal with #threads for the master process
-        call set_master_num_threads(self%nthr_master, string('REFINE3D'))
+        call set_master_threads(cline, 'REFINE3D', self%nthr_master)
         ! Local options / flags
         self%l_multistates = cline%defined('nstates')
         ! init project
@@ -1835,6 +1833,12 @@ contains
         ! prepare job description
         call cline%gen_job_descr(self%job_descr)
         call self%job_descr%set('prg', 'refine3D')
+        ! one route for every part, decided here: a part receives yes or no, never auto
+        if( allocated(self%plan) )then
+            call self%job_descr%set('mlx', parts_mlx_key(params%mlx, planned_gpu=self%plan%on_gpu()))
+        else
+            call self%job_descr%set('mlx', parts_mlx_key(params%mlx))
+        endif
         ! Keep consistent iteration counters
         if( .not.cline%defined('extr_iter') ) params%extr_iter = params%startit
         call start_trail_store(self, params)
@@ -1866,7 +1870,8 @@ contains
         params%nthr    = self%plan%lane_threads()
         ! the team decided here is the thread count from now on
         params%l_nthr_absent = .false.
-        ! every part runs one route: the key as given on the GPU, no otherwise
+        ! a plan without a GPU lane is the CPU route for the master and its children too; the parts' key is set with
+        ! their job description
         if( .not. self%plan%on_gpu() ) params%mlx = 'no'
         call cline%set('nparts',  params%nparts)
         call cline%set('ncunits', params%ncunits)
@@ -2040,7 +2045,7 @@ contains
         if( l_followup ) call job_descr_pass%set('volrec', 'no')
         call mem_report('wait.begin', boundary=.true., sample=smp)
         iter_peak = max(iter_peak, smp%interval)
-        call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), array=L_USE_SLURM_ARR, extra_params=params)
+        call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), extra_params=params)
         call mem_report('wait.end.merge.begin', boundary=.true., sample=smp)
         iter_peak = max(iter_peak, smp%interval)
         ! the parts' readouts of the probabilistic assignment, merged in part order and reported as the owner's
@@ -2067,7 +2072,7 @@ contains
             call mem_report('followup.wait.begin', boundary=.true., sample=smp)
             iter_peak = max(iter_peak, smp%interval)
             call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), &
-                &array=L_USE_SLURM_ARR, extra_params=params)
+                &extra_params=params)
             call mem_report('followup.wait.end.merge.begin', boundary=.true., sample=smp)
             iter_peak = max(iter_peak, smp%interval)
             call build%spproj%merge_algndocs(params%nptcls, params%nparts, params%oritype, ALGN_FBODY, write=.false.)
@@ -2099,7 +2104,7 @@ contains
                     call assemble_refine3D_rec(cline, params, build, write=.false., trail_store=self%trail_store)
                     call mem_report('assembly.end', boundary=.true., sample=smp)
                     iter_peak = max(iter_peak, smp%interval)
-                    call report_rec_master_phase(params, t_recphase, rec3D_master_nthr(params, self%nthr_master))
+                    call report_rec_master_phase(params, t_recphase, rec3D_master_nthr(params))
                     if( trim(params%volrec).eq.'yes' )then
                         ! rename & add volumes to project & update job_descr
                         call get_state_pops(params, build, state_pops)
@@ -2234,26 +2239,25 @@ contains
         endif
         call mem_report('iteration.end', boundary=.true., sample=smp)
         iter_peak = max(iter_peak, smp%interval)
-        call write_master_resources(params, self%nthr_master, iter_held, iter_peak, measured_kind(smp, .false.))
+        call write_master_resources(params, iter_held, iter_peak, measured_kind(smp, .false.))
         if( L_BENCH_GLOB ) self%bench%rt_tot = toc(self%bench%t_tot)
     end subroutine distr_execute_iteration
 
     ! the master's RESOURCES record of an iteration: its demand beside the largest interval peak of its phases
-    subroutine write_master_resources( params, nthr_master, held, peak, kind )
+    subroutine write_master_resources( params, held, peak, kind )
         use simple_refine3D_demand,  only: refine3D_master_demand
         use simple_resource_records, only: write_resources_record
         use simple_resource_demand,  only: demand
         use simple_defs_resources,   only: RES_SAFETY_MASTER
         use simple_compute_route,    only: gpu_route_built
         type(parameters), intent(in) :: params
-        integer,          intent(in) :: nthr_master
         integer(int64),   intent(in) :: held, peak
         character(len=*), intent(in) :: kind
         type(demand) :: d
         logical      :: l_gpu
         l_gpu = trim(params%mlx) /= 'no' .and. gpu_route_built()
         call refine3D_master_demand(params, params%nptcls, l_gpu, params%l_trail_rec, max(0_int64, held), d)
-        call write_resources_record(d, params%which_iter, params%nptcls, rec3D_master_nthr(params, nthr_master), &
+        call write_resources_record(d, params%which_iter, params%nptcls, rec3D_master_nthr(params), &
             &trim(params%refine)//'/'//int2str(params%box_crop), peak, kind, RES_SAFETY_MASTER, -1_int64, -1_int64)
         call d%kill
     end subroutine write_master_resources

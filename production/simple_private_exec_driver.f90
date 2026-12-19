@@ -5,8 +5,7 @@ use simple_syslib,         only: redirect_stdout_stderr, restore_stdout_stderr
 use simple_memory_monitor, only: mem_monitor_init, mem_monitor_finish
 implicit none
 private
-public :: run_private_exec_from_command_line, run_private_exec_line, run_coarray_direct, run_coarray_smoke
-public :: run_resident_lane
+public :: run_private_exec_from_command_line, run_private_exec_line, run_resident_lane
 #include "simple_local_flags.inc"
 
 logical, save :: private_exec_ui_ready = .false.
@@ -23,7 +22,6 @@ contains
         t0 = tic()
         call get_command_argument(1, xarg, cmdlen, cmdstat)
         if( cmdstat /= 0 ) call cmdline_err(cmdstat, cmdlen, xarg, 0)
-        if( trim(xarg) == '--coarray' ) THROW_HARD('run_private_exec_from_command_line cannot dispatch --coarray')
         pos = index(xarg, '=')
         call cmdline_err(cmdstat, cmdlen, xarg, pos)
         prg = xarg(pos+1:)
@@ -104,105 +102,6 @@ contains
         call release_gpu_cache(gpu_active, gpu_cached)
         status = RESIDENT_JOB_OK
     end subroutine run_resident_job
-
-    ! Coarray backend entry point. Each image executes its assigned private
-    ! command lines in-process while redirecting stdout/stderr per partition.
-    subroutine run_coarray_direct
-#ifdef USE_COARRAYS
-        character(len=XLONGSTRLEN), allocatable :: part_job_args(:)
-        logical,                    allocatable :: part_finished(:)
-        character(len=XLONGSTRLEN) :: part_log
-        integer                    :: nargs, nparts_run, from_part, to_part, part_log_width
-        integer                    :: iarg, ipart, part_job_ind, argstat, arglen
-        nargs = command_argument_count()
-        if( nargs < 4 )then
-            THROW_HARD('Usage: simple_private_exec --coarray <from_part> <to_part> <part_job_args...>')
-        endif
-        call parse_coarray_int_arg(2, from_part, 'from_part')
-        call parse_coarray_int_arg(3, to_part,   'to_part')
-        if( from_part < 1 .or. to_part < from_part )then
-            THROW_HARD('Invalid coarray partition range')
-        endif
-        nparts_run = to_part - from_part + 1
-        if( nargs /= 3 + nparts_run )then
-            THROW_HARD('simple_private_exec --coarray received wrong number of partition job arguments')
-        endif
-        part_log_width = len(int2str(to_part))
-        allocate(part_job_args(nparts_run), part_finished(from_part:to_part))
-        part_finished = .false.
-        do iarg = 1, nparts_run
-            call get_command_argument(3 + iarg, part_job_args(iarg), arglen, argstat)
-            if( argstat /= 0 )then
-                THROW_HARD('could not read coarray partition job argument for part '//int2str(from_part + iarg - 1))
-            endif
-            if( len_trim(part_job_args(iarg)) == 0 )then
-                THROW_HARD('empty coarray partition job argument for part '//int2str(from_part + iarg - 1))
-            endif
-        end do
-        do ipart = from_part + this_image() - 1, to_part, num_images()
-            part_job_ind = ipart - from_part + 1
-            part_log     = 'simple_private_exec_coarray_part_'//int2str_pad(ipart, part_log_width)//'.out'
-            call run_private_exec_line(trim(part_job_args(part_job_ind)), trim(part_log))
-            call declare_coarray_part_finished(ipart, from_part, to_part, part_finished)
-        end do
-        call sync_coarray_part_completion(from_part, to_part, part_finished)
-#else
-        THROW_HARD('simple_private_exec --coarray requires a USE_COARRAYS build')
-#endif
-    end subroutine run_coarray_direct
-
-    ! Minimal launcher check that deliberately avoids remote coarray access.
-    subroutine run_coarray_smoke
-#ifdef USE_COARRAYS
-        integer :: syncstat
-        if( num_images() /= 2 ) error stop 'coarray smoke requires exactly two images'
-        sync all(stat=syncstat)
-        if( syncstat /= 0 ) error stop 'coarray smoke initial sync failed'
-        if( this_image() == 1 ) write(*,'(A)') 'PASS: coarray two-image synchronization'
-        sync all(stat=syncstat)
-        if( syncstat /= 0 ) error stop 'coarray smoke final sync failed'
-#else
-        error stop 'coarray smoke requires a USE_COARRAYS build'
-#endif
-    end subroutine run_coarray_smoke
-
-#ifdef USE_COARRAYS
-    subroutine declare_coarray_part_finished( ipart, from_part, to_part, part_finished )
-        integer, intent(in)    :: ipart, from_part, to_part
-        logical, intent(inout) :: part_finished(from_part:to_part)
-        if( ipart < from_part .or. ipart > to_part )then
-            THROW_HARD('coarray completion declaration outside partition range')
-        endif
-        part_finished(ipart) = .true.
-    end subroutine declare_coarray_part_finished
-
-    subroutine sync_coarray_part_completion( from_part, to_part, part_finished )
-        integer, intent(in) :: from_part, to_part
-        logical, intent(in) :: part_finished(from_part:to_part)
-        integer :: ipart, syncstat
-        do ipart = from_part + this_image() - 1, to_part, num_images()
-            if( .not. part_finished(ipart) )then
-                THROW_HARD('coarray image did not declare completion for part '//int2str(ipart))
-            endif
-        end do
-        sync all(stat=syncstat)
-        if( syncstat /= 0 ) THROW_HARD('simple_private_exec coarray sync failed with stat='//int2str(syncstat))
-    end subroutine sync_coarray_part_completion
-
-    subroutine parse_coarray_int_arg( iarg, val, name )
-        integer,          intent(in)  :: iarg
-        integer,          intent(out) :: val
-        character(len=*), intent(in)  :: name
-        character(len=XLONGSTRLEN) :: raw
-        integer                    :: parse_stat
-        call get_command_argument(iarg, raw)
-        read(raw,*,iostat=parse_stat) val
-        if( parse_stat /= 0 )then
-            THROW_HARD('Invalid coarray '//trim(name)//' argument: '//trim(raw))
-        endif
-    end subroutine parse_coarray_int_arg
-
-#endif
 
     subroutine ensure_private_exec_ui
         if( private_exec_ui_ready ) return

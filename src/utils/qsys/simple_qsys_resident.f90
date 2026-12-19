@@ -39,7 +39,6 @@ type :: resident_slot
     logical                       :: l_reaped   = .false.
     type(framed_pipe)             :: chan
     character(len=:), allocatable :: log                  ! the log of the part it runs
-    character(len=:), allocatable :: kind                 ! 'gpu', 'cpu' (its parts take the CPU route) or blank
 end type resident_slot
 
 ! a DONE accepted or a lane failed, waiting to be returned by wait_event
@@ -54,7 +53,7 @@ type :: qsys_resident
     type(resident_slot),  allocatable :: slots(:)
     type(resident_event), allocatable :: events(:)
     type(string),         allocatable :: argv(:)
-    integer,              allocatable :: lane_nthr(:)
+    integer                           :: nthr      = 0 ! threads of every lane's parts, 0: as described
     integer(int64)                    :: npasses   = 0_int64
     integer                           :: nrejected = 0
     character(len=:),     allocatable :: failure
@@ -63,17 +62,15 @@ type :: qsys_resident
     procedure          :: new
     procedure          :: get_nlanes
     procedure          :: get_lane_pid
-    procedure          :: get_lane_nthr
-    procedure          :: get_lane_kind
-    procedure          :: get_lane_route
+    procedure          :: get_nthr
     procedure          :: is_idle
     procedure          :: get_nbusy
     procedure          :: next_pass_id
     procedure          :: dispatch
     procedure          :: wait_event
     procedure          :: get_failure
-    procedure          :: get_nrejected
-    procedure          :: get_lane_exit
+    procedure, private :: get_nrejected
+    procedure, private :: get_lane_exit
     procedure          :: terminate
     procedure          :: stop
     procedure          :: kill => kill_pool
@@ -105,31 +102,26 @@ end interface
 
 contains
 
-    ! starts nlanes lanes running argv with '--resident <lane> <this pid>' appended, unmasked, each of its lane_kinds
-    ! ('gpu', 'cpu' or blank), and waits for their READY; ok is .false. (every lane stopped, the reason in
-    ! get_failure) when one could not start or announce itself
-    subroutine new( self, argv, nlanes, ok, lane_nthr, ready_timeout_ms, lane_kinds )
-        class(qsys_resident),    intent(inout) :: self
-        class(string),           intent(in)    :: argv(:)
-        integer,                 intent(in)    :: nlanes
-        logical,                 intent(out)   :: ok
-        integer,       optional, intent(in)    :: lane_nthr(:)
-        integer,       optional, intent(in)    :: ready_timeout_ms
-        class(string), optional, intent(in)    :: lane_kinds(:)
+    ! starts nlanes lanes running argv with '--resident <lane> <this pid>' appended, unmasked, whose parts run nthr
+    ! threads each (0 or absent: as described), and waits for their READY; ok is .false. (every lane stopped, the
+    ! reason in get_failure) when one could not start or announce itself
+    subroutine new( self, argv, nlanes, ok, nthr, ready_timeout_ms )
+        class(qsys_resident), intent(inout) :: self
+        class(string),        intent(in)    :: argv(:)
+        integer,              intent(in)    :: nlanes
+        logical,              intent(out)   :: ok
+        integer, optional,    intent(in)    :: nthr
+        integer, optional,    intent(in)    :: ready_timeout_ms
         integer :: i, timeout_ms
         call self%kill()
         ok = .false.
-        allocate(self%slots(nlanes), self%events(0), self%lane_nthr(nlanes))
+        allocate(self%slots(nlanes), self%events(0))
         allocate(self%argv(size(argv)))
         do i = 1, size(argv)
             self%argv(i) = argv(i)
         enddo
-        self%lane_nthr = 0
-        if( present(lane_nthr) ) self%lane_nthr = lane_nthr(1:nlanes)
-        do i = 1, nlanes
-            self%slots(i)%kind = ''
-            if( present(lane_kinds) ) self%slots(i)%kind = trim(lane_kinds(i)%to_char())
-        enddo
+        self%nthr = 0
+        if( present(nthr) ) self%nthr = max(0, nthr)
         self%failure   = ''
         self%existence = .true.
         if( nlanes < 1 .or. size(argv) < 1 )then
@@ -160,30 +152,11 @@ contains
         get_lane_pid = self%slots(ilane)%pid
     end function get_lane_pid
 
-    ! the threads of lane ilane's parts, 0 where the job description decides
-    integer function get_lane_nthr( self, ilane )
+    ! the threads of every lane's parts, 0 where the job description decides
+    integer function get_nthr( self )
         class(qsys_resident), intent(in) :: self
-        integer,              intent(in) :: ilane
-        get_lane_nthr = self%lane_nthr(ilane)
-    end function get_lane_nthr
-
-    ! lane ilane's kind: 'gpu', 'cpu' or blank (its parts as described)
-    function get_lane_kind( self, ilane ) result( kind )
-        class(qsys_resident), intent(in) :: self
-        integer,              intent(in) :: ilane
-        character(len=:), allocatable :: kind
-        kind = self%slots(ilane)%kind
-    end function get_lane_kind
-
-    ! the GPU route of lane ilane's parts: 'no' on a CPU lane, which never speaks to the GPU library; blank (as
-    ! described) otherwise
-    function get_lane_route( self, ilane ) result( route )
-        class(qsys_resident), intent(in) :: self
-        integer,              intent(in) :: ilane
-        character(len=:), allocatable :: route
-        route = ''
-        if( self%slots(ilane)%kind == 'cpu' ) route = 'no'
-    end function get_lane_route
+        get_nthr = self%nthr
+    end function get_nthr
 
     logical function is_idle( self, ilane )
         class(qsys_resident), intent(in) :: self
@@ -362,9 +335,9 @@ contains
         if( allocated(self%slots)     ) deallocate(self%slots)
         if( allocated(self%events)    ) deallocate(self%events)
         if( allocated(self%argv)      ) deallocate(self%argv)
-        if( allocated(self%lane_nthr) ) deallocate(self%lane_nthr)
         if( allocated(self%failure)   ) deallocate(self%failure)
         self%npasses   = 0_int64
+        self%nthr      = 0
         self%nrejected = 0
         self%existence = .false.
     end subroutine kill_pool

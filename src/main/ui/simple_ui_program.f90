@@ -98,11 +98,9 @@ type :: ui_program
     procedure, private :: add_input_str
     procedure, private :: add_input_param
     generic            :: add_input => add_input_num, add_input_str, add_input_param
-    procedure          :: print_ui
     procedure          :: print_cmdline
     procedure          :: print_help
     procedure          :: create_json_entry
-    procedure          :: write2json
     procedure          :: get_name
     procedure          :: get_category
     procedure          :: get_display_name
@@ -492,60 +490,6 @@ contains
         endif
     end subroutine add_program_input_json
 
-    subroutine print_ui( self )
-        class(ui_program), intent(in) :: self
-        type(chash) :: ch
-        write(logfhandle,'(a)') ''
-        write(logfhandle,'(a)') '>>> PROGRAM INFO'
-        call ch%new(9)
-        call ch%push('name',         self%name%to_char())
-        call ch%push('category',     self%category%to_char())
-        call ch%push('category_name', self%category_display_name%to_char())
-        call ch%push('category_order', int2str(self%category_order))
-        call ch%push('display_name', self%display_name%to_char())
-        call ch%push('summary',     self%summary%to_char())
-        call ch%push('help',        self%help%to_char())
-        call ch%push('executable',  self%executable%to_char())
-        call ch%push('visibility',  trim(ui_visibility_name(self%visibility)))
-        call ch%print_key_val_pairs(logfhandle)
-        call ch%kill
-        if (.not. self%img_ios%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('IMAGE INPUT/OUTPUT',     C_UNDERLINED)
-            call print_param_list(self%img_ios)
-        endif
-        if (.not. self%file_ios%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('FILE INPUT/OUTPUT',      C_UNDERLINED)
-            call print_param_list(self%file_ios)
-        endif
-        if (.not. self%parm_ios%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('PARAMETER INPUT/OUTPUT', C_UNDERLINED)
-            call print_param_list(self%parm_ios)
-        endif
-        if (.not. self%srch_ctrls%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('SEARCH CONTROLS',        C_UNDERLINED)
-            call print_param_list(self%srch_ctrls)
-        endif
-        if (.not. self%filt_ctrls%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('FILTER CONTROLS',        C_UNDERLINED)
-            call print_param_list(self%filt_ctrls)
-        endif
-        if (.not. self%mask_ctrls%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('MASK CONTROLS',          C_UNDERLINED)
-            call print_param_list(self%mask_ctrls)
-        endif
-        if (.not. self%comp_ctrls%is_empty()) then
-            write(logfhandle,'(a)') ''
-            write(logfhandle,'(a)') format_str('COMPUTER CONTROLS',      C_UNDERLINED)
-            call print_param_list(self%comp_ctrls)
-        endif
-    end subroutine print_ui
-
     subroutine print_cmdline( self, defined_keys )
         class(ui_program),      intent(in) :: self
         type(string), optional, intent(in) :: defined_keys(:)
@@ -598,22 +542,6 @@ contains
         class(ui_program), intent(in) :: self
         write(logfhandle,'(a)') self%help%to_char()
     end subroutine print_help
-
-    subroutine write2json( self )
-        use json_module
-        class(ui_program), intent(in) :: self
-        type(json_value), pointer :: program_entry
-        type(json_core) :: json
-        ! JSON init
-        call json%initialize(real_format=UI_JSON_REAL_FORMAT)
-        call self%create_json_entry(json, program_entry, '', self%name%to_char(), .false.)
-        ! write & clean
-        call json%print(program_entry, self%name%to_char()//'.json')
-        if( json%failed() )then
-            THROW_HARD('json input/output error for program: '//self%name%to_char())
-        endif
-        call json%destroy(program_entry)
-    end subroutine write2json
 
     subroutine create_json_entry(self, json, program_entry, entry_name, program_name, requirements_first)
         use json_module

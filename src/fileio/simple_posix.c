@@ -1625,8 +1625,8 @@ typedef struct {
 } simple_memory_sample;
 
 /* Process-wide periodic memory telemetry.  The sampler and its file I/O stay
- * entirely in C so it is safe to use alongside both the Fortran and coarray
- * runtimes.  Named phase samples are serialized through the same mutex. */
+ * entirely in C, apart from the Fortran runtime.  Named phase samples are
+ * serialized through the same mutex. */
 #ifndef _WIN32
 static const char monitor_csv_header[] =
     "run_id,elapsed_s,pid,program,phase,current_rss_bytes,peak_rss_bytes,current_rss_mib,peak_rss_mib,"

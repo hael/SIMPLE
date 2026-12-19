@@ -6,10 +6,9 @@ use simple_cmdline,                  only: cmdline
 use simple_parameters,               only: parameters
 use simple_persistent_worker_server, only: persistent_worker
 use simple_qsys_base,                only: qsys_base
-use simple_qsys_coarray,             only: qsys_coarray
 use simple_qsys_ctrl,                only: qsys_ctrl
 use simple_qsys_factory,             only: qsys_factory
-use simple_qsys_funs,                only: qsys_watcher, qsys_cleanup
+use simple_qsys_funs,                only: qsys_cleanup
 use simple_qsys_local,               only: qsys_local
 use simple_qsys_lsf,                 only: qsys_lsf
 use simple_qsys_persistent_worker,   only: qsys_persistent_worker
@@ -30,19 +29,19 @@ private
 
 type :: qsys_env
     ! --- public state (read directly by callers) ---
-    integer,             allocatable, public  :: parts(:,:)    ! particle ranges [ipart, start/end]
-    type(qsys_ctrl),     public               :: qscripts      ! script controller for the dispatch path
-    type(chash),         public               :: qdescr        ! key/value queue-job description
+    integer,             allocatable, public  :: parts(:,:)      ! particle ranges [ipart, start/end]
+    type(qsys_ctrl),     public               :: qscripts        ! script controller for the dispatch path
+    type(chash),         public               :: qdescr          ! key/value queue-job description
     ! --- private implementation details ---
-    type(qsys_ctrl),     private              :: base_qscripts ! script controller for the base/worker-launch path
-    type(qsys_resident), allocatable, private :: pool          ! the resident lanes, while a run uses them
-    type(qsys_lanes),    allocatable, private :: even          ! the command line's layout of the lanes, without a planner's
-    character(len=:),    allocatable, private :: pool_settings ! the pool's launch settings: per lane threads, cores and kind
-    character(len=:),    allocatable, private :: lane_kind     ! the lanes' kind under the command line: 'gpu' (mlx=yes) or blank
-    integer,             private              :: lane_nthr = 1 ! threads of a lane under the command line
-    integer,             private              :: ncunits   = 1 ! computing units: the most lanes under the command line
-    type(string),        private              :: simple_exec_bin           ! fully resolved path to submission executable
-    type(qsys_factory),  private              :: qsys_fac_base             ! factory that owns base_qsys
+    type(qsys_ctrl),     private              :: base_qscripts   ! script controller for the base/worker-launch path
+    type(qsys_resident), allocatable, private :: pool            ! the resident lanes, while a run uses them
+    type(qsys_lanes),    allocatable, private :: even            ! the command line's layout of the lanes, without a planner's
+    integer,             private              :: pool_nlanes = 0 ! the pool's lanes and their threads, which a later pass keeps
+    integer,             private              :: pool_nthr   = 0
+    integer,             private              :: lane_nthr   = 1 ! threads of a lane under the command line
+    integer,             private              :: ncunits     = 1 ! computing units: the most lanes under the command line
+    type(string),        private              :: simple_exec_bin ! fully resolved path to submission executable
+    type(qsys_factory),  private              :: qsys_fac_base   ! factory that owns base_qsys
     type(qsys_factory),  private              :: qsys_fac_dispatch         ! factory that owns dispatch_qsys
     class(qsys_base),    pointer, private     :: base_qsys     => null()   ! base backend (local/slurm/lsf/…)
     class(qsys_base),    pointer, private     :: dispatch_qsys => null()   ! dispatch backend (persistent_worker)
@@ -55,19 +54,17 @@ type :: qsys_env
     procedure :: exists
     procedure :: gen_script
     procedure :: gen_scripts_and_schedule_jobs
-    procedure :: exec_simple_prg_in_queue
     procedure :: exec_simple_prg_in_queue_async
     procedure :: exec_simple_prgs_in_queue_async
     procedure :: start_persistent_workers
     procedure, private :: start_resident_pool
     procedure, private :: command_lanes
-    procedure, private, nopass :: lane_launch_settings
     procedure :: service_persistent_worker_warmup
     procedure :: get_persistent_worker_server_address
     procedure :: get_persistent_worker_nthr
     procedure :: get_n_active_persistent_workers
     procedure :: get_exec_bin
-    procedure :: get_qsys
+    procedure, private :: get_qsys
     procedure :: get_navail_computing_units
     procedure :: kill
 end type qsys_env
@@ -168,9 +165,6 @@ contains
         self%nparts    = nparts
         self%ncunits   = params%ncunits
         self%lane_nthr = max(1, params%nthr)
-        ! the command line's lanes run their parts as described: a GPU lane under mlx=yes, untyped otherwise
-        self%lane_kind = ''
-        if( trim(params%mlx) == 'yes' ) self%lane_kind = 'gpu'
         nptcls_here = params%nptcls
         if( present(nptcls) ) nptcls_here = nptcls
         select case(trim(params%split_mode))
@@ -260,7 +254,6 @@ contains
             call self%qdescr%set('qsys_name', qsnam)
         endif
         qsnam_requested = qsnam
-        call validate_requested_qsys(qsnam)
         ! the local queue runs its parts on resident lanes, script generation none; the persistent workers serve the
         ! cluster queues
         if( qsnam == 'local_worker' ) THROW_HARD('qsys_name=local_worker is not supported; use qsys_name=local')
@@ -373,15 +366,6 @@ contains
             call diagnose_parallelism(params, qsnam_requested, qsnam, self%nparts, params%ncunits, job_threads, 0, 0, .false.)
         end subroutine standard_exec_path
 
-        subroutine validate_requested_qsys( qsys_name_here )
-            class(string), intent(in) :: qsys_name_here
-#ifndef USE_COARRAYS
-            if( trim(qsys_name_here%to_char()) == 'coarray' )then
-                THROW_HARD('qsys=coarray requires a USE_COARRAYS build')
-            endif
-#endif
-        end subroutine validate_requested_qsys
-
     end subroutine new
 
     ! Callback invoked by qsys_ctrl when the worker server requests warm-up.
@@ -481,35 +465,15 @@ contains
         call self%qscripts%generate_script(cline, self%qdescr, script_name, prg_output)
     end subroutine gen_script
 
-    ! Generate scripts and schedule standard or array jobs.
-    subroutine gen_scripts_and_schedule_jobs( self, job_descr, part_params, algnfbody, array, extra_params )
+    ! Generate the parts' scripts and schedule them, or run the parts on the resident lanes.
+    subroutine gen_scripts_and_schedule_jobs( self, job_descr, part_params, algnfbody, extra_params )
         class(qsys_env) :: self
         class(chash)    :: job_descr
         class(chash), optional :: part_params(self%nparts)
         type(parameters), optional, intent(in) :: extra_params
         class(string),    optional    :: algnfbody
-        logical,          optional    :: array
         character(len=:), allocatable :: failure
-        logical :: aarray, l_ok
-        aarray = .false.
-        if( present(array) ) aarray = array
-        ! we only support array execution by SLURM and distributed local shared-memory
-        select type(pbase_qsys => self%base_qsys)
-            class is(qsys_local)
-                aarray = .false.
-            class is(qsys_slurm)
-                ! keep aarray value
-            class is(qsys_lsf)
-                aarray = .false.
-            class is(qsys_sge)
-                aarray = .false.
-            class is(qsys_pbs)
-                aarray = .false.
-            class is(qsys_persistent_worker)
-                aarray = .false.
-            class is(qsys_coarray)
-                aarray = .false.
-        end select
+        logical :: l_ok
         if( present(extra_params) ) then
             call qsys_cleanup(extra_params)
         end if
@@ -522,32 +486,9 @@ contains
             if( .not. l_ok ) THROW_HARD(failure)
             return
         endif
-        if( aarray ) then
-            call self%qscripts%generate_array_script(job_descr, string(MRC_EXT), self%qdescr, outfile_body=algnfbody, part_params=part_params)
-            call self%qscripts%schedule_array_jobs
-        else
-            call self%qscripts%prep_part_jobs(job_descr, string(MRC_EXT), self%qdescr, outfile_body=algnfbody, part_params=part_params, extra_params=extra_params)
-            call self%qscripts%schedule_jobs
-        end if
+        call self%qscripts%prep_part_jobs(job_descr, string(MRC_EXT), self%qdescr, outfile_body=algnfbody, part_params=part_params, extra_params=extra_params)
+        call self%qscripts%schedule_jobs
     end subroutine gen_scripts_and_schedule_jobs
-
-    ! Generate and submit a single script, then block until its finish indicator file appears.
-    subroutine exec_simple_prg_in_queue( self, cline, finish_indicator )
-        use simple_cmdline, only: cmdline
-        class(qsys_env), intent(inout) :: self
-        class(cmdline),  intent(inout) :: cline
-        class(string),   intent(in)    :: finish_indicator ! path of the completion sentinel file
-        character(len=*), parameter :: SCRIPT_NAME = 'simple_script_single'
-        type(chash) :: job_descr
-        call del_file(finish_indicator)
-        call cline%gen_job_descr(job_descr)
-        call self%qscripts%generate_script(job_descr, self%qdescr, self%simple_exec_bin, string(SCRIPT_NAME))
-        call wait_for_closure(string(SCRIPT_NAME))
-        call self%qscripts%submit_script(string(SCRIPT_NAME))
-        call qsys_watcher(finish_indicator)
-        call del_file(finish_indicator)
-        call job_descr%kill
-    end subroutine exec_simple_prg_in_queue
 
     ! Generate and submit one script without blocking; caller is responsible for monitoring.
     ! When base=.true. the script is routed through base_qscripts (the underlying
@@ -586,9 +527,9 @@ contains
         end if
         call wait_for_closure(script_name)
         if( l_base ) then
-            call self%base_qscripts%submit_script(script_name)
+            call self%base_qscripts%submit_script(script_name, exit_code_fname=exit_code_fname)
         else
-            call self%qscripts%submit_script(script_name)
+            call self%qscripts%submit_script(script_name, exit_code_fname=exit_code_fname)
         end if
         call job_descr%kill
     end subroutine exec_simple_prg_in_queue_async
@@ -623,9 +564,9 @@ contains
         end if
         call wait_for_closure(script_name)
         if( l_base ) then
-            call self%base_qscripts%submit_script(script_name)
+            call self%base_qscripts%submit_script(script_name, exit_code_fname=exit_code_fname)
         else
-            call self%qscripts%submit_script(script_name)
+            call self%qscripts%submit_script(script_name, exit_code_fname=exit_code_fname)
         end if
         do i = 1, njobs
             call jobs_descr(i)%kill
@@ -699,8 +640,8 @@ contains
 
     ! Starts the resident lanes of a run on the local queue, from the planner's lanes when it set them,
     ! otherwise as many lanes as the command line's parts run at once, of nthr threads where it gives them and of
-    ! the node's cores divided evenly otherwise, on the route of mlx; every lane unmasked, its threads spread by the
-    ! operating system. A pool whose launch settings (lanes, threads, kinds) are those asked for is kept.
+    ! the node's cores divided evenly otherwise; every lane unmasked, its threads spread by the operating system.
+    ! A pool of the lanes and threads asked for is kept.
     subroutine start_resident_pool( self )
         class(qsys_env), intent(inout) :: self
         type(qsys_lanes), pointer :: planned
@@ -710,7 +651,7 @@ contains
             call launch(planned)
         else
             if( .not. allocated(self%even) ) allocate(self%even)
-            call self%even%new_even(self%command_lanes(), self%lane_nthr, self%lane_kind)
+            call self%even%new(self%command_lanes(), self%lane_nthr, '')
             call launch(self%even)
         endif
 
@@ -718,17 +659,15 @@ contains
 
         subroutine launch( lanes )
             class(qsys_lanes), intent(in) :: lanes
-            type(string),     allocatable :: kinds(:)
-            integer,          allocatable :: lane_nthr(:)
-            character(len=:), allocatable :: settings, kind_note, threads_note, binding
+            character(len=:), allocatable :: binding
             type(string) :: argv(1)
             logical      :: ok
-            integer      :: nlanes, ilane
+            integer      :: nlanes, nthr
             nlanes = lanes%lanes()
+            nthr   = lanes%threads()
             if( nlanes < 1 ) THROW_HARD('a resident run needs at least one lane')
-            call lane_launch_settings(lanes, lane_nthr, kinds, settings)
             if( allocated(self%pool) )then
-                if( self%pool_settings == settings ) return
+                if( self%pool_nlanes == nlanes .and. self%pool_nthr == nthr ) return
                 call self%pool%kill
                 deallocate(self%pool)
             endif
@@ -737,43 +676,15 @@ contains
                 &'start unmasked, so each binds its threads to the same first CPUs of the node; unset it for runs on lanes')
             argv(1) = self%simple_exec_bin
             allocate(self%pool)
-            call self%pool%new(argv, nlanes, ok, lane_nthr=lane_nthr, lane_kinds=kinds)
+            call self%pool%new(argv, nlanes, ok, nthr=nthr)
             if( .not. ok ) THROW_HARD(self%pool%get_failure())
-            self%pool_settings = settings
-            kind_note = ''
-            if( kinds(1)%strlen_trim() > 0 ) kind_note = ', '//kinds(1)%to_char()
-            do ilane = 2, nlanes
-                if( kinds(ilane)%to_char() /= kinds(1)%to_char() ) kind_note = ', lanes of more than one kind'
-            enddo
-            threads_note = int2str(lane_nthr(1))//' threads each'
-            if( minval(lane_nthr) /= maxval(lane_nthr) )then
-                threads_note = int2str(minval(lane_nthr))//' to '//int2str(maxval(lane_nthr))//' threads'
-            endif
-            write(logfhandle,'(A)') log_item('RESIDENT LANES', int2str(nlanes)//' started, '//threads_note//kind_note)
+            self%pool_nlanes = nlanes
+            self%pool_nthr   = nthr
+            write(logfhandle,'(A)') log_item('RESIDENT LANES', int2str(nlanes)//' started, '//int2str(nthr)//' threads each')
             call argv(1)%kill
         end subroutine launch
 
     end subroutine start_resident_pool
-
-    ! what lanes start with: per lane its threads and its kind, and the line that tells two launches apart
-    subroutine lane_launch_settings( lanes, lane_nthr, kinds, settings )
-        class(qsys_lanes),             intent(in)  :: lanes
-        integer,          allocatable, intent(out) :: lane_nthr(:)
-        type(string),     allocatable, intent(out) :: kinds(:)
-        character(len=:), allocatable, intent(out) :: settings
-        character(len=:), allocatable :: label
-        integer :: nlanes, ilane
-        nlanes = lanes%lanes()
-        allocate(kinds(nlanes), lane_nthr(nlanes))
-        settings = ''
-        do ilane = 1, nlanes
-            lane_nthr(ilane) = lanes%lane_threads(ilane)
-            ! a deferred-length function result does not reach the string type's assignment as character
-            label        = lanes%lane_label(ilane)
-            kinds(ilane) = label
-            settings     = settings//int2str(lane_nthr(ilane))//'/'//label//';'
-        enddo
-    end subroutine lane_launch_settings
 
     ! the variables of the environment that bind OpenMP threads, blank when none binds: an unmasked lane under a
     ! binding puts its threads on the first places of the node, the places every other lane takes too
@@ -865,8 +776,6 @@ contains
                 qsys = 'pbs'
             class is(qsys_persistent_worker)
                 qsys = 'persistent_worker'
-            class is(qsys_coarray)
-                qsys = 'coarray'
         end select
     end function get_qsys
 
@@ -887,7 +796,8 @@ contains
             call self%even%kill
             deallocate(self%even)
         endif
-        if( allocated(self%pool_settings) ) deallocate(self%pool_settings)
+        self%pool_nlanes = 0
+        self%pool_nthr   = 0
         if( self%existence ) then
             if( allocated(self%parts) ) deallocate(self%parts)
             call self%qscripts%kill

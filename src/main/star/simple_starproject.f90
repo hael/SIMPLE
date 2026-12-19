@@ -36,7 +36,6 @@ type starproject
     procedure, private :: origins_to_pixels
     procedure, private :: coords_to_corners
     ! export
-    procedure          :: export_mics
     procedure          :: export_cls2D
     procedure, private :: export_stardata
     ! tilt
@@ -70,6 +69,7 @@ contains
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="rlnAmplitudeContrast", splflag="fraca")]
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="rlnSphericalAberration", splflag="cs")]
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="rlnImagePixelSize", splflag="smpd")]
+        self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="rlnMicrographPixelSize", splflag="smpd")]
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="rlnImageSize", splflag="box", int=.true.)]
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="splCentroidX", splflag="opcx")]
         self%starfile%optics%flags = [self%starfile%optics%flags, star_flag(rlnflag="splCentroidY", splflag="opcy")]
@@ -321,6 +321,13 @@ contains
         call simple_getcwd(cwd)
         allocate(splitline(stardata%flagscount), fieldmask(stardata%flagscount))
         fieldmask = .false.
+        ! a SIMPLE key that two of the file's columns map to takes the one listed first, the one an export writes
+        do flagsindex = 2,size(stardata%flags)
+            if( .not. stardata%flags(flagsindex)%present ) cycle
+            if( any(stardata%flags(:flagsindex-1)%present .and. &
+                &stardata%flags(:flagsindex-1)%splflag == stardata%flags(flagsindex)%splflag) )&
+                &stardata%flags(flagsindex)%present = .false.
+        enddo
         do flagsindex = 1,size(stardata%flags)
             if( stardata%flags(flagsindex)%present ) fieldmask(stardata%flags(flagsindex)%ind) = .true.
         enddo
@@ -781,33 +788,6 @@ contains
     end subroutine coords_to_corners
 
     ! export
-
-    subroutine export_mics(self, spproj)
-        class(starproject), intent(inout) :: self
-        class(sp_project),  intent(inout) :: spproj
-        integer :: i
-        if( self%starfile%ptcl_import_open ) THROW_HARD('export of an unfinalised particle import; export_mics')
-        if( L_VERBOSE_GLOB ) VERBOSE_OUTPUT = .true.
-        self%starfile%filename = "micrographs.star"
-        if( VERBOSE_OUTPUT )then
-            write(logfhandle,*) ''
-            write(logfhandle,*) char(9), 'exporting micrographs to ' // self%starfile%filename%to_char()
-            write(logfhandle,*) ''
-        endif
-        self%starfile%filenamebak = self%starfile%filename
-        self%starfile%filename    = self%starfile%filenamebak // ".tmp"
-        if( file_exists(self%starfile%filename) ) call del_file(self%starfile%filename)
-        if(.not. self%starfile%initialised) call self%initialise()
-        do i=1, spproj%os_mic%get_noris()
-            call spproj%os_mic%set(i, "nmics", spproj%os_mic%get_noris())
-            call spproj%os_mic%set(i, "micid", i)
-        end do
-        call enable_splflags(spproj%os_optics, self%starfile%optics%flags)
-        call enable_splflags(spproj%os_mic,    self%starfile%micrographs%flags)
-        call self%export_stardata(self%starfile%optics%flags, spproj%os_optics, "optics", exclude="rlnImageSize")
-        call self%export_stardata(self%starfile%micrographs%flags, spproj%os_mic, "micrographs")
-        call simple_rename(self%starfile%filename, self%starfile%filenamebak)
-    end subroutine export_mics
 
     subroutine export_cls2D(self, spproj, iter)
         class(starproject), intent(inout) :: self

@@ -66,7 +66,6 @@ integer,          parameter :: STREAM_NPTCLS_MAX             = 500000 ! 2D analy
 integer,          parameter :: STREAM_SRCHLIM                = 5      ! 2D analysis: maximum # of systematic iterations for streaming 2D pool
 integer,          parameter :: WAITTIME                      = 10     ! movie folder watched every WAITTIME seconds
 real,             parameter :: ABS_VAR_THRESHOLD             = 1.5    ! class rejection: image variance threshold (absolute value)
-real,             parameter :: CLS_REJECT_STD                = 2.5    ! class rejection: # deviations for 2D class selection/rejection
 real,             parameter :: FRAC_SKIP_REJECTION           = 0.7    ! 2D analysis: When the number of classes to reject is too high rejection is skipped
 real,             parameter :: LOWRES_REJECT_THRESHOLD       = 199.   ! class rejection: Deactivates resolution-based rejection when lpthres > LOWRES_REJECT_THRESHOLD
 real,             parameter :: POOL_SMPD_HARD_LIMIT          = 1.5    ! Pixel size hard limit -> max resolution=3Angs

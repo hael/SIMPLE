@@ -18,7 +18,7 @@ contains
         logical          :: ssilent
         select type(self)
             type is(parameters)
-                self = parameters(box_extract=0, hpind_fsc=0, kfromto=[0,0], lplims2D=[0.,0.,0.], &
+                self = parameters(box_extract=0, kfromto=[0,0], lplims2D=[0.,0.,0.], &
                     &smpd_downscale=0., smpd_targets2D=[0.,0.], total_dose=0.)
             class default
                 THROW_HARD('Unsupported parameters dynamic type; simple_parameters_ctor')
@@ -545,15 +545,12 @@ contains
         real    :: mskdiam_default, msk_default
         integer :: lfoo(3), ncls
         if( .not. cline%defined('xdim') ) self%xdim = self%box / 2
-        self%xdimpd     = round2even(KBALPHA*real(self%box/2))
-        self%boxpd      = 2*self%xdimpd
+        self%boxpd      = 2*round2even(KBALPHA*real(self%box/2))
         self%box_croppd = 2*round2even(KBALPHA*real(self%box_crop/2))
         self%dstep   = real(self%box-1)   * self%smpd
-        self%dsteppd = real(self%boxpd-1) * self%smpd
         if( .not. cline%defined('hp') ) self%hp = 0.5*self%dstep
         self%fny = 2.*self%smpd
         if( .not. cline%defined('lpstop') ) self%lpstop = self%fny
-        if( self%fny > 0. ) self%tofny = nint(self%dstep/self%fny)
         self%lpstart = max(self%lpstart, self%fny)
         self%lpstop  = max(self%lpstop,  self%fny)
         self%lplims2D(1)       = max(self%fny, self%lpstart)
@@ -1007,7 +1004,6 @@ contains
                 ! a species list, brightest first: its length is the number of classes
                 if( trim(self%prg%to_char()) /= 'detect_atomic_species' ) THROW_HARD('a list of elements is accepted by detect_atomic_species only')
                 if( .not. parse_element_list(self%element, self%species, selector, errmsg) ) THROW_HARD(errmsg%to_char())
-                self%l_species_list     = .true.
                 self%nspecies           = size(self%species)
                 self%element            = self%species(1)
             else

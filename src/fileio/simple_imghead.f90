@@ -28,7 +28,7 @@ use simple_tifflib
 implicit none
 
 public :: ImgHead, MrcImgHead, SpiImgHead, TiffImgHead
-public :: find_ldim_nptcls, find_img_smpd, has_ldim_nptcls, update_stack_nimgs, get_mrcfile_info, get_mrc_minmax
+public :: find_ldim_nptcls, find_img_smpd, update_stack_nimgs, get_mrcfile_info, get_mrc_minmax
 public :: check_stack_dims
 public :: MRC_MODE_FLOAT32, MRC_MODE_COMPLEX_FLOAT32, MRC_MODE_FLOAT16, MRC_NVERSION_20141, MRCHEADSZ
 private
@@ -80,7 +80,6 @@ type ImgHead
     procedure          :: getDims
     procedure          :: getDim
     procedure          :: setDims
-    procedure          :: setDim
     procedure          :: getLabrec
     procedure          :: getLenbyt
     procedure          :: getLabbyt
@@ -1083,48 +1082,6 @@ contains
         end select
     end subroutine setDims
 
-    ! set the dims in the header
-    subroutine setDim( self, which_dim, d )
-        class(ImgHead), intent(inout) :: self
-        integer,        intent(inout) :: which_dim, d
-        if( d < 1 .or. d > 3)then
-            write(logfhandle,'(a,1x,f7.0)') 'Dimension: ', real(d)
-            THROW_HARD('trying to set image dimension that is nonconforming')
-        endif
-        select type( self )
-            class is( MrcImgHead )
-                select case( which_dim )
-                    case(1)
-                        self%nx = d
-                        self%mx = d
-                    case(2)
-                        self%ny = d
-                        self%my = d
-                    case(3)
-                        self%nz = d
-                        self%mz = d
-                end select
-            class is( SpiImgHead )
-                select case( which_dim )
-                    case(1)
-                        self%nx = d
-                    case(2)
-                        self%ny = d
-                    case(3)
-                        self%nz = d
-                end select
-            class is( TiffImgHead )
-                select case( which_dim )
-                    case(1)
-                        self%nx = d
-                    case(2)
-                        self%ny = d
-                    case(3)
-                        self%nz = d
-                end select
-        end select
-    end subroutine setDim
-
     ! Return the number of records in file header
     function getLabrec( self ) result( labrec )
         class(ImgHead), intent(in) :: self
@@ -1511,24 +1468,6 @@ contains
                 THROW_HARD('format of file: '//fname%to_char()//' not supported')
         end select
     end function find_img_smpd
-
-    ! is for checking logical dimension and number of particles in stack
-    logical function has_ldim_nptcls( fname, ldim, nptcls )
-        class(string), intent(in) :: fname   ! filename
-        integer,       intent(in) :: ldim(3) ! expected logical dimension
-        integer,       intent(in) :: nptcls  ! number of expected particles
-        integer :: ldim_found(3), nptcls_found
-        call find_ldim_nptcls( fname, ldim_found, nptcls_found )
-        if( ldim_found(1) /= ldim(1) .or. ldim_found(2) /= ldim(2) )then
-            has_ldim_nptcls = .false.
-            return
-        endif
-        if( nptcls_found /= nptcls )then
-            has_ldim_nptcls = .false.
-            return
-        endif
-        has_ldim_nptcls = .true.
-    end function has_ldim_nptcls
 
     ! is updating and writing the number of images in an MRC image stack
     subroutine update_stack_nimgs( fname, nimgs )

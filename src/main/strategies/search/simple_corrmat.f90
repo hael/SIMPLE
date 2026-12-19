@@ -2,12 +2,9 @@
 module simple_corrmat
 use simple_pftc_srch_api
 use simple_defs
-use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
-use simple_builder,          only: builder
-use simple_matcher_ptcl_io,  only: pass_team
 implicit none
 
-public :: calc_cartesian_corrmat, calc_inpl_invariant_cc_nomirr
+public :: calc_cartesian_corrmat
 private
 
 interface calc_cartesian_corrmat
@@ -126,82 +123,5 @@ contains
             !$omp end parallel do
         endif
     end subroutine calc_cartesian_corrmat_2
-
-    function calc_inpl_invariant_cc_nomirr( params, hp, lp, trs, imgs ) result( ccmat )
-        class(parameters), intent(in)    :: params
-        real,              intent(in)    :: hp, lp, trs
-        class(image),      intent(inout) :: imgs(:)
-        integer,                parameter   :: MAXITS_SH = 60
-        real,                   allocatable :: inpl_corrs(:)
-        type(pftc_shsrch_grad), allocatable :: grad_shsrch_obj(:)
-        real,                   allocatable :: ccmat(:,:)
-        complex,                allocatable :: pft(:,:)
-        type(builder) :: build
-        integer       :: ldim(3), box, kfromto(2), ithr, i, j, loc, nrots, irot, nimgs
-        real          :: smpd, lims(2,2), lims_init(2,2), cxy(3)
-        nimgs      = size(imgs)
-        ldim       = imgs(1)%get_ldim()
-        box        = ldim(1)
-        smpd       = imgs(1)%get_smpd()
-        kfromto(1) = max(2, calc_fourier_index(hp, box, smpd))
-        kfromto(2) =        calc_fourier_index(lp, box, smpd)
-        ! initialize
-        call build%pftc%new(params, nimgs, [1,nimgs], kfromto)
-        call imgs(1)%memoize4polarize(build%pftc%get_pdim_srch())
-        ! in-plane search object objects for parallel execution
-        lims(:,1)      = -trs
-        lims(:,2)      =  trs
-        lims_init(:,1) = -SHC_INPL_TRSHWDTH
-        lims_init(:,2) =  SHC_INPL_TRSHWDTH
-        nrots = build%pftc%get_nrots()
-        allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
-        do ithr = 1, size(grad_shsrch_obj)
-            call grad_shsrch_obj(ithr)%new_alternating(build, lims, lims_init=lims_init, &
-                &maxits=MAXITS_SH)
-        end do
-        !$omp parallel do default(shared)  private(i,ithr,pft) proc_bind(close) schedule(static)
-        do i = 1, nimgs
-            pft = build%pftc%allocate_pft()
-            call imgs(i)%fft()
-            call imgs(i)%polarize(build%pftc%get_pdim_srch(), pft)
-            call build%pftc%set_ref_pft(i, pft, iseven=.true.)
-            call build%pftc%cp_even_ref2ptcl(i, i)
-            call imgs(i)%ifft
-            deallocate(pft)
-        end do
-        !$omp end parallel do
-        call build%pftc%memoize_refs
-        call build%pftc%memoize_ptcls
-        ! register imgs
-        allocate(inpl_corrs(nrots), ccmat(nimgs,nimgs))
-        ccmat = 1. ! takes care of diagonal elements
-        !$omp parallel do private(i,j,ithr,inpl_corrs,loc,irot,cxy)&
-        !$omp default(shared) schedule(dynamic) proc_bind(close)
-        do i = 1, nimgs - 1
-            do j = i + 1, nimgs
-                ithr = omp_get_thread_num() + 1
-                call build%pftc%gen_objfun_vals(j, i, [0.,0.], inpl_corrs)
-                loc  = maxloc(inpl_corrs,dim=1)
-                irot = loc
-                call grad_shsrch_obj(ithr)%set_indices(j, i)
-                cxy = grad_shsrch_obj(ithr)%minimize(irot=irot, sh_rot=.true.)
-                if( irot == 0 )then ! no improved solution found, put back the old one
-                    cxy(1) = inpl_corrs(loc)
-                    cxy(2) = 0.
-                    cxy(3) = 0.
-                    irot   = loc
-                endif
-                ccmat(j,i) = cxy(1)
-                ccmat(i,j) = ccmat(j,i)
-            end do
-        end do
-        !$omp end parallel do
-        ! destruct
-        do ithr = 1, size(grad_shsrch_obj)
-            call grad_shsrch_obj(ithr)%kill
-        end do
-        deallocate(grad_shsrch_obj)
-        call build%pftc%kill
-    end function calc_inpl_invariant_cc_nomirr
 
 end module simple_corrmat

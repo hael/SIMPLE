@@ -102,54 +102,6 @@ contains
         endif
     end subroutine loc_sdev
 
-    module function avg_loc_sdev( self, winsz ) result( asdev )
-        class(image), intent(in) :: self
-        integer,      intent(in) :: winsz
-        real(dp) :: sum_sdevs
-        real     :: avg, asdev
-        integer  :: i, j, k, ir(2), jr(2), kr(2), isz, jsz, ksz, npix
-        logical  :: isvol
-        isvol     = .false.
-        isvol     = self%is_3d()
-        sum_sdevs = 0.d0
-        if( isvol )then
-            do i = 1, self%ldim(1)
-                ir(1) = max(1,            i - winsz)
-                ir(2) = min(self%ldim(1), i + winsz)
-                isz   = ir(2) - ir(1) + 1
-                do j = 1, self%ldim(2)
-                    jr(1)     = max(1,            j - winsz)
-                    jr(2)     = min(self%ldim(2), j + winsz)
-                    jsz       = jr(2) - jr(1) + 1
-                    do k = 1, self%ldim(3)
-                        kr(1) = max(1,            k - winsz)
-                        kr(2) = min(self%ldim(3), k + winsz)
-                        ksz       = kr(2) - kr(1) + 1
-                        npix      = isz * jsz * ksz
-                        avg       = sum(self%rmat(ir(1):ir(2),jr(1):jr(2),kr(1):kr(2))) / real(npix)
-                        sum_sdevs = sum_sdevs + sqrt(real(sum((self%rmat(ir(1):ir(2),jr(1):jr(2),kr(1):kr(2)) - avg)**2.0),dp) / real(npix-1,dp))
-                    enddo
-                enddo
-            enddo
-            asdev = real(sum_sdevs / real(self%ldim(1) * self%ldim(2) * self%ldim(3),dp))
-        else
-            do i = 1, self%ldim(1)
-                ir(1) = max(1,            i - winsz)
-                ir(2) = min(self%ldim(1), i + winsz)
-                isz   = ir(2) - ir(1) + 1
-                do j = 1, self%ldim(2)
-                    jr(1)     = max(1,            j - winsz)
-                    jr(2)     = min(self%ldim(2), j + winsz)
-                    jsz       = jr(2) - jr(1) + 1
-                    npix      = isz * jsz
-                    avg       = sum(self%rmat(ir(1):ir(2),jr(1):jr(2),1)) / real(npix)
-                    sum_sdevs = sum_sdevs + sqrt(real(sum((self%rmat(ir(1):ir(2),jr(1):jr(2),1) - avg)**2.0),dp) / real(npix-1,dp))
-                enddo
-            enddo
-            asdev = real(sum_sdevs / real(self%ldim(1) * self%ldim(2),dp))
-        endif
-    end function avg_loc_sdev
-
     module subroutine loc_var( self, varimg, avar )
         class(image),   intent(in)    :: self
         class(image),   intent(inout) :: varimg
@@ -842,24 +794,6 @@ contains
         if( sdev > 0. ) self%rmat = self%rmat/sdev
     end subroutine cure
 
-    module function dead_hot_positions( self, frac ) result( pos )
-        class(image), intent(in) :: self
-        real,         intent(in) :: frac
-        logical, allocatable :: pos(:,:)
-        integer :: ipix, jpix, cnt
-        allocate(pos(self%ldim(1),self%ldim(2)))
-        pos = .false.
-        cnt = 0
-        do ipix=1,self%ldim(1)
-            do jpix=1,self%ldim(2)
-                if( ran3() <= frac )then
-                    pos(ipix,jpix) = .true.
-                    cnt = cnt+1
-                endif
-            end do
-        end do
-    end function dead_hot_positions
-
     ! Flags positions that are zero to an alreday set mask
     module subroutine add_zero2mask( self, mask )
         class(image), intent(in)    :: self
@@ -964,46 +898,6 @@ contains
         !$omp end workshare
         !$omp end parallel
     end subroutine gradients_magnitude
-
-    ! This function returns the derivates row, column, and z as outputs,
-    ! together with the optional gradient matrix/volume.
-    ! It uses standard central difference scheme
-    module subroutine gradient(self, Dc, Dr, Dz, grad)
-        class(image), intent(inout) :: self
-        real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates column matrix
-                                         Dr(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates row matrix
-                                         Dz(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates z matrix
-        real, optional, intent(out) :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
-        integer :: ldim(3), k
-        real    :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
-        real    :: Ddr(self%ldim(1),self%ldim(2),self%ldim(3))
-        real    :: Ddz(self%ldim(1),self%ldim(2),self%ldim(3))
-        ldim = self%ldim
-        Ddc  = 0. ! initialisation
-        Ddr  = 0.
-        Ddz  = 0.
-        do k = 2, ldim(1)-1
-            Ddc(k,1:ldim(2),1:ldim(3)) = 0.5*(self%rmat(k+1,1:ldim(2),1:ldim(3)) - self%rmat(k-1,1:ldim(2),1:ldim(3)))
-        enddo
-        do k = 2, ldim(2)-1
-            Ddr(1:ldim(1),k,1:ldim(3)) = 0.5*(self%rmat(1:ldim(1),k+1,1:ldim(3)) - self%rmat(1:ldim(1),k-1,1:ldim(3)))
-        enddo
-        Ddc(1        ,1:ldim(2),1:ldim(3)) = self%rmat(2        ,1:ldim(2),1:ldim(3)) - self%rmat(1          ,1:ldim(2)  ,1:ldim(3))
-        Ddc(  ldim(1),1:ldim(2),1:ldim(3)) = self%rmat(  ldim(1),1:ldim(2),1:ldim(3)) - self%rmat(  ldim(1)-1,1:ldim(2)  ,1:ldim(3))
-        Ddr(1:ldim(1),1        ,1:ldim(3)) = self%rmat(1:ldim(1),2        ,1:ldim(3)) - self%rmat(1:ldim(1)  ,1          ,1:ldim(3))
-        Ddr(1:ldim(1),  ldim(2),1:ldim(3)) = self%rmat(1:ldim(1),  ldim(2),1:ldim(3)) - self%rmat(1:ldim(1)  ,  ldim(2)-1,1:ldim(3))
-        if( ldim(3) > 1 )then
-            do k = 2, ldim(3)-1
-                Ddz(1:ldim(1),1:ldim(2),k) = 0.5*(self%rmat(1:ldim(1),1:ldim(2),k+1) - self%rmat(1:ldim(1),1:ldim(2),k-1))
-            enddo
-            Ddz(1:ldim(1),1:ldim(2),1      ) = self%rmat(1:ldim(1),1:ldim(2),2)       - self%rmat(1:ldim(1),1:ldim(2),1)
-            Ddz(1:ldim(1),1:ldim(2),ldim(3)) = self%rmat(1:ldim(1),1:ldim(2),ldim(3)) - self%rmat(1:ldim(1),1:ldim(2),ldim(3)-1)
-        endif
-        if(present(Dc))   Dc   = Ddc
-        if(present(Dr))   Dr   = Ddr
-        if(present(Dz))   Dz   = Ddz
-        if(present(grad)) grad = sqrt(Ddc**2 + Ddr**2 + Ddz**2)
-    end subroutine gradient
 
     module subroutine calc_ice_score( self, score )
         class(image), intent(in)  :: self
@@ -1281,57 +1175,6 @@ contains
             THROW_HARD('images to be correlated need to have same dimensions; corr')
         endif
     end function corr
-
-    module function corr_shifted( self_ref, self_ptcl, shvec, lp_dyn, hp_dyn ) result( r )
-        class(image),   intent(inout) :: self_ref, self_ptcl
-        real,           intent(in)    :: shvec(3)
-        real, optional, intent(in)    :: lp_dyn, hp_dyn
-        real    :: r, sumasq, sumbsq
-        complex :: shcomp
-        integer :: h, k, l, phys(3), lims(3,2), sqarg, sqlp, sqhp
-        ! this is for highly optimised code, so we assume that images are always Fourier transformed beforehand
-        if( .not. self_ref%ft  ) THROW_HARD('self_ref not FTed;  corr_shifted')
-        if( .not. self_ptcl%ft ) THROW_HARD('self_ptcl not FTed; corr_shifted')
-        r = 0.
-        sumasq = 0.
-        sumbsq = 0.
-        if( present(lp_dyn) )then
-            lims = self_ref%fit%loop_lims(1,lp_dyn)
-        else
-            lims = self_ref%fit%loop_lims(2) ! Nyqvist default low-pass limit
-        endif
-        sqlp = (maxval(lims(:,2)))**2
-        if( present(hp_dyn) )then
-            sqhp = max(2,self_ref%get_find(hp_dyn))**2
-        else
-            sqhp = 2 ! index 2 default high-pass limit
-        endif
-        !$omp parallel do collapse(3) default(shared) private(h,k,l,sqarg,phys,shcomp)&
-        !$omp reduction(+:r,sumasq,sumbsq) schedule(static) proc_bind(close)
-        do h=lims(1,1),lims(1,2)
-            do k=lims(2,1),lims(2,2)
-                do l=lims(3,1),lims(3,2)
-                    sqarg = h*h + k*k + l*l
-                    if( sqarg <= sqlp .and. sqarg >= sqhp  )then
-                        phys = self_ref%fit%comp_addr_phys(h,k,l)
-                        ! shift particle
-                        shcomp = self_ptcl%cmat(phys(1),phys(2),phys(3))*&
-                            &self_ptcl%oshift([h,k,l], shvec)
-                        ! real part of the complex mult btw 1 and 2*
-                        r = r + real(self_ref%cmat(phys(1),phys(2),phys(3))*conjg(shcomp))
-                        sumasq = sumasq + csq(shcomp)
-                        sumbsq = sumbsq + csq(self_ref%cmat(phys(1),phys(2),phys(3)))
-                    endif
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        if( sumasq > 0. .and. sumbsq > 0. )then
-            r = r / sqrt(sumasq * sumbsq)
-        else
-            r = 0.
-        endif
-    end function corr_shifted
 
     module function real_corr_unmasked( self1, self2 ) result( r )
         class(image), intent(inout) :: self1, self2
@@ -1868,85 +1711,6 @@ contains
                              &sum(weights(2:,:) * csq_fast(self_ref%cmat(2:,:,1) - frame_weight * self_frame%cmat(2:,:,1)))
     end function weighted_subtr_sqsum
 
-    ! Weighted variance of the frame subtracted reference
-    module subroutine frame_ref_phase_correlation( self_ref, self_frame, weights, frame_weight, trs, corr, dshift, allok)
-        class(image), intent(inout) :: self_frame
-        class(image), intent(in)    :: self_ref
-        real,         intent(in)    :: weights(self_ref%array_shape(1), self_ref%array_shape(2))
-        real,         intent(in)    :: frame_weight
-        integer,      intent(in)    :: trs
-        real,         intent(out)   :: corr, dshift(2)
-        logical,      intent(out)   :: allok
-        complex :: cref, cframe
-        real    :: sqsum_ref, sqsum_frame, alpha, beta, gamma, w
-        integer :: pos(2), center(2), i,j
-        allok       = .true.
-        sqsum_frame = 0.0
-        sqsum_ref   = 0.0
-        do j = 1, self_frame%array_shape(2)
-            do i = 2, self_frame%array_shape(1)
-                ! Fourier pixel weight
-                w = weights(i,j)
-                if( w < TINY )then
-                    self_frame%cmat(i,j,1) = CMPLX_ZERO
-                    cycle
-                endif
-                ! frame pixel
-                cframe = self_frame%cmat(i,j,1)
-                ! (ref - weighted frame) pixel
-                cref = self_ref%cmat(i,j,1) - frame_weight * cframe
-                ! denominator:variances
-                sqsum_frame = sqsum_frame + w * real(cframe * conjg(cframe))
-                sqsum_ref   = sqsum_ref   + w * real(cref * conjg(cref))
-                ! numerator : (ref - weighted frame) * conjg(frame)
-                self_frame%cmat(i,j,1) = w * cref * conjg(cframe)
-            enddo
-        enddo
-        ! Because we only looped over half the Fourier plane, we need to double the sums
-        sqsum_frame = 2.0*sqsum_frame
-        sqsum_ref   = 2.0*sqsum_ref
-        ! i=1 <=> h=0, we do not double the contribution of the h=0 line
-        do j = 1, self_frame%array_shape(2)
-            w = weights(1,j)
-            if( w < TINY )then
-                self_frame%cmat(1,j,1) = CMPLX_ZERO
-                cycle
-            endif
-            cframe = self_frame%cmat(1,j,1)
-            cref   = self_ref%cmat(1,j,1) - frame_weight * cframe
-            sqsum_frame = sqsum_frame + w * real(cframe * conjg(cframe))
-            sqsum_ref   = sqsum_ref   + w * real(cref * conjg(cref))
-            self_frame%cmat(1,j,1) = w * cref * conjg(cframe)
-        enddo
-        ! safeguard
-        if( sqsum_frame < TINY .or. sqsum_ref < TINY )then
-            allok  = .false.
-            corr   = 0.0
-            dshift = 0.0
-            call self_frame%zero_and_flag_ft
-            return
-        endif
-        ! Backwards FFT
-        call self_frame%ifft
-        ! Find peak
-        center = self_frame%ldim(1:2)/2+1
-        pos    = maxloc(self_frame%rmat(center(1)-trs:center(1)+trs, center(2)-trs:center(2)+trs, 1))-trs-1
-        corr   = maxval(self_frame%rmat(center(1)-trs:center(1)+trs, center(2)-trs:center(2)+trs, 1))
-        corr = corr / sqrt(sqsum_frame*sqsum_ref) ! normalization
-        dshift = real(pos)
-        ! interpolate
-        pos   = pos + center
-        beta  = self_frame%rmat(pos(1),   pos(2), 1)
-        alpha = self_frame%rmat(pos(1)-1, pos(2), 1)
-        gamma = self_frame%rmat(pos(1)+1, pos(2), 1)
-        if( alpha<beta .and. gamma<beta ) dshift(1) = dshift(1) + parabolic_peak_offset(alpha, beta, gamma)
-        alpha = self_frame%rmat(pos(1), pos(2)-1, 1)
-        gamma = self_frame%rmat(pos(1), pos(2)+1, 1)
-        if( alpha<beta .and. gamma<beta ) dshift(2) = dshift(2) + parabolic_peak_offset(alpha, beta, gamma)
-        ! cleanup
-        call self_frame%zero_and_flag_ft
-    end subroutine frame_ref_phase_correlation
-
     ! Masked variance of the frame subtracted reference
     module real function masked_subtr_sqsum( self_ref, self_frame, mask)
         class(image), intent(in) :: self_ref, self_frame
@@ -2005,25 +1769,5 @@ contains
         complex :: comp
         comp = self%oshift_real(real(logi), shvec)
     end function oshift_int
-
-    ! returns the real argument transfer matrix components at point logi in a Fourier transform
-    module function gen_argtransf_comp( self, logi, ldim ) result( arg )
-        class(image), intent(in)           :: self
-        real,         intent(in)           :: logi(3)
-        integer,      intent(in), optional :: ldim
-        real    :: arg(3)
-        integer :: lstop, i
-        lstop = 2
-        if( self%ldim(3) > 1 ) lstop = 3
-        if( present(ldim) )    lstop = ldim
-        arg = 0.
-        do i=1,lstop
-            if( self%ldim(i) == 1 )then
-                cycle
-            else
-                arg = arg+logi(i)*(PI/(real(self%ldim(i))/2.)) ! 2 pi/n, an odd box included
-            endif
-        end do
-    end function gen_argtransf_comp
 
 end submodule simple_image_calc

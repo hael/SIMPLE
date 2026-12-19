@@ -9,6 +9,7 @@ use simple_builder,          only: builder
 use simple_parameters,       only: parameters
 use simple_cmdline,          only: cmdline
 use simple_qsys_env,         only: qsys_env
+use simple_gpu_open,         only: parts_mlx_key
 use simple_refine3D_fnames,  only: refine3D_fsc_fname, refine3D_state_vol_fname
 use simple_rec3D_exec,       only: rec3D_worker_exec, rec3D_master_exec, remove_rec_raw_files, &
     &rec_assemble_bench, write_rec_assemble_bench, filter_rec_nonuniform_maps
@@ -92,6 +93,8 @@ contains
                 allocate(self%qenv, self%job_descr)
                 call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
                 call cline%gen_job_descr(self%job_descr)
+                ! one route for every part, decided here: a part receives yes or no, never auto
+                call self%job_descr%set('mlx', parts_mlx_key(params%mlx))
             case DEFAULT
                 THROW_HARD('unknown reconstruction dispatch; rec3D_service%new')
         end select
@@ -239,7 +242,7 @@ contains
         call write_pinds(request%pinds)
         pindfile = simple_abspath(PINDS_FNAME)
         call self%job_descr%set('pindfile', pindfile%to_char())
-        call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, array=L_USE_SLURM_ARR, extra_params=params)
+        call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, extra_params=params)
         call self%job_descr%delete('pindfile')
         call del_file(PINDS_FNAME)
         call pindfile%kill

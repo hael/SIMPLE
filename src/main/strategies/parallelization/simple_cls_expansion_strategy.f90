@@ -227,7 +227,7 @@ contains
     end subroutine worker_cleanup
 
     subroutine master_initialize(self, params, build, cline)
-        use simple_exec_helpers, only: set_master_num_threads
+        use simple_master_layout, only: set_master_threads
         class(cls_expansion_master_strategy), intent(inout) :: self
         type(parameters),                     intent(inout) :: params
         type(builder),                        intent(inout) :: build
@@ -244,7 +244,7 @@ contains
             write(logfhandle,'(A)') 'Cls expansion note: reducing worker count because classes are the scheduling unit.'
             call flush(logfhandle)
         endif
-        call set_master_num_threads(self%nthr_master, string('CLS_EXPANSION'))
+        call set_master_threads(cline, 'CLS_EXPANSION', self%nthr_master)
         ! the subclass budget is set once, here, and read by the workers
         call spproj%read(params%projfile)
         call allocate_subclasses(params, spproj, cls_inds, cls_pops, self%nthr_master, nsub)
@@ -268,7 +268,7 @@ contains
         type(builder),                        intent(inout) :: build
         class(cmdline),                       intent(inout) :: cline
         call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, part_params=self%part_params, &
-                                                     array=L_USE_SLURM_ARR, extra_params=params)
+                                                     extra_params=params)
         call merge_worker_outputs(params, self%nparts_run)
     end subroutine master_execute
 

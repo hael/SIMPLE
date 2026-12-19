@@ -109,11 +109,7 @@ code; they cost nothing at run time.
 - **One library target for SIMPLE.** Do not create additional targets for
   subsets of the sources (tests, vendored code, a subsystem) to give them
   different flags or to organize them; with the Make generator each new
-  dependent target waits for the whole target it depends on. The one second
-  library is the coarray copy: with `USE_COARRAYS=ON`, `src/CMakeLists.txt`
-  compiles all sources again into `${SIMPLE_COARRAYLIB}`, which only
-  `simple_private_exec` links, because the module files of normal and coarray
-  compilation must not be mixed. The generators (`simple_args`,
+  dependent target waits for the whole target it depends on. The generators (`simple_args`,
   `simple_ui_defaults`, `simple_git`) are custom targets the library depends
   on; they hold no SIMPLE sources.
 - **No per-file compiler options for SIMPLE-owned sources.** Warnings are fixed

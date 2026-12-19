@@ -6,7 +6,6 @@
 ! base's three-pass order, a range layer left out, the batch in reverse); end_accum's shell sums are team-independent.
 submodule (simple_reconstructor) simple_reconstructor_tester
 use, intrinsic :: iso_fortran_env, only: int32
-use simple_rec_lattice,            only: scatter_window_pair, scatter_window_pair_nowrap
 use simple_test_utils
 implicit none
 
@@ -1392,5 +1391,59 @@ contains
             nz = nz + count(transfer(op%acc_work(:,:,k), [0_int32]) /= 0_int32, kind=int64)
         enddo
     end function nonzero_words
+
+    ! the whole-window deposits of the reference accumulation
+
+    ! B and D through one wrapped KB-window traversal
+    pure subroutine scatter_window_pair( self, i0, w, bval, dval, bacc, dacc )
+        class(rec_lattice), intent(in)    :: self
+        integer,            intent(in)    :: i0(3)
+        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
+        complex,            intent(in)    :: bval
+        complex,            intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+                                                                  &self%lims3(2,1):self%lims3(2,2),&
+                                                                  &self%lims3(3,1):self%lims3(3,2))
+        real,               intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+                                                                     &self%lims3(2,1):self%lims3(2,2),&
+                                                                     &self%lims3(3,1):self%lims3(3,2))
+        integer :: di, dj, dk, hh, kk, mm
+        do dk = 1, self%wdim
+            mm = self%wrap(i0(3)+dk-1)
+            do dj = 1, self%wdim
+                kk = self%wrap(i0(2)+dj-1)
+                do di = 1, self%wdim
+                    hh = self%wrap(i0(1)+di-1)
+                    bacc(hh,kk,mm) = bacc(hh,kk,mm) + w(di,dj,dk) * bval
+                    dacc(hh,kk,mm) = dacc(hh,kk,mm) + w(di,dj,dk) * dval
+                end do
+            end do
+        end do
+    end subroutine scatter_window_pair
+
+    ! B and D through one non-wrapping, contiguous KB-window traversal
+    pure subroutine scatter_window_pair_nowrap( self, i0, w, bval, dval, bacc, dacc )
+        class(rec_lattice), intent(in)    :: self
+        integer,            intent(in)    :: i0(3)
+        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
+        complex,            intent(in)    :: bval
+        complex,            intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+                                                                  &self%lims3(2,1):self%lims3(2,2),&
+                                                                  &self%lims3(3,1):self%lims3(3,2))
+        real,               intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+                                                                     &self%lims3(2,1):self%lims3(2,2),&
+                                                                     &self%lims3(3,1):self%lims3(3,2))
+        integer :: di, dj, dk, h0, kk, mm
+        h0 = i0(1)
+        do dk = 1, self%wdim
+            mm = i0(3) + dk - 1
+            do dj = 1, self%wdim
+                kk = i0(2) + dj - 1
+                do di = 1, self%wdim
+                    bacc(h0+di-1,kk,mm) = bacc(h0+di-1,kk,mm) + w(di,dj,dk) * bval
+                    dacc(h0+di-1,kk,mm) = dacc(h0+di-1,kk,mm) + w(di,dj,dk) * dval
+                end do
+            end do
+        end do
+    end subroutine scatter_window_pair_nowrap
 
 end submodule simple_reconstructor_tester

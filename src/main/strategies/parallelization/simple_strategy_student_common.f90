@@ -301,7 +301,6 @@ contains
         use simple_chash,        only: chash
         use simple_qsys_env,     only: qsys_env
         use simple_qsys_funs,    only: qsys_cleanup
-        use simple_defs,         only: L_USE_SLURM_ARR
         use simple_defs_fname,   only: ALGN_FBODY
         use simple_syslib,       only: del_file
         use simple_string_utils, only: int2str
@@ -317,7 +316,7 @@ contains
         write(logfhandle,'(A,I0,A)') '>>> STUDENT PREDICTION: ', params%nparts, ' parts'
         call qenv%new(params, params%nparts, l_active=build%spproj_field%included())
         call cline%gen_job_descr(job_descr)
-        call qenv%gen_scripts_and_schedule_jobs(job_descr, algnfbody=string(ALGN_FBODY), array=L_USE_SLURM_ARR, &
+        call qenv%gen_scripts_and_schedule_jobs(job_descr, algnfbody=string(ALGN_FBODY), &
             &extra_params=params)
         call build%spproj%merge_algndocs(params%nptcls, params%nparts, params%oritype, ALGN_FBODY, write=.false.)
         allocate(part_bases(params%nparts), tables(params%nparts))

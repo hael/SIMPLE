@@ -20,7 +20,8 @@ character(len=*), parameter :: RESIDENT_PART_LOG_FBODY       = 'RESIDENT_PART_' 
 character(len=*), parameter :: RESIDENT_BENCH_FAMILY         = 'QSYS_RESIDENT'  ! the bench report family of the resident passes
 ! the frames
 integer,          parameter :: RESIDENT_FRAME_READY = 1, RESIDENT_FRAME_JOB = 2, RESIDENT_FRAME_DONE = 3, RESIDENT_FRAME_STOP = 4
-! a DONE's status
-integer,          parameter :: RESIDENT_JOB_OK = 0, RESIDENT_JOB_REJECTED = 1
+! a DONE's status: the part ran and declared itself finished, its command was refused unrun, or it returned
+! without declaring itself finished
+integer,          parameter :: RESIDENT_JOB_OK = 0, RESIDENT_JOB_REJECTED = 1, RESIDENT_JOB_UNDECLARED = 2
 
 end module simple_defs_qsys

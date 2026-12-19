@@ -14,7 +14,7 @@ use simple_fileio
 implicit none
 
 public :: fsc2ssnr, fsc2wiener_regularizer, fsc2optlp, fsc2optlp_sub, fsc2cref, ssnr2fsc, ssnr2optlp
-public :: lowpass_from_klim, gaussian_filter, bfac_cap_filter
+public :: gaussian_filter, bfac_cap_filter
 public :: mskdiam2lplimits, mskdiam2streamresthreshold
 public :: calc_dose_weights, get_resolution, get_resolution_at_fsc
 public :: lpstages_fast, lpstages_setlims, stage_trslim
@@ -125,27 +125,6 @@ contains
             w(k) = ssnr(k) / (ssnr(k) + 1.)
         end do
     end function ssnr2optlp
-
-    subroutine lowpass_from_klim( klim, nyq, filter, width )
-        integer,        intent(in)    :: klim, nyq
-        real,           intent(inout) :: filter(nyq)
-        real, optional, intent(in)    :: width
-        real    :: freq, lplim_freq, wwidth
-        integer :: k
-        wwidth = 10.
-        if( present(width) ) wwidth = width
-        lplim_freq = real(klim)
-        do k = 1,nyq
-            freq = real(k)
-            if( k > klim )then
-                filter(k) = 0.
-            else if(k .ge. klim - wwidth)then
-                filter(k) = (cos(((freq-(lplim_freq-wwidth))/wwidth)*pi)+1.)/2.
-            else
-                filter(k) = 1.
-            endif
-        end do
-    end subroutine lowpass_from_klim
 
     subroutine gaussian_filter( freq, smpd, box, filter )
         real,    intent(in)    :: freq, smpd

@@ -19,7 +19,7 @@ public :: make_ui, make_test_ui, get_prg_ptr, get_test_prg_ptr
 public :: list_simple_prgs_in_ui, list_simple_test_prgs_in_ui, list_stream_prgs_in_ui, list_single_prgs_in_ui
 public :: list_viewer_prgs_in_ui
 public :: print_ui_json, write_ui_json
-public :: print_stream_ui_json, validate_ui_json, validate_ui_presentation
+public :: print_stream_ui_json, validate_ui_presentation
 private
 #include "simple_local_flags.inc"
 
@@ -501,26 +501,5 @@ contains
         endif
         call json%destroy(ui)
     end subroutine print_stream_ui_json
-
-    subroutine validate_ui_json
-        use json_module
-        use json_kinds
-        use json_file_module
-        type(json_value),         pointer     :: p
-        character(kind=CK,len=:), allocatable :: fname
-        type(json_core) :: json
-        ! Builds & writes UI
-        call make_ui
-        write(*,*)'Constructed UI'
-        call write_ui_json
-        write(*,*)'Wrote UI'
-        ! Parses all values, check for duplicate and invalid types
-        fname = UI_FNAME
-        call json%parse(fname, p)
-        write(*,*)'Completed json_parse_file'
-        ! Cleanup
-        call json%destroy()
-        nullify(p)
-    end subroutine validate_ui_json
 
 end module simple_ui

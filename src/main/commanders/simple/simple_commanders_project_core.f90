@@ -50,11 +50,6 @@ type, extends(commander_base) :: commander_replace_project_field
     procedure :: execute      => exec_replace_project_field
 end type commander_replace_project_field
 
-type, extends(commander_base) :: commander_concatenate_projects
-  contains
-    procedure :: execute      => exec_concatenate_projects
-end type commander_concatenate_projects
-
 type, extends(commander_base) :: commander_aggregate_chunks
   contains
     procedure :: execute      => exec_aggregate_chunks
@@ -701,26 +696,6 @@ contains
         call spproj%write
         call simple_end('**** REPLACE_PROJECT_FIELD NORMAL STOP ****')
     end subroutine exec_replace_project_field
-
-    subroutine exec_concatenate_projects( self, cline )
-        class(commander_concatenate_projects), intent(inout) :: self
-        class(cmdline),                        intent(inout) :: cline
-        type(string), allocatable :: fnames(:)
-        type(sp_project) :: spproj_read, spproj
-        type(parameters) :: params
-        integer          :: n_spprojs, iproj
-        call params%new(cline)
-        call read_filetable(params%filetab, fnames)
-        n_spprojs = size(fnames)
-        call spproj%read(fnames(1))
-        do iproj = 2,n_spprojs
-            call spproj_read%read(fnames(iproj))
-            call spproj%append_project(spproj_read)
-        enddo
-        call spproj%write(params%projfile)
-        call spproj%kill
-        call simple_end('**** SIMPLE_CONCATENATE_PROJECTS NORMAL STOP ****')
-    end subroutine exec_concatenate_projects
 
     subroutine exec_aggregate_chunks( self, cline )
         use simple_imgarr_utils,     only: read_cavgs_into_imgarr, dealloc_imgarr

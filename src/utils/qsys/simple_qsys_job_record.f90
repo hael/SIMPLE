@@ -19,7 +19,9 @@
 !   host, whether a recorded job without an exit status still exists, and
 !   check_job_lost does so every JOB_LIVENESS_S; a job gone at two checks in a
 !   row (one miss can be a scheduler's completing state) has its exit status
-!   written as JOB_LOST_EXIT_CODE, so every caller takes its failure path.
+!   written as JOB_LOST_EXIT_CODE, so every caller takes its failure path. A job
+!   its queue refused or ignored gets JOB_REFUSED_EXIT_CODE from the master
+!   (write_refused_status), with the same effect.
 !
 !   cancel_unfinished_jobs cancels every such job recorded under a directory,
 !   for a process that ended without cancelling its own (a stream stage the
@@ -44,14 +46,16 @@ use simple_syslib,       only: simple_mkdir, dir_exists, simple_rename, exec_cmd
 implicit none
 
 public :: cancel_queued_job, cancel_unfinished_jobs, job_left_unfinished, fresh_job_dir, set_aside_dir
-public :: query_job, check_job_lost, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LIVENESS_S, JOB_LOST_EXIT_CODE
+public :: query_job, check_job_lost, write_refused_status, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LIVENESS_S
+public :: JOB_LOST_EXIT_CODE, JOB_REFUSED_EXIT_CODE
 private
 
-integer, parameter :: JOB_UNKNOWN        = 0   ! no record yet, a status written, or a local job of another host
-integer, parameter :: JOB_ALIVE          = 1
-integer, parameter :: JOB_GONE           = 2   ! the scheduler, or the host, no longer has it
-integer, parameter :: JOB_LIVENESS_S     = 300 ! between two liveness checks of a job without an exit status
-integer, parameter :: JOB_LOST_EXIT_CODE = 254 ! the status written for a job that vanished without one
+integer, parameter :: JOB_UNKNOWN           = 0   ! no record yet, a status written, or a local job of another host
+integer, parameter :: JOB_ALIVE             = 1
+integer, parameter :: JOB_GONE              = 2   ! the scheduler, or the host, no longer has it
+integer, parameter :: JOB_LIVENESS_S        = 300 ! between two liveness checks of a job without an exit status
+integer, parameter :: JOB_LOST_EXIT_CODE    = 254 ! the status written for a job that vanished without one
+integer, parameter :: JOB_REFUSED_EXIT_CODE = 253 ! the status written for a job its queue refused or ignored
 
 contains
 
@@ -175,7 +179,7 @@ contains
         class(string),     intent(in)    :: exit_code_fname
         integer,           intent(inout) :: last_check, nmisses
         integer, optional, intent(in)    :: interval_s
-        integer :: tnow, interval, funit, ios
+        integer :: tnow, interval
         l_lost   = .false.
         interval = JOB_LIVENESS_S
         if( present(interval_s) ) interval = interval_s
@@ -191,15 +195,34 @@ contains
                 return
         end select
         if( nmisses < 2 ) return
-        open(newunit=funit, file=exit_code_fname%to_char()//'.tmp', status='replace', action='write', iostat=ios)
-        if( ios /= 0 ) return
-        write(funit,'(I0)') JOB_LOST_EXIT_CODE
-        close(funit)
-        call simple_rename(exit_code_fname//'.tmp', exit_code_fname)
+        if( .not. write_status(exit_code_fname, JOB_LOST_EXIT_CODE) ) return
         write(logfhandle,'(A,A,A)') '>>> WARNING: THE JOB OF ', exit_code_fname%to_char(),&
             &' IS GONE WITHOUT AN EXIT STATUS (KILLED BY ITS SCHEDULER, OR ITS NODE LOST); COUNTED AS FAILED'
         l_lost = .true.
     end function check_job_lost
+
+    ! A job its queue refused or ignored never writes a status: the master writes JOB_REFUSED_EXIT_CODE as its exit
+    ! status, so that it fails as any failed job does.
+    subroutine write_refused_status( exit_code_fname )
+        class(string), intent(in) :: exit_code_fname
+        if( .not. write_status(exit_code_fname, JOB_REFUSED_EXIT_CODE) )then
+            write(logfhandle,'(A,A)') '>>> WARNING: NO EXIT STATUS COULD BE WRITTEN FOR THE REFUSED JOB OF ', exit_code_fname%to_char()
+        endif
+    end subroutine write_refused_status
+
+    ! code as the exit status exit_code_fname, by temporary and rename; .false. when it could not be written
+    logical function write_status( exit_code_fname, code ) result( l_written )
+        class(string), intent(in) :: exit_code_fname
+        integer,       intent(in) :: code
+        integer :: funit, ios
+        l_written = .false.
+        open(newunit=funit, file=exit_code_fname%to_char()//'.tmp', status='replace', action='write', iostat=ios)
+        if( ios /= 0 ) return
+        write(funit,'(I0)') code
+        close(funit)
+        call simple_rename(exit_code_fname//'.tmp', exit_code_fname)
+        l_written = .true.
+    end function write_status
 
     ! .true. when the job of exit_code_fname recorded itself and wrote no exit status: it may
     ! still be running (or queued again), or was killed without a status.

@@ -4,24 +4,23 @@
 ! route, the budget and the traffic outlive those calculators; the pass's record is written from them.
 module simple_matcher_gpu_pass
 use, intrinsic :: iso_fortran_env,   only: int64
-use simple_defs,                     only: dp, logfhandle
+use simple_defs,                     only: logfhandle
 use simple_error,                    only: simple_exception
 use simple_allocation_record,        only: allocation_record
 use simple_builder,                  only: builder
-use simple_compute_route,            only: compute_route, gpu_route_built
+use simple_compute_route,            only: compute_route
 use simple_eul_prob_fill_flow,       only: eul_prob_fill_flow
 use simple_eul_prob_tab,             only: eul_prob_tab, eul_prob_fill_base
 use simple_eul_prob_tab_neigh,       only: eul_prob_tab_neigh
-use simple_gpu_budget,               only: gpu_budget
-use simple_gpu_device,               only: gpu_device
-use simple_gpu_traffic,              only: gpu_traffic, GPU_START_LOOK
+use simple_gpu_budget,               only: gpu_budget, gpu_share_count
+use simple_gpu_open,                 only: open_gpu_route
+use simple_gpu_traffic,              only: gpu_traffic
 use simple_matcher_gpu_ptcls,        only: gpu_ptcl_flow
 use simple_parameters,               only: parameters
 use simple_pftc_device,              only: pftc_match_device
 use simple_pftc_device_factory,      only: make_pftc_match_device
 use simple_pftc_view_device,         only: pftc_view_device
 use simple_pftc_view_device_factory, only: make_pftc_view_device
-use simple_timer,                    only: timer_int_kind, tic, toc
 implicit none
 
 public :: matcher_gpu_pass
@@ -32,7 +31,7 @@ type :: matcher_gpu_pass
     type(compute_route)               :: route                 ! CPU or GPU for the pass's steps that have both
     type(gpu_budget)                  :: budget                ! this part's share of the GPU (GPU route)
     type(gpu_traffic)                 :: traffic               ! what crossed to the GPU and back in this pass
-    integer(int64)                    :: resident = 0_int64    ! the devices' resident bytes once their passes are loaded
+    integer(int64)                    :: resident = 0_int64    ! the most the devices held resident at once in the pass
     logical                           :: l_match  = .false.    ! the table's match runs on the card
     logical                           :: l_view   = .false.    ! the continuous view solves' cost runs on the card
     class(gpu_ptcl_flow), allocatable :: ptcls                 ! allocated: the pass's particles are prepared and inserted on the card
@@ -64,56 +63,43 @@ contains
         class(allocation_record), optional, intent(in)    :: alloc
         class(pftc_match_device), allocatable :: match_device
         class(pftc_view_device),  allocatable :: view_device
-        type(gpu_device) :: gpu
-        character(len=:), allocatable :: message, kernel_cache
-        integer(timer_int_kind) :: t_look
-        integer                 :: status
+        character(len=:),         allocatable :: message, kernel_cache
+        integer(int64) :: cache_cap
+        integer        :: status, nshare
         call self%kill
         call self%traffic%new
-        call self%route%new(trim(params%mlx), gpu_route_built())
-        kernel_cache = ''
         if( .not. (l_match .or. l_view) )then
-            if( self%route%needs_look() ) call self%route%no_gpu_form('this pass')
+            call open_gpu_route(params%mlx, .true., 1, self%route, self%budget, self%traffic, no_form='this pass')
             return
         endif
-        if( self%route%needs_look() )then
-            t_look = tic()
-            call gpu%new
-            call self%traffic%called_by_look(gpu%library_calls())
-            ! the match and the view cost on the device are custom kernels
-            call self%route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
-            call self%traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
-            kernel_cache = gpu%kernel_cache_line()
-            if( self%route%on_gpu() )then
-                if( present(alloc) )then
-                    call self%budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), max(1, alloc%gpu_lanes()), &
-                        &gpu%shares_host_memory())
-                    call self%budget%cap_cache(alloc%cache_bytes())
-                else
-                    ! the command line's parts: as many share the device as run at once
-                    call self%budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), &
-                        &max(1, min(params%nparts, params%ncunits)), gpu%shares_host_memory())
-                endif
-                status = 0
-                if( l_view )then
-                    call make_pftc_view_device(self%budget, self%traffic, view_device, status, message)
-                    if( status == 0 ) call build%pcont%adopt_device(view_device, self%route%required(), status, message)
-                    self%l_view = status == 0
-                endif
-                if( l_match .and. status == 0 )then
-                    call make_pftc_match_device(self%budget, self%traffic, match_device, status, message)
-                    if( status == 0 ) call build%pftc%adopt_matcher(match_device)
-                    self%l_match = status == 0
-                endif
-                if( status /= 0 )then
-                    call self%route%fall_back(message)
-                    self%l_match = .false.
-                    self%l_view  = .false.
-                endif
-                ! the particles go where the table is matched: nothing of them comes back to a host table
-                if( self%l_match ) call self%load_particles(params, build)
+        nshare    = gpu_share_count(params%nparts, params%ncunits)
+        cache_cap = -1_int64
+        if( present(alloc) )then
+            nshare    = gpu_share_count(params%nparts, alloc%gpu_lanes())
+            cache_cap = alloc%cache_bytes()
+        endif
+        ! the match and the view cost on the device are custom kernels
+        call open_gpu_route(params%mlx, .true., nshare, self%route, self%budget, self%traffic, cache_cap=cache_cap,&
+            &kernel_cache=kernel_cache)
+        if( self%route%on_gpu() )then
+            status = 0
+            if( l_view )then
+                call make_pftc_view_device(self%budget, self%traffic, view_device, status, message)
+                if( status == 0 ) call build%pcont%adopt_device(view_device, self%route%required(), status, message)
+                self%l_view = status == 0
             endif
-            call gpu%kill
+            if( l_match .and. status == 0 )then
+                call make_pftc_match_device(self%budget, self%traffic, match_device, status, message)
+                if( status == 0 ) call build%pftc%adopt_matcher(match_device)
+                self%l_match = status == 0
+            endif
+            if( status /= 0 )then
+                call self%route%fall_back(message)
+                self%l_match = .false.
+                self%l_view  = .false.
+            endif
+            ! the particles go where the table is matched: nothing of them comes back to a host table
+            if( self%l_match ) call self%load_particles(params, build)
         endif
         if( self%route%refused() ) THROW_HARD(self%route%why())
         write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//self%route%describe()
@@ -147,6 +133,9 @@ contains
             call self%ptcls%load(params, build, pdim(2), rings, status, message)
         endif
         self%l_particles = status == 0
+        ! the calculator is made for the pass's largest batch: the matching device leaves it room
+        if( self%l_particles ) call build%pftc%expect_held(build%pftc%get_nptcls(), &
+            &self%ptcls%held_bytes(build%pftc%get_nptcls()))
         if( status /= 0 )then
             call self%ptcls%kill
             deallocate(self%ptcls)
@@ -161,7 +150,7 @@ contains
         if( .not. allocated(self%ptcls) ) return
         call self%ptcls%kept_count(self%kept_batches, self%kept_refused, self%kept_bytes)
         ! what stayed on the device beside the references counts as resident in the record
-        self%resident = max(self%resident, self%budget%resident_bytes())
+        self%resident = max(self%resident, self%budget%resident_top_bytes())
         call self%ptcls%kill
         deallocate(self%ptcls)
     end subroutine drop_particles
@@ -208,10 +197,10 @@ contains
         write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//self%route%describe()
     end subroutine load_match
 
-    ! the devices' resident bytes now, kept for the pass's record
+    ! the most the devices held resident so far, kept for the pass's record
     subroutine note_resident( self )
         class(matcher_gpu_pass), intent(inout) :: self
-        if( self%route%on_gpu() ) self%resident = max(self%resident, self%budget%resident_bytes())
+        if( self%route%on_gpu() ) self%resident = max(self%resident, self%budget%resident_top_bytes())
     end subroutine note_resident
 
     logical function on_gpu( self )

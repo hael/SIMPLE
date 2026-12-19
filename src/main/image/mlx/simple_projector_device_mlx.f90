@@ -2,7 +2,7 @@
 ! Made by the projector's factory and held behind the port. It knows arrays, never the projector or the polar
 ! calculator. One thread calls it, outside every parallel region. The kernel is the host loop's arithmetic in
 ! float32, a thread a sample: the rotated coordinate, three window weights an axis divided by their sum, 27 terms
-! with the last axis outermost. One text is the Metal and the CUDA source, after a short prefix each.
+! with the last axis outermost. One text is the Metal and the CUDA source, after the shared kernel text.
 module simple_projector_device_mlx
 use, intrinsic :: iso_c_binding,   only: c_loc, c_f_pointer
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
@@ -13,6 +13,7 @@ use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custo
 use simple_defs,                   only: KBWINSZ, KBALPHA, OSMPL_PAD_FAC
 use simple_projector_device,       only: projector_device
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_VOLUMES, GPU_FETCHED_BANKS, GPU_START_DEVICE
+use simple_gpu_kernel_text,        only: GPU_KERNEL_PLAIN
 implicit none
 
 public :: projector_device_mlx
@@ -29,21 +30,22 @@ real(real32),     parameter :: WINDOW_COEFFS(0:NCOEF-1) = [&
     &1.0000000_real32, 1.0517297e1_real32, 2.7653385e1_real32, 3.2315430e1_real32, 2.1241936e1_real32,&
     &8.9363103_real32, 2.6107175_real32, 5.6036106e-1_real32, 9.2085685e-2_real32, 1.1956698e-2_real32,&
     &1.2575214e-3_real32, 1.0930353e-4_real32, 7.9831782e-6_real32, 4.9681336e-7_real32, 2.6658846e-8_real32]
-! Metal's and CUDA's spellings: the sample's point p and direction d, rounding with halves away from zero (the
-! host's nint), the absolute value and the larger of two
-character(len=*), parameter :: METAL_PREFIX = &
-    &'uint p = thread_position_in_grid.x;'//NL// &
-    &'uint d = thread_position_in_grid.y;'//NL// &
+! Before the kernel: the shared plain form, and Metal's and CUDA's spellings of rounding with halves away from zero
+! (the host's nint), the absolute value and the larger of two
+character(len=*), parameter :: PROJECTOR_HEADER = GPU_KERNEL_PLAIN// &
+    &'#ifdef __METAL_VERSION__'//NL// &
     &'#define RNDF(x) metal::round(x)'//NL// &
     &'#define ABSF(x) metal::fabs(x)'//NL// &
-    &'#define MAXF(x, y) metal::max(x, y)'//NL
-character(len=*), parameter :: CUDA_PREFIX = &
-    &'typedef unsigned int uint;'//NL// &
-    &'uint p = blockIdx.x * blockDim.x + threadIdx.x;'//NL// &
-    &'uint d = blockIdx.y * blockDim.y + threadIdx.y;'//NL// &
+    &'#define MAXF(x, y) metal::max(x, y)'//NL// &
+    &'#else'//NL// &
     &'#define RNDF(x) roundf(x)'//NL// &
     &'#define ABSF(x) fabsf(x)'//NL// &
-    &'#define MAXF(x, y) fmaxf(x, y)'//NL
+    &'#define MAXF(x, y) fmaxf(x, y)'//NL// &
+    &'#endif'//NL
+! the sample's point p and direction d of a thread
+character(len=*), parameter :: THREAD_PLACE = &
+    &'uint p = thread_position_in_grid.x;'//NL// &
+    &'uint d = thread_position_in_grid.y;'//NL
 ! The buffers in MLX's order: cube [n3, n2, n1, 2] the volume's real and imaginary parts, hk [nk, pftsz, 2] the
 ! padded coordinates, rot [tn, 3, 2] the directions' rotation rows, off the volume's index of coordinate zero an
 ! axis, coef the polynomial then 2/W and 1/W, par the window's half-width and the scale; bank is [tn, nk, pftsz, 2]
@@ -360,8 +362,9 @@ contains
         if( self%kernel_shapes(1,1) == pftsz .and. self%kernel_shapes(2,1) == nk ) slot = 2
         npts               = pftsz * nk
         spec%name          = 'simple_projector_polar_sections'
-        spec%source        = METAL_PREFIX//KERNEL_BODY
-        spec%cuda_source   = CUDA_PREFIX//KERNEL_BODY
+        spec%source        = THREAD_PLACE//KERNEL_BODY
+        spec%cuda_source   = THREAD_PLACE//KERNEL_BODY
+        spec%header        = PROJECTOR_HEADER
         spec%input_names   = [character(len=4) :: 'cube', 'hk', 'rot', 'off', 'coef', 'par']
         spec%output_names  = [character(len=4) :: 'bank']
         spec%grid          = [npts, tn, 1]

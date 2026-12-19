@@ -1,4 +1,4 @@
-!@descr: indexed tree topology for top-down splits and bottom-up joins
+!@descr: indexed tree topology for top-down splits
 module simple_indexed_tree
 use simple_error, only: simple_exception
 implicit none
@@ -17,7 +17,6 @@ type :: indexed_tree
     procedure          :: kill
     procedure          :: add_root
     procedure          :: add_child
-    procedure          :: join_roots
     procedure          :: get_nnodes
     procedure          :: get_parent
     procedure          :: get_children
@@ -65,25 +64,6 @@ contains
         inode = self%add_root()
         call self%link_child(iparent, inode)
     end function add_child
-
-    ! Add a parent above at least two distinct roots, in the supplied order.
-    ! Requiring roots keeps existing subtrees intact and prevents cycles.
-    integer function join_roots( self, roots ) result( inode )
-        class(indexed_tree), intent(inout) :: self
-        integer,             intent(in)    :: roots(:)
-        integer :: i
-        if( size(roots) < 2 ) THROW_HARD('indexed_tree: need at least two roots; join_roots')
-        do i = 1, size(roots)
-            call self%check_node(roots(i))
-            if( self%parent(roots(i)) /= 0 ) THROW_HARD('indexed_tree: node already has a parent; join_roots')
-            if( any(roots(:i-1) == roots(i)) ) THROW_HARD('indexed_tree: duplicate root; join_roots')
-        end do
-        ! Validate the whole list before changing the topology.
-        inode = self%add_root()
-        do i = 1, size(roots)
-            call self%link_child(inode, roots(i))
-        end do
-    end function join_roots
 
     pure integer function get_nnodes( self ) result( n )
         class(indexed_tree), intent(in) :: self

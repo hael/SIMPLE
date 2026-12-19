@@ -35,7 +35,6 @@ type starproject_stream
     procedure, private :: starfile_set_particles2D_table
     ! optics
     procedure, private :: assign_optics_single
-    procedure          :: copy_optics
 end type starproject_stream
 
 contains
@@ -353,38 +352,5 @@ contains
         call spproj%os_optics%set(1, "opcy",  0.0)
         call spproj%os_optics%set(1, "pop",   real(spproj%os_mic%get_noris()))
     end subroutine assign_optics_single
-
-    subroutine copy_optics( self, spproj, spproj_src )
-        class(starproject_stream), intent(inout) :: self
-        class(sp_project),         intent(inout) :: spproj, spproj_src
-        integer, allocatable :: ogmap(:)
-        real    :: min_importind, max_importind
-        integer :: i, stkind
-        call spproj%os_mic%minmax('importind', min_importind, max_importind)
-        call spproj%os_optics%copy(spproj_src%os_optics, is_ptcl=.false.)
-        allocate(ogmap(int(max_importind)))
-        do i=1, int(max_importind)
-            ogmap(i) = 1
-        end do
-        do i=1, spproj_src%os_mic%get_noris()
-            if(spproj_src%os_mic%isthere(i, 'importind') .and. spproj_src%os_mic%isthere(i, 'ogid') .and. .not. spproj_src%os_mic%get_int(i, 'importind') .gt. max_importind) then
-                ogmap(spproj_src%os_mic%get_int(i, 'importind')) = spproj_src%os_mic%get_int(i, 'ogid')
-            end if
-        end do
-        do i=1, spproj%os_mic%get_noris()
-            if(spproj%os_mic%isthere(i, 'importind')) then
-                call spproj%os_mic%set(i, 'ogid', ogmap(spproj%os_mic%get_int(i, 'importind')))
-            end if
-        end do
-        if(spproj%os_ptcl2d%get_noris() .gt. 0) then
-            do i=1, spproj%os_ptcl2d%get_noris()
-                if(spproj%os_ptcl2d%isthere(i, 'stkind')) then
-                    stkind = spproj%os_ptcl2d%get_int(i, 'stkind')
-                    call spproj%os_ptcl2d%set(i, 'ogid', spproj%os_mic%get_int(stkind, 'ogid'))
-                end if
-            end do
-        end if
-        deallocate(ogmap)
-    end subroutine copy_optics  
 
 end module simple_starproject_stream

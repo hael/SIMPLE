@@ -252,7 +252,7 @@ contains
         class(cmdline),                              intent(inout) :: cline
         ! schedule & clean
         call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, algnfbody=string(ALGN_FBODY), &
-            &array=L_USE_SLURM_ARR, extra_params=params)
+            &extra_params=params)
         ! merge docs
         call self%spproj%read(params%projfile)
         call self%spproj%merge_algndocs(params%nptcls, params%nparts, 'mic', ALGN_FBODY)

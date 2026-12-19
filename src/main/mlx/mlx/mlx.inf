@@ -1,1 +1,1 @@
-!@descr: the array holder's device part: an array on the GPU that one class's device leaves for another's
+!@descr: the array holder's device part (an array on the GPU that one class's device leaves for another's) and the kernels' shared text

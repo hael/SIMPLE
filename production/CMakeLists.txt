@@ -53,22 +53,11 @@ foreach(exe IN LISTS SIMPLE_EXECUTABLES)
     set_target_properties(${exe} PROPERTIES
         LINKER_LANGUAGE Fortran
     )
-    if(USE_COARRAYS AND exe STREQUAL SIMPLE_PRIVATE_EXE)
-        set_target_properties(${exe} PROPERTIES
-            Fortran_MODULE_DIRECTORY "${SIMPLE_COARRAY_MODULE_DIRECTORY}"
-        )
-        target_link_libraries(${exe}
-            PRIVATE
-                ${SIMPLE_COARRAYLIB}
-                ${SIMPLE_LIBRARIES}
-        )
-    else()
-        target_link_libraries(${exe}
-            PRIVATE
-                ${SIMPLELIB}
-                ${SIMPLE_LIBRARIES}
-        )
-    endif()
+    target_link_libraries(${exe}
+        PRIVATE
+            ${SIMPLELIB}
+            ${SIMPLE_LIBRARIES}
+    )
     if( USE_OPENMP )
       target_link_options(${exe} PUBLIC -fopenmp)
     endif()
@@ -93,8 +82,7 @@ install(TARGETS ${SIMPLE_EXECUTABLES}
 # The UI descriptor is a client contract.  Regenerate and validate the complete
 # emitted registry, and the stream launcher of simple_private_exec against it,
 # whenever simple_exec or simple_private_exec is rebuilt, independently of the
-# optional CTest suite. Use the serial front end so metadata validation does not
-# initialize an optional coarray/MPI runtime.
+# optional CTest suite.
 set(UI_JSON_VALIDATION_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/simple_ui.json")
 set(UI_JSON_VALIDATION_STAMP "${CMAKE_CURRENT_BINARY_DIR}/simple_ui.json.valid")
 add_custom_command(
@@ -193,7 +181,7 @@ add_custom_target(audit_ui_defaults
 #   fast         runs on every compile_*.sh build under a 60 s budget
 #   library      nightly, one process per coherent part of the library
 #   highlevel    only by explicit CTest command; long simulated workflows
-#   platform     coarray/MPI/socket/child-process cases, own launcher
+#   platform     GTK/GPU/socket/child-process cases, own process
 # Every registration has a label, a timeout, its own working directory under
 # build/test_runs/<name>, an explicit OMP_NUM_THREADS and the environment the
 # SIMPLE runtime reads (SIMPLE_PATH, SIMPLE_QSYS, SIMPLE_EMAIL, PATH to the
@@ -459,18 +447,12 @@ if(BUILD_TESTS)
     simple_add_test(mlx platform 300 1 RUN_SERIAL
       COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=gpu_route)
   endif()
-  if(USE_COARRAYS AND Coarray_CAFRUN_EXECUTABLE)
-    # Capability-gated launcher suite: the coarray-enabled private executable
-    # starts two images and synchronizes without exercising an MPI RMA window.
-    simple_add_test(coarrays platform 60 1 RUN_SERIAL
-      COMMAND "${Coarray_CAFRUN_EXECUTABLE}" -np 2 $<TARGET_FILE:${SIMPLE_PRIVATE_EXE}> --coarray-smoke)
-  endif()
 
   # ---- process budget -------------------------------------------------------
   # A CTest entry is an isolation unit, not an assertion: checks grow inside
   # existing suites, a new process needs a stated reason, and this number only
   # goes down. Raising it is an owner decision recorded in the plan. Entries
-  # that depend on a capability (gtk, mlx, coarrays) are counted only
+  # that depend on a capability (gtk, mlx) are counted only
   # when registered.
   # particle_sieving_2: a program of its own whose children are whole programs; no existing entry runs it
   # gtk: the GTK main loop and its window in a process of their own; USE_GTK only
@@ -481,9 +463,6 @@ if(BUILD_TESTS)
     math(EXPR _simple_expected "${_simple_expected} + 1")
   endif()
   if(TEST mlx)
-    math(EXPR _simple_expected "${_simple_expected} + 1")
-  endif()
-  if(TEST coarrays)
     math(EXPR _simple_expected "${_simple_expected} + 1")
   endif()
   get_property(_simple_tests DIRECTORY PROPERTY TESTS)

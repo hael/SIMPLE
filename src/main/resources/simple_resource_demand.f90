@@ -1,4 +1,4 @@
-!@descr: what one process of one role needs for one step: named host and device terms and the route's useful threads
+!@descr: what one process of one role needs for one step: named host and device terms
 ! A term is fixed, per batch particle or per thread. The terms are sizes the modules that allocate them own; a
 ! demand only names and adds them.
 module simple_resource_demand
@@ -18,23 +18,18 @@ type :: demand
     integer(int64),          allocatable :: bytes(:)
     integer,                 allocatable :: scaling(:)
     logical,                 allocatable :: on_device(:)
-    integer                              :: nterms   = 0
-    integer                              :: nthr_min = 1
-    integer                              :: nthr_sat = 0 ! threads past which the step gains no more; 0: unknown
-    logical                              :: exists   = .false.
+    integer                              :: nterms = 0
+    logical                              :: exists = .false.
   contains
     procedure :: new
     procedure :: add_host
     procedure :: add_device
-    procedure :: set_threads
     procedure :: role_name
     procedure :: host_bytes
     procedure :: device_bytes
     procedure :: nterms_held
     procedure :: term
     procedure :: largest_term
-    procedure :: threads_min
-    procedure :: threads_saturation
     procedure :: kill
     procedure, private :: add_term
 end type demand
@@ -82,14 +77,6 @@ contains
         self%on_device = [self%on_device, l_device]
         self%nterms    = self%nterms + 1
     end subroutine add_term
-
-    ! the route's useful threads: at least nthr_min, gaining nothing past nthr_sat (0 when unknown)
-    subroutine set_threads( self, nthr_min, nthr_sat )
-        class(demand), intent(inout) :: self
-        integer,       intent(in)    :: nthr_min, nthr_sat
-        self%nthr_min = max(1, nthr_min)
-        self%nthr_sat = max(0, nthr_sat)
-    end subroutine set_threads
 
     function role_name( self ) result( role )
         class(demand), intent(in) :: self
@@ -147,16 +134,6 @@ contains
         end do
     end function largest_term
 
-    integer function threads_min( self )
-        class(demand), intent(in) :: self
-        threads_min = self%nthr_min
-    end function threads_min
-
-    integer function threads_saturation( self )
-        class(demand), intent(in) :: self
-        threads_saturation = self%nthr_sat
-    end function threads_saturation
-
     subroutine kill( self )
         class(demand), intent(inout) :: self
         if( allocated(self%role)      ) deallocate(self%role)
@@ -164,10 +141,8 @@ contains
         if( allocated(self%bytes)     ) deallocate(self%bytes)
         if( allocated(self%scaling)   ) deallocate(self%scaling)
         if( allocated(self%on_device) ) deallocate(self%on_device)
-        self%nterms   = 0
-        self%nthr_min = 1
-        self%nthr_sat = 0
-        self%exists   = .false.
+        self%nterms = 0
+        self%exists = .false.
     end subroutine kill
 
     ! the sum of the host (l_device false) or device terms at a batch of nptcls and nthr threads

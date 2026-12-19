@@ -36,7 +36,7 @@ use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHT_FLOOR
 use simple_rec_atomic_prior,     only: rec_atomic_prior, rec_atomic_prior_stats
 use simple_atoms,                only: atoms
 use simple_eul_prob_tab_utils,   only: prob_insert_poses
-!$ use omp_lib,                  only: omp_get_max_threads, omp_get_num_procs, omp_get_max_active_levels, &
+!$ use omp_lib,                  only: omp_get_max_threads, omp_get_max_active_levels, &
 !$     &omp_set_max_active_levels, omp_set_num_threads, omp_get_thread_limit
 implicit none
 
@@ -300,18 +300,13 @@ contains
             &' (replaces the spherical support)')
     end subroutine build_rec_density_support
 
-    ! Master-phase thread budget of both backends: on local execution the
-    ! workers are idle, so the full allocation up to REC_MASTER_NTHR_CAP;
-    ! nthr_master on a cluster.
-    integer function rec3D_master_nthr( params, nthr_master ) result( nthr )
-        use simple_qsys_funs, only: qsys_local_base
+    ! The master phase's threads: a distributed master's team (master_threads) while its parts are idle, at most
+    ! REC_MASTER_NTHR_CAP and never fewer than nthr; nthr in shared memory
+    integer function rec3D_master_nthr( params ) result( nthr )
+        use simple_master_layout, only: master_threads
         class(parameters), intent(in) :: params
-        integer,           intent(in) :: nthr_master
-        nthr = nthr_master
-        if( qsys_local_base(params%qsys_name) )then
-            nthr = max(params%nthr, min(REC_MASTER_NTHR_CAP, max(1, params%nparts) * params%nthr))
-            !$ nthr = min(omp_get_num_procs(), nthr)
-        endif
+        nthr = params%nthr
+        if( params%nparts > 1 ) nthr = max(params%nthr, min(REC_MASTER_NTHR_CAP, master_threads(params%ncpus)))
     end function rec3D_master_nthr
 
     ! the bytes accumulate_rec_state_half allocates for its batches at the cropped box: the batch's Fourier planes
@@ -710,11 +705,12 @@ contains
     ! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     ! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, bench, deliver_display, nu_align_lps, refinement, trail_store )
-        use simple_qsys_funs,            only: qsys_local_base
         use simple_memory_monitor,       only: mem_report, mem_monitor_is_enabled
         use simple_gpu_traffic,          only: gpu_traffic
         use simple_rec_device_factory,   only: make_rec_device
         use simple_compute_route,        only: compute_route
+        use simple_gpu_budget,           only: gpu_budget
+        use simple_gpu_open,             only: open_gpu_route
         use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask, fsc_curve_digest
         use simple_frozen_accum,         only: frozen_accum
         use simple_postprocess_strategy, only: write_state_display
@@ -737,6 +733,7 @@ contains
         class(rec_device), allocatable :: device
         type(gpu_traffic), target      :: rec_traffic
         type(compute_route) :: rec_route
+        type(gpu_budget)    :: rec_budget
         type(distributed_half_job), target :: even_job, odd_job
         ! prior_free_*: the pair without a prior on the reference's window; regularized_*: its ML replay;
         ! sphere_avg: the prior-free average on the sphere, the source of the display
@@ -827,17 +824,18 @@ contains
             call carry_ctx%load(cline%get_carg('frozen_carry'), params%nstates, build%spproj_field%get_noris(), &
                 &params%cc_objfun, producer=.false., wset_id=wset_id, carried=.true.)
         endif
-        ! master phase: the full local allocation while the workers are idle
-        ! (rec3D_master_nthr), restored to nthr before returning
-        !$ if( qsys_local_base(params%qsys_name) ) &
-        !$ &call omp_set_num_threads(rec3D_master_nthr(params, params%nthr))
+        ! master phase: the master's team while the workers are idle (rec3D_master_nthr), restored to nthr before
+        ! returning
+        !$ call omp_set_num_threads(rec3D_master_nthr(params))
         rec_master_nthreads = 1
         !$ rec_master_nthreads = omp_get_max_threads()
 #ifdef MACOSX
         ! The two independent OpenMP roots must share the process's thread budget.
         !$ rec_master_nthreads = min(rec_master_nthreads, omp_get_thread_limit())
 #endif
-        call make_rec_device(trim(params%mlx), OSMPL_PAD_FAC*params%box_crop, device, rec_route, rec_traffic)
+        ! the master solves alone: no part shares the device then; the PCG device runs no custom kernel
+        call open_gpu_route(params%mlx, .false., 1, rec_route, rec_budget, rec_traffic)
+        call make_rec_device(rec_route, rec_budget, OSMPL_PAD_FAC*params%box_crop, rec_traffic, device)
         if( rec_route%refused() ) THROW_HARD(rec_route%why())
         write(logfhandle,'(A)') '>>> PCG COMPUTE ROUTE '//rec_route%describe()
         rec_half_nthreads = max(1, rec_master_nthreads / 2)
@@ -1354,6 +1352,7 @@ contains
         !$ call omp_set_num_threads(params%nthr)
         if( L_BENCH_GLOB ) bt%rt_cleanup = toc(t_bench)
         if( allocated(device) ) call device%kill()
+        call rec_budget%kill
         if( mem_monitor_is_enabled() ) write(logfhandle,'(A,I0,A,I0,A,I0,A,I0)') &
             &'>>> PCG ALLOCATOR PEAK iter=', params%which_iter, ' box=', params%box_crop, &
             &' allocator_peak_bytes=', rec_traffic%peak_bytes(), ' cache_bytes=', rec_traffic%cache_bytes()

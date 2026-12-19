@@ -58,7 +58,6 @@ type :: builder
     logical, private :: strategy2D_tbox_exists = .false.
   contains
     ! HIGH-LEVEL BUILDERS
-    procedure                           :: init_params_spproj_tbox2D
     procedure                           :: init_params_and_build_spproj
     procedure                           :: init_params_and_build_general_tbox
     procedure                           :: init_params_and_build_strategy2D_tbox
@@ -80,52 +79,6 @@ end type builder
 contains
 
     ! HIGH-LEVEL BUILDERS
-
-    subroutine init_params_spproj_tbox2D( self, cline, params, ptclrange )
-        class(builder), target,   intent(inout) :: self
-        class(cmdline),           intent(inout) :: cline
-        class(parameters),        intent(inout) :: params
-        logical,        optional, intent(in)    :: ptclrange
-        type(string) :: projdir
-        logical      :: read_spproj, ptclrange_here
-        call params%new(cline)
-        read_spproj = .false.
-        if( params%sp_required )then
-            read_spproj = .true.
-        else
-            if( cline%defined('projfile') )read_spproj = .true.
-        endif
-        ptclrange_here = merge(ptclrange, .false., present(ptclrange))
-        if( read_spproj )then
-            call self%spproj%read_non_data_segments(params%projfile)
-            ! the project file's directory, as update_projinfo stashes it: a registered sigma2 state
-            ! resolves against it also when the project is addressed from another directory
-            projdir = stemname(simple_abspath(params%projfile, check_exists=.false.))
-            call self%spproj%projinfo%set(1, 'cwd', projdir)
-            if( ptclrange_here )then
-                call self%spproj%read_segment('ptcl2D', params%projfile, fromto=[params%fromp,params%top])
-            else
-                call self%spproj%read_segment('ptcl2D', params%projfile)
-            endif
-            call self%spproj%read_segment('stk',    params%projfile)
-            call self%spproj%read_segment('cls2D',  params%projfile)
-            select case(params%spproj_iseg)
-                case(MIC_SEG,CLS3D_SEG,PTCL3D_SEG)
-                    THROW_HARD('SEGMENT DOES NOT MATCH TO A 2D-RELATED FIELD')
-                case(STK_SEG)
-                    self%spproj_field => self%spproj%os_stk
-                case(PTCL2D_SEG)
-                    self%spproj_field => self%spproj%os_ptcl2D
-                case(CLS2D_SEG)
-                    self%spproj_field => self%spproj%os_cls2D
-                case DEFAULT
-                    ! using ptcl2D as the generic segment
-                    self%spproj_field => self%spproj%os_ptcl2D
-            end select
-        endif
-        call self%build_general_tbox(params, cline, do3d=.false.)
-        call self%build_strategy2D_tbox(params)
-    end subroutine init_params_spproj_tbox2D
 
     subroutine init_params_and_build_spproj( self, cline, params )
         class(builder), target, intent(inout) :: self

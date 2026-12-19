@@ -7,7 +7,7 @@ use, intrinsic :: iso_fortran_env, only: int64, real64
 use simple_gpu_array_device,       only: gpu_array
 implicit none
 
-public :: rec_insert_setup, rec_insert_device, rec_insert_work_bytes
+public :: rec_insert_setup, rec_insert_device, rec_insert_blocks, rec_insert_lattice_bytes, rec_insert_work_bytes
 public :: INSERT_NPOSE, INSERT_PS_SHX, INSERT_PS_SHY, INSERT_PS_WL, INSERT_PS_CS, INSERT_PS_DFSUM, INSERT_PS_DFDIFF
 public :: INSERT_PS_ANGAST, INSERT_PS_PHSHIFT, INSERT_PS_AMP, INSERT_PS_CTF, INSERT_PS_WEIGHT, INSERT_PS_PLANE
 public :: INSERT_CTF_NONE, INSERT_CTF_SIGNED, INSERT_CTF_ABS
@@ -16,12 +16,14 @@ private
 ! A pose's numbers: the phase a step of h and of k of its shift (radians); the wavelength in pixels, half its square
 ! times the spherical aberration, the defoci's sum and difference, the astigmatism's angle, the phase shift and
 ! the amplitude contrast's phase; the transfer function's form; the pose's weight; its observation's plane, from 0
-integer, parameter :: INSERT_NPOSE = 12
-integer, parameter :: INSERT_PS_SHX    = 1, INSERT_PS_SHY = 2, INSERT_PS_WL = 3, INSERT_PS_CS = 4, INSERT_PS_DFSUM = 5
-integer, parameter :: INSERT_PS_DFDIFF = 6, INSERT_PS_ANGAST = 7, INSERT_PS_PHSHIFT = 8, INSERT_PS_AMP = 9
-integer, parameter :: INSERT_PS_CTF    = 10, INSERT_PS_WEIGHT = 11, INSERT_PS_PLANE = 12
+integer,        parameter :: INSERT_NPOSE = 12
+integer,        parameter :: INSERT_PS_SHX    = 1, INSERT_PS_SHY = 2, INSERT_PS_WL = 3, INSERT_PS_CS = 4, INSERT_PS_DFSUM = 5
+integer,        parameter :: INSERT_PS_DFDIFF = 6, INSERT_PS_ANGAST = 7, INSERT_PS_PHSHIFT = 8, INSERT_PS_AMP = 9
+integer,        parameter :: INSERT_PS_CTF    = 10, INSERT_PS_WEIGHT = 11, INSERT_PS_PLANE = 12
 ! the transfer function's forms: none; its value; its magnitude
-real,    parameter :: INSERT_CTF_NONE  = 0., INSERT_CTF_SIGNED = 1., INSERT_CTF_ABS = 2.
+real,           parameter :: INSERT_CTF_NONE  = 0., INSERT_CTF_SIGNED = 1., INSERT_CTF_ABS = 2.
+! a block's device bytes while a batch goes in: three grids of three 4-byte values over its 256 voxels
+integer(int64), parameter :: INSERT_BLOCK_BYTES = 3_int64 * 3_int64 * 4_int64 * 256_int64
 
 ! An accumulation's numbers: the planes' radius r and the squared radius sqlp of the samples that count, the
 ! period box boxpd of the lattice (the padding times the observations' box), a sample's table lut (4, -r:r, 0:r)
@@ -105,13 +107,57 @@ end interface
 
 contains
 
-    ! the device bytes an accumulation of observations of box pixels takes while a batch goes in: the half sphere
-    ! of the padded lattice the planes reach, twice (the sums before a chunk and after it)
+    ! The blocks of 8 by 8 by 4 voxels of the half lattice (h from 0) that reach into the sphere of the samples of
+    ! planes of radius r and their windows: nb of them, each with its first voxel's x, y and z (and 0) in bl
+    pure subroutine rec_insert_blocks( r, nb, bl )
+        integer,              intent(in)  :: r
+        integer,              intent(out) :: nb
+        integer, allocatable, intent(out) :: bl(:,:)
+        integer :: i, x, y, z, oy, oz
+        oy = (2*r + 8) / 8 * 8
+        oz = (2*r + 4) / 4 * 4
+        do i = 1, 2
+            nb = 0
+            do z = -oz, 2*r + 3, 4
+                do y = -oy, 2*r + 3, 8
+                    do x = 0, 2*r + 3, 8
+                        if( real(nearest(x, x+7), real64)**2 + real(nearest(y, y+7), real64)**2 + &
+                            &real(nearest(z, z+3), real64)**2 > (2.d0 * r + 2.7d0)**2 ) cycle
+                        nb = nb + 1
+                        if( i == 2 ) bl(:,nb) = [x, y, z, 0]
+                    enddo
+                enddo
+            enddo
+            if( i == 1 ) allocate(bl(4,max(2,nb)), source=0)
+        enddo
+
+    contains
+
+        ! the coordinate of the range a..b nearest to 0
+        pure integer function nearest( a, b )
+            integer, intent(in) :: a, b
+            nearest = 0
+            if( a > 0 ) nearest = a
+            if( b < 0 ) nearest = -b
+        end function nearest
+
+    end subroutine rec_insert_blocks
+
+    ! the device bytes an accumulation of planes of radius r takes while a batch goes in: three grids of the blocks
+    ! (rec_insert_blocks) with three 4-byte values a voxel, the sums before a chunk, after it and the fold's
+    pure integer(int64) function rec_insert_lattice_bytes( r ) result( nbytes )
+        integer, intent(in) :: r
+        integer, allocatable :: bl(:,:)
+        integer :: nb
+        call rec_insert_blocks(r, nb, bl)
+        nbytes = INSERT_BLOCK_BYTES * int(nb, int64)
+    end function rec_insert_lattice_bytes
+
+    ! the device bytes an accumulation of observations of box pixels takes: planes of radius box/2, the most the
+    ! reconstruction's band reaches
     pure integer(int64) function rec_insert_work_bytes( box ) result( nbytes )
         integer, intent(in) :: box
-        real(real64) :: radius
-        radius = 2._real64 * real(box / 2, real64) + 8._real64
-        nbytes = 2_int64 * 12_int64 * int(2.1_real64 * radius**3, int64)
+        nbytes = rec_insert_lattice_bytes(box / 2)
     end function rec_insert_work_bytes
 
 end module simple_rec_insert_device

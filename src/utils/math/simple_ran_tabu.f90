@@ -24,7 +24,6 @@ type :: ran_tabu
     procedure          :: irnd_gau
     procedure          :: mnomal
     procedure          :: ne_ran_iarr
-    procedure          :: ne_mnomal_iarr
     procedure, private :: shuffle_int
     procedure, private :: shuffle_real
     generic            :: shuffle => shuffle_int, shuffle_real
@@ -168,44 +167,6 @@ contains
             call self%reset
         endif
     end subroutine ne_ran_iarr
-
-    ! generates sequence of uniform random numbers [_1_,_NP_] without repetition
-    subroutine ne_mnomal_iarr( self, pvec, rndiarr )
-        class(ran_tabu), intent(inout) :: self
-        real,            intent(in)    :: pvec(self%NP) ! multinomal vector
-        integer,         intent(out)   :: rndiarr(:)    ! random integer array
-        integer        :: i, szrndiarr, irnd, cnt
-        type(ran_tabu) :: rt4shuffle
-        szrndiarr = size(rndiarr)
-        if( szrndiarr + self%N_tabus > self%NP ) then
-            write( *,* ) 'Random numbers must be generated from a larger set'
-            write( *,* ) 'In: ne_mnomal_iarr, module: simple_ran_tabu.f90'
-            stop
-        else
-            call self%reset
-            cnt = 0
-            do i=1,self%NP
-                irnd = self%mnomal(pvec)
-                if( irnd > 0 )then
-                    cnt = cnt + 1
-                    rndiarr(cnt) = irnd
-                    call self%insert(rndiarr(cnt))
-                    if( cnt == szrndiarr ) return
-                endif
-            end do
-            if( cnt <= szrndiarr )then
-                do i=cnt,szrndiarr
-                    rndiarr(i) = self%irnd()
-                    call self%insert(rndiarr(i))
-                end do
-            endif
-            call self%reset
-        endif
-        ! make sure the order is shuffled
-        rt4shuffle = ran_tabu(szrndiarr)
-        call rt4shuffle%shuffle(rndiarr)
-        call rt4shuffle%kill
-    end subroutine ne_mnomal_iarr
 
     ! shuffles an integer array
     subroutine shuffle_int( self, shuffled )

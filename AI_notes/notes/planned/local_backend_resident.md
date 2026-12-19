@@ -77,7 +77,7 @@ any timed GPU arm: a cold cache compiles every kernel once.
 ## 4. Not in this plan
 
 Keeping a part's data, references or GPU buffers for the next part. Part products over pipes. A cluster form of
-resident lanes. The persistent worker's defects. `qsys_coarray` and its branches. The lane rule (CPU lanes beside
+resident lanes. The persistent worker's defects. The lane rule (CPU lanes beside
 GPU lanes, parts per lane). Any change to what a program computes. `src/utils/persistent_worker/`,
 `src/main/stream/` and `src/main/resources/simple_resource_plan.f90` are out of bounds.
 
@@ -190,7 +190,7 @@ tags its machine has and lists the others as not run.
 
 | File or folder | What | Phases |
 | --- | --- | --- |
-| `src/utils/qsys/` (not `simple_qsys_coarray.f90`) and its testers | Pool ownership, the lane table as the one placement, the allocation in the JOB frame, the switch, removals | 1, 2, 3, 4 |
+| `src/utils/qsys/` and its testers | Pool ownership, the lane table as the one placement, the allocation in the JOB frame, the switch, removals | 1, 2, 3, 4 |
 | `src/defs/simple_defs_qsys.f90` | Protocol bounds and names | 1, 2, 4 |
 | `production/simple_private_exec.f90`, `simple_private_exec_driver.f90` | Per-job reset, the allocation's hand-over, cache release | 1, 2, 3 |
 | `src/fileio/simple_posix.c`, `simple_syslib.f90` | Guarded places on macOS; nothing new unless a platform fault needs it | 1, 6 |
@@ -375,7 +375,7 @@ Run directory of the launch on fwl-c143206: `~/agent_runs/local_backend_resident
   `script=yes`); the `_resident` suffix, `RESIDENT_QSYS_SUFFIX`, `is_resident_qsys`, the queue request
   (`qsys_request`, `apply_explicit_request`) and its two callers' branches (`simple_refine3D_strategy.f90`,
   `simple_exec_helpers.f90`, which is back to its form before the resident lanes) are gone; `qsys_local_base`
-  is `qsys_name == 'local'`. The UI's queue choices are `local|coarray|slurm|pbs|lsf|sge` again. Decision 10: the
+  is `qsys_name == 'local'`. The UI's queue choices are again those before the resident lanes. Decision 10: the
   script path's lane claim, its CPU-range argument and the local part script's `pin` lines are gone from
   `simple_qsys_ctrl.f90` (the local submission line is again the one before the lane table); with them the lane
   table's `claim`, `release`, `lane_of`, `record_fname`, `write_record` and holder, and the allocation record's

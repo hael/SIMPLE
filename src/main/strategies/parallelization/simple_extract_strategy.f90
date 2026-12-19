@@ -621,7 +621,7 @@ contains
         integer          :: imic, i, nmics_tot, cnt, istk, nstks, ipart, numlen
         ! schedule jobs
         call self%qenv%gen_scripts_and_schedule_jobs( self%job_descr, algnfbody=string(ALGN_FBODY), &
-            &array=L_USE_SLURM_ARR, extra_params=params)
+            &extra_params=params)
         ! ASSEMBLY
         allocate(parts_fname(params%nparts))
         numlen = len(int2str(params%nparts))

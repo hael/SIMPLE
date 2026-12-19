@@ -39,7 +39,6 @@ contains
         call test_vector_helpers()
         call test_gemm_tn()
         call test_sgemm_strided()
-        call test_real_spd_complex_solve()
         call test_spd_cholesky()
         call test_spd_solve_rel()
     end subroutine run_all_linalg_tests
@@ -372,25 +371,6 @@ contains
         call assert_true(all(c(1:2,:) == -7.) .and. all(c(7:9,:) == -7.), 'sgemm: rows outside the block untouched')
         call assert_true(SGEMM_ONE_THREAD_MNK > 0, 'sgemm: the calling-thread bound is set')
     end subroutine test_sgemm_strided
-
-    subroutine test_real_spd_complex_solve()
-        real(dp)    :: matrix(2,2)
-        complex(dp) :: rhs(2), solution(2), expected(2)
-        integer     :: flag
-        write(*,'(A)') 'test_real_spd_complex_solve'
-        matrix(:,1) = [4.d0, 1.d0]
-        matrix(:,2) = [1.d0, 3.d0]
-        expected    = [cmplx(1.d0, 2.d0, dp), cmplx(-0.5d0, 0.25d0, dp)]
-        rhs         = matmul(matrix, expected)
-        call solve_real_spd_complex(matrix, rhs, solution, 2, flag)
-        call assert_int(0, flag, 'real SPD/complex solve accepts a positive-definite matrix')
-        call assert_true(maxval(abs(solution-expected)) < 1.d-12, &
-            &'real SPD/complex solve recovers the complex solution')
-        matrix(:,1) = [1.d0, 2.d0]
-        matrix(:,2) = [2.d0, 1.d0]
-        call solve_real_spd_complex(matrix, rhs, solution, 2, flag)
-        call assert_int(1, flag, 'real SPD/complex solve rejects a non-positive pivot')
-    end subroutine test_real_spd_complex_solve
 
     ! the double-precision Cholesky family on the example matrix: L L' = A with L lower triangular, the
     ! two triangular solves recover x from A x, the inverse is symmetric and A A^-1 = I, log det A is the

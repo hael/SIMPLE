@@ -85,11 +85,10 @@ contains
         write(*,'(A)') "**** Completed OpenMP tests (Part 3/4) ****"
         write(*,'(A)') "**** Running big integration tests (Part 4/4) ****"
         call test_star_micrographs_readback()
-        call test_star_export_micrographs()
         call test_optics_clustering_basic()
         call test_xml_tiltinfo()
         call test_relion_writer_micrographs()
-        call test_roundtrip_micrographs()
+        call test_import_micrographs()
         call test_import_origins_angstrom()
         call test_import_sparse_stack_indices()
         call test_roundtrip_origins()
@@ -875,41 +874,6 @@ contains
     end subroutine test_star_micrographs_readback
 
     !-----------------------------------------------------------------------
-    !  PART 4.2 — STAR EXPORT TEST
-    !-----------------------------------------------------------------------
-    subroutine test_star_export_micrographs()
-        type(starproject) :: sp
-        type(sp_project)  :: proj
-        type(string)      :: out
-        logical           :: exists
-        write(*,'(A)') "test_star_export_micrographs"
-        out = tmpfile("export_mic_test")
-        call exec_cmdline("mkdir -p " // out%to_char())
-        ! Create dummy micrographs in project
-        call proj%os_mic%new(2, .false.)
-        call proj%os_mic%set_state(1,1)
-        call proj%os_mic%set(1,"intg","intg1.mrc")
-        call proj%os_mic%set(1,"kv",300.0)
-        call proj%os_mic%set(1,"smpd",1.0)
-        call proj%os_mic%set(1,"fraca",0.07)
-        call proj%os_mic%set(1,"cs",2.7)
-        call proj%os_mic%set(1,"dfx",10000.0)
-        call proj%os_mic%set(1,"dfy",12000.0)
-        call proj%os_mic%set_state(2,1)
-        call proj%os_mic%set(2,"intg","intg2.mrc")
-        call proj%os_mic%set(2,"kv",300.0)
-        call proj%os_mic%set(2,"smpd",1.0)
-        call proj%os_mic%set(2,"fraca",0.07)
-        call proj%os_mic%set(2,"cs",2.7)
-        call proj%os_mic%set(2,"dfx",11000.0)
-        call proj%os_mic%set(2,"dfy",13000.0)
-        ! Export STAR
-        call sp%export_mics(proj)
-        inquire(file="micrographs.star", exist=exists)
-        call assert_true(exists, "export_micrographs: file exists after export")
-    end subroutine test_star_export_micrographs
-
-    !-----------------------------------------------------------------------
     !  PART 4.3 — OPTICS + TILT CLUSTERING TESTS
     !-----------------------------------------------------------------------
     subroutine test_optics_clustering_basic()
@@ -1007,61 +971,75 @@ contains
     end subroutine test_relion_writer_micrographs
 
     !-----------------------------------------------------------------------
-    !  PART 4.6 — END-TO-END ROUNDTRIP
+    !  PART 4.6 — MICROGRAPH IMPORT
     !-----------------------------------------------------------------------
-    subroutine test_roundtrip_micrographs()
-        type(starproject) :: sp1, sp2
-        type(sp_project)  :: proj1, proj2
+    subroutine test_import_micrographs()
+        character(len=*), parameter :: CASES(3) = [character(len=22) :: 'rlnImagePixelSize', 'rlnMicrographPixelSize', 'both']
+        type(starproject) :: sp
+        type(sp_project)  :: proj
         type(cmdline)     :: cl
-        type(string)      :: fname, outdir, str_intg
-        logical           :: exists
-        integer           :: i
-        write(*,'(A)') "test_roundtrip_micrographs"
-        outdir = tmpfile("rtrip_mic")
-        call exec_cmdline("mkdir -p " // outdir%to_char())
-        ! Create data
-        call proj1%os_mic%new(3,.false.)
-        call proj1%os_optics%new(3,.false.)
-        do i=1,3
-            call proj1%os_mic%set_state(i,1)
-            call proj1%os_mic%set(i,"intg","intg"//int2str(i)//".mrc")
-            call proj1%os_mic%set(i,"ogid",i)
-            call proj1%os_mic%set(i,"kv",300.0)
-            call proj1%os_mic%set(i,"smpd",1.0*i)
-            call proj1%os_mic%set(i,"fraca",i*0.1)
-            call proj1%os_mic%set(i,"cs",2.0+0.3*i)
-            call proj1%os_mic%set(i,"dfx",10000.+100.*i)
-            call proj1%os_mic%set(i,"dfy",11000.+100.*i)
-            call proj1%os_mic%set(i,"angast",10.*i)
-            call proj1%os_mic%set(i,"phshift",deg2rad(20.*i))
-            call proj1%os_optics%set_state(i,1)
-            call proj1%os_optics%set(i,"ogid",i)
-            call proj1%os_optics%set(i,"ogname","opticsgroup"//int2str(i))
-            call proj1%os_optics%set(i,"kv",300.0)
-            call proj1%os_optics%set(i,"smpd",1.0*i)
-            call proj1%os_optics%set(i,"fraca",i*0.1)
-            call proj1%os_optics%set(i,"cs",2.0+0.3*i)
-            call proj1%os_optics%set(i,"opcx",0.0)
-        end do
-        ! Export
-        call sp1%export_mics(proj1)
+        type(string)      :: fname, str_intg
+        real              :: smpd
+        integer           :: i, icase, funit
+        write(*,'(A)') "test_import_micrographs"
+        ! three micrographs, each in its own optics group; RELION writes the phase shift in degrees. The pixel size
+        ! is the particles' column, the micrographs' or both with the particles' twice the micrographs' (it wins,
+        ! as an export writes it)
         fname = "micrographs.star"
-        inquire(file=fname%to_char(), exist=exists)
-        call assert_true(exists, "roundtrip: micrographs.star written")
-        ! Re-import into proj2
-        call cl%set("import_dir", ".")
-        call sp2%import_mics(cl, proj2, fname)
-        ! Validate all fields match
-        do i=1,3
-            str_intg = proj2%os_mic%get_str(i,"intg")
-            call assert_char("intg"//int2str(i)//".mrc", str_intg%to_char(), "roundtrip intg")
-            call assert_real(1.0*i, proj2%os_optics%get(i,"smpd"), 1e-6, "roundtrip optics smpd")
-            call assert_real(i*0.1, proj2%os_mic%get(i,"fraca"), 1e-6, "roundtrip fraca")
-            call assert_real(deg2rad(20.*i), proj2%os_mic%get(i,"phshift"), 1e-5, &
-                &"roundtrip phase shift preserves SIMPLE radians through RELION degrees")
-            call str_intg%kill
+        do icase = 1,3
+            open(newunit=funit, file=fname%to_char(), status='replace', action='write')
+            write(funit,'(A)') 'data_optics'
+            write(funit,'(A)') 'loop_'
+            write(funit,'(A)') '_rlnOpticsGroupName #1'
+            write(funit,'(A)') '_rlnOpticsGroup #2'
+            write(funit,'(A)') '_rlnVoltage #3'
+            write(funit,'(A)') '_rlnSphericalAberration #4'
+            write(funit,'(A)') '_rlnAmplitudeContrast #5'
+            if( icase < 3 )then
+                write(funit,'(A)') '_'//trim(CASES(icase))//' #6'
+            else
+                write(funit,'(A)') '_rlnMicrographPixelSize #6'
+                write(funit,'(A)') '_rlnImagePixelSize #7'
+            endif
+            do i = 1,3
+                if( icase < 3 )then
+                    write(funit,'(A,I0,A,I0,A,3F8.3)') 'opticsgroup', i, ' ', i, ' 300.0', 2.0+0.3*i, 0.1*i, 1.0*i
+                else
+                    write(funit,'(A,I0,A,I0,A,4F8.3)') 'opticsgroup', i, ' ', i, ' 300.0', 2.0+0.3*i, 0.1*i, 1.0*i, 2.0*i
+                endif
+            end do
+            write(funit,'(A)') ''
+            write(funit,'(A)') 'data_micrographs'
+            write(funit,'(A)') 'loop_'
+            write(funit,'(A)') '_rlnMicrographName #1'
+            write(funit,'(A)') '_rlnOpticsGroup #2'
+            write(funit,'(A)') '_rlnDefocusU #3'
+            write(funit,'(A)') '_rlnDefocusV #4'
+            write(funit,'(A)') '_rlnDefocusAngle #5'
+            write(funit,'(A)') '_rlnPhaseShift #6'
+            do i = 1,3
+                write(funit,'(A,I0,A,I0,4F10.2)') 'intg', i, '.mrc ', i, 10000.+100.*i, 11000.+100.*i, 10.*i, 20.*i
+            end do
+            close(funit)
+            call cl%set("import_dir", ".")
+            call sp%import_mics(cl, proj, fname)
+            call assert_int(3, proj%os_mic%get_noris(), "import_mics: one record per micrograph")
+            do i=1,3
+                str_intg = proj%os_mic%get_str(i,"intg")
+                call assert_char("intg"//int2str(i)//".mrc", str_intg%to_char(), "import_mics: micrograph name")
+                smpd = 1.0*i
+                if( icase == 3 ) smpd = 2.0*i
+                call assert_real(smpd, proj%os_optics%get(i,"smpd"), 1e-6, "import_mics: optics smpd from "//trim(CASES(icase)))
+                call assert_real(i*0.1, proj%os_optics%get(i,"fraca"), 1e-6, "import_mics: optics amplitude contrast")
+                call assert_real(deg2rad(20.*i), proj%os_mic%get(i,"phshift"), 1e-5, &
+                    &"import_mics: RELION degrees become SIMPLE radians")
+                call str_intg%kill
+            end do
+            call proj%kill
+            call sp%kill
+            call del_file(fname)
         end do
-    end subroutine test_roundtrip_micrographs
+    end subroutine test_import_micrographs
 
     !-----------------------------------------------------------------------
     !  PARTICLE ORIGINS: Angstrom in STAR, pixels of the particle's stack in SIMPLE
@@ -1308,7 +1286,7 @@ contains
                 call sp%finalise_ptcl_import(proj)
                 call sp%finalise_ptcl_import(proj)
             case(2)
-                call sp%export_mics(proj)
+                call sp%export_cls2D(proj)
         end select
         call sp%kill
         call proj%kill

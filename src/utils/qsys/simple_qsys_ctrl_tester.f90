@@ -2,28 +2,19 @@
 ! The unit tests build the controller over the local backend and read its state and the scripts it writes
 ! (partition scripts carrying fromp/top/part/nparts, single-job scripts from a chash or a
 ! cmdline, a multi-job script), the job-status round trip, the computing-unit bookkeeping and
-! the streaming stack (size, particle range, done/fail stacks, clear), and the batch parts that
-! failed (a non-zero or lost exit status). The platform suite also submits real local jobs.
+! the streaming stack (size, particle range, done/fail stacks), and the batch parts that
+! failed (any exit status without the finished sentinel, a lost one, or a refused submission). The platform suite
+! also submits real local jobs.
 ! The script regressions pin the part scripts of the local queue and of the persistent workers' dispatch
 ! byte for byte, and run real local parts through a stand-in executable: ranges, records, statuses,
 ! sentinels and computing units, and a part that fails before its sentinel. A resident lane's command equals
 ! the part script's, its thread count applied only when the lane's team differs from the described one.
 ! Scripts are written in the suite's directory and deleted.
-module simple_qsys_ctrl_tester
-use simple_core_module_api
-use simple_qsys_local,               only: qsys_local
-use simple_qsys_persistent_worker,   only: qsys_persistent_worker
-use simple_persistent_worker_server, only: persistent_worker
-use simple_qsys_ctrl,                only: qsys_ctrl
-use simple_qsys_job_record,          only: cancel_queued_job, cancel_unfinished_jobs, job_left_unfinished, fresh_job_dir,&
-    &query_job, check_job_lost, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LOST_EXIT_CODE
-use simple_cmdline,                  only: cmdline
-use simple_rnd,                      only: has_global_seed, rnd_run_seed
-use unix,                            only: c_int, c_usleep
+submodule (simple_qsys_ctrl) simple_qsys_ctrl_tester
+use simple_qsys_job_record, only: cancel_unfinished_jobs, job_left_unfinished, fresh_job_dir, query_job, JOB_ALIVE,&
+    &JOB_GONE, JOB_UNKNOWN
 use simple_test_utils
 implicit none
-private
-public :: run_all_qsys_ctrl_tests, run_local_submission_tests
 
 integer, parameter :: NPARTS  = 4   ! partitions
 integer, parameter :: NPTCLS  = 100 ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
@@ -31,7 +22,7 @@ integer, parameter :: NCUNITS = 2   ! computing units (< NPARTS)
 
 contains
 
-    subroutine run_all_qsys_ctrl_tests()
+    module subroutine run_all_qsys_ctrl_tests()
         write(*,'(A)') '**** running all qsys control tests ****'
         call test_constructor_and_kill()
         call test_jobs_status_round_trip()
@@ -44,6 +35,7 @@ contains
         call test_cancel_unfinished_jobs()
         call test_job_liveness()
         call test_failed_parts()
+        call test_worker_refused_parts()
         call test_part_script_bytes()
         call test_assignment_line_threads()
         call test_local_parts_run()
@@ -52,13 +44,13 @@ contains
 
     ! the second part's script of the local queue and of the persistent workers' dispatch, line for line;
     ! only the local one is made executable (a worker runs its script through bash)
-    ! a lane of the described team runs the description's command byte for byte; another team, or a route, is applied
+    ! a lane of the described team runs the description's command byte for byte; another team is applied
     subroutine test_assignment_line_threads()
         integer,          allocatable, target :: parts(:,:)
         type(qsys_local), target              :: local_obj
         type(qsys_ctrl) :: ctrl
         type(chash)     :: job_descr
-        type(string)    :: described, same, other, routed
+        type(string)    :: described, same, other
         write(*,'(A)') 'test_assignment_line_threads'
         parts = split_nobjs_even(NPTCLS, NPARTS)
         call job_descr%new(10)
@@ -66,17 +58,16 @@ contains
         call job_descr%set('nthr', '4.0000000000000000')
         call local_obj%new()
         call ctrl%new(string('/opt/simple/bin/simple_private_exec'), local_obj, parts, [1, NPARTS], NCUNITS, .false.)
-        described = ctrl%assignment_line(job_descr, 2, 0, '', string('algndoc_'))
-        same      = ctrl%assignment_line(job_descr, 2, 4, '', string('algndoc_'))
-        other     = ctrl%assignment_line(job_descr, 2, 6, '', string('algndoc_'))
-        routed    = ctrl%assignment_line(job_descr, 2, 0, 'yes', string('algndoc_'))
+        described = ctrl%assignment_line(job_descr, 2, 0, string('algndoc_'))
+        same      = ctrl%assignment_line(job_descr, 2, 4, string('algndoc_'))
+        other     = ctrl%assignment_line(job_descr, 2, 6, string('algndoc_'))
         call assert_true(described%has_substr(string('nthr=4.0000000000000000')), 'the described team as written')
         call assert_true(described%has_substr(string('fromp=26')) .and. described%has_substr(string('part=2')),&
             &'the part''s range and number')
         call assert_true(same == described, 'a lane of the described team: the same bytes')
         call assert_true(other%has_substr(string('nthr=6')), 'a lane of another team: its thread count')
         call assert_false(other%has_substr(string('nthr=4')), 'and not the described one')
-        call assert_true(routed%has_substr(string('mlx=yes')), 'a lane''s route is applied')
+        call assert_false(described%has_substr(string('mlx=')), 'the route is the description''s alone')
         call ctrl%kill
         call local_obj%kill
         call job_descr%kill
@@ -387,8 +378,8 @@ contains
         if( .not. same ) write(*,'(a)') 'the script has more lines than expected'
     end function file_lines_equal
 
-    ! a partition script records itself and writes its exit status; a submitted part without its
-    ! finished sentinel fails on a non-zero or lost status, not on a zero one or none
+    ! a partition script records itself and writes its exit status; a part is done if and only if it left its
+    ! finished sentinel: one without it fails on any status, zero included, and none fails while it wrote none
     subroutine test_failed_parts()
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: txt
@@ -421,9 +412,14 @@ contains
         call write_lines('EXIT_CODE_JOB_1', '0')
         call write_lines('EXIT_CODE_JOB_2', '1')
         call write_lines('EXIT_CODE_JOB_3', int2str(JOB_LOST_EXIT_CODE))
+        call write_lines(JOB_FINISHED_FBODY//'4', 'done')
+        call write_lines('EXIT_CODE_JOB_4', '0')
         failed = ctrl%failed_parts()
-        call assert_int(2, size(failed), 'two parts have failed')
-        if( size(failed) == 2 ) call assert_true(all(failed == [2,3]), 'the non-zero and the lost status, not the zero one')
+        call assert_int(3, size(failed), 'three parts have failed')
+        if( size(failed) == 3 ) call assert_true(all(failed == [1,2,3]),&
+            &'the zero status without the sentinel, the non-zero and the lost one')
+        call ctrl%get_jobs_status(done, submitted)
+        call assert_true(done(4) .and. .not. any(done(1:3)), 'only the part that left its sentinel is done')
         call job_descr%kill
         call q_descr%kill
         call ctrl%kill
@@ -431,9 +427,45 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_failed_parts
 
+    ! parts the persistent workers' queue refuses (here no server runs) fail at once with the refused status
+    subroutine test_worker_refused_parts()
+        integer,                      allocatable, target :: parts(:,:)
+        integer,                      allocatable         :: failed(:)
+        type(qsys_persistent_worker), target              :: worker_obj
+        type(qsys_ctrl) :: ctrl
+        type(chash)     :: job_descr, q_descr
+        type(string)    :: cwd_saved, root
+        integer         :: nfail0, code
+        logical         :: err
+        write(*,'(A)') 'test_worker_refused_parts'
+        nfail0 = tests_failed
+        call enter_fixture('qsys_worker_refused', cwd_saved, root)
+        call assert_false(associated(persistent_worker%server), 'no persistent worker server runs')
+        parts = split_nobjs_even(NPTCLS, NPARTS)
+        call worker_obj%new()
+        call ctrl%new(string('simple_private_exec'), worker_obj, parts, [1, NPARTS], NCUNITS, .false.)
+        call job_descr%new(10)
+        call job_descr%set('prg',  'refine3D')
+        call job_descr%set('nthr', '1')
+        call q_descr%new(10)
+        call q_descr%set('qsys_name', 'slurm_worker')
+        call ctrl%prep_part_jobs(job_descr, string(METADATA_EXT), q_descr)
+        call ctrl%submit_scripts
+        failed = ctrl%failed_parts()
+        call assert_int(NCUNITS, size(failed), 'every part submitted to a refusing queue has failed')
+        if( size(failed) == NCUNITS ) call assert_true(all(failed == [1,2]), 'the first two, one per computing unit')
+        call read_exit_code(string('EXIT_CODE_JOB_1'), code, err)
+        call assert_true((.not. err) .and. code == JOB_REFUSED_EXIT_CODE, 'with the refused status')
+        call job_descr%kill
+        call q_descr%kill
+        call ctrl%kill
+        call worker_obj%kill
+        call leave_fixture(cwd_saved, root, nfail0)
+    end subroutine test_worker_refused_parts
+
     ! Local part scripts whose executable fails, submitted for real on two computing units: the master sees both
     ! failures, each part registered itself and published the worker's own status, and the third part waits.
-    subroutine run_local_submission_tests()
+    module subroutine run_local_submission_tests()
         integer,          parameter           :: WAIT_S = 30
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: cwd_glob_saved
@@ -651,7 +683,6 @@ contains
         call ctrl%get_jobs_status(done, submitted)
         call assert_true(all(done .eqv. [.true.,.false.,.true.,.false.]), 'done flags round-trip per partition')
         call assert_true(all(submitted .eqv. [.true.,.false.,.true.,.false.]), 'submitted flags round-trip per partition')
-        call ctrl%print_jobs_status()
         call ctrl%kill
         call qsys_obj%kill
     end subroutine test_jobs_status_round_trip
@@ -663,8 +694,6 @@ contains
         write(*,'(A)') 'test_computing_units'
         call make_ctrl(qsys_obj, parts, ctrl)
         call assert_int(NCUNITS, ctrl%get_ncomputing_units_avail(), 'every computing unit is free after new')
-        call ctrl%free_all_cunits()
-        call assert_int(NCUNITS, ctrl%get_ncomputing_units_avail(), 'free_all_cunits leaves every unit free')
         call ctrl%kill
         call qsys_obj%kill
     end subroutine test_computing_units
@@ -812,8 +841,6 @@ contains
         call ctrl%get_stream_done_stack(done_stack)
         call ctrl%get_stream_fail_stack(fail_stack, nfail)
         call assert_true(.not. allocated(done_stack) .and. nfail == 0, 'the done and fail stacks come back empty')
-        call ctrl%clear_stack()
-        call assert_int(0, ctrl%get_stacksz(), 'clear_stack empties the waiting stack')
         call cline1%kill
         call cline2%kill
         call cline3%kill
@@ -821,4 +848,4 @@ contains
         call qsys_obj%kill
     end subroutine test_streaming_stack
 
-end module simple_qsys_ctrl_tester
+end submodule simple_qsys_ctrl_tester

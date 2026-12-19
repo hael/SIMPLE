@@ -630,7 +630,7 @@ contains
         if( self%skip_run ) return
         ! schedule & run
         call self%qenv%gen_scripts_and_schedule_jobs( self%job_descr, algnfbody=string(ALGN_FBODY), &
-            &part_params=self%part_params, array=L_USE_SLURM_ARR, extra_params=params)
+            &part_params=self%part_params, extra_params=params)
         ! ASSEMBLY
         allocate(spproj_parts(params%nparts), parts_fname(params%nparts))
         numlen = len(int2str(params%nparts))

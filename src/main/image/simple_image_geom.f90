@@ -286,36 +286,6 @@ contains
         self_out%rmat(:box,:box,:box) = self_in%rmat(:box,:box,:box)
     end subroutine corner
 
-    ! just a corner filling fun for testing purposes
-    ! sqrad: half width of square
-    module subroutine corners( self, sqrad )
-        class(image), intent(inout) :: self
-        integer,      intent(in)    :: sqrad
-        integer :: i, j
-        self%rmat = 0.
-        do i=self%ldim(1)-sqrad+1,self%ldim(1)
-            do j=self%ldim(2)-sqrad+1,self%ldim(2)
-                self%rmat(i,j,1) = 1.
-            end do
-        end do
-        do i=1,sqrad
-            do j=1,sqrad
-                self%rmat(i,j,1) = 1.
-            end do
-        end do
-        do i=self%ldim(1)-sqrad+1,self%ldim(1)
-            do j=1,sqrad
-                self%rmat(i,j,1) = 1.
-            end do
-        end do
-        do i=1,sqrad
-            do j=self%ldim(2)-sqrad+1,self%ldim(2)
-                self%rmat(i,j,1) = 1.
-            end do
-        end do
-        self%ft = .false.
-    end subroutine corners
-
     module subroutine gauimg_center( self, wsz , alpha )
         class(image), intent(inout)        :: self
         integer,      intent(in)           :: wsz
@@ -399,37 +369,6 @@ contains
         self%ft = .false.
         call self%zero_padding
     end subroutine gauimg2D
-
-    module subroutine gauimg3D( self, xsigma, ysigma, zsigma, cutoff )
-        class(image),   intent(inout) :: self
-        real,           intent(in)    :: xsigma, ysigma, zsigma
-        real, optional, intent(in)    :: cutoff
-        real    :: xx, x, yy, y, z, cutoffsq_here, center(3)
-        integer :: i, j, k
-        if(self%ldim(3) == 1) then
-            call self%gauimg2D(xsigma, ysigma, cutoff)
-            return
-        endif
-        cutoffsq_here = huge(cutoffsq_here)
-        if(present(cutoff)) cutoffsq_here = cutoff*cutoff
-        ! Center of the img is assumed self%ldim/2 + 1
-        center = real(self%ldim(1:3))/2.+1.
-        do i=1,self%ldim(1)
-            x = real(i)-center(1)
-            xx = x*x
-            do j=1,self%ldim(2)
-                y = real(j)-center(2)
-                yy = y*y
-                do k=1,self%ldim(3)
-                    z = real(k)-center(3)
-                    if(xx+yy+z*z > cutoffsq_here) cycle
-                    self%rmat(i,j,k) = gaussian3D( [0.,0.,0.], x, y, z, xsigma, ysigma, zsigma )
-                enddo
-            enddo
-        enddo
-        self%ft = .false.
-        call self%zero_padding
-    end subroutine gauimg3D
 
     ! pad/clip/crop
 
@@ -575,29 +514,6 @@ contains
         call self%copy(tmp)
         call tmp%kill
     end subroutine pad_mirr_inplace
-
-    ! For reconstruction: pads fourier self_prev & rho_prev array, it is assumed self & rho have been zeroed
-    module subroutine pad_mats( self, rho, self_prev, rho_prev)
-        class(image),               intent(inout) :: self
-        real(kind=c_float_complex), intent(inout) :: rho(self%array_shape(1),self%array_shape(2),self%array_shape(3))
-        class(image),               intent(in)    :: self_prev
-        real(kind=c_float_complex), intent(in)    :: rho_prev(self_prev%array_shape(1),self_prev%array_shape(2),self_prev%array_shape(3))
-        integer :: lims(3,2), phys_in(3), phys_out(3), h,k,l
-        lims = self_prev%loop_lims(2)
-        !$omp parallel do collapse(3) schedule(static) default(shared)&
-        !$omp private(h,k,l,phys_out,phys_in) proc_bind(close)
-        do h = lims(1,1),lims(1,2)
-            do k = lims(2,1),lims(2,2)
-                do l = lims(3,1),lims(3,2)
-                    phys_out = self%comp_addr_phys(h,k,l)
-                    phys_in  = self_prev%comp_addr_phys(h,k,l)
-                    self%cmat(phys_out(1),phys_out(2),phys_out(3)) = self_prev%cmat(phys_in(1),phys_in(2),phys_in(3))
-                    rho(phys_out(1),phys_out(2),phys_out(3))       = rho_prev(phys_in(1),phys_in(2),phys_in(3))
-                end do
-            end do
-        end do
-        !$omp end parallel do
-    end subroutine pad_mats
 
     ! DO NOT PARALLELISE
     module subroutine clip( self_in, self_out )
@@ -1141,37 +1057,6 @@ contains
             end do
         end do
     end subroutine shift2Dserial_inplace
-
-    module subroutine shift2D_demoivre( self, shvec  )
-        class(image), intent(inout) :: self
-        real,         intent(in)    :: shvec(2)
-        complex(dp) :: ph_h(0:self%ldim(1)/2)
-        complex(dp) :: ph_k(-self%ldim(2)/2:(self%ldim(2)-1)/2)
-        complex(dp) :: w1, w2
-        real(dp)    :: sh(2)
-        integer     :: h,k, hphys,kphys, lims(3,2)
-        lims = self%fit%loop_lims(2)
-        sh   = real(shvec * self%shconst(1:2),dp)
-        w1   = cmplx(cos(sh(1)), sin(sh(1)), kind=dp)
-        w2   = cmplx(cos(sh(2)), sin(sh(2)), kind=dp)
-        ph_h(lims(1,1)) = cmplx(cos(real(lims(1,1),dp)*sh(1)), &
-            &sin(real(lims(1,1),dp)*sh(1)), kind=dp)
-        do h = lims(1,1)+1,lims(1,2)
-            ph_h(h) = ph_h(h-1) * w1
-        enddo
-        ph_k(lims(2,1)) = cmplx(cos(real(lims(2,1),dp)*sh(2)), &
-            &sin(real(lims(2,1),dp)*sh(2)), kind=dp)
-        do k = lims(2,1)+1,lims(2,2)
-            ph_k(k) = ph_k(k-1) * w2
-        enddo
-        do k = lims(2,1),lims(2,2)
-            kphys = k + 1 + merge(self%ldim(2),0,k<0)
-            do h = lims(1,1),lims(1,2)
-                hphys = h + 1
-                self%cmat(hphys,kphys,1) = self%cmat(hphys,kphys,1) * cmplx(ph_k(k) * ph_h(h),kind=sp)
-            enddo
-        enddo
-    end subroutine shift2D_demoivre
 
     module subroutine shift2Dserial_into( self, shvec, self_out )
         class(image), intent(inout) :: self, self_out

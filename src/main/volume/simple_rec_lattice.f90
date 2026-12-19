@@ -14,8 +14,7 @@ private
 #include "simple_local_flags.inc"
 
 public :: rec_lattice, rec_fft_measured
-public :: plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, scatter_window_pair
-public :: scatter_window_pair_nowrap, scatter_window_cmplx_nowrap
+public :: plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, scatter_window_cmplx_nowrap
 public :: rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
 
 ! padded boxes from here may get measured FFTW plans for an operator's work image (the size from which the
@@ -761,58 +760,6 @@ contains
         end do
     end subroutine scatter_window
 
-    ! B and D through one wrapped KB-window traversal
-    pure subroutine scatter_window_pair( self, i0, w, bval, dval, bacc, dacc )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3)
-        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
-        complex,            intent(in)    :: bval
-        complex,            intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
-                                                                  &self%lims3(2,1):self%lims3(2,2),&
-                                                                  &self%lims3(3,1):self%lims3(3,2))
-        real,               intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
-                                                                     &self%lims3(2,1):self%lims3(2,2),&
-                                                                     &self%lims3(3,1):self%lims3(3,2))
-        integer :: di, dj, dk, hh, kk, mm
-        do dk = 1, self%wdim
-            mm = self%wrap(i0(3)+dk-1)
-            do dj = 1, self%wdim
-                kk = self%wrap(i0(2)+dj-1)
-                do di = 1, self%wdim
-                    hh = self%wrap(i0(1)+di-1)
-                    bacc(hh,kk,mm) = bacc(hh,kk,mm) + w(di,dj,dk) * bval
-                    dacc(hh,kk,mm) = dacc(hh,kk,mm) + w(di,dj,dk) * dval
-                end do
-            end do
-        end do
-    end subroutine scatter_window_pair
-
-    ! B and D through one non-wrapping, contiguous KB-window traversal
-    pure subroutine scatter_window_pair_nowrap( self, i0, w, bval, dval, bacc, dacc )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3)
-        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
-        complex,            intent(in)    :: bval
-        complex,            intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
-                                                                  &self%lims3(2,1):self%lims3(2,2),&
-                                                                  &self%lims3(3,1):self%lims3(3,2))
-        real,               intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
-                                                                     &self%lims3(2,1):self%lims3(2,2),&
-                                                                     &self%lims3(3,1):self%lims3(3,2))
-        integer :: di, dj, dk, h0, kk, mm
-        h0 = i0(1)
-        do dk = 1, self%wdim
-            mm = i0(3) + dk - 1
-            do dj = 1, self%wdim
-                kk = i0(2) + dj - 1
-                do di = 1, self%wdim
-                    bacc(h0+di-1,kk,mm) = bacc(h0+di-1,kk,mm) + w(di,dj,dk) * bval
-                    dacc(h0+di-1,kk,mm) = dacc(h0+di-1,kk,mm) + w(di,dj,dk) * dval
-                end do
-            end do
-        end do
-    end subroutine scatter_window_pair_nowrap
-
     ! interior-only complex scatter for windows proven not to wrap: self%wrap is the identity there,
     ! so direct indexing is bit-identical and the inner run contiguous
     pure subroutine scatter_window_cmplx_nowrap( self, i0, w, val, vol_accum )
@@ -838,7 +785,7 @@ contains
 
     ! RANGE OWNERSHIP: the batch walk of reconstructor cuts the lattice into contiguous ranges of layers along the
     ! second or third index, each walked by one thread for a whole chunk; it adds only the taps inside its range, so
-    ! the deposits below are scatter_window_pair(_nowrap) with the other taps left out, statement for statement, into
+    ! the deposits below are a whole window's B and D deposits with the other taps left out, statement for statement, into
     ! a half accumulator (hlims): the wrapping deposit sends a tap's h through hrow instead of wrap, the non-wrapping
     ! one indexes h directly and takes no window starting at or below wlims(1) (hrow sends its taps to the mate and the
     ! sink). They take the window's separable factors (kbinterpol's apod_vecs_3d_fast) and form apod_mat_3d_fast's
@@ -856,7 +803,7 @@ contains
             &klo, khi)
     end subroutine range_k_interval
 
-    ! scatter_window_pair into a half accumulator (h through hrow), restricted to the taps whose wrapped layer along
+    ! B and D of a wrapped KB window into a half accumulator (h through hrow), restricted to the taps whose wrapped layer along
     ! lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(rec_lattice), intent(in)    :: self
@@ -892,7 +839,7 @@ contains
         end do
     end subroutine scatter_window_pair_range
 
-    ! scatter_window_pair_nowrap into a half accumulator for a window starting above wlims(1), restricted to the taps
+    ! B and D of a non-wrapping KB window into a half accumulator for a window starting above wlims(1), restricted to the taps
     ! whose layer along lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_nowrap_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
         class(rec_lattice), intent(in)    :: self

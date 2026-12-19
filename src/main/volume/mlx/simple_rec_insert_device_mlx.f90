@@ -9,10 +9,12 @@ use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custo
     &mlx_async_eval, mlx_last_error, mlx_set_default_device, mlx_default_device, mlx_peak_memory, mlx_active_memory,&
     &mlx_cache_memory, MLX_DTYPES, MLX_DEVICES
 use simple_gpu_array_device,       only: gpu_array
-use simple_gpu_array_mlx,          only: held_array, GPU_KERNEL_PLAIN
+use simple_gpu_array_mlx,          only: held_array
+use simple_gpu_kernel_text,        only: GPU_KERNEL_PLAIN
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_POSES, GPU_SENT_PLANES, GPU_FETCHED_ACCUMS
-use simple_rec_insert_device,      only: rec_insert_device, rec_insert_setup, INSERT_NPOSE
+use simple_rec_insert_device,      only: rec_insert_device, rec_insert_setup, rec_insert_blocks, rec_insert_lattice_bytes,&
+    &INSERT_NPOSE
 implicit none
 
 public :: rec_insert_device_mlx
@@ -220,8 +222,7 @@ contains
         integer,      allocatable :: bl(:,:), look(:,:,:)
         real(real32), allocatable :: zero(:,:,:)
         real(real32) :: w3(16)
-        real(real64) :: d
-        integer      :: i, x, y, z, nb, r, st
+        integer      :: i, nb, r, st
         status  = 0
         message = ''
         if( .not. self%exists )then
@@ -254,30 +255,17 @@ contains
         self%nbz  = (self%oz + self%x) / 4 + 1
         self%ncos = size(self%cosets,3)
         self%nlat = size(self%lat,3)
-        ! the blocks that reach into the sphere of the planes' samples and their windows
-        allocate(look(0:self%nbx-1,0:self%nby-1,0:self%nbz-1), source=-1)
-        do i = 1, 2
-            nb = 0
-            do z = -self%oz, 2*r + 3, 4
-                do y = -self%oy, 2*r + 3, 8
-                    do x = 0, 2*r + 3, 8
-                        d = real(nearest(x, x+7), real64)**2 + real(nearest(y, y+7), real64)**2 + real(nearest(z, z+3), real64)**2
-                        if( d > (2.d0 * r + 2.7d0)**2 ) cycle
-                        nb = nb + 1
-                        if( i == 1 ) cycle
-                        bl(:,nb) = [x, y, z, 0]
-                        look(x/8,(y + self%oy)/8,(z + self%oz)/4) = nb - 1
-                    enddo
-                enddo
-            enddo
-            if( i == 1 ) allocate(bl(4,max(2,nb)), source=0)
-        enddo
-        self%nb = nb
-        if( 12_int64 * 256_int64 * int(nb, int64) * 3_int64 > self%budget%work_bytes() )then
+        if( rec_insert_lattice_bytes(r) > self%budget%work_bytes() )then
             status  = 1
             message = 'the lattice does not fit the device''s work share'
             return
         endif
+        call rec_insert_blocks(r, nb, bl)
+        self%nb = nb
+        allocate(look(0:self%nbx-1,0:self%nby-1,0:self%nbz-1), source=-1)
+        do i = 1, nb
+            look(bl(1,i)/8,(bl(2,i) + self%oy)/8,(bl(3,i) + self%oz)/4) = i - 1
+        enddo
         call window_fit(w3)
         allocate(zero(3,256,nb), source=0._real32)
         self%grid  = mlx_from(zero)
@@ -304,15 +292,6 @@ contains
         call self%kinsert%new(s, status=st)
         if( failed(st, 'the insertion''s kernel', status, message) ) return
         call self%traffic%called(1)
-
-    contains
-
-        pure integer function nearest( a, b )
-            integer, intent(in) :: a, b
-            nearest = 0
-            if( a > 0 ) nearest = a
-            if( b < 0 ) nearest = -b
-        end function nearest
 
     end subroutine open
 

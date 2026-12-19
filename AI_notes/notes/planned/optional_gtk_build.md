@@ -2,8 +2,8 @@
 
 Status, 2026-11-30: approved by the owner ("implement the plan"); Phases 1-2 written and built; Phase 1
 exits a-d met on the owner's Mac (ON -> OFF -> ON, second Progress entry); Phase 0 waived (not run, see
-Progress). Open: the Phase 2 owner-side exits (the nightly `Build_coarray` Linux leg and a plain
-`./compile_csbclust.sh` on the HPC box), both after the change is committed and pushed. Base: `36107a9b7`
+Progress). Open: the Phase 2 owner-side exit (a plain `./compile_csbclust.sh` on the HPC box), after the change is
+committed and pushed; the nightly CI leg of decision 10 went with its job on 2026-12-18. Base: `36107a9b7`
 (one untracked file, `doc/implementation_notes/planned/cryosparc_particle_import.md`, not touched). Owner:
 Dibyajyoti Maity. Revises the 2026-11-24 ruling "GTK in every build" ([select2D.md](../completed/select2D.md), context line 15, which
 points here) into "GTK by default, with an opt-out".
@@ -240,9 +240,8 @@ Decisions taken under delegation and deviations:
 - The `simple-main-commanders` skill line for `viewer/` is not applied (proposed in the session).
 - `select2D.md` is not edited (outside the file table); this plan's banner carries the cross-reference.
 
-Still open: Phase 0 and the Phase 1 exits a-d on the owner's Mac; the Phase 2 owner-side exits (the
-nightly `Build_coarray` Linux leg, a plain `./compile_csbclust.sh` on the HPC box with `ldd` of
-`simple_test_exec`).
+Still open: Phase 0 and the Phase 1 exits a-d on the owner's Mac; the Phase 2 owner-side exit (a plain
+`./compile_csbclust.sh` on the HPC box with `ldd` of `simple_test_exec`).
 
 What it means, in short: the switch is written and every static check that can run without a compiler
 passes; nothing has been compiled yet.
@@ -329,5 +328,5 @@ and back-ON equals the first ON set). On the owner's go-ahead: the status banner
 waived, and a pointer to this plan added to `select2D.md` (its "GTK in every build" dependency; the first
 entry's "not edited" no longer holds). The owner has staged the move: git records both commanders as
 renames with no change, and `viewer.inf` as added. The `simple-main-commanders` skill line is applied on
-the owner's approval ("Where to start": `viewer/`, left out with `USE_GTK=OFF`). Awaiting the owner: the commit. Open exits: the nightly `Build_coarray` Linux
-leg and a plain `./compile_csbclust.sh` on the HPC box, both after commit and push.
+the owner's approval ("Where to start": `viewer/`, left out with `USE_GTK=OFF`). Awaiting the owner: the commit. Open exit: a plain
+`./compile_csbclust.sh` on the HPC box, after commit and push.

@@ -55,7 +55,6 @@ validation, says so in its first lines.
 |---|---|
 | [project_stack_indexing_policy.md](project_stack_indexing_policy.md) | the indexing between project rows and physical particle stacks; `merge_projects`, `prune_project`, `fix_projfile` |
 | [particle_read_path_policy.md](particle_read_path_policy.md) | how particle images are read from stack files |
-| [coarray_execution_policy.md](coarray_execution_policy.md) | the coarray queue-system backend |
 | [persistent_worker_policy.md](persistent_worker_policy.md) | the persistent-worker queue-system overlay |
 
 ## Preprocessing, optics and numerics

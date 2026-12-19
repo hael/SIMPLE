@@ -80,21 +80,33 @@ The [MLX reprojection policy](mlx_reprojection_policy.md) describes the GPU rout
 
 ## 3. The key `mlx`
 
-An input of `refine3D` and `solve3D`, read once by the pass's route (`compute_route`):
+An input of `refine3D`, `solve3D` and `reconstruct3D` (and of the programs that run them), read once by the pass's
+route (`compute_route`):
 
 | `mlx=` | Build without MLX | Node without a usable GPU, or without custom kernels | GPU usable, device refused at its construction or load | GPU usable, device loaded |
 | --- | --- | --- | --- | --- |
 | `no` (default) | CPU route | CPU route | not tried | not tried |
 | `yes` | refused at the parameters' check | the part stops with the reason | the part stops with the library's message | GPU route |
-| `auto` | CPU route, said in the log | CPU route, said in the log | CPU route, the library's message in the log | GPU route |
+| `auto` | CPU route, said in the log | CPU route, said in the log | CPU route, the library's message in the log (a shared-memory run; a distributed master hands its parts `yes` or `no`) | GPU route |
 
-Each part decides once, when it makes the calculator's device: the look at its node (`gpu_device`: four checked
-calls of the library, and whether custom kernels compile and run), then the device made and its references
-loaded. A device is refused at the load when the budget's tile cannot hold one tile of the rows or the least chunk
-of the joint in-plane screen, when an upload fails, or when either engine's kernels do not compile or run on a trial at the load.
-After the load nothing changes the route: a later failure stops the part. Under `auto` the parts of one iteration
-may run different routes. The load's trial compiles and runs every kernel of both engines, the one that makes the
-copies included, and its one-tile check counts one pair of one copy made on the whole band beside its particle.
+*One route a run.* A distributed master decides the route of all its parts and hands each part `yes` or `no`,
+never `auto` (`parts_mlx_key`, `src/main/mlx/simple_gpu_open.f90`): `yes` and `no` as given; under `auto` the
+plan's choice where there is a plan (a plan without a GPU lane is `no` for the master too), otherwise one look of
+the master's own at its node. The refine3D master and the PCG service's queue dispatch set the key on the parts'
+job description; the master's own steps keep the key the user gave. A part that receives `yes` and cannot take
+the GPU route stops. A shared-memory run decides in its process, as a part does.
+
+Every route of a process is opened by one routine (`open_gpu_route`, beside `compute_route`): the route from the
+key, the look at the node (`gpu_device`: four checked calls of the library, and whether custom kernels compile and
+run) where the key asks for one, and on the GPU route the budget of the parts that share the device
+(`gpu_share_count`) with the plan's cache cap where the part was planned. Its callers are the matcher's pass, the
+lone residual device (`new_alone`), the reprojection model and the PCG master; a pass with no GPU form opens its
+route with the reason (`no_form`) and no look. Then the device is made and its references loaded. The matching
+device is refused at the load when the work share cannot hold two tiles' rows and one chunk of the screen, or the
+largest batch the pass will hold on the device beside one chunk (section 5), when the ring is no multiple of four
+or longer than 2,040 rotations, when the pass has more than 65,536 directions, when an upload fails or when a
+kernel is refused; the load makes every kernel and runs the references' ones. After the load nothing changes the
+route: a later failure stops the part (under `auto` too, as the master chose for every part).
 
 SIMPLE sets no environment variable for MLX, in a job script or in the process; the look names the kernel cache's
 directory through the library. The device's engines sum over the
@@ -156,19 +168,26 @@ The MLX code is apart from the CPU code, by objects:
   (`simple_matcher_gpu_pass.f90`), which asks the route once and holds what carries it: the budget, the traffic,
   the calculator's matching device and, for the view solves, the view calculator's. Its `load_match` loads the
   pass and gives the table its fill (`set_fill`); a refused load leaves the block fill under `mlx=auto` and stops
-  under `mlx=yes`. No `if` chooses a route in the table, the fill, a stage or a scoring routine.
+  under `mlx=yes`. The dense table takes its route as an object (`set_fill`): no `if` chooses there. The
+  neighbourhood table keeps the form its load took (`match_form`), and one `if` at the head of its batch fill sends
+  the batch to the device's fill or to its host searches; the matcher asks the pass's object where a residual is
+  taken.
 - *An array left on the device* (`src/main/mlx/simple_gpu_array_device.f90`, the abstract `gpu_array`: a count, its
   bytes, `kill`): what one device hands another without a fetch (a batch's polar transforms from the preparation
   to the matching and the view devices, its observations to the insertion). The host holds it as
   `class(gpu_array), allocatable` and reads nothing of it; its one implementation is
-  `src/main/mlx/mlx/simple_gpu_array_mlx.f90`, which also holds the plain prefix the kernels of the preparation and
-  the insertion share.
+  `src/main/mlx/mlx/simple_gpu_array_mlx.f90`.
 - *The stand-in* (`src/main/commanders/test/simple_test_pftc_match_fixture.f90`, test code): the port implemented
   by the double-precision reference (`simple_test_pftc_ref_fixture.f90`), so the route's fill runs in every build.
-- *The kernels' two backends.* A kernel has one text. Before it stands a prefix (`HDR` of the device file): under
-  Metal it includes the group matrices; otherwise it gives Metal's names a plain CUDA form (a group of 32 threads
-  is a warp, a group reduction a shuffle, a thread holds two elements of an 8 by 8 product and reads its operands
-  where they lie, threadgroup memory is shared memory, a barrier `__syncthreads`). `scripts/mlx_cuda_text.py`
+- *The kernels' two backends.* A kernel has one text, and a header before it built from one shared text
+  (`src/main/mlx/mlx/simple_gpu_kernel_text.f90`): `GPU_KERNEL_CUDA_PLAIN` gives Metal's names for the grid and a
+  group's threads a plain CUDA form (a group of 32 threads is a warp, a group reduction a shuffle, threadgroup
+  memory is shared memory, a barrier `__syncthreads`, a thread's place in the grid its block's offset and its
+  index), and `GPU_KERNEL_PLAIN` puts it with the precise functions under `K_` names for kernels written without
+  vector types (the preparation's, the insertion's, the view's, the projector's; the view and the projector add
+  their own spellings after it). The matching device's header (`HDR`) includes the group matrices under Metal and
+  adds to the plain form the vector types and the 8 by 8 products (a thread holds two elements and reads its
+  operands where they lie). No device writes a prefix of its own. `scripts/mlx_cuda_text.py`
   reads the texts from the device sources and checks them on a machine without a CUDA toolkit (section 6). Nothing
   is claimed for CUDA's speed or results until a CUDA host has run them (section 9).
 
@@ -176,8 +195,10 @@ The MLX code is apart from the CPU code, by objects:
 `USE_MLX` only in factories and the look, each with both branches; `use mlxf` only in device folders and the look;
 a device folder imported only inside it and by its class's factory; a device file importing only intrinsic modules,
 mlx-fortran, its class's port, the general GPU classes, its own folder, the array holder's folder
-(`src/main/mlx/mlx/`, which any class's device file may import and no host file, port or factory), kinds and the
-error routine, and its own class's constants. A port may import intrinsic modules or use an `only` list from
+(`src/main/mlx/mlx/`: the holder and the kernels' shared text, which any class's device file may import and no host
+file, port or factory), kinds and the error routine, and its own class's constants. The PCG workspace
+(`src/main/opt/simple_pcg_workspace.f90`) is checked as a port of the class `opt`: the reconstruction's device
+imports it. A port may import intrinsic modules or use an `only` list from
 `simple_defs`, its own class's constants (`simple_defs_<class>`) or another checked port.
 Host sources, ports and the node probe may neither use names ending in `_mlx` nor be named `*_mlx.f90`.
 Device code imports `mlxf` with an `only` list that excludes the library's matrix products. In a build with MLX
@@ -194,16 +215,36 @@ resource plan. Half of the share, at least 64 MiB and at most 4 GiB, is the *wor
 (`gpu_budget%work_bytes`); the view cost's device keeps the tile of at most 1 GiB (`tile_bytes`, section 10), and
 MLX's cache is capped at what the tile and the resident references leave of the share (at least 256 MiB).
 
-What a match holds alive is counted at the load: two tiles' rows (a tile's particle terms, spectra, sums and
-rows) and the screen's chunks in flight. A chunk is at most 32 particles of a tile with their pools, cut in blocks
-of 32 references, and counts every array alive while it is screened; a lattice of many shifts with the whole pool
-(the prior's disk of streptavidin: 544 to 592 shifts, 0.9 to 1.1 GB a chunk) is why the work share's cap is above
-the tile's. Up to three chunks are in flight (`eval` is asynchronous and nothing waits a tile); the load lowers
-that number until two tiles' rows and the chunks fit the work share, and refuses the pass by a status when one
-chunk does not. The memory rule (MLX's peak less the resident bytes within the work share) is asserted by the
-device tests and read from the records of every GPU run. These sizes are the port's (`pftc_match_work_bytes` and
-the functions under it, in `simple_pftc_device.f90`): the device sizes itself by them, and the resource plan charges
-a part the work at three chunks in flight from the parameters (`match_work_bytes`).
+What a match holds alive is counted at the load: the rows of the tiles alive at once (two; a tile's particle terms,
+spectra, sums and rows) and the screen's chunks in flight. A chunk is at most 32 particles of a tile with their
+pools, cut in blocks of 32 references, and counts every array alive while it is screened: a centred tile's chunk
+holds the centring lattice's beside the centred lattice's, every other tile's its lattice's alone
+(`pftc_match_alive_chunk_bytes`); a lattice of many shifts with the whole pool (the prior's
+disk of streptavidin: 544 to 592 shifts, 0.9 to 1.1 GB a chunk) is why the work share's cap is above the tile's.
+Up to three chunks are in flight (`eval` is asynchronous and nothing waits a tile); the load lowers that number
+until the rows and the chunks fit the work share, and refuses the pass by a status when one chunk does not. A
+batch held on the device is counted at each match, once as it stands and once for each tile's rows (a tile's
+terms take its bytes again), and lowers the chunks in flight of that call. Where one chunk fits, the device is
+waited for after each collected chunk: the library releases a chunk's arrays late, and unwaited the next chunk is
+made beside them. With two or three chunks in flight nothing waits, and the peak has been a tenth above the count
+(at a quarter of the share); a pass with whole pools whose count is within a tenth of the work share at two or
+three chunks in flight is therefore not covered by the count, and no set run so far is one. The count takes a
+chunk's pools as whole, which a single-state pass is far from; it binds in a dense pass over several states
+(7,500 references on 64 shells leave one chunk in flight), a regime the device tests do not reach.
+
+The memory rule (MLX's peak less the resident bytes within the work share) is asserted by the device tests and
+read from the records of every GPU run; the record's resident bytes are the most the budget held at once in the
+pass (`gpu_budget%resident_top_bytes`), the kept observations included. These sizes are the port's
+(`pftc_match_work_bytes` and the functions under it, `pftc_match_flight_bytes` with its held batch,
+`pftc_match_resident_bytes`, in `simple_pftc_device.f90`; a held batch's bytes are `ptcl_prep_held_bytes` in
+`simple_ptcl_prep_device.f90`, beside the holders the preparation makes): the device sizes itself by them, and the
+resource plan charges a GPU part from the parameters through the same functions (`gpu_part_device` in
+`simple_refine3D_demand.f90`, by `match_resident_bytes` and `match_work_bytes` of the calculator): the references
+resident, the work at three chunks in flight, and with the particles on the device a held batch per particle. A
+part's RESOURCES record calls the same routine, so the plan's charge stands beside the part's measurement. The
+pass tells the calculator the largest batch it will hold (`expect_held`, its bytes the preparation device's
+`held_bytes`: its slots in whole chunks) before the load, and the load refuses a pass where that batch leaves no
+room for one chunk beside the tiles' rows.
 
 A kernel's on-chip memory is fixed (32 KiB a threadgroup), so the transforms' kernels are made by the ring: to
 508 rotations 16 columns a group, to 1,020 eight, and to 2,040 eight with the spectra in two passes, the screen's
@@ -214,8 +255,8 @@ cache cap>` and, on CUDA, `>>> GPU KERNEL CACHE <directory>` (`none:` and the re
 effect). Its BENCH record (`BENCH/REFINE3D_BENCH_PART<n>.txt`) holds the route, the budget, the tile, the work
 share (`match3D GPU work share (bytes)`) and the resident bytes, the library calls (zero on the CPU route), the
 GPU's start-up (the look, the device, the references), the bytes sent (reference terms, particle terms,
-variates; with the particles on the device also raw images, particle numbers, poses) and fetched (rows, pairs,
-sums; particle powers, residuals, accumulators; `particle transforms` and `observations` are the tests'), the observations kept for the insertion (`match3D GPU kept observations (bytes)`, the batches that
+variates, candidate pairs; with the particles on the device also raw images, particle numbers, poses) and fetched
+(`dense results`, `joint screen results`, `view cost sums`; particle powers, residuals, accumulators; `particle transforms` and `observations` are the tests'), the observations kept for the insertion (`match3D GPU kept observations (bytes)`, the batches that
 kept theirs and those prepared again), MLX's peak and active memory, and the fill's route (`fill route: flow`), its tiles
 (`fill tiles`) and the seconds of the device's matches (`fill device match (s)`). `GPU device wait (s)` is the
 seconds the part's thread spent inside the library's evaluations (the device at work for this part, or queued
@@ -303,21 +344,10 @@ roughly. One run a column: no spread, and the resolutions judge nothing (section
 
 ## 8. Known limits
 
-*The limits that name tiles' device lanes, the joint in-plane screen's copies and `test_tile_fill_nested` were the
-tile route's and went with it; the queue, the start-up and the kernel cache hold for the route of sections 1 to 6.*
-
-- A part fills its particles in batches, and a batch is one tile a half on both sets measured: only the second
-  tile's device work of a batch runs beside searches, so half of the device's seconds do, not all. The first lane
-  of every batch has the team idle. Cutting a half into two tiles gains 2 % on bgal and 5 to 7 % on strep and was
-  not adopted; overlapping across batches is the matcher's level and is not done.
-- The joint in-plane screen is most of the device's time on strep (230 s of 270 s over the parts): the sums, the
-  two transforms and the reduction of every copy stay.
 - Inside the fill's region the tile calls' gathering and packing loops run on the primary thread alone (the rows'
   device seconds rose by about a tenth for it).
 - The CPU route's `setup_shiftrows` still allocates each thread's work for one particle's copies on the GPU route;
   it is never filled there.
-- The load counts the joint in-plane screen at its least size (one pair of one copy); a pair whose copies alone exceed the budget's
-  tile would stop the part after the route is taken.
 - On a cluster queue a part is a new process each iteration and pays the GPU's start-up every iteration (0.1 s a
   part on the M5; on the Blackwell card 0.7 s a dense part with a filled kernel cache and 10.4 s without a
   directory). On the local queue the parts run on resident lanes: a lane pays the start-up at its first part of a
@@ -329,11 +359,12 @@ tile route's and went with it; the queue, the start-up and the kernel cache hold
   Nothing evicts an entry and there is no size limit (nine kernels, 2.8 MB, after the tests and a strep run).
 - A process that looks at the GPU twice (a shared-memory run: the reprojection model, then the matcher) learns
   the reason for a missing directory at its first look only; the part's line then names `info_machine`.
-- Inside the fill's region the device lane's loops that use a thread's work (the seeds, the candidate pools, the
-  shift phases, and the stand-in's screen) carry `if(omp_get_level() == 0)`: they stay on the primary thread
-  whatever nesting OpenMP allows. A second team there would take the thread slots of the searches and change the
-  table without a message; `test_tile_fill_nested` (suite `fill tiles matrix`) holds this. The packing loops use
-  locals only and may take a team.
+- Under `mlx=auto` a distributed master that chose the GPU route hands its parts `yes`: a part whose device is
+  refused at its node stops, and nothing reruns its particles on the CPU. On a queue whose parts run on other nodes
+  than the master's, the master's look judges their nodes by its own.
+- Every device sets the library's default device to the GPU at its making and puts the former one back at its
+  kill, and the devices of a pass are killed in the order their lifetimes end, not in the reverse of their making.
+  This is harmless while the default is the GPU throughout.
 
 ## 9. Not validated
 
@@ -358,10 +389,11 @@ section of the reference transform an evaluation (`refine3D_policy.md`, continuo
   iteration, as the Hermitian half of `cartft_calc`'s padded lattice inside the band, `cartft_calc%ref_window`),
   `load_ptcls` (a batch's polar transforms and transfer functions), `eval` (entries of particle slot, reference
   and 19 geometry numbers: the frame, the two tilt directions, the in-plane angle, the shift; 21 sums a shell
-  back), `capacity`, `describe`, `kill`. The factory is `simple_pftc_view_device_factory.f90`, the device
-  `src/main/pftc/mlx/simple_pftc_view_device_mlx.f90`: one custom kernel, a thread a shell and entry, which gathers
+  back), `describe`, `kill`. The factory is `simple_pftc_view_device_factory.f90`, the device
+  `src/main/pftc/mlx/simple_pftc_view_device_mlx.f90`: the cost's kernel, a thread a shell and entry, which gathers
   the section with the host's 27-tap B-spline, turns the particle's sample by the shift and sums over the ring
-  in float32. The host weights the shells by sigma2 and reduces in double.
+  in float32 (for `eval` the host weights the shells by sigma2 and reduces in double), and the solves' kernel of
+  the next point, which shares its sample text. The port also has `check_refs` and `solve`.
 - *The calculator* holds `class(pftc_view_device), allocatable :: device`. `adopt_device` loads the references
   (after the reference volumes are read), `load_device_ptcls` a batch's particles, `eval_many` evaluates a set of
   poses on the device or, without one, on the team. A refusal after the route is taken falls back to the host
@@ -423,7 +455,8 @@ the device's call overhead, not its kernel, is what is left of the view pass.
 On a pass whose table is matched on the device (`ptcl3D`, the polar calculator; `matcher_gpu_pass%l_match`) a
 particle's raw image goes up once and nothing of its transforms comes back. A pass whose table the host fills (a
 mode the matching device does not take, or a load refused under `mlx=auto`) prepares, records and inserts its
-particles on the host as the CPU route does: a host table fed from transforms fetched back ended two FSC shells
+particles on the host (after a refused load from the pass's image buffer, not from cropped records): a host
+table fed from transforms fetched back ended two FSC shells
 lower on streptavidin in nine runs of nine, with the cause not found (`gpu_particle_flow.md`, Progress of Phase 3),
 so no path fetches them. The pass's object holds the flow (`gpu_ptcl_flow`,
 `src/main/strategies/search/simple_matcher_gpu_ptcls.f90`), which owns two devices behind ports and the arrays they
@@ -481,4 +514,4 @@ observations against handed ones 1e-6; the residual at a grid pose 6e-7 and at a
 cost in double precision at the same pose (the host's nearest-rotation residual is off by up to 1.4e-2 between
 grid rotations: the CPU route's own error, not the device's); a tile matched from held particles against the same
 tile handed over 6.5e-5 nats in the drawn losses with the same draws, pools and pairs; the maps of a pass that
-kept one batch of four against one that kept all 1.9e-6.
+kept one batch of four against one that kept all 2.2e-6.

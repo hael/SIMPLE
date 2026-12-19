@@ -172,6 +172,8 @@ contains
         self%sigma2_gen_memo = -1_int64
         nullify(self%sigma2_gen)
         call self%drop_matcher
+        self%match_nheld      = 0
+        self%match_held_bytes = 0_int64
         self%ref_gen         = 0_int64
         ! ref_life is kept: a match loaded before this kill does not pass for one of the calculator made next
     end subroutine kill
@@ -295,38 +297,11 @@ contains
         if( pdim(3) < self%kfromto(1) .or. pdim(3) > self%interpklim ) THROW_HARD('k upper bound mismatch; '//caller)
     end subroutine assert_polarize_pdim
 
-    module pure subroutine set_ref_fcomp(self, iref, irot, k, comp, iseven)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iref, irot, k
-        complex(sp),         intent(in)    :: comp
-        logical,             intent(in)    :: iseven
-        self%pfts_refs(irot,k,iref,merge(REF_EVEN, REF_ODD, iseven)) = comp
-    end subroutine set_ref_fcomp
-
-    module subroutine set_ptcl_fcomp(self, iptcl, irot, k, comp)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iptcl, irot, k
-        complex(sp),         intent(in)    :: comp
-        self%pfts_ptcls(irot,k,self%pinds(iptcl)) = comp
-        call self%bump_ptcl_gen
-    end subroutine set_ptcl_fcomp
-
     module subroutine cp_even2odd_ref(self, iref)
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref
         self%pfts_refs(:,:,iref,REF_ODD) = self%pfts_refs(:,:,iref,REF_EVEN)
     end subroutine cp_even2odd_ref
-
-    module subroutine cp_odd2even_ref(self, iref)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iref
-        self%pfts_refs(:,:,iref,REF_EVEN) = self%pfts_refs(:,:,iref,REF_ODD)
-    end subroutine cp_odd2even_ref
-
-    module subroutine cp_refs(self, self2)
-        class(polarft_calc), intent(inout) :: self, self2
-        self%pfts_refs = self2%pfts_refs
-    end subroutine cp_refs
 
     module subroutine cp_even_ref2ptcl(self, iref, iptcl)
         class(polarft_calc), intent(inout) :: self

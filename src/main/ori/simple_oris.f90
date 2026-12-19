@@ -43,7 +43,6 @@ type :: oris
     procedure, private :: getter_str, getter_real, getter_int
     generic            :: getter  => getter_str, getter_real, getter_int
     procedure          :: get_all, get_all_asint
-    procedure          :: gen_ptcl_mask
     procedure          :: get_all_sampled
     procedure          :: get_mat
     procedure          :: get_normal
@@ -59,7 +58,6 @@ type :: oris
     procedure          :: get_fromp, get_top
     procedure          :: get_sampled
     procedure          :: get_updatecnt
-    procedure          :: get_tseries_neighs
     procedure, private :: isthere_any, isthere_by_ind
     generic            :: isthere => isthere_any, isthere_by_ind
     procedure          :: ischar
@@ -70,12 +68,9 @@ type :: oris
     generic            :: get_pop => get_pop_scalar, get_pop_array
     procedure          :: get_pops
     procedure          :: get_pinds
-    procedure          :: gen_mask
     procedure          :: mask_from_state
     procedure, private :: get_all_normals
     procedure          :: states_exist
-    procedure          :: projs_exist
-    procedure          :: get_arr
     procedure, private :: calc_sum
     procedure          :: get_sum
     procedure          :: get_avg
@@ -157,7 +152,6 @@ type :: oris
     procedure          :: rnd_states
     procedure          :: rnd_lps
     procedure          :: rnd_corrs
-    procedure          :: rnd_proj_space
     procedure          :: rnd_cls
     procedure          :: revshsgn
     procedure          :: revorisgn
@@ -168,7 +162,6 @@ type :: oris
     procedure          :: str2ori
     procedure          :: str2ori_ctfparams_state_eo
     procedure          :: set_ctfvars
-    procedure          :: gen_balanced_partitions
     !======================================================================
     ! SAMPLING / UPDATECOUNT (simple_oris_sampling.f90)
     !======================================================================
@@ -197,7 +190,6 @@ type :: oris
     !======================================================================
     procedure, private :: euldist_inds, euldist_ori
     generic            :: euldist => euldist_inds, euldist_ori
-    procedure          :: min_euldist
     !======================================================================
     ! PRINT & FILE I/O (simple_oris_io.f90)
     !======================================================================
@@ -213,7 +205,6 @@ type :: oris
     ! RESHAPE / PARTITION / REMAP (simple_oris_reshape.f90)
     !======================================================================
     procedure          :: compress
-    procedure          :: split_state
     procedure          :: split_class
     procedure          :: expand_classes
     procedure          :: remap_cls
@@ -250,8 +241,6 @@ type :: oris
     procedure          :: order
     procedure          :: order_cls
     procedure          :: detect_peaks
-    procedure          :: extremal_bound
-    procedure          :: set_extremal_vars
     !======================================================================
     ! NEIGHBORS / CORRELATION / OVERLAP (simple_oris_neigh.f90)
     !======================================================================
@@ -432,14 +421,6 @@ interface
         integer, allocatable :: iarr(:)
     end function get_all_asint
 
-    module function gen_ptcl_mask( self, key, ival, frac_best ) result( mask )
-        class(oris),      intent(in) :: self
-        character(len=*), intent(in) :: key
-        integer,          intent(in) :: ival
-        real, optional,   intent(in) :: frac_best
-        logical, allocatable :: mask(:)
-    end function gen_ptcl_mask
-
     module function get_all_sampled( self, key, state, lowerbound ) result( arr )
         class(oris),       intent(in) :: self
         character(len=*),  intent(in) :: key
@@ -542,12 +523,6 @@ interface
         integer :: get_updatecnt
     end function get_updatecnt
 
-    module subroutine get_tseries_neighs( self, nsz, ptcls2neigh )
-        class(oris),          intent(in)    :: self
-        integer,              intent(in)    :: nsz
-        integer, allocatable, intent(inout) :: ptcls2neigh(:,:)
-    end subroutine get_tseries_neighs
-
     module pure function isthere_any( self, key ) result( is )
         class(oris),      intent(in) :: self
         character(len=*), intent(in) :: key
@@ -615,14 +590,6 @@ interface
         logical, optional,    intent(in)  :: l_shuffle, l_require_updated
     end subroutine get_pinds
 
-    module subroutine gen_mask( self, state, ind, label, l_mask, fromto )
-        class(oris),          intent(inout) :: self
-        integer,              intent(in)    :: state, ind
-        character(len=*),     intent(in)    :: label
-        logical, allocatable, intent(out)   :: l_mask(:)
-        integer, optional,    intent(in)    :: fromto(2)
-    end subroutine gen_mask
-
     module subroutine mask_from_state( self, state, l_mask, pinds, fromto )
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: state
@@ -642,22 +609,6 @@ interface
         integer, optional, intent(in)    :: thres
         logical :: state_exists(nstates)
     end function states_exist
-
-    module function projs_exist( self, nstates, nprojs, thres ) result( proj_exists )
-        class(oris),       intent(inout) :: self
-        integer,           intent(in)    :: nstates
-        integer,           intent(in)    :: nprojs
-        integer, optional, intent(in)    :: thres
-        logical :: proj_exists(nprojs,nstates)
-    end function projs_exist
-
-    module function get_arr( self, which, class, state ) result( vals )
-        class(oris),       intent(inout) :: self
-        character(len=*),  intent(in)    :: which
-        integer, optional, intent(in)    :: class
-        integer, optional, intent(in)    :: state
-        real, allocatable :: vals(:)
-    end function get_arr
 
     module subroutine calc_sum( self, which, sum, cnt, class, state, fromto, mask )
         class(oris),       intent(inout) :: self
@@ -1157,14 +1108,6 @@ interface
         class(oris), intent(inout) :: self
     end subroutine rnd_corrs
 
-    module subroutine rnd_proj_space( self, nsample, o_prev, thres, eullims )
-        class(oris),          intent(inout) :: self
-        integer,              intent(in)    :: nsample
-        class(ori), optional, intent(inout) :: o_prev
-        real,       optional, intent(inout) :: eullims(3,2)
-        real,       optional, intent(in)    :: thres
-    end subroutine rnd_proj_space
-
     module subroutine rnd_cls( self, ncls )
         class(oris), intent(inout) :: self
         integer,     intent(in)    :: ncls
@@ -1214,13 +1157,6 @@ interface
         integer,         intent(in)    :: i
         type(ctfparams), intent(in)    :: ctfvars
     end subroutine set_ctfvars
-
-    module subroutine gen_balanced_partitions( self, nparts, parts, err )
-        class(oris),          intent(in)    :: self
-        integer,              intent(in)    :: nparts
-        integer, allocatable, intent(inout) :: parts(:,:)
-        logical,              intent(out)   :: err
-    end subroutine gen_balanced_partitions
 
     !======================================================================
     ! SAMPLING / UPDATECOUNT (simple_oris_sampling.f90)
@@ -1435,12 +1371,6 @@ interface
         real :: euldist_ori
     end function euldist_ori
 
-    module subroutine min_euldist( self, o_in, mindist )
-        class(oris), intent(inout) :: self
-        class(ori),  intent(in)    :: o_in
-        real,        intent(inout) :: mindist
-    end subroutine min_euldist
-
     !======================================================================
     ! PRINT & FILE I/O (simple_oris_io.f90)
     !======================================================================
@@ -1498,11 +1428,6 @@ interface
         class(oris), intent(inout) :: self
         logical,     intent(in)    :: mask(:)
     end subroutine compress
-
-    module subroutine split_state( self, which )
-        class(oris), intent(inout) :: self
-        integer,     intent(in)    :: which
-    end subroutine split_state
 
     module subroutine split_class( self, which )
         class(oris), intent(inout) :: self
@@ -1687,22 +1612,6 @@ interface
         real,        intent(in)    :: corrs(self%n)
         logical,     intent(inout) :: peaks(self%n)
     end subroutine detect_peaks
-
-    module function extremal_bound( self, thresh ) result( score_bound )
-        class(oris), intent(inout) :: self
-        real,        intent(in)    :: thresh
-        real :: score_bound
-    end function extremal_bound
-
-    module subroutine set_extremal_vars( self, extr_init, extr_iter, iter, frac_srch_space, do_extr, iextr_lim, update_frac )
-        class(oris),    intent(in)  :: self
-        real,           intent(in)  :: extr_init
-        integer,        intent(in)  :: extr_iter, iter
-        real,           intent(in)  :: frac_srch_space
-        logical,        intent(out) :: do_extr
-        integer,        intent(out) :: iextr_lim
-        real, optional, intent(in)  :: update_frac
-    end subroutine set_extremal_vars
 
     !======================================================================
     ! NEIGHBORS / CORRELATION / OVERLAP (simple_oris_neigh.f90)

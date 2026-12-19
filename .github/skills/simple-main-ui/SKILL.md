@@ -65,8 +65,8 @@ fails silently when it is missed: `references/cli_change_chain.md`.
 
 ## Tests
 
-- `build/bin/simple_test_exec test=unit_ui` (`suite=` `ui_json`, `gui_metadata`, `gui_assembler`,
-  `ui_hash`, `ui_visibility`); under a second.
+- `build/bin/simple_test_exec test=unit_ui` (`suite=` `gui_metadata`, `gui_assembler`, `ui_hash`,
+  `ui_visibility`); under a second.
 - Every build regenerates and validates the whole UI JSON (`validate_complete_ui_json`).
 - simple_stream programs and the launcher: `cmake --build build --target validate_stream_ui_contract`;
   update the references (`update_stream_ui_contract`) only after review. The programs' reference

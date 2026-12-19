@@ -182,40 +182,6 @@ contains
         allocate(iarr(ffromto(1):ffromto(2)), source=nint(self%o(ffromto(1):ffromto(2))%get(key)))
     end function get_all_asint
 
-    module function gen_ptcl_mask( self, key, ival, frac_best ) result( mask )
-        class(oris),      intent(in) :: self
-        character(len=*), intent(in) :: key
-        integer,          intent(in) :: ival
-        real, optional,   intent(in) :: frac_best
-        logical, allocatable :: mask(:)
-        integer, allocatable :: ivals(:)
-        real,    allocatable :: corrs(:), tmp(:)
-        real    :: corr_t
-        integer :: ncorrs, nsample
-        allocate(mask(self%n))
-        allocate(ivals(self%n), source=self%o(1:self%n)%get_int(key))
-        if( present(frac_best) )then
-            allocate(corrs(self%n), source=self%o(self%n)%get('corr'))
-            tmp     = pack(corrs, mask=ivals == ival)
-            ncorrs  = size(tmp)
-            nsample = ceiling(frac_best * real(ncorrs))
-            call hpsort(tmp)
-            corr_t  = tmp(ncorrs - nsample)
-            deallocate(tmp)
-            where(ivals == ival .and. corrs >= corr_t )
-                mask = .true.
-            elsewhere
-                mask = .false.
-            endwhere
-        else
-            where(ivals == ival )
-                mask = .true.
-            elsewhere
-                mask = .false.
-            endwhere
-        endif
-    end function gen_ptcl_mask
-
     module function get_all_sampled( self, key, state, lowerbound ) result( arr )
         class(oris),       intent(in) :: self
         character(len=*),  intent(in) :: key
@@ -344,27 +310,6 @@ contains
         integer,     intent(in) :: i
         get_updatecnt = self%o(i)%get_updatecnt()
     end function get_updatecnt
-
-    module subroutine get_tseries_neighs( self, nsz, ptcls2neigh )
-        class(oris),          intent(in)    :: self
-        integer,              intent(in)    :: nsz
-        integer, allocatable, intent(inout) :: ptcls2neigh(:,:)
-        integer :: i, j, cls1, cls2
-        if( allocated(ptcls2neigh) ) deallocate(ptcls2neigh)
-        allocate(ptcls2neigh(self%n,2), source=0)
-        do i=1,self%n-nsz
-            cls1 = self%o(i)%get_class()
-            cls2 = self%o(i+1)%get_class()
-            if( cls2 == cls1 )then
-                cycle
-            else
-                do j=max(1,i-nsz+1),min(self%n,i+nsz)
-                    ptcls2neigh(j,1) = cls1
-                    ptcls2neigh(j,2) = cls2
-                end do
-            endif
-        end do
-    end subroutine get_tseries_neighs
 
     module pure function isthere_any( self, key ) result( is )
         class(oris),      intent(in) :: self
@@ -571,26 +516,6 @@ contains
         endif
     end subroutine get_pinds
 
-    module subroutine gen_mask( self, state, ind, label, l_mask, fromto )
-        class(oris),          intent(inout) :: self
-        integer,              intent(in)    :: state, ind
-        character(len=*),     intent(in)    :: label
-        logical, allocatable, intent(out)   :: l_mask(:)
-        integer, optional,    intent(in)    :: fromto(2)
-        integer :: i, mystate, myval, ffromto(2)
-        ffromto(1) = 1
-        ffromto(2) = self%n
-        if( present(fromto) ) ffromto = fromto
-        if( allocated(l_mask) ) deallocate(l_mask)
-        allocate(l_mask(ffromto(1):ffromto(2)))
-        l_mask = .false.
-        do i=ffromto(1),ffromto(2)
-            mystate = self%o(i)%get_state()
-            myval   = self%o(i)%get_int(label)
-            if( mystate == state .and. myval == ind ) l_mask(i) = .true.
-        end do
-    end subroutine gen_mask
-
     module subroutine mask_from_state( self, state, l_mask, pinds, fromto )
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: state
@@ -639,67 +564,6 @@ contains
             state_exists(i) = (self%get_pop(i, 'state') > min_pop)
         end do
     end function states_exist
-
-    module function projs_exist( self, nstates, nprojs, thres ) result( proj_exists )
-        class(oris),       intent(inout) :: self
-        integer,           intent(in)    :: nstates
-        integer,           intent(in)    :: nprojs
-        integer, optional, intent(in)    :: thres
-        integer :: i, j, min_pop
-        logical :: proj_exists(nprojs,nstates)
-        min_pop = 0
-        if( present(thres) ) min_pop = thres
-        do i=1,nstates
-            do j=1,nprojs
-                proj_exists(j,i) = (self%get_pop([i,j], ['state', 'proj ']) > min_pop)
-            enddo
-        end do
-    end function projs_exist
-
-    module function get_arr( self, which, class, state ) result( vals )
-        class(oris),       intent(inout) :: self
-        character(len=*),  intent(in)    :: which
-        integer, optional, intent(in)    :: class
-        integer, optional, intent(in)    :: state
-        real, allocatable :: vals(:)
-        integer :: pop, cnt, clsnr, i, mystate
-        real    :: val
-        logical :: class_present, state_present
-        class_present = present(class)
-        state_present = present(state)
-        if( class_present )then
-            pop = self%get_pop(class, 'class')
-        else if( state_present )then
-            pop = self%get_pop(state, 'state')
-        else
-            pop = self%n
-        endif
-        if( pop > 0 )then
-            allocate( vals(pop) )
-            cnt = 0
-            do i=1,self%n
-                val = self%get(i, which)
-                if( class_present )then
-                    mystate = self%o(i)%get_state()
-                    if( mystate > 0 )then
-                        clsnr   = self%o(i)%get_class()
-                        if( clsnr == class )then
-                            cnt = cnt+1
-                            vals(cnt) = val
-                        endif
-                    endif
-                else if( state_present )then
-                    mystate = self%o(i)%get_state()
-                    if( mystate == state )then
-                        cnt = cnt+1
-                        vals(cnt) = val
-                    endif
-                else
-                    vals(i) = val
-                endif
-            end do
-        endif
-    end function get_arr
 
     module subroutine calc_sum( self, which, sum, cnt, class, state, fromto, mask )
         class(oris),       intent(inout) :: self

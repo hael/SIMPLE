@@ -9,7 +9,7 @@ implicit none
 
 public :: get_rnd_state, put_rnd_state
 public :: seed_rnd, seed_rnd_fixed, ran3, ran3arr, randn, multinomal, greedy_sampling, gasdev, irnd_uni, irnd_uni_pair
-public :: irnd_gasdev, rnd_4dim_sphere_pnt, shcloc, mnorm_smp, r8po_fa, rnd_inds
+public :: irnd_gasdev, shcloc, mnorm_smp, r8po_fa, rnd_inds
 public :: shuffle, partial_shuffle, has_global_seed, poisson_rnd
 public :: rnd_key, rnd_keyed, rnd_keyed_int, rnd_keyed_partial_shuffle
 public :: RND_KEYED_VERSION
@@ -600,23 +600,6 @@ contains
             irnd      = max(1,nint(gasdev( mean, stdev, limits )))
         endif
     end function irnd_gasdev
-
-    ! pick a random point on the surface of the 4-dimensional sphere
-    function rnd_4dim_sphere_pnt( ) result( rsph )
-        real :: u0, u1, u2, u3, rsph(4), sca
-        ! generate 4 uniform random deviates in [-1,1]
-        u0      = 2.0*ran3()-1.0
-        u1      = 2.0*ran3()-1.0
-        u2      = 2.0*ran3()-1.0
-        u3      = 2.0*ran3()-1.0
-        ! the first two dimensions are deviates u0 & u1
-        rsph(1) = u0
-        rsph(2) = u1
-        ! the next two dimensions are the remaining deviates scaled by the below
-        sca     = sqrt((1.0-u0*u0-u1*u1)/(u2*u2+u3*u3))
-        rsph(3) = u2*sca
-        rsph(4) = u3*sca
-    end function rnd_4dim_sphere_pnt
 
     ! pick a random improving correlation, given the previous
     function shcloc( ncorrs, corrs, corr_prev ) result( this )

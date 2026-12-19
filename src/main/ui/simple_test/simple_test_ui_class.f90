@@ -161,7 +161,7 @@ contains
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: UI')
         call unit_ui%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (ui_json, gui_metadata, gui_assembler, ui_hash, ui_visibility)', '', .false., '')
+            &'One sub-suite of this area to run alone (gui_metadata, gui_assembler, ui_hash, ui_visibility)', '', .false., '')
         call add_ui_program('unit_ui', unit_ui, tsttab, UI_CATEGORY)
     end subroutine new_unit_ui
 

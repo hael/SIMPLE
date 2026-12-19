@@ -57,9 +57,7 @@ logical :: l_distr_worker_glob ! global distributed worker mode execution flag
 character(len=:), allocatable :: worker_projfile_glob ! a partition worker's input project, which it never writes
 integer :: part_glob ! global part index
 character(len=:), allocatable :: cmdline_glob                          ! global command line string
-integer,          parameter   :: NTHR_SHMEM_MAX              = 20      ! maximum number of shared-memory threads used by master process
 logical,          parameter   :: L_BENCH_GLOB                = .true.  ! global benchmarking flag
-logical,          parameter   :: L_USE_SLURM_ARR             = .false. ! use SLURM arrays for jobs where we know nparts
 logical,          parameter   :: L_USE_AUTO_MEM              = .false. ! auto estimate memory usage for parts
 logical,          parameter   :: L_VERBOSE_GLOB              = .false. ! verbose output or not
 real,             parameter   :: HPLIM_GUINIER               = 10.  ! high-pass limit for Guinier plot (Rosenthal & Henderson 2003; RELION autob_lowres)
@@ -94,7 +92,6 @@ real,             parameter   :: KB_BETA_KB15_A2           = PI * sqrt(((2.0 * K
 real,             parameter   :: FRAC_SH_LIM                  = 75.0   ! at what frac to turn on the shift search
 real,             parameter   :: NEIGH_MINFRAC                = 0.3    ! minimum fraction of search space scanned in refine=neigh
 real,             parameter   :: FRAC_GREEDY_LIM              = 99.0   ! at what frac to turn to greedy search
-real,             parameter   :: EXTRINITHRES                 = 0.5    ! initial randomization threshold for extremal search
 real,             parameter   :: EXTRTHRESH_CONST             = 0.2    ! threshold for factorial decay in extremal search
 real,             parameter   :: SNHC2D_INITFRAC              = 0.5    ! initial neighbourhood fraction for 2D SNHC
 real,             parameter   :: SNHC2D_DECAY                 = 0.2    ! factorial decay in 2D SNHC

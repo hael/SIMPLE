@@ -19,11 +19,6 @@ type, extends(commander_base) :: commander_oristats
     procedure :: execute      => exec_oristats
 end type commander_oristats
 
-type, extends(commander_base) :: commander_oriconsensus
-  contains
-    procedure :: execute      => exec_oriconsensus
-end type commander_oriconsensus
-
 type, extends(commander_base) :: commander_rotmats2oris
   contains
     procedure :: execute      => exec_rotmats2oris
@@ -38,11 +33,6 @@ type, extends(commander_base) :: commander_measure_projspace_angres
   contains
     procedure :: execute      => exec_measure_projspace_angres
 end type commander_measure_projspace_angres
-
-type, extends(commander_base) :: commander_check_states
-  contains
-    procedure :: execute      => check_states
-end type commander_check_states
 
 contains
 
@@ -367,71 +357,6 @@ contains
         call simple_end('**** SIMPLE_ORISTATS NORMAL STOP ****')
     end subroutine exec_oristats
 
-    subroutine exec_oriconsensus( self, cline )
-        class(commander_oriconsensus), intent(inout) :: self
-        class(cmdline),                intent(inout) :: cline
-        type(sp_project), allocatable :: spprojs(:)
-        type(string),     allocatable :: projfnames(:)
-        integer,          allocatable :: states(:,:), states_consensus(:)
-        type(parameters) :: params
-        integer          :: nprojs, iproj, noris1, noris2, ngood, nbad, iori
-        real             :: overlap
-        if( .not. cline%defined('oritab') ) THROW_HARD('Need list of project files (oritab) to analyze!')
-        call params%new(cline)
-        call read_filetable(params%oritab, projfnames)
-        nprojs = size(projfnames)
-        allocate(spprojs(nprojs))
-        noris1 = 0
-        do iproj = 1, nprojs
-            call spprojs(iproj)%read(projfnames(iproj))
-            if( iproj == 1 )then
-                noris1 = spprojs(iproj)%os_ptcl2D%get_noris()
-            else
-                noris2 = spprojs(iproj)%os_ptcl2D%get_noris()
-                if( noris1 /= noris2 ) THROW_HARD('Nonconforming # entries in ptcl2D field!')
-            endif
-        end do
-
-        print *, 'read project files'
-
-        allocate(states(nprojs,noris1), states_consensus(noris1), source=0)
-
-        !$omp parallel do default(shared) collapse(2) private(iproj,iori) proc_bind(close)
-        do iproj = 1, nprojs
-            do iori = 1, noris1
-                states(iproj,iori) = spprojs(iproj)%os_ptcl2D%get_state(iori)
-            end do
-        end do
-        !$omp end parallel do
-        
-        print *, 'extracted states'
-
-        !$omp parallel do default(shared) private(iori,ngood,nbad) proc_bind(close)
-        do iori = 1, noris1
-            ngood = count(states(:,iori) >  0)
-            nbad  = count(states(:,iori) == 0)
-            if( ngood > nbad )then
-                states_consensus(iori) = 1
-            else
-                states_consensus(iori) = 0
-            endif
-        end do
-        !$omp end parallel do
-
-        print *, 'calculated consensus'
-        
-        do iproj = 1, nprojs
-            ngood = count(states(iproj,:) >  0)
-            print *, iproj, ' ngood ', ngood
-            overlap = real(count(states(iproj,:) == states_consensus)) / real(noris1)
-            print *, iproj, ' consensus overlap ', overlap
-
-        end do
-        print *, ' consensus ngood ',  count(states_consensus > 0)
-
-        call simple_end('**** SIMPLE_ORICONSENSUS NORMAL STOP ****')
-    end subroutine exec_oriconsensus
-
     ! convert rotation matrix to orientation oris class
     subroutine exec_rotmats2oris( self, cline )
         class(commander_rotmats2oris), intent(inout) :: self
@@ -684,125 +609,5 @@ contains
         deallocate(normals, symnormals, dist3)
         call simple_end('**** SIMPLE_MEASURE_PROJSPACE_ANGRES NORMAL STOP ****')
     end subroutine exec_measure_projspace_angres
-
-    subroutine check_states( self, cline )
-        class(commander_check_states), intent(inout) :: self
-        class(cmdline),                intent(inout) :: cline
-        real,    allocatable :: states(:), truth_states(:), diluted(:,:)
-        integer, allocatable :: truth_nptcls(:), correct_states(:), state_order(:), cur_perm(:), all_perms(:,:), est_states(:)
-        type(parameters) :: params
-        type(builder)    :: build
-        type(oris)       :: o_truth
-        integer          :: nptcls, nstates, iptcl, istate, perm_cnt, max_perm, iperm, truth_state, est_state
-        real             :: cur_sum, max_sum
-        call build%init_params_and_build_general_tbox(cline, params, do3d=(trim(params%oritype) .eq. 'ptcl3D'))
-        nptcls  = build%spproj_field%get_noris()
-        nstates = build%spproj_field%get_n('state')
-        allocate(states(nptcls), truth_states(nptcls), diluted(nstates, nstates), source=0.)
-        allocate(truth_nptcls(nstates), correct_states(nstates), state_order(nstates), cur_perm(nstates),&
-                &all_perms(nstates, 2**nstates), est_states(nstates), source=0)
-        states = build%spproj_field%get_all('state')
-        call o_truth%new(nptcls, .true.)
-        call o_truth%read(params%oritab, [1, nptcls])
-        truth_states = o_truth%get_all('state')
-        do istate = 1, nstates
-            do iptcl = 1, nptcls
-                if( int(truth_states(iptcl)) == istate ) truth_nptcls(istate) = truth_nptcls(istate) + 1
-            enddo
-        enddo
-        if( cline%defined('infile') )then
-            call read_state_order(params%infile, state_order)
-        else
-            perm_cnt = 0
-            call generate_perm(1)
-            max_sum  = 0.
-            max_perm = 1
-            do iperm = 1, perm_cnt
-                state_order    = all_perms(:, iperm)
-                correct_states = 0
-                do iptcl = 1, nptcls
-                    istate = int(truth_states(iptcl))
-                    if( int(states(iptcl)) == state_order(istate) ) correct_states(istate) = correct_states(istate) + 1
-                enddo
-                cur_sum = sum(correct_states * 100. / real(truth_nptcls))
-                if( cur_sum > max_sum )then
-                    max_perm = iperm
-                    max_sum  = cur_sum
-                endif
-            enddo
-            state_order = all_perms(:, max_perm)
-            print *, 'BEST STATE PERMUTATION:'
-            do istate = 1, nstates
-                print *, 'Reconstructed vol ', int2str(state_order(istate)), ' looks mostly like Truth volume ', int2str(istate)
-            enddo
-        endif
-        ! counting est_states
-        est_states = 0
-        diluted    = 0.
-        do istate = 1, nstates
-            est_state = state_order(istate)
-            do iptcl = 1, nptcls
-                if( int(states(iptcl)) == est_state )then
-                    est_states(istate) = est_states(istate) + 1
-                    truth_state = int(truth_states(iptcl))
-                    diluted(truth_state, est_state) = diluted(truth_state, est_state) + 1
-                endif
-            enddo
-        enddo
-        print *, 'TRUTH COMPOSITION TABLE: (from Truth vol 1 to Truth vol ', int2str(nstates), ') '
-        do istate = 1, nstates
-            print *, 'Reconstructed vol ', int2str(state_order(istate)), ': ', (diluted(:, state_order(istate)) * 100. / real(truth_nptcls(istate)))
-        enddo
-        print *, 'TRUTH COMPOSITION TABLE (ref paper metrics): (from Truth vol 1 to Truth vol ', int2str(nstates), ') '
-        do istate = 1, nstates
-            print *, 'Reconstructed vol ', int2str(state_order(istate)), ': ', (diluted(:, state_order(istate)) * 100. / real(est_states(istate)))
-        enddo
-        ! cleanup
-        call build%kill_general_tbox
-        ! end gracefully
-        call simple_end('**** SIMPLE_CHECK_STATES NORMAL STOP ****')
-
-    contains
-
-        subroutine read_state_order( fname, order )
-            class(string), intent(in)  :: fname
-            integer,       intent(out) :: order(nstates)
-            character(len=100) :: io_message
-            type(string)       :: line
-            integer            :: file_stat, fnr, i, io_stat
-            if( .not. file_exists(fname) )then
-                THROW_HARD("the file you are trying to read: "//fname%to_char()//' does not exist in cwd' )
-            endif
-            if( fname2ext(fname) == 'bin' )then
-                THROW_HARD('this method does not support binary files; read')
-            endif
-            io_message='No error'
-            call fopen(fnr, FILE=fname, STATUS='OLD', action='READ', iostat=file_stat, iomsg=io_message)
-            call fileiochk("read_state_order ; read ,Error when opening file for reading: "//fname%to_char()//':'//trim(io_message), file_stat)
-            do i = 1, nstates
-                call line%readline(fnr, io_stat)
-                order(i) = line%to_int()
-            enddo
-            call fclose(fnr)
-        end subroutine read_state_order
-
-        ! generate all permutations of states
-        recursive subroutine generate_perm( position )
-            integer, intent(in) :: position
-            integer :: value
-            if( position > nstates )then
-                perm_cnt              = perm_cnt + 1
-                all_perms(:,perm_cnt) = cur_perm
-            else
-                do value = 1, nstates
-                    if( .not. any(cur_perm(:position-1) == value) )then
-                        cur_perm(position) = value
-                        call generate_perm(position + 1)
-                    endif
-                enddo
-            endif
-        end subroutine generate_perm
-
-    end subroutine check_states
 
 end module simple_commanders_ori

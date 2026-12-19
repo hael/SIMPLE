@@ -445,39 +445,6 @@ contains
         endif
     end subroutine cone_l_ranges
 
-    ! Calculates the un-normalized Fourier shell variance
-    module subroutine fsvar( self, sz, vars )
-        class(image), intent(in)  :: self
-        integer,      intent(in)  :: sz
-        real,         intent(out) :: vars(sz)
-        complex(dp) :: comp
-        real(dp)    :: specvars(sz), mag
-        integer     :: lims(3,2), phys(3), sh, h,k,l, flim, nyq
-        logical     :: dbl
-        specvars = 0.d0
-        lims     = self%fit%loop_lims(2)
-        nyq      = lims(1,2)
-        flim     = min(nyq, sz)
-        !$omp parallel do collapse(2) default(shared) private(h,k,l,phys,sh,comp,dbl,mag)&
-        !$omp schedule(static) reduction(+:specvars) proc_bind(close)
-        do k = lims(2,1),lims(2,2)
-            do h = lims(1,1),lims(1,2)
-                dbl = h>0 .and. h<nyq
-                do l = lims(3,1),lims(3,2)
-                    sh = nint(hyp(h,k,l))
-                    if( sh == 0 )   cycle
-                    if( sh > flim ) cycle
-                    phys = self%fit%comp_addr_phys(h,k,l)
-                    comp = cmplx(self%cmat(phys(1),phys(2),phys(3)), kind=dp)
-                    mag  = real(comp*conjg(comp),dp)
-                    specvars(sh) = specvars(sh) + merge(2.d0*mag, mag, dbl)
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        vars = real(specvars)
-    end subroutine fsvar
-
     module function get_res( self ) result( res )
         class(image), intent(in) :: self
         real, allocatable :: res(:)
@@ -488,64 +455,6 @@ contains
             res(k) = self%fit%get_lp(1,k)
         end do
     end function get_res
-
-    module subroutine frc_pspec( self1, self2, corrs )
-        class(image), intent(inout) :: self1, self2
-        real,         intent(out)   :: corrs(fdim(self1%ldim(1))-1)
-        logical, allocatable :: l_mask(:,:,:)
-        integer     :: k, npix
-        type(image) :: maskimg
-        corrs = 0.
-        do k = 1, fdim(self1%ldim(1))-3
-            call maskimg%ring(self1%ldim, self1%smpd, real(k+2), real(k-2), npix )
-            l_mask = bin2logical(maskimg)
-            corrs(k) = self1%real_corr(self2, l_mask)
-        end do
-        call maskimg%kill
-        deallocate(l_mask)
-    end subroutine frc_pspec
-
-    module subroutine fcomps_below_noise_power_stats( self, noise_vol )
-        class(image), intent(inout) :: self, noise_vol
-        real, allocatable :: res(:)
-        integer :: h, k, l, lims(3,2), phys(3), cnt, counts(self%get_filtsz())
-        integer :: sh, counts_all(self%get_filtsz()), filtsz
-        real    :: sig_pow, noise_pow
-        lims  = self%fit%loop_lims(2)
-        if( .not.self%is_ft() ) THROW_HARD('Instance need to be FTed')
-        if( .not.self%is_ft() ) THROW_HARD('noise_vol need to be FTed')
-        cnt        = 0
-        counts     = 0
-        counts_all = 0
-        filtsz     = self%get_filtsz()
-        do h=lims(1,1),lims(1,2)
-            do k=lims(2,1),lims(2,2)
-                do l=lims(3,1),lims(3,2)
-                    sh             = nint(hyp(h,k,l))
-                    if( sh == 0 ) cycle
-                    phys           = self%comp_addr_phys(h,k,l)
-                    sig_pow        = csq(self%cmat(phys(1),phys(2),phys(3)))
-                    noise_pow      = csq(noise_vol%cmat(phys(1),phys(2),phys(3)))
-                    if( sh <= filtsz ) counts_all(sh) = counts_all(sh) + 1
-                    if( noise_pow > sig_pow )then
-                        call self%mul([h,k,l], 0.)
-                        cnt = cnt + 1
-                    else
-                        if( sh <= filtsz ) counts(sh) = counts(sh) + 1
-                    endif
-                enddo
-            enddo
-        enddo
-        res = self%get_res()
-        do k=1,size(res)
-            write(logfhandle,'(A,1X,F6.2,1X,A,1X,F15.3)') '>>> RESOLUTION:',&
-                &res(k), '>>> % pow(FCOMPS) > pow(NOISE):', 100 * (real(counts(k)) / real(counts_all(k)))
-        end do
-        deallocate(res)
-        write(logfhandle,'(a,f4.1)')&
-            'fraction (%) of Fourier components with power below noise power zeroed: ',&
-            &100 * (real(cnt) / product(self%ldim))
-    end subroutine fcomps_below_noise_power_stats
 
     module subroutine resmsk( self, hplim, lplim )
         class(image), intent(inout) :: self
@@ -570,37 +479,6 @@ contains
             end do
         end do
     end subroutine resmsk
-
-    module subroutine img2spec( self, speckind, lp_backgr_subtr, img_out, postproc )
-        class(image),      intent(inout) :: self
-        character(len=*),  intent(in)    :: speckind
-        real,              intent(in)    :: lp_backgr_subtr
-        type(image),       intent(inout) :: img_out
-        logical, optional, intent(in)    :: postproc
-        type(image) :: tmp, tmp2
-        logical     :: didft, l_postproc
-        if( self%ldim(3) /= 1 ) THROW_HARD('only for 2D images')
-        l_postproc = .true.
-        if( present(postproc) ) l_postproc = postproc
-        didft = .false.
-        if( self%ft )then
-            call self%ifft()
-            didft = .true.
-        endif
-        call img_out%new(self%ldim, self%smpd)
-        call tmp%copy(self)
-        call tmp%norm()
-        call tmp%zero_edgeavg
-        call tmp%fft()
-        call tmp%ft2img(speckind, img_out)
-        if( l_postproc )then
-            call img_out%dampen_pspec_central_cross
-            call img_out%subtr_backgr(lp_backgr_subtr)
-        endif
-        if( didft ) call self%fft()
-        call tmp%kill
-        call tmp2%kill
-    end subroutine img2spec
 
     module subroutine mic2spec( self, box, speckind, lp_backgr_subtr, img_out, postproc )
         class(image),      intent(inout) :: self

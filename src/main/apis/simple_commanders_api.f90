@@ -7,7 +7,7 @@ use simple_binoris_io,     only: binread_nlines, binread_oritab, binwrite_oritab
 use simple_builder,        only: builder
 use simple_cmdline,        only: cmdline
 use simple_commander_base, only: commander_base
-use simple_exec_helpers,   only: set_shmem_flag, set_master_num_threads
+use simple_exec_helpers,   only: set_shmem_flag
 use simple_image,          only: image
 use simple_image_bin,      only: image_bin
 use simple_image_msk,      only: image_msk, automask2D

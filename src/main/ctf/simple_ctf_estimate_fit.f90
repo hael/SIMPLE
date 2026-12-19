@@ -91,7 +91,6 @@ type ctf_estimate_fit
     ! scoring, display & output
     procedure          :: plot_ctf
     procedure          :: write_doc
-    procedure, private :: write_star
     procedure, private :: calc_ctfres
     procedure, private :: calc_icefrac
     procedure          :: write_diagnostic
@@ -1489,49 +1488,6 @@ contains
         call os%write(fname)
         call os%kill
     end subroutine write_doc
-
-    subroutine write_star( self, fname )
-        class(ctf_estimate_fit), intent(inout) :: self
-        class(string),           intent(in)    :: fname
-        type(starfile_table_type) :: mc_starfile
-        type(string)              :: fname_abs
-        integer                   :: i
-        call starfile_table__new( mc_starfile )
-        call starfile_table__open_ofile(mc_starfile, fname%to_char())
-        call starfile_table__addObject(mc_starfile)
-        call starfile_table__setIsList(mc_starfile, .true.)
-        call starfile_table__setname(mc_starfile, "general")
-        call starfile_table__setValue_int(mc_starfile, EMDL_IMAGE_SIZE_X, self%ldim_mic(1))
-        call starfile_table__setValue_int(mc_starfile, EMDL_IMAGE_SIZE_Y, self%ldim_mic(2))
-        call starfile_table__setValue_int(mc_starfile, EMDL_IMAGE_SIZE_Z, self%ldim_mic(3))
-        fname_abs = simple_abspath(fname)
-        call starfile_table__setValue_string(mc_starfile, EMDL_MICROGRAPH_NAME, fname_abs%to_char())
-        call starfile_table__setValue_double(mc_starfile, EMDL_MICROGRAPH_ORIGINAL_PIXEL_SIZE, real(self%parms%smpd, dp))
-        ! whole micrograph model
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_CS,            real(self%parms%cs, dp))
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_VOLTAGE,       real(self%parms%kv, dp))
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_Q0,            real(self%parms%fraca, dp))
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_DEFOCUSU,      real(self%parms%dfx*10000., dp))
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_DEFOCUSV,      real(self%parms%dfy*10000., dp))
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_DEFOCUS_ANGLE, real(self%parms%angast,dp))
-        call starfile_table__setValue_double(mc_starfile, EMDL_CTF_PHASESHIFT,    real(rad2deg(self%parms%phshift),dp))
-        call starfile_table__write_ofile(mc_starfile)
-        call starfile_table__clear(mc_starfile)
-        ! local model
-        call starfile_table__setIsList(mc_starfile, .false.)
-        call starfile_table__setName(mc_starfile, "local_ctf_model")
-        do i = 1, POLYDIM
-            call starfile_table__addObject(mc_starfile)
-            call starfile_table__setValue_double(mc_starfile, EMDL_CTF_MODEL_DEFOCUSU, real(self%polyx(i)*10000.,dp))
-            call starfile_table__setValue_double(mc_starfile, EMDL_CTF_MODEL_DEFOCUSV, real(self%polyy(i)*10000.,dp))
-        end do
-        call starfile_table__write_ofile(mc_starfile)
-        call starfile_table__clear(mc_starfile)
-        ! close & clean
-        call starfile_table__close_ofile(mc_starfile)
-        call starfile_table__delete(mc_starfile)
-        call fname_abs%kill
-    end subroutine write_star
 
     ! DESTRUCTOR
 

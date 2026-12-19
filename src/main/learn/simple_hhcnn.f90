@@ -217,7 +217,7 @@ type :: hhcnn
     procedure, private         :: impose_symmetry
     procedure, private         :: tie_kernel_grads
     procedure, private, nopass :: tix
-    ! the layer kernels the tester and the benchmark drive on their own (bound so that the submodules link them)
+    ! the layer kernels the tester and the benchmark drive on their own (bound so that the tester submodule links them)
     procedure, private, nopass :: im2col
     procedure, private, nopass :: col2im
     procedure, private, nopass :: im2col_cols

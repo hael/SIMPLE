@@ -24,9 +24,10 @@ use simple_wave_regularizer,    only: wave_regularizer, wave_start_inv_ssnr, wav
 use simple_reconstructor,       only: reconstructor, pcg_solver_outcome, REC_LAMBDA, REC_OP_KERNEL, &
     &handle_cold_restart_outcome, validate_solved_map, report_rec_solve
 use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_session, rec_state_half, rec_obs_oris, &
-    &read_rec_obs_batch, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
+    &read_rec_obs_batch, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name
 use simple_image_msk,           only: image_msk
+use simple_master_layout,       only: ptcl_buffer_budget
 use simple_rec3D_exec,          only: build_rec_state_support, set_rec_solve_support, calculate_rec_state_diagnostics, &
     &accumulate_rec_state_half
 use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, write_halfmap_diagnostics, write_support_provenance, &
@@ -163,7 +164,7 @@ contains
             state_pinds = [even_pinds, odd_pinds]
             ! the state's particles read once into the pass buffer: every later pass copies from it
             buffer_status = fill_pass_buffer(params, build, rsess, size(state_pinds), state_pinds, &
-                &ptcl_buffer_budget(params, build))
+                &ptcl_buffer_budget(params, build%spproj))
             write(logfhandle,'(A,I0,A)') '>>> RECONSTRUCT3D_WAVE: STATE ', state, ' particle buffer: '// &
                 &pass_buffer_status_name(buffer_status)
             ! the flat PCG start of each half, and the scale of its map in volts

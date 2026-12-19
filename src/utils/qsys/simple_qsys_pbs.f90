@@ -16,7 +16,6 @@ type, extends(qsys_base) :: qsys_pbs
     procedure :: new               => new_pbs_env
     procedure :: submit_cmd        => get_pbs_submit_cmd
     procedure :: write_instr       => write_pbs_header
-    procedure :: write_array_instr => write_pbs_array_header
     procedure :: kill              => kill_pbs_env
 end type qsys_pbs
 
@@ -119,14 +118,6 @@ contains
         end subroutine write_formatted
 
     end subroutine write_pbs_header
-
-    ! writes the array header instructions
-    subroutine write_pbs_array_header( self, q_descr, parts_fromto, fhandle, nactive )
-        class(qsys_pbs),   intent(in) :: self
-        class(chash),      intent(in) :: q_descr
-        integer,           intent(in) :: parts_fromto(2)
-        integer, optional, intent(in) :: fhandle, nactive
-    end subroutine write_pbs_array_header
 
     ! is a destructor
     subroutine kill_pbs_env( self )

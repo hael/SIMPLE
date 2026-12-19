@@ -3,14 +3,15 @@
 ! 'test=forked_process dir=<case> --resident', serving parts through the production lane loop with a handler that
 ! leaves enter and exit markers and waits at a hold marker until its release. The supervisor (this process) acts on
 ! those markers, owns every deadline, kills by the recorded pids only and checks that no process is left in the case.
+! A fixture part declares itself finished unless its undeclared marker is set.
 submodule (simple_qsys_resident) simple_qsys_resident_tester
 use, intrinsic :: iso_c_binding, only: c_char, c_size_t, c_loc
 use unix,                        only: c_write, SIGHUP
 use simple_defs,                 only: CWD_GLOB
 use simple_qsys_resident_frame,  only: DECODE_BAD_SIZE, DECODE_BAD_KIND
 use simple_defs_qsys,            only: RESIDENT_MAX_COMMAND_CHARS, RESIDENT_MAX_COMMAND_ARGS, RESIDENT_SHUTDOWN_DEADLINE_MS,&
-    &RESIDENT_FRAME_JOB, RESIDENT_FRAME_STOP, RESIDENT_JOB_OK, RESIDENT_JOB_REJECTED, RESIDENT_ORPHAN_EXIT_CODE,&
-    &RESIDENT_PART_LOG_FBODY
+    &RESIDENT_FRAME_JOB, RESIDENT_FRAME_STOP, RESIDENT_JOB_OK, RESIDENT_JOB_REJECTED, RESIDENT_JOB_UNDECLARED,&
+    &RESIDENT_ORPHAN_EXIT_CODE, RESIDENT_PART_LOG_FBODY
 use simple_string_utils,         only: int2str, int2str_pad, posix_quote
 use simple_syslib,               only: self_exe_path, allowed_cpus, cpu_list, file_exists, exec_cmdline, simple_getcwd,&
     &get_process_id
@@ -21,7 +22,7 @@ use simple_map_reduce,           only: split_nobjs_even
 use simple_qsys_local,           only: qsys_local
 use simple_qsys_ctrl,            only: qsys_ctrl
 use simple_qsys_lanes,           only: qsys_lanes
-use simple_qsys_resident_lane,   only: qsys_resident_lane, LANE_EXIT_OK, LANE_EXIT_CHANNEL
+use simple_qsys_resident_lane,   only: qsys_resident_lane, declare_resident_part_finished, LANE_EXIT_OK, LANE_EXIT_CHANNEL
 use simple_forked_process,       only: forked_process, FORK_STATUS_RUNNING, FORK_STATUS_STOPPED
 use simple_test_utils
 implicit none
@@ -58,38 +59,25 @@ contains
         call test_schedule_without_lanes()
         call test_repeated_stop()
         call test_allowed_cpus()
-        call test_lane_kinds()
         call test_even_lanes()
     end subroutine run_all_qsys_resident_tests
 
-    ! the command line's layout: lanes of the same threads and kind, without allocation records
+    ! the command line's layout: lanes of the same threads, without an allocation record
     subroutine test_even_lanes()
         type(qsys_lanes) :: lanes
         write(*,'(A)') 'test_even_lanes'
-        call lanes%new_even(3, 4, 'gpu')
+        call lanes%new(3, 4, '')
         call assert_int(3, lanes%lanes(), 'three lanes')
         call assert_int(3, lanes%admitted(), 'all admitted')
-        call assert_true(lanes%lane_threads(2) == 4 .and. lanes%lane_label(2) == 'gpu', 'of four threads and its kind')
-        call assert_true(lanes%lane_record(1) == '', 'without an allocation record')
-        call lanes%new_even(2, 1, '')
-        call assert_true(lanes%lane_threads(1) == 1 .and. lanes%lane_label(2) == '', 'an untyped lane of one thread')
+        call assert_int(4, lanes%threads(), 'of four threads each')
+        call assert_true(lanes%lane_record() == '', 'without an allocation record')
+        call lanes%set_admitted(5)
+        call assert_int(3, lanes%admitted(), 'never more admitted than lanes')
+        call lanes%new(2, 0, 'GPU: yes')
+        call assert_int(1, lanes%threads(), 'a lane has one thread at least')
+        call assert_true(lanes%lane_record() == 'GPU: yes', 'and carries the record it is given')
         call lanes%kill
     end subroutine test_even_lanes
-
-    ! a CPU lane's parts take the CPU route; a GPU lane's and an untyped lane's run as described
-    subroutine test_lane_kinds()
-        type(qsys_resident) :: pool
-        type(framed_pipe)   :: lane_out(NLANES)
-        integer(c_int)      :: lane_ends(2, NLANES)
-        write(*,'(A)') 'test_lane_kinds'
-        call fake_pool(pool, lane_ends, lane_out)
-        call assert_true(pool%get_lane_kind(1) == '' .and. pool%get_lane_route(1) == '', 'an untyped lane runs as described')
-        pool%slots(1)%kind = 'gpu'
-        pool%slots(2)%kind = 'cpu'
-        call assert_true(pool%get_lane_route(1) == '', 'a GPU lane runs as described')
-        call assert_true(pool%get_lane_route(2) == 'no', 'a CPU lane''s parts take the CPU route')
-        call close_fake(pool, lane_ends, lane_out)
-    end subroutine test_lane_kinds
 
     ! a lane whose process ended while another holds its DONE pipe sends no end of file: the pool still sees it end
     subroutine test_lane_ended_without_eof()
@@ -316,9 +304,9 @@ contains
         integer(c_int) :: to_lane(2), from_lane(2), rc
         integer        :: i
         call pool%kill()
-        allocate(pool%slots(NLANES), pool%events(0), pool%lane_nthr(NLANES), pool%argv(1))
+        allocate(pool%slots(NLANES), pool%events(0), pool%argv(1))
         pool%argv(1)   = 'played by the test'
-        pool%lane_nthr = 0
+        pool%nthr      = 0
         pool%failure   = ''
         pool%existence = .true.
         do i = 1, NLANES
@@ -330,7 +318,6 @@ contains
             pool%slots(i)%fd_to   = int(to_lane(2))
             pool%slots(i)%fd_from = int(from_lane(1))
             pool%slots(i)%state   = SLOT_IDLE
-            pool%slots(i)%kind    = ''
             call pool%slots(i)%chan%new(int(from_lane(1)), int(to_lane(2)), RESIDENT_MAX_FRAME_BYTES, no_sigpipe=.true.)
             lane_ends(1,i) = to_lane(1)
             lane_ends(2,i) = from_lane(2)
@@ -398,7 +385,8 @@ contains
         call lane%kill()
     end function serve_resident_fixture_lane
 
-    ! a fixture part: an enter marker (pass, part, range, pid, time), a wait while the part is held, an exit marker
+    ! a fixture part: an enter marker (pass, part, range, pid, time), a wait while the part is held, an exit marker,
+    ! and its declaration unless the part is marked undeclared
     subroutine fixture_job( frame, status, gpu_active, gpu_cached )
         class(qsys_resident_frame), intent(in)  :: frame
         integer,                    intent(out) :: status
@@ -425,6 +413,7 @@ contains
         write(line,'(i0,1x,i0)') get_process_id(), monotonic_ns()
         call put_marker(ctl, 'exit_'//int2str(part), trim(line))
         call put_marker(ctl, 'seed_'//int2str(part), seed_state())
+        if( .not. file_exists(ctl//'/undeclared_'//int2str(part)) ) call declare_resident_part_finished()
     end subroutine fixture_job
 
     ! what a part sees of the run's seed: SIMPLE_SEED as set or 'unset', then the first draw of its generator
@@ -473,6 +462,7 @@ contains
         call case_six_parts_two_lanes()
         call case_master_killed_during_work()
         call case_lane_killed_sibling_held()
+        call case_part_undeclared()
         call case_master_group_cancelled()
         call case_loss_before_ready()
         call case_idle_eof()
@@ -602,6 +592,31 @@ contains
         call leave_case(master, cwd_saved, root, nfail0)
     end subroutine case_lane_killed_sibling_held
 
+    ! a part that returns without declaring itself finished fails the pass: the master names the part and its log,
+    ! never reaches its merge and ends with a non-zero status
+    subroutine case_part_undeclared()
+        class(fixture_master), allocatable :: master
+        type(string) :: cwd_saved, root
+        character(len=:), allocatable :: failure
+        integer :: nfail0, status
+        write(*,'(A)') 'case_part_undeclared'
+        nfail0 = tests_failed
+        call enter_case('resident_part_undeclared', cwd_saved, root)
+        call put_marker(root%to_char(), 'undeclared_3', 'undeclared')
+        call start_master(master, root)
+        status = await_master(master)
+        call assert_true(status /= FORK_STATUS_STOPPED .and. status /= FORK_STATUS_RUNNING,&
+            &'the master fails on a part that did not declare itself finished')
+        call assert_true(master%get_exit_code() /= 0, 'with a non-zero status')
+        failure = marker_text(root, 'failure')
+        call assert_true(index(failure, 'part 3') > 0 .and. index(failure, 'without declaring') > 0,&
+            &'naming the part and the missing declaration')
+        call assert_true(index(failure, RESIDENT_PART_LOG_FBODY//'3.log') > 0, 'and its log')
+        call assert_false(file_exists(root%to_char()//'/merged'), 'the merge is never entered')
+        call assert_lanes_gone(root, [marker_int(root, 'enter_1', 5), marker_int(root, 'enter_2', 5)])
+        call leave_case(master, cwd_saved, root, nfail0)
+    end subroutine case_part_undeclared
+
     ! a cancel signals the master's process group while both lanes are inside a part: all end within the deadline
     subroutine case_master_group_cancelled()
         class(fixture_master), allocatable :: master
@@ -689,11 +704,11 @@ contains
         nfail0 = tests_failed
         call enter_fixture('resident_second_spawn', cwd_saved, root)
         argv = fixture_argv(root)
-        allocate(pool%slots(NLANES), pool%events(0), pool%lane_nthr(NLANES), pool%argv(size(argv)))
+        allocate(pool%slots(NLANES), pool%events(0), pool%argv(size(argv)))
         do i = 1, size(argv)
             pool%argv(i) = argv(i)
         enddo
-        pool%lane_nthr = 0
+        pool%nthr      = 0
         pool%failure   = ''
         pool%existence = .true.
         call assert_true(pool%spawn_slot(1), 'the first lane starts')
@@ -737,7 +752,7 @@ contains
     end subroutine case_reader_gone_during_job
 
     ! two lanes of simple_private_exec: READY; a command of the longest length and the most arguments runs through
-    ! the private parser; one beyond is refused by the master, and by the lane when it arrives; a log outside the
+    ! the private parser and is answered UNDECLARED, as it declares no part finished; one beyond is refused by the master, and by the lane when it arrives; a log outside the
     ! lane's run directory is refused; an oversized frame ends the lane that reads it; STOP ends the other
     subroutine case_real_lanes()
         type(qsys_resident)       :: pool
@@ -774,7 +789,8 @@ contains
             &command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS), .true., 20261219_int64)
         call assert_true(ok, 'a command at both bounds is sent')
         call pool%wait_event(WAIT_MS, kind, ilane, done)
-        call assert_true(kind == RESIDENT_EVENT_DONE .and. done%get_status() == RESIDENT_JOB_OK, 'and runs')
+        call assert_true(kind == RESIDENT_EVENT_DONE .and. done%get_status() == RESIDENT_JOB_UNDECLARED,&
+            &'and runs, undeclared: print_ui_json is no part and does not declare itself finished')
         call assert_true(file_exists(log), 'its output in the part''s log')
         call assert_false(pool%dispatch(1, pool%next_pass_id(), 2, log,&
             &command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS + 1), .false., 0_int64),&

@@ -7,7 +7,7 @@ use simple_parameters, only: parameters
 use simple_segmentation
 implicit none
 
-public :: image_msk, automask2D, automask2D_settings, automask2D_settings_from, automask2D_support_pix
+public :: image_msk, automask2D, automask2D_settings, automask2D_settings_from
 public :: automask2D_mskdiam, density_inoutside_mask
 private
 #include "simple_local_flags.inc"
@@ -366,25 +366,6 @@ contains
         moldiam      = smpd * real(box_for_pick)
         mskdiam      = moldiam * MSK_EXP_FAC
     end subroutine automask2D_mskdiam
-
-    subroutine automask2D_support_pix( params, img, ngrow, winsz, edge, pix, diam, shift )
-        class(parameters),    intent(in)    :: params
-        class(image),         intent(in)    :: img
-        integer,              intent(in)    :: ngrow, winsz, edge
-        integer, allocatable, intent(inout) :: pix(:,:)
-        real,    optional,    intent(out)   :: diam, shift(2)
-        integer, allocatable :: imat(:,:,:)
-        type(image_bin) :: bin_mask
-        real            :: diam_local, shift_local(2)
-        call automask2D_binary_one(automask2D_settings_from(params, ngrow, winsz, edge), img, bin_mask, diam_local,&
-            &shift_local, l_fallback_spherical=.false.)
-        call bin_mask%get_imat(imat)
-        call binary_imat_to_pix(imat, pix)
-        if( present(diam)  ) diam  = diam_local
-        if( present(shift) ) shift = shift_local
-        call bin_mask%kill_bimg
-        if( allocated(imat) ) deallocate(imat)
-    end subroutine automask2D_support_pix
 
     subroutine automask2D_binary_one( settings, img, bin_mask, diam, shift, l_fallback_spherical )
         type(automask2D_settings), intent(in)    :: settings

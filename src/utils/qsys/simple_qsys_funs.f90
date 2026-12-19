@@ -48,19 +48,19 @@ contains
         call flush(logfhandle)
     end subroutine qsys_cleanup
 
-    ! Declare completion of one partition job.
-    ! File-backed qsys backends retain the historical JOB_FINISHED_* sentinel
-    ! contract.  Coarray completion is synchronized by the coarray dispatch
-    ! driver, and a part a resident lane runs is reported by its DONE frame, so
-    ! neither writes filesystem completion state.
+    ! Declare completion of one partition job: a part is done if and only if it declared itself finished.
+    ! A script's part touches its JOB_FINISHED_* sentinel; a part a resident lane runs tells the lane, whose
+    ! DONE frame reports it.
     subroutine qsys_declare_part_finished( params, source )
-        use simple_qsys_resident_lane, only: in_resident_lane
+        use simple_qsys_resident_lane, only: in_resident_lane, declare_resident_part_finished
         class(parameters), intent(in) :: params
         class(string),     intent(in) :: source
         logical :: l_stream
         l_stream = trim(params%stream) .eq. 'yes'
-        if( trim(params%qsys_name) == 'coarray' ) return
-        if( in_resident_lane() ) return
+        if( in_resident_lane() )then
+            call declare_resident_part_finished()
+            return
+        endif
         if( params%l_distr_worker .or. l_stream )then
             call simple_touch(JOB_FINISHED_FBODY//int2str_pad(params%part,params%numlen))
         endif

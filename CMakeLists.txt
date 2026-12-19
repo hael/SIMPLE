@@ -25,7 +25,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(USE_OPENMP "Use OpenMP for parallelization" ON)
 
 # Future / optional parallel models
-option(USE_COARRAYS "Use Fortran coarrays for parallelization (experimental)" OFF)
 option(USE_MPI      "Use MPI for parallelization" OFF)
 option(USE_ARCHOPT  "Use architecture optimization" ON)
 option(BUILD_TESTS  "Build test executables" ON)
@@ -118,8 +117,6 @@ include(CompilerConfig)
 include(Dependencies)
 # # Library target name used in subdirs
 set(SIMPLELIB "SIMPLE${PROJECT_VERSION}")
-set(SIMPLE_COARRAYLIB "${SIMPLELIB}_coarray")
-set(SIMPLE_COARRAY_MODULE_DIRECTORY "${PROJECT_BINARY_DIR}/modules_coarray")
 
 # ------------------------------------------------------------------------------
 # Subdirectories
@@ -183,7 +180,6 @@ message(STATUS "OpenMP:               ${USE_OPENMP}")
 message(STATUS "NICE:                 ${NICE}")
 message(STATUS "GTK (simple_viewer):  ${USE_GTK}")
 message(STATUS "MLX (mlx-fortran):    ${USE_MLX}")
-message(STATUS "Coarrays:             ${USE_COARRAYS}")
 message(STATUS "MPI:                  ${USE_MPI}")
 message(STATUS "ARCHOPT:              ${USE_ARCHOPT}")
 message(STATUS "Build tests:          ${BUILD_TESTS}")

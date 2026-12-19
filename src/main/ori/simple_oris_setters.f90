@@ -637,50 +637,6 @@ contains
         end do
     end subroutine rnd_corrs
 
-    module subroutine rnd_proj_space( self, nsample, o_prev, thres, eullims )
-        class(oris),          intent(inout) :: self
-        integer,              intent(in)    :: nsample
-        class(ori), optional, intent(inout) :: o_prev
-        real,       optional, intent(inout) :: eullims(3,2)
-        real,       optional, intent(in)    :: thres
-        type(ori) :: o_stoch
-        integer   :: i
-        logical   :: within_lims, found
-        if( present(o_prev) .and. .not.present(thres) ) &
-            & THROW_HARD('missing angular threshold in rnd_proj_space')
-        if( .not.present(o_prev) .and. present(thres) ) &
-            & THROW_HARD('missing orientation in rnd_proj_space')
-        within_lims = .false.
-        if( present(eullims) )within_lims = .true.
-        call self%new(nsample, is_ptcl=.false.)
-        if( present(o_prev).and.present(thres) )then
-            do i=1,self%n
-                found = .false.
-                do while( .not.found )
-                    call o_stoch%new(is_ptcl=.false.)
-                    if( within_lims )then
-                        call o_stoch%rnd_euler( eullims )
-                    else
-                        call o_stoch%rnd_euler
-                    endif
-                    if( rad2deg( o_stoch.euldist.o_prev ) > thres )cycle
-                    found = .true.
-                    call o_stoch%e3set( 0.)
-                    self%o( i ) = o_stoch
-                end do
-            end do
-        else
-            do i=1,self%n
-                if( within_lims)then
-                    call self%rnd_ori( i, eullims=eullims )
-                else
-                    call self%rnd_ori( i )
-                endif
-                call self%e3set(i,0.)
-            end do
-        endif
-    end subroutine rnd_proj_space
-
     module subroutine rnd_cls( self, ncls )
         class(oris), intent(inout) :: self
         integer,     intent(in)    :: ncls
@@ -832,40 +788,6 @@ contains
         type(ctfparams), intent(in)    :: ctfvars
         call self%o(i)%set_ctfvars(ctfvars)
     end subroutine set_ctfvars
-
-    module subroutine gen_balanced_partitions( self, nparts, parts, err )
-        class(oris),          intent(in)    :: self
-        integer,              intent(in)    :: nparts
-        integer, allocatable, intent(inout) :: parts(:,:)
-        logical,              intent(out)   :: err
-        real, allocatable :: rstates(:)
-        integer :: nobjs_per_part, i, ipart, m
-        err = .false.
-        if( allocated(parts) ) deallocate(parts)
-        if( .not.self%isthere('state') )then
-            err = .true.
-            return
-        endif
-        allocate(parts(nparts,2),source=0)
-        nobjs_per_part = ceiling(real(self%n)/real(nparts))
-        rstates    = self%get_all('state')
-        parts(1,1) = 1
-        ipart      = 1
-        m          = 0
-        do i = 1,self%n
-            if( rstates(i) < 0.5 )cycle
-            m = m+1
-            if( m == nobjs_per_part )then
-                m = 0
-                parts(ipart,2) = i
-                if( ipart < nparts ) parts(ipart+1,1) = i+1
-                ipart = ipart + 1
-                if( ipart == nparts )exit
-            endif
-        enddo
-        parts(nparts,2) = self%n
-        deallocate(rstates)
-    end subroutine gen_balanced_partitions
 
     ! removes the keys of every particle row that no named slot holds (a project write would drop them)
     module subroutine strip_nonslot_keys( self )

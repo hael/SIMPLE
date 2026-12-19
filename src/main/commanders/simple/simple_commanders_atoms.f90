@@ -58,11 +58,6 @@ type, extends(commander_base) :: commander_map2model_fsc
     procedure :: execute      => exec_map2model_fsc
 end type commander_map2model_fsc
 
-type, extends(commander_base) :: commander_map_validate
-  contains
-    procedure :: execute      => exec_map_validate
-end type commander_map_validate
-
 type, extends(commander_base) :: commander_model_validate
   contains
     procedure :: execute      => exec_model_validate
@@ -549,42 +544,6 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_MAP2MODEL_FSC NORMAL STOP ****')
     end subroutine exec_map2model_fsc
-   
-    subroutine exec_map_validate( self, cline )
-        class(commander_map_validate), intent(inout) :: self
-        class(cmdline),                intent(inout) :: cline
-        type(parameters) :: params
-        type(atoms)      :: molecule
-        type(image)      :: exp_vol, sim_vol
-        integer          :: ldim(3), ldim_new(3), ifoo, box, box_new
-        real             :: upscaling_factor, smpd_new
-        type(string)     :: sim_vol_file, pdbout, upscale_vol_file
-        call params%new(cline)
-        upscale_vol_file = get_fbody(params%vols(1),'mrc')//'_upscale.mrc'
-        call find_ldim_nptcls(params%vols(1), ldim, ifoo)
-        write(logfhandle,'(a,3i6,a,f8.3,a)') 'Original dimensions (', ldim,' ) voxels, smpd: ', params%smpd, ' Angstrom'
-        box              = ldim(1)
-        upscaling_factor = params%smpd / params%smpd_target
-        box_new          = round2even(real(ldim(1)) * upscaling_factor)
-        ldim_new(:)      = box_new
-        upscaling_factor = real(box_new) / real(box)
-        smpd_new         = params%smpd / upscaling_factor
-        write(logfhandle,'(a,3i6,a,f8.3,a)') 'Scaled dimensions   (', ldim_new,' ) voxels, smpd: ', smpd_new, ' Angstrom'
-        call molecule%new(params%pdbfile)
-        sim_vol_file     = get_fbody(params%pdbfile,'pdb')//'_sim_vol.mrc'
-        pdbout           = get_fbody(params%pdbfile,'pdb')//'_centered.pdb'
-        call molecule%pdb2mrc(smpd_new, params%pdbfile, sim_vol_file, pdb_out=pdbout, vol_dim=ldim_new)
-        call sim_vol%new([box_new, box_new, box_new], smpd_new)
-        call sim_vol%read(sim_vol_file)
-        call exp_vol%read_and_crop(params%vols(1), params%smpd, box_new, smpd_new)
-        call exp_vol%write(upscale_vol_file)
-        call molecule%map_validate(exp_vol, sim_vol) !, filename='map_val_coor')
-        call molecule%kill()
-        call exp_vol%kill()
-        call sim_vol%kill()
-        ! end gracefully
-        call simple_end('**** SIMPLE_MAP_validate NORMAL STOP ****')
-    end subroutine exec_map_validate
 
     subroutine exec_model_validate( self, cline )
         class(commander_model_validate), intent(inout) :: self

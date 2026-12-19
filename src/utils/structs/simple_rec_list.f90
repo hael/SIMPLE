@@ -107,12 +107,9 @@ type :: rec_list
     procedure          :: get_ids
     procedure          :: get_included_flags
     procedure          :: get_nptcls
-    procedure          :: get_processed_flags
-    procedure          :: get_busy_flags
     procedure          :: set_included_flags
     procedure          :: get_nptcls_tot
     procedure          :: get_nptcls_sel_tot
-    procedure          :: get_projfiles
     procedure          :: get_projnames
 end type rec_list
 
@@ -478,54 +475,6 @@ contains
         end do
     end function get_included_flags
 
-    function get_processed_flags(self) result(mask)
-        class(rec_list), intent(in) :: self
-        logical,    allocatable :: mask(:)
-        class(rec), allocatable :: r
-        type(rec_iterator) :: it
-        integer            :: n, i
-        n = self%size()
-        allocate(mask(n))
-        if (n == 0) return
-        it = self%begin()
-        i = 0
-        do while (it%valid())
-            i = i + 1
-            call it%iter_get_rec(r)
-            select type(t=>r)
-                type is(chunk_rec)
-                    mask(i) = t%processed
-                class default
-                    mask(i) = .false.
-            end select
-            call it%next()
-        end do
-    end function get_processed_flags
-
-    function get_busy_flags(self) result(mask)
-        class(rec_list), intent(in) :: self
-        logical,    allocatable :: mask(:)
-        class(rec), allocatable :: r
-        type(rec_iterator) :: it
-        integer            :: n, i
-        n = self%size()
-        allocate(mask(n))
-        if (n == 0) return
-        it = self%begin()
-        i = 0
-        do while (it%valid())
-            i = i + 1
-            call it%iter_get_rec(r)
-            select type(t=>r)
-                type is(chunk_rec)
-                    mask(i) = t%busy
-                class default
-                    mask(i) = .false.
-            end select
-            call it%next()
-        end do
-    end function get_busy_flags
-
     !=====================================================================
     ! Mark included=.true. for entire list or subset range
     ! Uses iterator replacement mechanics.
@@ -615,33 +564,6 @@ contains
             call it%next()
         end do
     end function get_nptcls_sel_tot
-
-    function get_projfiles(self, fromto) result( projfiles )
-        class(rec_list), intent(in) :: self
-        integer,         intent(in) :: fromto(2)
-        type(string), allocatable :: projfiles(:)
-        class(rec),   allocatable :: r
-        type(rec_list)     :: tmplst
-        type(rec_iterator) :: it
-        integer            :: n, i
-        call self%slice(fromto(1), fromto(2), tmplst)
-        n  = tmplst%size()
-        allocate(projfiles(n))
-        it = tmplst%begin()
-        i  = 0
-        do while (it%valid())
-            i = i + 1
-            call it%iter_get_rec(r)
-            select type(t => r)
-                type is(chunk_rec)
-                    projfiles(i) = t%projfile
-                class default
-                    THROW_HARD('requires chunk_rec only')
-            end select
-            call it%next()
-        enddo
-        call tmplst%kill
-    end function get_projfiles
 
     function get_projnames( self ) result( projnames )
         class(rec_list), intent(in) :: self

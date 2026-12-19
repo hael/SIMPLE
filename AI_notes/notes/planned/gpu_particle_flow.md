@@ -337,7 +337,7 @@ the maintainer: the Blackwell host's qualification, and PorF, PfCRT and msp1.
 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_fill_blocks.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | the fill's shared stages; the profile's lines; in Phase 3 (ruling R4) the fill's use of the table of nearest directions and the profile's lines of the new steps | 1, 2, 3 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_neigh.f90` | the neighbourhood modes on the device; the view solves | 2, 3, 4 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill_tester.f90`, `src/main/strategies/search/probabilistic/simple_eul_prob_tab_tester.f90` | the tables' tests through the stand-in | 0, 1, 2 |
-| `src/main/strategies/search/simple_matcher_gpu_pass.f90` | new: the pass's route, budget, traffic, devices and kept observations | 1, 2, 3, 4 |
+| `src/main/strategies/search/simple_matcher_gpu_pass.f90` | new: the pass's route, budget, traffic, devices and kept observations | 1, 2, 3, 4, 5 |
 | `src/main/strategies/search/simple_matcher_gpu_ptcls.f90` | new in Phase 3 (ruling R4): the pass's particles on the card (the preparation's and the insertion's devices, the kept observations), a module of its own so that the reconstruction worker imports it without the tables | 3, 4 |
 | `src/main/strategies/search/simple_strategy3D_matcher.f90`, `src/main/strategies/search/simple_matcher_ptcl_batch.f90`, `src/main/strategies/search/simple_matcher_ptcl_io.f90`, `src/main/strategies/search/simple_matcher_pftc_prep.f90`, `src/main/strategies/search/simple_matcher_3Drec.f90` | the pass's steps on either route | 1, 2, 3, 4 |
 | `src/main/strategies/search/simple_matcher_memory.f90`, `src/main/strategies/search/simple_matcher_memory_tester.f90`, `src/main/resources/simple_refine3D_demand.f90`, `src/main/resources/simple_resource_plan_tester.f90` | host and device bytes of a pass | 1, 3 |
@@ -1641,3 +1641,236 @@ the CPU-only route's. In a `solve3D` run that is a few per cent of a late pass; 
 a tenth shorter. In `refine3D_states`, where the view solves are half of the matcher, the run is only 1 to 2 %
 shorter because three lanes share one busy device: the loop's overhead is gone and what remains is the cost's
 own compute.
+
+### Phase 5, the final block and the report (2026-12-18, M5 Ultra, unattended)
+
+*Refit onto master (2026-12-18, in session).* Master had meanwhile moved the matching device's sizes into the
+port (`simple_pftc_device.f90`) so that the device and the resource plan share one formula. Phase 5's count went
+there, not into the device: `pftc_match_flight_bytes` takes the held batch and `PFTC_MATCH_NROWS`, and
+`pftc_match_alive_chunk_bytes`, which the device's load and `pftc_match_work_bytes` both call, adds the centring
+lattice's chunk to the centred lattice's only (only centred tiles screen it first), so the plan's charge includes
+it too. Phase 5 had added it to the largest lattice's, one centring chunk a chunk in flight too many where the
+disk's is the largest. The device's `work_alive` below is that function now; the budget's most resident bytes,
+the record's use of them and the wait between chunks are as described. Still open: the planner charges no held
+batch, and the load refuses no pass whose held batch leaves no room for one chunk (the match lowers the chunks in
+flight to one and goes on).
+
+**What was done.** The final block was run under ruling R16 on the tree Phase 4 handed over (`frozen/p4_final2`).
+Reading its records found the memory rule broken in the several-state runs, the first several-state runs of any
+block; the cause was found and fixed in four files, which makes a new final tree (`frozen/p5_final`). Every gate
+of section 7 and the identity then ran on that tree, and a confirmation block set it beside the tree the final
+block ran on. The policies were read once more against the code by a reviewing agent and corrected, and the index
+row and the report were written. Paths below are under `~/agent_runs/gpu_particle_flow/scratch/keep/`.
+
+**Ruling R16, applied here for the first time.** The control arm of the seed block is the final tree's CPU-only
+route (`mlx=no`, three parts of ten threads, "C3"), not the GPU route of Phase 0's base, which Phase 1 removed.
+The new arm is the same tree on the GPU route (`mlx=yes`, three parts of ten threads on resident lanes, "G3").
+The base's frozen install ran streptavidin's seeds 1 to 3 only, as the tie to the earlier blocks. Resolutions are
+quoted as the final check prints them, the direct FSC 0.5 and 0.143 shells and the corrected FSC 0.143 shell.
+
+**Decisions taken under delegation.**
+
+1. *The block's size* (R16, R7). The CPU-only arm costs about 330 s a streptavidin run and 1,000 s a TRPV1 run,
+   against 69 s and 190 s on the new route, and every run waits one to three minutes for the load. The plan's 24
+   and 10 seeds on both arms would have taken about eleven hours. Run instead, on both arms: streptavidin seeds 1
+   to 16, TRPV1 seeds 1 to 6, beta-galactosidase and FlhB seeds 1 to 3 (FlhB's third seed after the block
+   proper); then the new route with one part at seed 1 on the four sets; then the several-state set, the new
+   route at seeds 1 to 3 and the CPU-only route at seeds 1 and 2 (the second beside the gates, its wall not a
+   timing). The seed rule's two limits and its test were written into `tools/seed_rule.py` before the first run;
+   its Fisher test reproduces the plan's thresholds for 24 and 10 seeds, and with 16 seeds five poorer runs
+   against none would fail (p 0.022), with 6 seeds four against none (p 0.030).
+2. *The memory rule's breach is fixed, not reported* (section 7 names the rule a gate that no ruling waives): the
+   section after the block.
+3. *The final block is not run again on the fixed tree.* The fix changes what a pass does only where the count of
+   a match's work reaches the work share, which no single-state pass of the block does (their records and a
+   call-by-call run say so, below); the seed rule and the walls therefore stand on `p4_final2`, and a
+   confirmation block of nine runs sets the two trees side by side.
+
+**The block** (2026-12-18 06:55 to 17:07; `runs/p5_block/`: `table.tsv` (one row a run, appended by the chain),
+`seed_rule.txt`, `stages.txt`, `records.txt`, `traffic.txt`, `ms.txt`, `chain.log`; `tools/chain_p5_block.sh`,
+`chain_p5_extra.sh`, `p5_row.py`, `p5_summary.py`; SIMPLE `27b64b4eb` with the run's working tree as Phase 4 left
+it, mlx-fortran `6a12aae`; every run started at a one-minute load of at most 3.0; no load from outside the run
+was seen). The table holds every number; what follows is `p5_summary.py`'s reading of it.
+
+*The seed rule* (`seed_rule.txt`): **passed.**
+
+| Set | Seeds on both arms | Poorer, new route | Poorer, CPU-only control | One-sided Fisher p |
+| --- | --- | --- | --- | --- |
+| streptavidin (poorer: direct FSC 0.5 below shell 38) | 16 | 0 | 1 (seed 14: 36/42) | 1.00 |
+| TRPV1 (poorer: direct FSC 0.143 below shell 70) | 6 | 4 (seeds 2, 3, 4, 6) | 4 (seeds 2, 3, 4, 6) | 0.73 |
+
+TRPV1 ends in the poorer solution at four of six seeds on both routes, the same four; seed 1, the only seed the
+earlier blocks ran, is one of the two good ones. That is a property of this set under `nsample=10000` and these
+seeds, on the CPU-only route as on the card, and it means the six seeds have little power to tell the routes
+apart: both arms sit at four of six.
+
+*Walls and resolutions, three parts* (seconds: median, least to most; direct FSC 0.143 shells by seed):
+
+| Set | CPU-only (C3) | New (G3) | New over CPU-only | Base's GPU route (G3) |
+| --- | --- | --- | --- | --- |
+| streptavidin, 16 seeds | 331.8 (304.3 to 378.9) | 68.7 (64.1 to 74.2) | 0.21 (0.18 to 0.23) | seeds 1 to 3: 218.3, 257.6, 253.7 (new over base 0.30, 0.28, 0.25) |
+| its FSC 0.143 shells | 44 at fourteen seeds, 45 at one, 42 at seed 14 | 44 at nine, 45 at six, 43 at one | | 44, 44, 44 |
+| TRPV1, 6 seeds | 999.2 (940.3 to 1,080.4) | 190.3 (185.7 to 213.1) | 0.20 (0.18 to 0.21) | |
+| its FSC 0.143 shells | 77, 63, 49, 47, 78, 60 | 77, 62, 48, 47, 78, 64 | | |
+| beta-galactosidase, 3 seeds | 220.1 (209.6 to 221.3) | 109.2 (104.2 to 110.3) | 0.49 (0.47 to 0.53) | |
+| its FSC 0.143 shells | 85, 81, 81 | 83, 82, 84 | | |
+| FlhB, 3 seeds | 1,241.3 (1,185.9 to 1,252.5) | 273.9 (264.8 to 286.9) | 0.22 (0.21 to 0.23) | |
+| its FSC 0.5/0.143 shells (corrected) | 58/64 (68), 57/63 (67), 58/64 (68) | 55/61 (65), 56/62 (66), 56/62 (67) | | |
+
+- *Quality rule against the CPU-only control* (the median FSC 0.143 shell within one shell of the control's, no
+  seed more than one shell beyond the control's worst): streptavidin met (median 44 on both; the new route's
+  worst 43, the control's 42); beta-galactosidase met (median 83 against 81); TRPV1 met (the same class at every
+  seed; medians 63 against 61.5). **FlhB not met: the new route's median is shell 62 against 64**, two shells lower,
+  at every seed one to three shells (the direct FSC 0.5 two to three shells lower, the corrected FSC 0.143 one
+  to three). FlhB is one of the two reported sets and not a section 7 stop; in Phase 3's block the base's GPU
+  route ended at 59 and the prototype at 62 at seed 1, so the gap is to the CPU-only route, which no earlier
+  block ran on this set. Not explained.
+- *One part of ten threads, the new route, seed 1* (G1): streptavidin 80.9 s, 39/45; beta-galactosidase 131.2 s,
+  69/83; TRPV1 294.4 s, 68/78; FlhB 381.8 s, **40/57** (its three-part run at the same seed ends at 55/61: the
+  one-part run found a poorer solution; one run, reported).
+- *Routes and the memory rule* (`records.txt`): every part of every run on the route its arm names; the 127
+  single-state runs' records without a breach (the largest peak less resident 0.991 of the work share, FlhB's final
+  reconstruction as in Phase 3; the matcher's passes at most half of it); the
+  three several-state runs with 36, 36 and 27 breaching records each: the next section.
+
+*The several-state set* (80,000 simulated particles, three states at a signal-to-noise ratio of 0.05;
+`ms.txt`, each run's `score.txt` by the package's `acc3.py`; a lead, not a finding, as section 6 says):
+
+| Run | Wall, s | Accuracy | Adjusted Rand index | Verdict of `acc3.py` |
+| --- | --- | --- | --- | --- |
+| new route (`p4_final2`), seed 1 | 643.0 | 0.889 | 0.742 | partial (2 of 3 true states recovered) |
+| seed 2 | 645.2 | 0.752 | 0.598 | partial (1 of 3) |
+| seed 3 | 584.5 | 0.772 | 0.630 | partial (1 of 3) |
+| CPU-only route, seed 1 | 5,903.7 | 0.898 | 0.758 | partial (2 of 3) |
+| CPU-only route, seed 2 (beside the gates: no timing) | 7,718 | 0.796 | 0.622 | partial (1 of 3) |
+| (Phase 0: the base's GPU route, seed 1) | 3,231 | 0.904 | 0.771 | separated |
+| (2026-11-11, dell2, five CPU runs) | 6 to 7.5 hours | | | four separated, one partial |
+
+At seed 1 the two routes of one tree are alike: 0.889 and 0.898, two of three true states each, the same final
+shells (64/64, 63/64 and 39/58 against 39/57). At seed 2 both recover one of three (0.752 and 0.796), and the new
+route's seed 3 does too. Neither route separates the three states at any seed here, where Phase 0's control on
+the base's GPU route did at seed 1 and four of five CPU runs on dell2 did in November: three seeds a route at
+most, so a lead and no more. The new route takes a ninth of the CPU-only wall (643 s against 5,904 s), where the
+base's GPU route took 3,231 s: `solve3D`'s stages 1 and 2 of a several-state run stay on the host (`shc` with
+shifts), and the dense passes are where the time went.
+
+**The memory rule in the several-state records: found, cause, fix** (`runs/p5_mem/`; `tools/chain_p5_mem*.sh`;
+scratch trees `src_check`, `src_check2` with prints of the load's count and of each match call's memory, which
+are not in the diff).
+
+- *Found.* In the dense passes over 2,500 directions and three states (7,500 references, 64 shells, cropped box
+  128) the records read MLX's peak at 7,130 MiB with 2,740 resident: 1.07 to 1.08 of the 4 GiB work share, in 27
+  to 36 records a run. Phase 4's untimed several-state run (`frozen/p3_final`) has the same 36, so it is not
+  Phase 4's; no block before this one held a several-state run, and no single-state record of any block breaches.
+- *Cause, two parts.* (1) The record. The pass took the budget's resident bytes after the references had left
+  the card, so the observations kept for the insertion, which the budget and the policy count as resident, were
+  missing from the line the rule reads: 650 MiB of the excess. (2) The device's count. Call by call against the
+  resident bytes of that call, the peak was still 1.002 of the work share. The count at the load (two tiles'
+  rows and the chunks in flight within the work share) left out three things, each measured with the device
+  synchronised after every submission on three sizes and four other sets: a chunk that centres first holds the
+  centring lattice's arrays beside the main lattice's (the count took the larger: 66 to 247 MB); a batch held on
+  the card is alive beside the work (20 to 70 MB); and a tile's terms take the batch's bytes once more. With
+  them the count is 4,336 MB at two chunks in flight where 4,303 were measured, against a share of 4,295: with
+  7,500 references the old count (3,960 MB) chose two chunks where one fits. A third thing showed once one chunk
+  was in flight: the peak stayed 0.91 of the share and 1.05 of the count in some calls, because the library
+  releases a collected chunk's arrays late and the next chunk is made beside them.
+- *Fix.* `gpu_budget` remembers the most it held resident at once (`resident_top_bytes`, with two test lines) and
+  the pass's record takes that. The matching device counts a chunk as the main lattice's arrays plus the
+  centring lattice's, counts a held batch at each match (once as it stands, once for each of two tiles' rows)
+  and lowers the chunks in flight of that call (`work_alive`); and where one chunk fits it waits for the device
+  after each collected chunk. A first form with a third tile's rows as an allowance lowered streptavidin's
+  widest passes to two chunks for nothing (their real use is 0.42 of the share) and was dropped.
+- *After the fix, call by call* (`runs/p5_mem/strep_fin`, `ms_fin`, the fixed code with the prints): the
+  several-state 7,500-reference passes run one chunk in flight and peak at 0.48 of the work share (0.70 of the
+  count); its 3,000-reference passes at 0.26 and 0.52; streptavidin keeps three chunks in flight in every call
+  and peaks at 0.46.
+- *What is not covered* (the policy's section 5 says it): with two or three chunks in flight nothing waits, and
+  the peak was once 1.09 of the count where the count is a quarter of the share. A pass with whole pools whose
+  count is within a tenth of the work share at two or three chunks in flight could therefore still exceed it;
+  no set of this run is one. The device tests assert the rule far below the share only; a test at the share
+  needs references by the thousand and is not in the gate. In `prob_neigh` passes the view device's loaded
+  particles (to 760 MB on TRPV1) are alive outside the resident count as well; those passes peak at 0.52 of the
+  share at most.
+- *Ruling R4:* Phase 5 added to the row of `src/main/strategies/search/simple_matcher_gpu_pass.f90` (the record's
+  resident line is taken there).
+
+**The confirmation block** (2026-12-18 19:29 to 20:42; `runs/p5_confirm/`: `table.tsv`, `records.txt`, `stages.txt`, `ms.txt`,
+`chain.log`; `tools/chain_p5_confirm.sh`; the tree of the final block, `frozen/p4_final2`, and the final tree,
+`frozen/p5_final`, both on the GPU route in three parts, alternating; every run started at a load of at most 3.0):
+
+| Run | The block's tree (`p4_final2`) | The final tree (`p5_final`) |
+| --- | --- | --- |
+| streptavidin, seed 1 (wall; FSC 0.5/0.143 shells, corrected) | 66.3 s; 38/44, 51 | 64.0 s; 38/44, 50 |
+| seed 2 | 70.7 s; 39/44, 49 | 69.8 s; 38/45, 50 |
+| seed 3 | 66.0 s; 38/44, 50 | 66.2 s; 39/45, 51 |
+| several states, seed 1 (wall; accuracy, adjusted Rand index, states recovered) | 644.4 s; 0.894, 0.752, 2 of 3 | 638.5 s; 0.891, 0.745, 2 of 3 |
+| its records: the largest peak less resident over the work share; breaching records | 1.080; 36 | 0.503; none |
+| several states, seed 2 | (in the final block: 645.2 s; 0.752, 0.598, 1 of 3) | 634.5 s; 0.854, 0.669, 2 of 3; 0.503, none |
+| seed 3 | (584.5 s; 0.772, 0.630, 1 of 3) | 632.2 s; 0.814, 0.657, 1 of 3; 0.503, none |
+| TRPV1, seed 1 | (211.0 s; 68/77, 83) | 211.9 s; 68/77, 83 |
+| beta-galactosidase, seed 1 | (109.2 s; 70/83, 88) | 107.4 s; 70/84, 90 |
+| FlhB, seed 1 | (264.8 s; 55/61, 65) | 260.3 s; 55/61, 65 |
+
+- *Walls and resolutions are the block's.* Streptavidin's three seeds differ by 2.4, 0.9 and -0.2 s between the
+  trees, inside the block's own spread at one seed (64.1 to 74.2 s over sixteen); the several-state run is 6 s
+  shorter on the final tree, its dense passes at 58 microseconds a particle and pass against 59 (`stages.txt`):
+  one chunk in flight with a wait between chunks costs nothing measurable there, because a chunk with whole
+  pools of 7,500 references fills the device by itself.
+- *The memory rule* (`records.txt`): no breaching record in any run of the final tree (streptavidin at most 0.46
+  of the work share in the matcher's passes, TRPV1 0.36, beta-galactosidase 0.42, FlhB 0.38, the several-state
+  set 0.50 at its three seeds; the reconstructions outside a pass at most 0.991, FlhB's final one, as before);
+  the block's tree repeats its 36 breaching records at 1.080.
+- *The several-state scores move from run to run at a fixed seed and tree* (a run at ten threads does not repeat
+  bit for bit): 0.889 and 0.894 on the block's tree at seed 1; at seed 2 the final tree recovers two of three
+  states where the block's tree recovered one. No run of either tree separates the three.
+- The block's first run started while a file comparison of the identity summary was still running (a few
+  seconds of one core); no other load beside the runs.
+
+**The policies against the code.** A reviewing agent read `mlx_backend_policy.md` (sections 1, 3 to 6, 8, 10, 11),
+`mlx_reconstruction_policy.md` and the GPU passages of `refine3D_policy.md` against the sources and found nine
+statements at odds with the code and one stale constant; all ten are corrected (the refusals at the load and the
+trial that no longer exists; where a route is chosen by an `if`; the budget's divisor for a planned part; the
+record's names; `reconstruct3D` as a taker of the key; the view device's second kernel; what a pass does after
+a refused load; `shc` without shifts under `shift_sigma=0`; `ROOM_MAP_RTOL`). Every other quoted constant was
+found in the code as written. Section 5 of the MLX policy was then rewritten for the count's fix.
+
+**Builds and gates at the exit** (`logs/rebuild_p5_fix3.out`, `runs/p5_gates2/summary.txt`; the final tree; the
+same gates had passed on `p4_final2` before the fix, `runs/p5_gates`): the
+three trees build without a warning, fast gate 15 of 15 on each; `mlx_seam` and the declarations' check pass; the
+fence's file check for the phase returns 0. `gpu_route` under `mlx=yes` and `auto` 2,133 of 2,133 (Debug the
+same; two more than Phase 4's, the budget's new lines); without MLX 1,644 of 1,644 on the CPU route and the five
+failures by design under `mlx=yes`; `unit_pftc_align2D3D` 10,175; `lib_polar_matching` 1,734 (1,156 without MLX);
+`unit_reconstruction` 3,536 on the three trees; `unit_parallel` 675; `lib_reconstruction` fails its two plot
+suites as on the base (12 of 4,806 assertions). CUDA texts: 31 kernels through clang's front end, 38 unit cases,
+every plant red.
+
+**Identity with the key off** (`runs/p5_identity2`; `frozen/p5_final` against Phase 0's runs of today's): 6vxx 189
+files identical; `suite=shsrch` and the twelve `suite=identity` files byte for byte; `suite=fills` no differing
+row of 97.
+
+**The diff against the base** (`27b64b4eb` with its launch difference): `git status
+--porcelain` lists 56 files modified, 8 deleted and 23 new (10,366 lines, the report among them); `git diff --stat`
+over the tracked ones: 64 files changed, 5,844 insertions, 5,245 deletions. Nothing is staged or committed.
+
+**Files changed in this phase.** Code: `src/main/mlx/simple_gpu_budget.f90`, `src/main/mlx/simple_gpu_traffic_tester.f90`,
+`src/main/strategies/search/simple_matcher_gpu_pass.f90`, `src/main/pftc/mlx/simple_pftc_match_device_mlx.f90` (the
+fix above). Documents: `AI_notes/policies/mlx_backend_policy.md`, `AI_notes/policies/mlx_reconstruction_policy.md`,
+`AI_notes/policies/3D/refine3D_policy.md` (the corrections); `AI_notes/guides/blackwell_test_handoff.md` (the
+steps for the particle flow on CUDA); `AI_notes/notes/README.md` (the index row);
+`AI_notes/notes/planned/gpu_particle_flow_report.md` (new); this plan (the file table's row, this entry).
+
+**Exit.**
+
+- *The seed rule's verdict at the top of the report, whatever it is:* passed; it is the report's first sentence,
+  with the number of seeds it rests on and the tree it was run on.
+- *Every gate of section 7 once more:* above, on the final tree; the memory rule in every GPU record of the
+  confirmation block.
+- *The report in the how-to's order, with the steps for the Blackwell host:* `gpu_particle_flow_report.md`.
+- Not a stop of section 7: the memory rule's breach was a gate that could be made to pass, and passes.
+
+**What it means, in short.** On this Mac a `solve3D` run on the new GPU route takes about a fifth of the CPU-only
+wall on streptavidin, TRPV1 and FlhB and half on beta-galactosidase, and seed by seed it ends where the CPU-only
+route ends on three of the four sets; on FlhB it ends one to three shells lower, which is not explained. The
+last block also showed that the several-state passes had been over their memory share since Phase 1 without a
+gate noticing; that is fixed and confirmed, at no cost in time. What nobody has run: an NVIDIA card, Linux, and
+the seed rule at the plan's full number of seeds.

@@ -5,7 +5,6 @@ use simple_image,       only: image
 use simple_image_bin,   only: image_bin
 use simple_linked_list, only: linked_list, list_iterator
 use simple_micproc,     only: read_mic_subtr_backgr_shrink, flag_amorphous_carbon, cascade_filter_biomol, binarize_mic_den
-use simple_nrtxtfile,   only: nrtxtfile
 implicit none
 
 public :: picksegdiam
@@ -27,7 +26,6 @@ type picksegdiam
     procedure, private :: pick_1, pick_2, pick_3
     procedure          :: get_nboxes
     procedure          :: get_diameters
-    procedure          :: write_diameters
     procedure          :: write_pos_and_diams
     procedure          :: kill
 end type picksegdiam
@@ -306,36 +304,6 @@ contains
             call diams_iter%next()
         end do
     end subroutine get_diameters
-    
-    subroutine write_diameters( self, fname )
-        class(picksegdiam), intent(in) :: self
-        class(string),      intent(in) :: fname
-        class(*), allocatable :: any
-        real,     allocatable :: arr(:)
-        type(list_iterator) :: diams_iter
-        type(nrtxtfile)     :: diamsfile
-        real                :: areal
-        integer             :: i, n
-        n = self%diameters%size()
-        if( n == 0 ) return
-        allocate(arr(n))
-        i = 0
-        diams_iter = self%diameters%begin()
-        do while (diams_iter%has_value())
-            i = i + 1
-            call diams_iter%getter(any)
-            select type(any)
-                type is (real(kind(areal)))
-                    arr(i) = any
-            end select
-            call diams_iter%next()
-        end do
-        call diamsfile%new(fname, 2, i)
-        call diamsfile%write(arr)
-        call diamsfile%kill()
-        if(allocated(arr)) deallocate(arr)
-        if(allocated(any)) deallocate(any)
-    end subroutine write_diameters
 
     ! for writing coordinates & diameters
     subroutine write_pos_and_diams( self, fname, nptcls, box )

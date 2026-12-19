@@ -72,7 +72,6 @@ character(len=*), parameter :: VOL_FBODY                  = 'recvol_state'
 character(len=*), parameter :: FSC_FBODY                  = 'fsc_state'
 character(len=*), parameter :: FRCS_FILE                  = 'frcs'//BIN_EXT
 character(len=*), parameter :: ALGN_FBODY                 = 'algndoc_'
-character(len=*), parameter :: ARRAY_SCRIPT               = 'simple_script_array'
 character(len=*), parameter :: POLARIZED_PTCLS            = 'polar_ptcls'
 character(len=*), parameter :: POLARIZED_CTFS             = 'polar_ctfs'
 character(len=*), parameter :: SHAPE_RANKED_CAVGS_MRCNAME = 'shaped_ranked_cavgs.mrcs'

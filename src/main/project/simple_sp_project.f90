@@ -71,21 +71,16 @@ type sp_project
     procedure          :: get_n_insegment
     procedure          :: get_n_insegment_state
     procedure          :: get_ctfparams
-    procedure          :: get_sp_oris
-    procedure          :: set_sp_oris
 
     ! MIC
-    procedure          :: add_single_movie
     procedure          :: add_movies
     procedure          :: add_intgs
     procedure          :: report_state2mic
     ! MIC - getters
     procedure          :: has_boxfile
-    procedure          :: get_movies_table
     procedure          :: get_mics_table
     procedure          :: get_micparams
     procedure          :: get_micname
-    procedure          :: get_mic_kind
     procedure          :: set_boxfile
     procedure          :: get_nmovies
     procedure          :: get_nintgs
@@ -116,7 +111,6 @@ type sp_project
     procedure          :: cavgs2mrc
     procedure          :: report_state2cls2D
     ! CLS2D/3D - getters
-    procedure          :: get_selected_clsinds
     procedure          :: get_cavgs_stk
     procedure          :: set_cavgs_thumb
 
@@ -165,7 +159,6 @@ type sp_project
     procedure          :: get_frcs
     procedure          :: get_mskdiam
     procedure          :: get_imginfo_from_osout
-    procedure          :: get_imgdims_from_osout
 
     ! OPTICS
     procedure          :: import_optics_map
@@ -342,25 +335,7 @@ interface
         integer,                   intent(in)    :: state
     end function get_n_insegment_state
 
-    module subroutine get_sp_oris( self, which_imgkind, os )
-        class(sp_project), intent(inout) :: self
-        character(len=*),  intent(in)    :: which_imgkind
-        class(oris),       intent(inout) :: os
-    end subroutine get_sp_oris
-
-    module subroutine set_sp_oris( self, which_imgkind, os )
-        class(sp_project), intent(inout) :: self
-        character(len=*),  intent(in)    :: which_imgkind
-        class(oris),       intent(inout) :: os
-    end subroutine set_sp_oris
-
     ! MIC
-
-    module subroutine add_single_movie( self, moviename, ctfvars )
-        class(sp_project), target, intent(inout) :: self
-        class(string),             intent(in)    :: moviename
-        type(ctfparams),           intent(in)    :: ctfvars
-    end subroutine add_single_movie
 
     module subroutine add_movies( self, movies_array, ctfvars, singleframe, verbose )
         class(sp_project), target,   intent(inout) :: self
@@ -388,11 +363,6 @@ interface
         class(sp_project), target, intent(in) :: self
     end function has_boxfile
 
-    module subroutine get_movies_table( self, moviestab )
-        class(sp_project),         intent(inout) :: self
-        type(string), allocatable, intent(out)   :: moviestab(:)
-    end subroutine get_movies_table
-
     module subroutine get_mics_table( self, micstab, orimap)
         class(sp_project),         intent(inout) :: self
         type(string), allocatable, intent(out)   :: micstab(:)
@@ -410,12 +380,6 @@ interface
         integer,           intent(in)    :: iptcl
         character(len=XLONGSTRLEN) :: micname
     end function get_micname
-
-    module function get_mic_kind( self, imic ) result( mickind )
-        class(sp_project), intent(inout) :: self
-        integer,           intent(in)    :: imic
-        type(string) :: mickind
-    end function get_mic_kind
 
     module subroutine set_boxfile( self, i, boxfname, nptcls )
         class(sp_project), intent(inout) :: self
@@ -529,11 +493,6 @@ interface
     end function get_nstks
 
     ! CLS2D/3D
-
-    module function get_selected_clsinds( self ) result( clsinds )
-        class(sp_project), intent(inout) :: self
-        integer, allocatable :: clsinds(:)
-    end function get_selected_clsinds
 
     module subroutine set_cavgs_thumb( self, projfile )
         class(sp_project), intent(inout) :: self
@@ -820,13 +779,6 @@ interface
         real,              intent(out)   :: smpd
         integer,           intent(out)   :: box, nptcls
     end subroutine get_imginfo_from_osout
-
-    module subroutine get_imgdims_from_osout( self, iseg, smpd, box )
-        class(sp_project), intent(inout) :: self
-        integer,           intent(in)    :: iseg
-        real,              intent(out)   :: smpd
-        integer,           intent(out)   :: box
-    end subroutine get_imgdims_from_osout
 
     ! OPTICS
 

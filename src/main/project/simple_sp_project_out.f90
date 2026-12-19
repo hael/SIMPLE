@@ -607,41 +607,4 @@ contains
         end do
     end subroutine get_imginfo_from_osout
 
-    ! static for OpenMP safety
-    module subroutine get_imgdims_from_osout( self, iseg, smpd, box )
-        class(sp_project), intent(inout) :: self
-        integer,           intent(in)    :: iseg
-        real,              intent(out)   :: smpd
-        integer,           intent(out)   :: box
-        character(len=STDLEN) :: imgkind_target, imgkind
-        integer               :: i, nos
-        smpd   = 0.
-        box    = 0
-        nos    = self%os_out%get_noris()
-        if( nos == 0 )return
-        select case(iseg)
-            case(PTCL2D_SEG)
-                imgkind_target = 'cavg'
-            case(CLS3D_SEG)
-                imgkind_target = 'vol_cavg'
-            case(PTCL3D_SEG)
-                imgkind_target = 'vol'
-            case DEFAULT
-                return
-        end select
-        ! last record first
-        do i = nos,1,-1
-            if( self%os_out%isthere(i,'imgkind') )then
-                call self%os_out%get_static(i,'imgkind',imgkind)
-                if( trim(imgkind) .eq. trim(imgkind_target) )then
-                    if( self%os_out%isthere(i,'smpd').and.self%os_out%isthere(i,'box') )then
-                        smpd = self%os_out%get(i,'smpd')
-                        box  = self%os_out%get_int(i,'box')
-                        return
-                    endif
-                endif
-            endif
-        end do
-    end subroutine get_imgdims_from_osout
-
 end submodule simple_sp_project_out

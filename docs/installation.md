@@ -496,7 +496,9 @@ cache.
 
 The number of parts and the threads of each part are used as you give them (`nparts`, `nthr`), or estimated. With
 `nparts=0`, `refine3D` and `solve3D` estimate the number of parts from the node's memory, on the route `mlx` names: as
-many parts as the host's memory holds, and under `mlx=yes` or `mlx=auto` as the GPU's memory holds too. Leave `nthr`
+many parts as the host's memory holds, and under `mlx=yes` or `mlx=auto` as the GPU's memory holds too. All parts of
+a run take one route: under `mlx=auto` it is decided once for the run, and a part that then cannot use the GPU stops
+the run with the reason. Leave `nthr`
 out and the cores are divided evenly over the parts; cores the division leaves over stay unused, so that every part
 runs at the same speed. `ncpus` caps the CPU threads of the whole run and `ngpus` the GPUs;
 `simple_exec prg=info_machine ncpus=8 ngpus=0` prints what a run would be allowed.

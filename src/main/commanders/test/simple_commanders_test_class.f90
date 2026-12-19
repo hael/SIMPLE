@@ -64,7 +64,7 @@ use simple_gui_assembler_tester,              only: run_all_gui_assembler_tests
 use simple_ui_hash_tester,                    only: run_all_ui_hash_tests
 use simple_ui_visibility_tester,              only: run_all_ui_visibility_tests
 use simple_rnd,                               only: run_all_rnd_tests
-use simple_qsys_ctrl_tester,                  only: run_all_qsys_ctrl_tests
+use simple_qsys_ctrl,                         only: run_all_qsys_ctrl_tests
 use simple_framed_pipe_tester,                only: run_all_framed_pipe_tests
 use simple_qsys_resident,                     only: run_all_qsys_resident_tests, run_qsys_resident_process_cases,&
     &is_resident_fixture_lane, serve_resident_fixture_lane
@@ -211,7 +211,6 @@ use simple_stream_master_tester,              only: run_all_stream_master_tests,
 use simple_stream_job_sets_tester,            only: run_all_stream_job_sets_tests
 use simple_stream_meta_plots_tester,          only: run_all_stream_meta_plots_tests
 use simple_stream_watcher_tester,             only: run_all_stream_watcher_tests
-use simple_ui,                                only: validate_ui_json
 use simple_dose_filter3D_tester,              only: run_all_dose_filter3D_tests
 use simple_dose_series_manifest_tester,       only: run_all_dose_series_manifest_tests
 use simple_fractionate_model_strategy,        only: run_all_fractionate_model_tests, run_all_fractionate_model_lib_tests
@@ -512,7 +511,6 @@ contains
     subroutine suites_ui( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
-        call add_suite(s, n, 'UI JSON',       suite_ui_json)
         call add_suite(s, n, 'GUI metadata',  run_all_gui_metadata_tests)
         call add_suite(s, n, 'GUI assembler', run_all_gui_assembler_tests)
         call add_suite(s, n, 'UI hash',       run_all_ui_hash_tests)
@@ -1017,7 +1015,7 @@ contains
     end subroutine exec_test_lib_reconstruction
 
     subroutine exec_test_forked_process( self, cline )
-        use simple_qsys_ctrl_tester, only: run_local_submission_tests
+        use simple_qsys_ctrl, only: run_local_submission_tests
         class(commander_test_forked_process), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
         type(unit_suite) :: s(5)
@@ -1172,12 +1170,6 @@ contains
     end function suite_id
 
     ! ---- wrappers for test procedures that take arguments -----------------------
-
-    subroutine suite_ui_json
-        write(logfhandle,'(a)') 'VALIDATING UI JSON FILE:'
-        call validate_ui_json
-        write(logfhandle,'(a)') 'PASSED UI JSON FILE TEST'
-    end subroutine suite_ui_json
 
     ! ---- local sub-suites (formerly contained in exec_test_units) -----------------
 

@@ -86,12 +86,16 @@ contains
         use simple_rec_device_factory, only: make_rec_device
         use simple_reconstructor,      only: test_rec_device_operators
         use simple_defs,               only: OSMPL_PAD_FAC
+        use simple_gpu_budget,         only: gpu_budget
+        use simple_gpu_open,           only: open_gpu_route
         character(len=*), intent(in) :: key
         class(rec_device), allocatable :: device
         type(compute_route) :: route
+        type(gpu_budget)    :: budget
         type(gpu_traffic), target :: traffic
         call test_rec_cache()
-        call make_rec_device(key, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, device, route, traffic)
+        call open_gpu_route(key, .false., 1, route, budget, traffic)
+        call make_rec_device(route, budget, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, traffic, device)
         if( .not. allocated(device) )then
             if( key == 'no' ) call assert_true(traffic%all_calls() == 0, 'CPU reconstruction made no GPU calls')
             write(*,'(A)') 'PCG GPU fixture: '//route%describe()
@@ -104,7 +108,8 @@ contains
             call test_unified_memory_footprint(device, traffic)
             deallocate(device)
             call traffic%new()
-            call make_rec_device(key, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, device, route, traffic)
+            call open_gpu_route(key, .false., 1, route, budget, traffic)
+            call make_rec_device(route, budget, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, traffic, device)
             call assert_true(allocated(device), 'PCG device can be reopened after the footprint measurement')
             if( .not. allocated(device) ) return
         endif
@@ -300,27 +305,41 @@ contains
         use, intrinsic :: iso_fortran_env, only: int64
         use simple_compute_route,          only: compute_route
         use simple_defs,                   only: GIB
+        use simple_gpu_budget,             only: gpu_budget
         use simple_rec_device_factory,     only: plan_rec_fft
         type(compute_route) :: route
+        type(gpu_budget)    :: budget
         integer(int64)      :: cache
         call route%new('auto',.true.)
         call route%look(.true.,.false.,.false.,'')
-        call plan_rec_fft(256,128*GIB,64*GIB,.true.,route,cache)
+        call plan(256,128*GIB,64*GIB)
         call assert_true(route%on_gpu() .and. cache == 4*GIB, '256-cubed FFT retains a 4 GiB cache')
-        call plan_rec_fft(512,128*GIB,64*GIB,.true.,route,cache)
+        call plan(512,128*GIB,64*GIB)
         call assert_true(route%on_gpu() .and. cache == 32*GIB, '512-cubed FFT retains a 32 GiB cache')
-        call plan_rec_fft(512,24*GIB,8*GIB,.true.,route,cache)
+        call plan(512,24*GIB,8*GIB)
         call assert_true(cache == 4*GIB, 'live FFT and runtime leave 4 GiB for reuse')
-        call plan_rec_fft(512,20*GIB,8*GIB,.true.,route,cache)
+        call plan(512,20*GIB,8*GIB)
         call assert_true(route%on_gpu() .and. cache == 0, 'a fitting FFT can run without caching freed buffers')
-        call plan_rec_fft(512,-1_int64,-1_int64,.true.,route,cache)
+        call plan(512,-1_int64,-1_int64)
         call assert_true(cache == GIB/4, 'unreported device capacity uses the shared conservative cache floor')
-        call plan_rec_fft(512,19*GIB,8*GIB,.true.,route,cache)
+        call plan(512,19*GIB,8*GIB)
         call assert_true(.not.route%on_gpu() .and. .not.route%refused(), 'auto accepts CPU when the working set exceeds its share')
         call route%new('yes',.true.)
         call route%look(.true.,.false.,.false.,'')
-        call plan_rec_fft(512,128*GIB,GIB/2,.true.,route,cache)
+        call plan(512,128*GIB,GIB/2)
         call assert_true(route%refused(), 'required reconstruction rejects an oversized individual FFT buffer')
+        call budget%kill
+
+    contains
+
+        ! the plan on a budget of one part on a device of unified memory
+        subroutine plan( padded, device_bytes, buffer_bytes )
+            integer,        intent(in) :: padded
+            integer(int64), intent(in) :: device_bytes, buffer_bytes
+            call budget%new(device_bytes, buffer_bytes, 1, .true.)
+            call plan_rec_fft(padded, budget, route, cache)
+        end subroutine plan
+
     end subroutine
 
     ! Constant spectra make H = (2 + 3 + 1) I on the hard support, M = E^2 / 4 there.

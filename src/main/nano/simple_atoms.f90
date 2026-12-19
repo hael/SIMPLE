@@ -87,7 +87,6 @@ type :: atoms
     procedure          :: get_geom_center
     procedure          :: guess_element
     procedure, private :: guess_an_element
-    procedure          :: map_validate
     procedure          :: model_validate
     procedure          :: pdb2mrc
     procedure, private :: Z_and_radius_from_name
@@ -1446,80 +1445,6 @@ contains
         call self%translate(-center+half_box)
         THROW_WARN('PDB atomic center moved to the center of the box; center_pdbcoord')
     end subroutine center_pdbcoord
-
-    subroutine map_validate( self, vol1, vol2, filename, smpd_target )
-        use simple_image, only: image
-        class(atoms),            intent(inout) :: self
-        type(image),             intent(in)    :: vol1, vol2
-        class(string), optional, intent(in)    :: filename
-        real,          optional, intent(in)    :: smpd_target
-        logical, allocatable :: mask_byres(:)
-        type(image) :: vol_at1, vol_at2
-        type(atoms) :: atom
-        integer     :: i_atom, atom_box, box_scaled, i_res, funit, ldim(3)
-        real        :: atom_coord(3), smpd, smpd_work, cc, cc_score, cc_score_byres, sdev
-        logical     :: outside1, outside2
-        smpd      = vol1%get_smpd()
-        smpd_work = smpd
-        if( present(smpd_target) )then
-            if( smpd_target <= 0. ) THROW_HARD('smpd_target must be positive; map_validate')
-            if( smpd_target < smpd )then
-                ! Match the effective sampling produced by padding the complete map to an even box.
-                ldim       = vol1%get_ldim()
-                box_scaled = round2even(real(ldim(1)) * smpd / smpd_target)
-                smpd_work  = smpd * real(ldim(1)) / real(box_scaled)
-            endif
-        endif
-        if( present(filename) )then
-            call fopen(funit, FILE=filename//".csv", STATUS='NEW', action='WRITE')
-        endif
-        do i_atom = 1, self%n
-            atom_box = round2even(2 * (((self%radius(i_atom))*1.5)/smpd_work))
-            if( atom_box <= 2 )then !for cases where the atom box is too small
-                atom_box = 4
-            endif 
-            call self%extract_atom(atom, i_atom)
-            atom_coord(:) = atom%get_coord(1)
-            call sample_atom_window(vol1, atom_coord, atom_box, smpd_work, vol_at1, outside1)
-            call sample_atom_window(vol2, atom_coord, atom_box, smpd_work, vol_at2, outside2)
-            call vol_at1%mask3D_soft(real(atom_box)/2.)
-            call vol_at2%mask3D_soft(real(atom_box)/2.)
-            ! compute cross-correlation between both volumes
-            if( outside1 .or. outside2 )then
-                cc = 0.
-            else
-                cc = vol_at1%real_corr(vol_at2)
-            endif
-            call self%set_atom_corr(i_atom, cc)
-            call self%set_beta(i_atom, cc)
-            if( present(filename) )then
-                write(funit,'(a,1x,4(a,f10.6))') self%element(i_atom),",",self%xyz(i_atom,1),",",self%xyz(i_atom,2),",",self%xyz(i_atom,3),",",self%atom_corr(i_atom)
-            endif
-            call vol_at1%kill
-            call vol_at2%kill
-            call atom%kill
-        enddo
-        if( present(filename) )then
-            write(funit,'(a,/,a)') 'CC Score by Residue [-1 1]',' Res    CC Res Score'
-            do i_res = 1, self%get_nres()
-                allocate(mask_byres(self%n),source=.false.)
-                do i_atom = 1, self%n
-                    if( self%get_resnum(i_atom) .eq. i_res ) mask_byres(i_atom) = .true.
-                enddo
-                call avg_sdev(self%atom_corr, cc_score_byres, sdev, mask=mask_byres)
-                write(funit,'(i4,f10.3)') i_res, cc_score_byres
-                deallocate(mask_byres)
-            enddo
-            call avg_sdev(self%atom_corr, cc_score, sdev )
-            write(funit,'(a,f10.3)')         'Global CC Score [-1 1]:', cc_score
-            write(logfhandle,'(a,f10.3)') 'Global CC Score [-1 1]:', cc_score
-            close(funit)
-            call self%writepdb(filename//'.pdb')
-        endif
-        if(present(filename))then
-            call fclose(funit)
-        endif
-    end subroutine map_validate
 
     subroutine model_validate( self, pdb_file, exp_vol_file, smpd, smpd_target )
         use simple_image, only: image

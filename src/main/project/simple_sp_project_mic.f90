@@ -4,56 +4,6 @@ implicit none
 #include "simple_local_flags.inc"
 contains
 
-    module subroutine add_single_movie( self, moviename, ctfvars )
-        class(sp_project), target, intent(inout) :: self
-        class(string),             intent(in)    :: moviename
-        type(ctfparams),           intent(in)    :: ctfvars
-        class(oris), pointer :: os_ptr
-        type(string) :: abs_fname
-        integer      :: n_os_mic, ldim(3), nframes
-        ! oris object pointer
-        os_ptr => self%os_mic
-        ! check that os_mic field is empty
-        n_os_mic = os_ptr%get_noris()
-        if( n_os_mic > 0 )then
-            write(logfhandle,*) 'mic field (self%os_mic) already populated with # entries: ', n_os_mic
-            THROW_HARD('add_single_movie')
-        endif
-        ! update ori
-        call os_ptr%new(1, is_ptcl=.false.)
-        abs_fname = simple_abspath(moviename)
-        call find_ldim_nptcls(abs_fname, ldim, nframes)
-        if( nframes <= 0 )then
-            THROW_WARN('# frames in movie: '//abs_fname%to_char()//' <= zero, omitting')
-        else if( nframes > 1 )then
-            call os_ptr%set(1, 'movie',   abs_fname)
-            call os_ptr%set(1, 'imgkind', 'movie')
-            call os_ptr%set(1, 'nframes', nframes)
-        else
-            call os_ptr%set(1, 'intg',    abs_fname)
-            call os_ptr%set(1, 'imgkind', 'mic')
-        endif
-        ! updates segment
-        call os_ptr%set(1, 'xdim',       ldim(1))
-        call os_ptr%set(1, 'ydim',       ldim(2))
-        call os_ptr%set(1, 'smpd',       ctfvars%smpd)
-        call os_ptr%set(1, 'kv',         ctfvars%kv)
-        call os_ptr%set(1, 'cs',         ctfvars%cs)
-        call os_ptr%set(1, 'fraca',      ctfvars%fraca)
-        call os_ptr%set(1, 'phshift',    ctfvars%phshift)
-        select case(ctfvars%ctfflag)
-            case(CTFFLAG_NO)
-                call os_ptr%set(1, 'ctf', 'no')
-            case(CTFFLAG_YES)
-                call os_ptr%set(1, 'ctf', 'yes')
-            case(CTFFLAG_FLIP)
-                call os_ptr%set(1, 'ctf', 'flip')
-            case DEFAULT
-                THROW_HARD('ctfflag: '//int2str(ctfvars%ctfflag)//' unsupported; add_single_movie')
-        end select
-        call os_ptr%set(1,'state',1.) ! default on import
-    end subroutine add_single_movie
-
     ! Add/append movies or micrographs without ctf parameters
     module subroutine add_movies( self, movies_array, ctfvars, singleframe, verbose )
         class(sp_project), target,   intent(inout) :: self
@@ -297,31 +247,6 @@ contains
         has_boxfile = self%os_mic%isthere('boxfile')
     end function has_boxfile
 
-    ! returns list of movies regardless of 'imgkind' key as it overrides movies
-    module subroutine get_movies_table( self, moviestab )
-        class(sp_project),         intent(inout) :: self
-        type(string), allocatable, intent(out)   :: moviestab(:)
-        integer :: i,n,cnt
-        if(allocated(moviestab))deallocate(moviestab)
-        n = 0
-        do i=1,self%os_mic%get_noris()
-            if(self%os_mic%isthere(i,'movie'))then
-                if( self%os_mic%get_state(i) > 0 ) n = n+1
-            endif
-        enddo
-        if( n==0 )return
-        allocate(moviestab(n))
-        cnt = 0
-        do i=1,self%os_mic%get_noris()
-            if(self%os_mic%isthere(i,'movie'))then
-                if( self%os_mic%get_state(i) > 0 )then
-                    cnt = cnt + 1
-                    call self%os_mic%getter(i,'movie',moviestab(cnt))
-                endif
-            endif
-        enddo
-    end subroutine get_movies_table
-
     module subroutine get_mics_table( self, micstab, orimap)
         class(sp_project),         intent(inout) :: self
         type(string), allocatable, intent(out)   :: micstab(:)
@@ -375,22 +300,6 @@ contains
         end if
         call self%os_mic%get_static(imic, 'intg', micname)
     end function get_micname
-
-    module function get_mic_kind( self, imic ) result( mickind )
-        class(sp_project), intent(inout) :: self
-        integer,           intent(in)    :: imic
-        type(string) :: mickind
-        mickind = NIL
-        if( self%os_mic%isthere(imic, 'imgkind') )then
-            mickind = self%os_mic%get_str(imic, 'imgkind')
-            return
-        else
-            if( self%os_mic%isthere(imic, 'movie') )then
-                mickind = 'movie'
-                return
-            endif
-        endif
-    end function get_mic_kind
 
     module subroutine set_boxfile( self, i, boxfname, nptcls )
         class(sp_project), intent(inout) :: self

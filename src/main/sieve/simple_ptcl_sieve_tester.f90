@@ -795,7 +795,6 @@ contains
         call cline_sieve%set('dir_target',     ws_dir)
         call cline_sieve%set('ncls',           NCLASSES)
         call cline_sieve%set('nptcls_per_cls', NPER_CLASS)
-        call cline_sieve%set('nchunksperset',  1)
         call cline_sieve%set('nchunks',        1)
         call cline_sieve%set('nparts',         1)
         call cline_sieve%set('nthr',           1)

@@ -888,7 +888,7 @@ contains
     ! for generation of an initial 3d model from particles
     subroutine exec_solve3D( self, cline )
         use simple_resource_plan, only: check_plan_keys
-        use simple_qsys_funs,     only: qsys_local_base
+        use simple_master_layout, only: master_threads
         class(commander_solve3D), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
         ! commanders
@@ -1250,13 +1250,9 @@ contains
                     ! which the initial sample draws from
                     smpl_units = 'class'
                     if( trim(params%balance) == 'cavg' ) smpl_units = 'cavg'
-                    ! workers are idle before the first stage: nparts*nthr threads on local execution
+                    ! no part runs before the first stage: a distributed master's team (master_threads)
                     nthr_view = params%nthr
-                    if( qsys_local_base(params%qsys_name) .and. cline%defined('nparts') )then
-                        nthr_view = max(1, params%nparts) * params%nthr
-                        !$ nthr_view = min(omp_get_num_procs(), nthr_view)
-                        nthr_view = max(params%nthr, nthr_view)
-                    endif
+                    if( cline%defined('nparts') ) nthr_view = max(params%nthr, master_threads(params%ncpus))
                     call make_class_samples(params, spproj, smpl_units, nthr_view, .false., clssmp)
                     call write_class_samples(clssmp, string(CLASS_SAMPLING_FILE))
                     ! the coverage of the free draws: the sticky stages refine one subset

@@ -60,7 +60,6 @@ type sym
     procedure, private :: sym_dists_ori, sym_dists_euls
     generic            :: sym_dists => sym_dists_ori, sym_dists_euls
     procedure          :: sym_dist_table
-    procedure          :: nearest_sym_neighbors
     ! utils
     procedure, private :: build_eullims
     procedure, private :: make_c_and_d
@@ -772,43 +771,6 @@ contains
         call oasym%kill
         call osym%kill
     end subroutine nearest_proj_neighbors_k
-
-    ! is for retrieving nearest symmetry neighbours in an assymetric set of projection directions
-    subroutine nearest_sym_neighbors( self, asym_os, nnmat )
-        class(sym),           intent(inout) :: self
-        type(oris),           intent(inout) :: asym_os    ! C1 projection directions
-        integer, allocatable, intent(inout) :: nnmat(:,:) ! nearest-neighbour matrix
-        real, allocatable :: dists(:)
-        type(ori) :: oasym, osym, oj
-        integer   :: i, j, n_os, isym, loc(1), nsym
-        if( trim(self%pgrp).eq.'c1' )then
-            call asym_os%nearest_proj_neighbors(1, nnmat)
-        else
-            n_os = asym_os%get_noris()
-            nsym = self%n
-            allocate( nnmat(n_os,nsym), dists(n_os) )
-            do i = 1, n_os
-                call asym_os%get_ori(i, oasym)
-                do isym = 1, nsym
-                    if( isym == 1 )then
-                        osym = oasym
-                    else
-                        call self%apply(oasym, isym, osym)
-                    endif
-                    do j = 1, n_os
-                        call asym_os%get_ori(j, oj)
-                        dists(j) = osym.euldist.oj
-                    enddo
-                    loc = minloc(dists)
-                    nnmat(i,isym) = loc(1)
-                enddo
-            enddo
-            deallocate(dists)
-        endif
-        call oasym%kill
-        call osym%kill
-        call oj%kill
-    end subroutine nearest_sym_neighbors
 
     ! is for randomizing over the symmetry operations of the point-group
     subroutine symrandomize( self, os_asym_unit )

@@ -6,19 +6,20 @@ use simple_qsys_local,                     only: qsys_local
 use simple_qsys_slurm,                     only: qsys_slurm
 use simple_qsys_lsf,                       only: qsys_lsf
 use simple_qsys_persistent_worker,         only: qsys_persistent_worker
-use simple_qsys_coarray,                   only: qsys_coarray
 use simple_cmdline,                        only: cmdline
 use simple_parameters,                     only: parameters
 use simple_syslib,                         only: simple_rmfile
 use simple_qsys_lanes,                     only: qsys_lanes
 use simple_string_utils,                   only: posix_quote
 use simple_rnd,                            only: has_global_seed, rnd_run_seed
-use simple_qsys_job_record,                only: check_job_lost, cancel_queued_job, JOB_LOST_EXIT_CODE
+use simple_qsys_job_record,                only: check_job_lost, cancel_queued_job, write_refused_status, JOB_LOST_EXIT_CODE,&
+    &JOB_REFUSED_EXIT_CODE
 use simple_persistent_worker_message_task, only: qsys_persistent_worker_message_task 
 use simple_persistent_worker_server,       only: persistent_worker
 use simple_qsys_resident,                  only: qsys_resident, RESIDENT_EVENT_NONE, RESIDENT_EVENT_DONE, RESIDENT_EVENT_FAILED
 use simple_qsys_resident_frame,            only: qsys_resident_frame
-use simple_defs_qsys,                      only: RESIDENT_POLL_MS, RESIDENT_JOB_OK, RESIDENT_PART_LOG_FBODY, RESIDENT_BENCH_FAMILY
+use simple_defs_qsys,                      only: RESIDENT_POLL_MS, RESIDENT_JOB_OK, RESIDENT_JOB_UNDECLARED, RESIDENT_PART_LOG_FBODY,&
+    &RESIDENT_BENCH_FAMILY
 use simple_bench_io,                       only: open_bench_report, load_average
 use simple_syslib,                         only: monotonic_ns
 use simple_mem_estimator
@@ -26,7 +27,7 @@ use simple_string_utils, only: log_item
 use unix,                only: c_int, c_usleep
 implicit none
 
-public :: qsys_ctrl
+public :: qsys_ctrl, run_all_qsys_ctrl_tests, run_local_submission_tests
 private
 #include "simple_local_flags.inc"
 
@@ -70,7 +71,6 @@ type qsys_ctrl
     type(qsys_lanes),                  pointer         :: lanes => null()                  ! a planner's lanes the parts go to; none: the command line's
     type(string)                                       :: phase_label                      ! prg of the current distributed phase, for the one-line completion summary
     type(string),                      allocatable     :: script_names(:)                  ! per-partition script file paths
-    type(string),                      allocatable     :: coarray_job_args(:)              ! direct per-partition command arguments for coarray dispatch
     type(string),                      allocatable     :: jobs_done_fnames(:)              ! per-partition completion sentinel file paths
     type(string),                      allocatable     :: jobs_exit_code_fnames(:)         ! per-partition exit-code file paths
     integer,                           allocatable     :: jobs_last_check(:)               ! per-partition latest liveness check
@@ -109,15 +109,11 @@ type qsys_ctrl
     procedure          :: planned_lanes
     ! GETTERS
     procedure          :: get_jobs_status
-    procedure          :: print_jobs_status
     procedure          :: exists
     ! SETTERS
-    procedure          :: free_all_cunits
     procedure          :: set_jobs_status
-    procedure          :: clear_stack
     ! JOB PREPARATION AND SCRIPT GENERATORS
     procedure          :: prep_part_jobs
-    procedure          :: generate_array_script
     procedure, private :: augment_partition_job_descr, clear_partition_job_descr
     procedure, private :: generate_script_part, generate_script_job, generate_script_cline, generate_script_jobs
     generic            :: generate_script => generate_script_job, generate_script_cline, generate_script_jobs
@@ -126,14 +122,12 @@ type qsys_ctrl
     procedure          :: submit_script
     procedure          :: dispatch_task_to_persistent_worker
     procedure, private :: service_persistent_worker_warmup
-    procedure, private :: declare_coarray_jobs_finished
     ! QUERIES
     procedure, private :: update_queue
-    procedure          :: failed_parts
+    procedure, private :: failed_parts
     procedure, private :: stop_on_failed_parts
     ! THE MASTER SCHEDULERS
     procedure          :: schedule_jobs
-    procedure          :: schedule_array_jobs
     ! RESIDENT LANES
     procedure          :: assignment_line
     procedure          :: schedule_resident
@@ -157,6 +151,14 @@ end type qsys_ctrl
 interface qsys_ctrl
     module procedure constructor
 end interface qsys_ctrl
+
+interface
+    ! white-box tests (submodule simple_qsys_ctrl_tester, built only with BUILD_TESTS=ON)
+    module subroutine run_all_qsys_ctrl_tests()
+    end subroutine run_all_qsys_ctrl_tests
+    module subroutine run_local_submission_tests()
+    end subroutine run_local_submission_tests
+end interface
 
 contains
 
@@ -216,7 +218,6 @@ contains
         allocate( self%jobs_done(fromto_part(1):fromto_part(2)),          &
                   self%jobs_submitted(fromto_part(1):fromto_part(2)),      &
                   self%script_names(fromto_part(1):fromto_part(2)),        &
-                  self%coarray_job_args(fromto_part(1):fromto_part(2)),    &
                   self%jobs_done_fnames(fromto_part(1):fromto_part(2)),    &
                   self%jobs_exit_code_fnames(fromto_part(1):fromto_part(2)) )
         allocate(self%jobs_last_check(fromto_part(1):fromto_part(2)), self%jobs_nmisses(fromto_part(1):fromto_part(2)),&
@@ -255,15 +256,6 @@ contains
         allocate(jobs_submitted(size(self%jobs_submitted)), source=self%jobs_submitted)
     end subroutine get_jobs_status
 
-    ! Write per-partition submission and completion flags to the log handle.
-    subroutine print_jobs_status( self )
-        class(qsys_ctrl), intent(in) :: self
-        integer :: i
-        do i = 1, size(self%jobs_submitted)
-            write(logfhandle,*) i, 'submitted: ', self%jobs_submitted(i), 'done: ', self%jobs_done(i)
-        end do
-    end subroutine print_jobs_status
-
     ! Return .true. when the controller has been initialized.
     logical function exists( self )
         class(qsys_ctrl), intent(in) :: self
@@ -271,12 +263,6 @@ contains
     end function exists
 
     ! SETTERS
-
-    ! Mark all computing slots as available (resets ncomputing_units_avail).
-    subroutine free_all_cunits( self )
-        class(qsys_ctrl), intent(inout) :: self
-        self%ncomputing_units_avail = self%ncomputing_units
-    end subroutine free_all_cunits
 
     ! Overwrite the first size(jobs_done) entries of the internal tracking arrays.
     ! Aborts if either input is larger than the allocated range.
@@ -289,16 +275,6 @@ contains
         self%jobs_done(:size(jobs_done))           = jobs_done
         self%jobs_submitted(:size(jobs_submitted)) = jobs_submitted
     end subroutine set_jobs_status
-
-    ! Deallocate the pending streaming command-line stack and reset its size counter.
-    subroutine clear_stack( self )
-        class(qsys_ctrl), intent(inout) :: self
-        if( allocated(self%stream_cline_stack) ) then
-            call self%stream_cline_stack(:)%kill
-            deallocate(self%stream_cline_stack)
-        end if
-        self%cline_stacksz = 0
-    end subroutine clear_stack
 
     ! SCRIPT GENERATORS
 
@@ -351,9 +327,7 @@ contains
         endif
     end subroutine clear_partition_job_descr
 
-    ! Prepare one backend-specific job per partition in the fromto_part range.
-    ! Script backends write one script per partition; coarray stages one direct
-    ! command string per partition.  Resets
+    ! Write one script per partition in the fromto_part range. Resets
     ! ncomputing_units_avail when not in streaming mode.
     subroutine prep_part_jobs( self, job_descr, ext, q_descr, outfile_body, part_params, extra_params )
         class(qsys_ctrl),           intent(inout) :: self
@@ -366,11 +340,6 @@ contains
         type(string) :: outfile_body_local
         integer      :: ipart
         if( job_descr%isthere('prg') ) self%phase_label = job_descr%get('prg')
-        select type( pmyqsys => self%myqsys )
-            class is(qsys_coarray)
-                call stage_coarray_jobs(self, job_descr, q_descr, outfile_body, part_params, extra_params)
-                return
-        end select
         if( present(outfile_body) ) outfile_body_local = outfile_body
         do ipart=self%fromto_part(1),self%fromto_part(2)
             call self%augment_partition_job_descr(job_descr, ipart, outfile_body_local, part_params)
@@ -381,101 +350,6 @@ contains
         ! preparing partition jobs also resets the number of available computing units
         if( .not. self%stream ) self%ncomputing_units_avail = self%ncomputing_units
     end subroutine prep_part_jobs
-
-    ! Stage one direct command-line argument string per partition for the coarray
-    ! backend.  This mirrors prep_part_jobs() argument augmentation, but keeps
-    ! the work in memory instead of writing distr_simple_script_* files.
-    subroutine stage_coarray_jobs( self, job_descr, q_descr, outfile_body, part_params, extra_params )
-        class(qsys_ctrl),           intent(inout) :: self
-        class(chash),               intent(inout) :: job_descr
-        class(chash),               intent(inout) :: q_descr
-        class(string),    optional, intent(in)    :: outfile_body
-        class(chash),     optional, intent(in)    :: part_params(:)
-        type(parameters), optional, intent(in)    :: extra_params
-        type(string) :: outfile_body_local, job_str
-        integer      :: ipart
-        if( present(outfile_body) ) outfile_body_local = outfile_body
-        do ipart = self%fromto_part(1), self%fromto_part(2)
-            call self%augment_partition_job_descr(job_descr, ipart, outfile_body_local, part_params)
-            if( L_USE_AUTO_MEM ) call estimate_mem_usage(job_descr, q_descr, extra_params)
-            job_str = job_descr%chash2str()
-            self%coarray_job_args(ipart) = job_str
-            self%jobs_done(ipart)        = .false.
-            self%jobs_submitted(ipart)   = .false.
-        end do
-        call self%clear_partition_job_descr(job_descr, outfile_body_local, part_params)
-        if( .not. self%stream ) self%ncomputing_units_avail = self%ncomputing_units
-    end subroutine stage_coarray_jobs
-
-    ! Generate a single SLURM/LSF array-job script covering all partitions.
-    ! Each partition command is stored as one element of a bash array; the scheduler
-    ! selects the element indexed by SLURM_ARRAY_TASK_ID at runtime.
-    ! Only supported by SLURM and LSF — aborts for other backends.
-    subroutine generate_array_script( self, job_descr, ext, q_descr, outfile_body, part_params )
-        class(qsys_ctrl),        intent(inout) :: self
-        class(chash),            intent(inout) :: job_descr      ! base job description (modified in-place, restored on return)
-        class(string),           intent(in)    :: ext            ! output file extension
-        class(chash),            intent(in)    :: q_descr        ! queue-system metadata
-        class(string), optional, intent(in)    :: outfile_body   ! base name for per-partition output files
-        class(chash),  optional, intent(in)    :: part_params(:) ! per-partition extra key/value pairs
-        type(string)       :: outfile_body_local, job_str
-        integer            :: ipart, ios, funit
-        character(len=512) :: io_msg
-        select type( pmyqsys => self%myqsys )
-            class is(qsys_slurm)
-                ! all good
-            class is(qsys_lsf)
-                ! all good
-            class DEFAULT
-                THROW_HARD('array submission only supported by SLURM, and LSF')
-        end select
-        if( present(outfile_body) ) outfile_body_local = outfile_body
-        call fopen(funit, file=string(ARRAY_SCRIPT), iostat=ios, STATUS='REPLACE', action='WRITE', iomsg=io_msg)
-        call fileiochk('simple_qsys_ctrl :: generate_array_script; Error when opening file for writing: '//ARRAY_SCRIPT//' ; '//trim(io_msg), ios)
-        ! need to specify shell
-        write(funit,'(a)') '#!/bin/bash'
-        ! Write array-job scheduler directives; pass nactive when throttling below nparts_tot.
-        if( self%nparts_tot /= self%ncomputing_units ) then
-            call self%myqsys%write_array_instr(q_descr, self%fromto_part, fhandle=funit, nactive=self%ncomputing_units)
-        else
-            call self%myqsys%write_array_instr(q_descr, self%fromto_part, fhandle=funit)
-        end if
-        call write_seed_export(funit)
-        write(funit,'(a)') 'cd '//trim(CWD_GLOB)
-        write(funit,'(a)') ''
-        ! start partsarray definition
-        write(funit,'(a)') 'partsarray=('
-        do ipart=self%fromto_part(1),self%fromto_part(2)
-            call self%augment_partition_job_descr(job_descr, ipart, outfile_body_local, part_params)
-            ! compose the command line as array element inside partsarray. achar(39) is apostrophe
-            job_str = job_descr%chash2str()
-            write(funit,'(a)',advance='no') achar(39)//self%exec_binary%to_char()//' '//job_str%to_char()
-            ! direct output
-            write(funit,'(a)') ' '//STDERR2STDOUT//' | tee -a '//SIMPLE_SUBPROC_OUT//achar(39)
-            write(funit,'(a)') ''
-        end do
-        ! close partsarray definition
-        write(funit,'(a)') ')'
-        write(funit,'(a)') ''
-        ! the element records itself and its exit status as a partition script does; its part is
-        ! the array index plus one
-        write(funit,'(a)') 'EXIT_CODE_FNAME=EXIT_CODE_JOB_$(printf "%0'//int2str(self%numlen)//'d" $((SLURM_ARRAY_TASK_ID + 1)))'
-        call write_job_record(funit, string('${EXIT_CODE_FNAME}'))
-        ! execute command in partsarray with index SLURM_ARRAY_TASK_ID
-        write(funit,'(a)') '${partsarray[$SLURM_ARRAY_TASK_ID]}'
-        write(funit,'(a)') 'echo $? > ${EXIT_CODE_FNAME}'
-        write(funit,'(a)') ''
-        ! exit shell when done
-        write(funit,'(a)') 'exit'
-        call fclose(funit)
-        call self%clear_partition_job_descr(job_descr, outfile_body_local, part_params)
-        ! when we have generated the script we also unflag jobs_submitted and jobs_done
-        self%jobs_done(:)      = .false.
-        self%jobs_submitted(:) = .false.
-        ! and reset the number of available computing units
-        if( .not. self%stream ) self%ncomputing_units_avail = self%ncomputing_units
-        call wait_for_closure(string(ARRAY_SCRIPT))
-    end subroutine generate_array_script
 
     ! Internal helper: write one bash submission script for partition ipart.
     ! Called in a loop by prep_part_jobs().  Resets jobs_done(ipart) and
@@ -723,50 +597,10 @@ contains
 
     ! SUBMISSION TO QSYS
 
-    ! Submit the whole partition range through one multi-image coarray run.
-    ! Image k executes parts from_part+k-1, from_part+k-1+nimages, ...
-    ! using the staged command-line arguments, without generating scripts.
-    ! The private-exec protocol after --coarray is:
-    !   <from_part> <to_part> <part_job_args...>
-    subroutine submit_coarray_jobs( self )
-        class(qsys_ctrl), intent(inout) :: self
-        type(string) :: qsys_cmd
-        integer      :: nimages, nparts_here, submission_exitstat
-        integer      :: ipart
-        if( all(self%jobs_submitted) ) return
-        if( self%ncomputing_units_avail <= 0 ) return
-        nparts_here = self%fromto_part(2) - self%fromto_part(1) + 1
-        nimages     = max(1, min(self%ncomputing_units, nparts_here))
-        qsys_cmd = self%myqsys%submit_cmd()//' '//int2str(nimages)//' '//posix_quote(self%exec_binary%to_char())//&
-            &' --coarray '//int2str(self%fromto_part(1))//' '//&
-            &int2str(self%fromto_part(2))
-        do ipart = self%fromto_part(1), self%fromto_part(2)
-            if( .not. self%coarray_job_args(ipart)%is_allocated() )then
-                THROW_HARD('coarray job arguments were not staged for part '//int2str(ipart))
-            endif
-            qsys_cmd = qsys_cmd//' '//posix_quote(self%coarray_job_args(ipart)%to_char())
-        end do
-        self%jobs_submitted(:)        = .true.
-        self%ncomputing_units_avail   = 0
-        submission_exitstat = -1
-        call exec_cmdline(qsys_cmd, exitstat=submission_exitstat)
-        if( submission_exitstat /= 0 ) THROW_HARD('coarray execution failed; see SIMPLE_SUBPROC_OUTPUT and simple_private_exec_coarray_part_*.out logs')
-        call self%declare_coarray_jobs_finished
-    end subroutine submit_coarray_jobs
-
-    ! Record successful completion of the synchronous coarray submission.
-    ! Coarray workers do not touch JOB_FINISHED_* sentinels; the coarray run's
-    ! internal synchronization and successful return are the controller-side
-    ! completion signal for this partition range.
-    subroutine declare_coarray_jobs_finished( self )
-        class(qsys_ctrl), intent(inout) :: self
-        self%jobs_done(:)             = .true.
-        self%ncomputing_units_avail   = self%ncomputing_units
-    end subroutine declare_coarray_jobs_finished
-
     ! Submit all unsubmitted scripts in the partition range, up to ncomputing_units_avail
     ! concurrency.  For the persistent worker backend each script is enqueued via
-    ! dispatch_task_to_persistent_worker; for local/SLURM/LSF it is launched directly
+    ! dispatch_task_to_persistent_worker, and a part the queue refuses gets JOB_REFUSED_EXIT_CODE
+    ! as its exit status, so that it fails; for local/SLURM/LSF it is launched directly
     ! via exec_cmdline with up to QSYS_SUBMISSION_RETRY_LIMIT retries on failure.
     subroutine submit_scripts( self )
         use simple_qsys_local, only: qsys_local
@@ -774,11 +608,6 @@ contains
         type(string) :: qsys_cmd, script_name
         integer      :: ipart, submission_exitstat, submission_retry
         logical      :: submit_or_not(self%fromto_part(1):self%fromto_part(2))
-        select type( pmyqsys => self%myqsys )
-            class is(qsys_coarray)
-                call submit_coarray_jobs(self)
-                return
-        end select
         ! Build a submission mask: mark each unsubmitted job that fits in available slots.
         submit_or_not = .false.
         do ipart = self%fromto_part(1), self%fromto_part(2)
@@ -802,7 +631,9 @@ contains
                     qsys_cmd = self%myqsys%submit_cmd()//' '//script_name%to_char()//' '//SUPPRESS_MSG//'&'
                 class is(qsys_persistent_worker)
                     ! Worker backend: enqueue and move to next partition without blocking.
-                    call self%dispatch_task_to_persistent_worker(simple_abspath(script_name), self%nthr_worker)
+                    if( .not. self%dispatch_task_to_persistent_worker(simple_abspath(script_name), self%nthr_worker) )then
+                        call write_refused_status(self%jobs_exit_code_fnames(ipart))
+                    endif
                     cycle
                 class DEFAULT
                     qsys_cmd = self%myqsys%submit_cmd()//' '//script_name%to_char()
@@ -822,13 +653,16 @@ contains
     end subroutine submit_scripts
 
     ! Submit a single pre-generated script by name.
-    ! For the persistent worker backend the script is enqueued and returns immediately.
+    ! For the persistent worker backend the script is enqueued and returns immediately; a script the
+    ! queue refuses gets JOB_REFUSED_EXIT_CODE in exit_code_fname, the exit status its caller polls,
+    ! and stops the master without one.
     ! For local/SLURM/LSF the submission command is run via exec_cmdline with up to
     ! QSYS_SUBMISSION_RETRY_LIMIT retries on failure.
-    subroutine submit_script( self, script_name )
+    subroutine submit_script( self, script_name, exit_code_fname )
         use simple_qsys_local, only: qsys_local
-        class(qsys_ctrl), intent(inout) :: self
-        class(string),    intent(in)    :: script_name ! path of the script to submit
+        class(qsys_ctrl),        intent(inout) :: self
+        class(string),           intent(in)    :: script_name     ! path of the script to submit
+        class(string), optional, intent(in)    :: exit_code_fname ! the exit status the caller polls
         type(string) :: cmd
         integer      :: submission_exitstat, submission_retry
         if( .not. file_exists(filepath(string(PATH_HERE), script_name)) ) &
@@ -836,10 +670,10 @@ contains
         select type( pmyqsys => self%myqsys )
             class is (qsys_local)
                 cmd = self%myqsys%submit_cmd()//' '//filepath(string(CWD_GLOB),script_name)//' '//SUPPRESS_MSG//'&'
-            class is (qsys_coarray)
-                THROW_HARD('coarray backend does not submit script files; use simple_private_exec --coarray dispatch')
             class is (qsys_persistent_worker)
-                call self%dispatch_task_to_persistent_worker(filepath(string(CWD_GLOB),script_name), self%nthr_worker)
+                if( self%dispatch_task_to_persistent_worker(filepath(string(CWD_GLOB),script_name), self%nthr_worker) ) return
+                if( .not. present(exit_code_fname) ) THROW_HARD('the persistent worker queue refused '//script_name%to_char())
+                call write_refused_status(exit_code_fname)
                 return
             class DEFAULT
                 cmd = self%myqsys%submit_cmd()//' '//filepath(string(CWD_GLOB),script_name)
@@ -857,23 +691,25 @@ contains
         THROW_HARD('qsys submission failed after multiple retries!')
     end subroutine submit_script
 
-    ! Enqueue a script as a normal-priority task on the shared persistent worker server.
+    ! Enqueue a script as a normal-priority task on the shared persistent worker server; .false. when no
+    ! server runs or its queue refuses the task, which then never runs.
     ! nthr is the number of thread slots required by the task.
-    ! If the server is not associated the task is silently dropped with a log warning.
-    subroutine dispatch_task_to_persistent_worker( self, script_path, nthr )
+    logical function dispatch_task_to_persistent_worker( self, script_path, nthr ) result( l_queued )
         class(qsys_ctrl), intent(inout) :: self
         type(string),     intent(in)    :: script_path ! absolute path of the script to enqueue
         integer,          intent(in)    :: nthr        ! thread slots required by this task
         type(qsys_persistent_worker_message_task) :: task_msg
+        l_queued = .false.
         if( .not. associated(persistent_worker%server) ) then
-            write(logfhandle,'(A)') '>>> QSYS_CTRL dispatch_task_to_persistent_worker: worker server not initialised; task ignored'
+            write(logfhandle,'(A)') '>>> QSYS_CTRL dispatch_task_to_persistent_worker: worker server not initialised; task refused'
             return
         end if
         call task_msg%new()
         task_msg%nthr        = nthr
         task_msg%script_path = script_path%to_char()
         task_msg%priority    = self%worker_priority
-        if( .not. persistent_worker%server%queue_task(task_msg, string('norm')) ) then
+        l_queued = persistent_worker%server%queue_task(task_msg, string('norm'))
+        if( .not. l_queued ) then
             if( self%worker_priority ) then
                 write(logfhandle,'(A,A)') '>>> QSYS_CTRL dispatch_task_to_persistent_worker: high-priority queue full; dropped job_id ', int2str(task_msg%job_id)
             else
@@ -882,7 +718,7 @@ contains
         end if
         call self%service_persistent_worker_warmup()
         call task_msg%kill
-    end subroutine dispatch_task_to_persistent_worker
+    end function dispatch_task_to_persistent_worker
 
     ! Claim warm-up requests from the persistent worker server and invoke
     ! the configured callback to relaunch those worker slots.
@@ -911,10 +747,6 @@ contains
         class(qsys_ctrl), intent(inout) :: self
         integer :: ipart, njobs_in_queue, exit_code
         logical :: err, l_lost
-        select type( pmyqsys => self%myqsys )
-            class is(qsys_coarray)
-                return
-        end select
         if( self%stream ) then
             do ipart = self%fromto_part(1), self%fromto_part(2)
                 if( self%jobs_done(ipart) ) cycle
@@ -945,17 +777,19 @@ contains
             do ipart = self%fromto_part(1), self%fromto_part(2)
                 ! Sentinel file present → job finished.
                 if( .not. self%jobs_done(ipart) ) self%jobs_done(ipart) = file_exists(self%jobs_done_fnames(ipart))
-                ! a submitted part without its sentinel fails on a non-zero exit status; one without an
-                ! exit status is checked for liveness, and one gone at two checks in a row gets
-                ! JOB_LOST_EXIT_CODE written
+                ! a part is done if and only if it declared itself finished (its sentinel). A submitted
+                ! part without it fails on any exit status, 0 included; one without an exit status is
+                ! checked for liveness, and one gone at two checks in a row gets JOB_LOST_EXIT_CODE written
                 if( self%jobs_submitted(ipart) .and. .not. self%jobs_done(ipart) .and. .not. self%jobs_failed(ipart) )then
                     if( .not. file_exists(self%jobs_exit_code_fnames(ipart)) )then
                         l_lost = check_job_lost(self%jobs_exit_code_fnames(ipart), self%jobs_last_check(ipart),&
                             &self%jobs_nmisses(ipart))
                     endif
                     if( file_exists(self%jobs_exit_code_fnames(ipart)) )then
-                        call read_exit_code(self%jobs_exit_code_fnames(ipart), exit_code, err)
-                        if( err .or. exit_code /= 0 ) self%jobs_failed(ipart) = .true.
+                        ! the part declares itself before its script writes the status: a second look at the
+                        ! sentinel tells a part that just finished from one that never declared itself
+                        self%jobs_done(ipart)   = file_exists(self%jobs_done_fnames(ipart))
+                        self%jobs_failed(ipart) = .not. self%jobs_done(ipart)
                     endif
                 endif
                 ! Completed jobs must also be marked submitted (in case of external injection).
@@ -986,34 +820,12 @@ contains
         call report_phase_completion(self, real(toc(t_phase)))
     end subroutine schedule_jobs
 
-    ! Submit the single array-job script and block until all array elements complete.
-    subroutine schedule_array_jobs( self )
-        class(qsys_ctrl), intent(inout) :: self
-        integer(timer_int_kind) :: t_phase
-        integer                 :: ipart
-        t_phase = tic()
-        do ipart = self%fromto_part(1), self%fromto_part(2)
-            call clear_job_status(self, ipart)
-        end do
-        self%jobs_submitted(:) = .true.
-        call self%submit_script(string(ARRAY_SCRIPT))
-        do
-            call self%update_queue
-            if( any(self%jobs_failed) ) call self%stop_on_failed_parts
-            if( all(self%jobs_done) ) exit
-            call poll_pause(self)
-        end do
-        call report_phase_completion(self, real(toc(t_phase)))
-    end subroutine schedule_array_jobs
-
-    ! the private command of part ipart for a lane of lane_nthr threads (0: as described) and GPU route lane_route
-    ! (blank: as described), from a copy of job_descr: the part's script would run the same command, byte for byte
-    ! when the lane's team is the described one
-    function assignment_line( self, job_descr, ipart, lane_nthr, lane_route, outfile_body, part_params ) result( line )
+    ! the private command of part ipart for a lane of lane_nthr threads (0: as described), from a copy of job_descr:
+    ! the part's script would run the same command, byte for byte when the lane's team is the described one
+    function assignment_line( self, job_descr, ipart, lane_nthr, outfile_body, part_params ) result( line )
         class(qsys_ctrl),        intent(in) :: self
         class(chash),            intent(in) :: job_descr
         integer,                 intent(in) :: ipart, lane_nthr
-        character(len=*),        intent(in) :: lane_route
         class(string), optional, intent(in) :: outfile_body
         class(chash),  optional, intent(in) :: part_params(:)
         type(chash)  :: descr
@@ -1028,14 +840,13 @@ contains
                 call descr%set('nthr', int2str(lane_nthr))
             endif
         endif
-        if( len_trim(lane_route) > 0 ) call descr%set('mlx', trim(lane_route))
         line = descr%chash2str()
         call descr%kill
     end function assignment_line
 
     ! runs the parts of this controller's range on the pool's lanes, one at a time each: every lane takes a part,
     ! then the next unstarted part goes to the first lane whose DONE arrives; a fresh pass identity per call. With a
-    ! planner's lanes only the admitted ones take parts, each with its lane's allocation record in its JOB.
+    ! planner's lanes only the admitted ones take parts, each with the run's allocation record in its JOB.
     ! ok is .false. (the pool stopped, failure saying which lane, part and log) on a lane's failure or a rejected
     ! part; one line sums up the lanes' busy fractions and the longest idle time after a lane's last part
     subroutine schedule_resident( self, pool, job_descr, ok, failure, outfile_body, part_params )
@@ -1095,6 +906,11 @@ contains
                     return
                 case( RESIDENT_EVENT_DONE )
                     ipart = done%get_part()
+                    if( done%get_status() == RESIDENT_JOB_UNDECLARED )then
+                        call fail('part '//int2str(ipart)//' on lane '//int2str(ilane)//' returned without declaring '//&
+                            &'itself finished; its output is in '//RESIDENT_PART_LOG_FBODY//int2str_pad(ipart, self%numlen)//'.log')
+                        return
+                    endif
                     if( done%get_status() /= RESIDENT_JOB_OK )then
                         call fail('lane '//int2str(ilane)//' rejected part '//int2str(ipart)//&
                             &': its command does not fit the private parser or the lane''s run directory')
@@ -1139,8 +955,7 @@ contains
             integer, intent(in) :: jlane, jpart
             type(string) :: line, log
             character(len=:), allocatable :: record
-            line = self%assignment_line(job_descr, jpart, pool%get_lane_nthr(jlane), pool%get_lane_route(jlane), outfile_body,&
-                &part_params)
+            line = self%assignment_line(job_descr, jpart, pool%get_nthr(), outfile_body, part_params)
             log  = filepath(string(CWD_GLOB), string(RESIDENT_PART_LOG_FBODY//int2str_pad(jpart, self%numlen)//'.log'))
             call del_file(log)
             self%res_parts(jpart)%lane    = jlane
@@ -1148,7 +963,7 @@ contains
             self%res_parts(jpart)%command = line
             self%res_parts(jpart)%t_sent  = monotonic_ns()
             record = ''
-            if( associated(self%lanes) ) record = self%lanes%lane_record(jlane)
+            if( associated(self%lanes) ) record = self%lanes%lane_record()
             l_sent = pool%dispatch(jlane, self%res_pass_id, jpart, log%to_char(), line%to_char(), seed_present, seed,&
                 &alloc=record)
             if( l_sent )then
@@ -1287,7 +1102,8 @@ contains
                 &self%script_names(ipart)%to_char()//')'
         end do
         msg = msg//'; the output of every part is in '//trim(CWD_GLOB)//'/'//SIMPLE_SUBPROC_OUT//&
-            &' (exit status '//int2str(JOB_LOST_EXIT_CODE)//': the part vanished without one)'
+            &' (exit status 0: the part ended without declaring itself finished; '//int2str(JOB_LOST_EXIT_CODE)//&
+            &': it vanished without one; '//int2str(JOB_REFUSED_EXIT_CODE)//': the queue refused it)'
         THROW_HARD(msg%to_char())
     end subroutine stop_on_failed_parts
 
@@ -1347,7 +1163,7 @@ contains
                         call simple_rmfile(self%jobs_exit_code_fnames(ipart)//JOB_INFO_EXT)
                         call self%generate_script_job(job_descr, q_descr, self%exec_binary, self%script_names(ipart), &
                             &exit_code_fname=self%jobs_exit_code_fnames(ipart))
-                        call self%submit_script(self%script_names(ipart))
+                        call self%submit_script(self%script_names(ipart), exit_code_fname=self%jobs_exit_code_fnames(ipart))
                     end if
                 end do
             end if
@@ -1547,7 +1363,7 @@ contains
         nullify(self%warmup_callback)
         ! Deallocate tracking arrays.
         deallocate(self%script_names, self%jobs_done, self%jobs_done_fnames, &
-                   self%jobs_exit_code_fnames, self%jobs_submitted, self%coarray_job_args)
+                   self%jobs_exit_code_fnames, self%jobs_submitted)
         if( allocated(self%jobs_last_check) ) deallocate(self%jobs_last_check)
         if( allocated(self%jobs_nmisses)    ) deallocate(self%jobs_nmisses)
         if( allocated(self%jobs_failed)     ) deallocate(self%jobs_failed)

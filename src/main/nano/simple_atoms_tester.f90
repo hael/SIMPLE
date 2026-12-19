@@ -277,9 +277,8 @@ contains
         call a%kill
     end subroutine test_anisou
 
-    ! three atoms 8 A apart on grid points of a 1 A map simulated from the model: map_validate of the
-    ! map against itself gives 1 for every atom; atom_validate correlates each atom's simulated density
-    ! with its window of the map, which holds that atom alone at the same place
+    ! three atoms 8 A apart on grid points of a 1 A map simulated from the model: atom_validate correlates
+    ! each atom's simulated density with its window of the map, which holds that atom alone at the same place
     subroutine test_validation()
         integer, parameter :: B3   = 32
         real,    parameter :: SMPD = 1.0
@@ -288,7 +287,6 @@ contains
         integer     :: i, nthr_saved
         integer     :: ldim_before(3)
         real        :: beta_min, beta_native(3), beta_fine(3), beta_full_oversampled(3), smpd_before
-        logical     :: ok
         write(*,'(A)') 'test_validation'
         call make_model(a)
         call a%set_coord(1, [ 8., 16., 16.])
@@ -305,12 +303,6 @@ contains
         !$ call omp_set_num_threads(nthr_saved)
         call assert_true(all(vol%get_rmat() == vol2%get_rmat()), 'convolve gives the same voxels with one or three threads')
         call assert_true(vol%get_rmat_at(17,17,17) > vol%get_rmat_at(13,17,17), 'convolve: density peaks at the atom')
-        call a%map_validate(vol, vol2)
-        ok = .true.
-        do i = 1,a%get_n()
-            if( abs(a%get_beta(i) - 1.) > 1.e-4 ) ok = .false.
-        end do
-        call assert_true(ok, 'map_validate of a map against itself scores every atom 1')
         call a%atom_validate(vol)
         beta_native = [(a%get_beta(i), i=1,a%get_n())]
         beta_min = minval(beta_native)
@@ -332,12 +324,6 @@ contains
         beta_full_oversampled = [(a%get_beta(i), i=1,a%get_n())]
         call assert_true(maxval(abs(beta_fine - beta_full_oversampled)) < 0.002, &
             &'atom_validate: local oversampling agrees with whole-volume Fourier oversampling')
-        call a%map_validate(vol, vol2, smpd_target=0.5)
-        ok = .true.
-        do i = 1,a%get_n()
-            if( abs(a%get_beta(i) - 1.) > 1.e-4 ) ok = .false.
-        enddo
-        call assert_true(ok, 'map_validate: identical maps remain identical after local oversampling')
         call a%set_coord(1, [ 8.25, 16.125, 15.75])
         call a%set_coord(2, [16.40, 16.300, 16.20])
         call a%set_coord(3, [23.60, 15.800, 16.35])

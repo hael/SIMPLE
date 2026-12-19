@@ -31,17 +31,15 @@ type :: histogram
     procedure          :: update
     ! Descriptors
     procedure          :: npeaks
-    procedure          :: find_hill, find_next_valley
+    procedure          :: find_next_valley
     procedure, private :: moments
     procedure          :: mean
     procedure          :: variance
     procedure          :: skew
     procedure          :: hmode
-    procedure          :: entropy
     ! Operations
     procedure          :: topdf
     procedure          :: smooth
-    procedure          :: plot
     ! Comparison
     procedure          :: TVD
     procedure          :: KLD
@@ -326,27 +324,6 @@ contains
         endif
     end function npeaks
 
-    integer function find_hill( self, npeak )
-        class(histogram), intent(in) :: self
-        integer,          intent(in) :: npeak ! Nth peak
-        real    :: prev_count
-        integer :: i, n
-        find_hill  = 0
-        n          = 0
-        prev_count = self%counts(1)
-        do i = 2,self%nbins-1
-            prev_count = min(prev_count,self%counts(i-1))
-            if( (self%counts(i) > prev_count) .and. (self%counts(i) > self%counts(i+1)) )then
-                n = n+1
-                if( n == npeak )then
-                    find_hill = i
-                    exit
-                endif
-                prev_count = self%counts(i)
-            endif
-        enddo   
-    end function find_hill
-
     pure integer function find_next_valley( self, bin )
         class(histogram), intent(in) :: self
         integer,          intent(in) :: bin
@@ -406,22 +383,6 @@ contains
         hmode = self%x(bin) + self%dx/2.
     end function hmode
 
-    pure real function entropy( self, bounded )
-        class(histogram),  intent(in) :: self
-        logical, optional, intent(in) :: bounded
-        real    :: p
-        integer :: i
-        entropy = 0.
-        do i =1,self%nbins
-            if( self%counts(i) < TINY ) cycle
-            p = min(1., max(TINY, self%counts(i)/self%ntot))
-            entropy = entropy - p * log(p) ! in nats
-        enddo
-        if( present(bounded) )then
-            if( bounded ) entropy = entropy / log(real(self%nbins))
-        endif
-    end function entropy
-
     ! Operations
 
     subroutine topdf( self )
@@ -465,51 +426,6 @@ contains
         self%counts = vec(1:self%nbins)
         self%ntot   = sum(self%counts)
     end subroutine smooth
-
-    subroutine plot( self, fname, abscissa )
-        use CPlot2D_wrapper_module
-        class(histogram),           intent(in) :: self
-        character(len=*),           intent(in) :: fname
-        character(len=*), optional, intent(in) :: abscissa
-        type(string)              :: title
-        type(CPlot2D_type)        :: fig
-        type(CDataSet_type)       :: dataSet
-        character(len=LONGSTRLEN) :: ps2pdf_cmd, fname_pdf, fname_eps
-        integer                   :: i,iostat
-        if( .not.self%exists ) THROW_HARD('Object not instantiated')
-        fname_eps  = trim(fname)//'.eps'
-        fname_pdf  = trim(fname)//'.pdf'
-        call CPlot2D__new(fig, trim(fname)//C_NULL_CHAR)
-        call CPlot2D__SetXAxisSize(fig, 400.d0)
-        call CPlot2D__SetYAxisSize(fig, 400.d0)
-        call CPlot2D__SetDrawLegend(fig, C_FALSE)
-        call CPlot2D__SetFlipY(fig, C_FALSE)
-        call CDataSet__new(dataSet)
-        call CDataSet__SetDrawMarker(dataSet, C_FALSE)
-        call CDataSet__SetDatasetColor(dataSet, 0.d0,0.d0,1.d0)
-        call CDataSet_addpoint(dataSet, self%x(1), 0.)
-        do i = 1,self%nbins
-            call CDataSet_addpoint(dataSet, self%x(i)+self%dx/2., self%counts(i))
-        end do
-        call CDataSet_addpoint(dataSet, self%x(self%nbins)+self%dx, 0.)
-        call CPlot2D__AddDataSet(fig, dataset)
-        call CDataSet__delete(dataset)
-        if( present(abscissa) )then
-            title = trim(abscissa)//C_NULL_CHAR
-        else
-            title = 'X'//C_NULL_CHAR
-        endif
-        call CPlot2D__SetXAxisTitle(fig, title%to_char())
-        title = 'Counts'//C_NULL_CHAR
-        call CPlot2D__SetYAxisTitle(fig, title%to_char())
-        call CPlot2D__OutputPostScriptPlot(fig, trim(fname_eps)//C_NULL_CHAR)
-        call CPlot2D__delete(fig)
-        ! conversion to PDF
-        ps2pdf_cmd = 'gs -q -sDEVICE=pdfwrite -dNOPAUSE -dBATCH -dSAFER -dDEVICEWIDTHPOINTS=600 -dDEVICEHEIGHTPOINTS=600 -sOutputFile='&
-            &//trim(fname_pdf)//' '//trim(fname_eps)
-        call exec_cmdline(ps2pdf_cmd, suppress_errors=.true., exitstat=iostat)
-        if( iostat == 0 ) call del_file(fname_eps)
-    end subroutine plot
     
     ! Comparison
 

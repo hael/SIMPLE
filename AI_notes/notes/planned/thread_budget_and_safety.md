@@ -137,7 +137,6 @@ share one padded image and race.
 | LSF | as SLURM | `-n N`, `span[hosts=1]`, memory, `-W` | the queue `cryoem_cpu` is hard-coded (`simple_qsys_lsf.f90`, about line 61); `-W` in the wrong format |
 | SGE | as SLURM | no CPU, memory or time request (the CPU key is not mapped, so its binding line is never written) | every part runs `nthr` threads on one slot |
 | persistent workers | as their base backend | one job per worker of `nthr` slots; tasks share the job's single memory request | the pool is 16 x 16 in stream; a task's slots are not checked against its own `nthr` |
-| coarray | the user's process, blocked on the launcher | nothing from a scheduler | no rule for images times `nthr` |
 
 Two further cluster risks:
 

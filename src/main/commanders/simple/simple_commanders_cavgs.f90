@@ -59,11 +59,6 @@ type, extends(commander_base) :: commander_map_cavgs_selection
     procedure :: execute      => exec_map_cavgs_selection
 end type commander_map_cavgs_selection
 
-type, extends(commander_base) :: commander_map_cavgs_states
-  contains
-    procedure :: execute      => exec_map_cavgs_states
-end type commander_map_cavgs_states
-
 type, extends(commander_base) :: commander_shape_rank_cavgs
   contains
     procedure :: execute      => exec_shape_rank_cavgs
@@ -1249,67 +1244,6 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_MAP_CAVGS_SELECTION NORMAL STOP ****')
     end subroutine exec_map_cavgs_selection
-
-    subroutine exec_map_cavgs_states( self, cline )
-        use simple_corrmat, only: calc_cartesian_corrmat
-        class(commander_map_cavgs_states), intent(inout) :: self
-        class(cmdline),                    intent(inout) :: cline ! command line input
-        type(image),  allocatable :: imgs_sel(:), imgs_all(:)
-        integer,      allocatable :: states(:)
-        real,         allocatable :: correlations(:,:)
-        type(string), allocatable :: stkfnames(:)
-        type(parameters) :: params
-        type(builder)    :: build
-        type(string)     :: cavgstk, fname
-        integer          :: iimg, isel, nall, nsel, loc(1), lfoo(3), s
-        real             :: smpd
-        call cline%set('dir_exec', 'state_mapping')
-        call cline%set('mkdir',    'yes')
-        call build%init_params_and_build_spproj(cline,params)
-        call read_filetable(params%stktab, stkfnames)
-        ! find number of original cavgs
-        if( .not. cline%defined('stk' ) )then
-            call build%spproj%get_cavgs_stk(cavgstk, nall, smpd)
-            params%stk = cavgstk
-        else
-            call find_ldim_nptcls(params%stk, lfoo, nall)
-        endif
-        ! read images
-        allocate(imgs_all(nall))
-        do iimg=1,nall
-            call imgs_all(iimg)%new([params%box,params%box,1], params%smpd)
-            call imgs_all(iimg)%read(params%stk, iimg)
-        end do
-        ! create the states array for mapping the selection
-        allocate(states(nall), source=0)
-        do s = 1,size(stkfnames)
-            ! find number of selected cavgs
-            fname = '../'//stkfnames(s)%to_char()
-            call find_ldim_nptcls(fname, lfoo, nsel)
-            ! read images
-            allocate(imgs_sel(nsel))
-            do isel=1,nsel
-                call imgs_sel(isel)%new([params%box,params%box,1], params%smpd)
-                call imgs_sel(isel)%read(fname, isel)
-            end do
-            call calc_cartesian_corrmat(imgs_sel, imgs_all, correlations)
-            do isel=1,nsel
-                loc = maxloc(correlations(isel,:))
-                states(loc(1)) = s
-            end do
-            ! destruct
-            do isel=1,nsel
-                call imgs_sel(isel)%kill
-            end do
-            deallocate(imgs_sel)
-        end do
-        ! communicate selection to project
-        call build%spproj%map_cavgs_selection(states)
-        ! this needs to be a full write as many segments are updated
-        call build%spproj%write
-        ! end gracefully
-        call simple_end('**** SIMPLE_MAP_CAVGS_SELECTION NORMAL STOP ****')
-    end subroutine exec_map_cavgs_states
 
     ! The class averages of the project matched against the state volumes vol1..volN
     ! (simple_cavgs_state_match): per class its best state, 3D pose, correlation and margin, written

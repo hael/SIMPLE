@@ -541,7 +541,7 @@ contains
         endif
         call cline%gen_job_descr(self%job_descr)
         call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, algnfbody=string(ALGN_FBODY), &
-            &array=L_USE_SLURM_ARR, extra_params=params)
+            &extra_params=params)
         call self%spproj%read(params%projfile)
         call self%spproj%merge_algndocs(params%nptcls, params%nparts, 'mic', ALGN_FBODY)
         call self%spproj%kill

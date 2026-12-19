@@ -302,9 +302,8 @@ contains
         if( sz_keys_req > 0 ) call self%check
     end subroutine parse_private
 
-    ! parse a serialized simple_private_exec command line.
-    ! Used by in-process coarray workers, where the private command is staged as
-    ! one chash2str() payload instead of being present in the process argv.
+    ! parse a serialized simple_private_exec command line: a resident lane receives the private command as one
+    ! chash2str() payload instead of the process argv
     subroutine parse_private_line( self, line )
         class(cmdline),   intent(inout) :: self
         character(len=*), intent(in)    :: line

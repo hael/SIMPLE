@@ -14,7 +14,8 @@ use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custo
     &mlx_slice, mlx_peak_memory, mlx_reset_peak_memory, mlx_cache_memory, MLX_DEVICES, MLX_DTYPES
 use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS, VIEW_NLANE, VIEW_NSOL
 use simple_gpu_array_device,       only: gpu_array
-use simple_gpu_array_mlx,          only: held_array, GPU_KERNEL_PLAIN
+use simple_gpu_array_mlx,          only: held_array
+use simple_gpu_kernel_text,        only: GPU_KERNEL_PLAIN
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_VOLUMES, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_FETCHED_VIEW_SUMS, &
     &GPU_START_DEVICE
@@ -32,23 +33,24 @@ integer,          parameter :: SOLVE_THREADS = 128              ! the threads of
 integer(int64),   parameter :: INDEX_MAX     = 4294967295_int64 ! the kernel indexes with 32 unsigned bits
 real(real32),     parameter :: TRIAL_TOL     = 1.e-4_real32
 character(len=1), parameter :: NL            = achar(10)
-! Metal's and CUDA's spellings: the shell ik and the entry e of a thread, rounding with halves away from zero (the
-! host's nint), a value held between two bounds (a NaN goes to a bound), the cosine and the sine
-character(len=*), parameter :: METAL_PREFIX = &
-    &'uint ik = thread_position_in_grid.x;'//NL// &
-    &'uint e = thread_position_in_grid.y;'//NL// &
+! Before the view's kernels: the shared plain form, and Metal's and CUDA's spellings of rounding with halves away
+! from zero (the host's nint), a value held between two bounds (a NaN goes to a bound), the cosine and the sine
+character(len=*), parameter :: VIEW_HEADER = GPU_KERNEL_PLAIN// &
+    &'#ifdef __METAL_VERSION__'//NL// &
     &'#define RNDF(x) metal::round(x)'//NL// &
     &'#define HOLDF(x, a, b) metal::fmin(metal::fmax(x, a), b)'//NL// &
     &'#define COSF(x) metal::cos(x)'//NL// &
-    &'#define SINF(x) metal::sin(x)'//NL
-character(len=*), parameter :: CUDA_PREFIX = &
-    &'typedef unsigned int uint;'//NL// &
-    &'uint ik = blockIdx.x * blockDim.x + threadIdx.x;'//NL// &
-    &'uint e = blockIdx.y * blockDim.y + threadIdx.y;'//NL// &
+    &'#define SINF(x) metal::sin(x)'//NL// &
+    &'#else'//NL// &
     &'#define RNDF(x) roundf(x)'//NL// &
     &'#define HOLDF(x, a, b) fminf(fmaxf(x, a), b)'//NL// &
     &'#define COSF(x) cosf(x)'//NL// &
-    &'#define SINF(x) sinf(x)'//NL
+    &'#define SINF(x) sinf(x)'//NL// &
+    &'#endif'//NL
+! the shell ik and the entry e of a thread of the cost's sums
+character(len=*), parameter :: THREAD_PLACE = &
+    &'uint ik = thread_position_in_grid.x;'//NL// &
+    &'uint e = thread_position_in_grid.y;'//NL
 ! The buffers, indexed as the host's arrays in column order from zero: cube (2, lw+1, 2lw+1, 2lw+1, nrefs) the
 ! references' real and imaginary parts, ptcl (2, pftsz, nk, n) and ctf (pftsz, nk, n) the particles, ring
 ! (2, pftsz), geom (19, tile) and idx (2, tile) the entries, par the first shell, the lattice's points a unit, lw,
@@ -194,18 +196,6 @@ character(len=*), parameter :: KERNEL_BODY = VIEW_PARAMS// &
 ! (15), the damping and its multiplier, the rejections in a row, the iterations, the accepted steps, whether a
 ! step met the box, the phase, the predicted reduction, the cost it is measured from, the evaluations, the
 ! start's cost, the status, whether the start was evaluated
-character(len=*), parameter :: SOLVE_HEADER = GPU_KERNEL_PLAIN// &
-    &'#ifdef __METAL_VERSION__'//NL// &
-    &'#define RNDF(x) metal::round(x)'//NL// &
-    &'#define HOLDF(x, a, b) metal::fmin(metal::fmax(x, a), b)'//NL// &
-    &'#define COSF(x) metal::cos(x)'//NL// &
-    &'#define SINF(x) metal::sin(x)'//NL// &
-    &'#else'//NL// &
-    &'#define RNDF(x) roundf(x)'//NL// &
-    &'#define HOLDF(x, a, b) fminf(fmaxf(x, a), b)'//NL// &
-    &'#define COSF(x) cosf(x)'//NL// &
-    &'#define SINF(x) sinf(x)'//NL// &
-    &'#endif'//NL
 character(len=*), parameter :: SOLVE_BODY = &
     &'const int NS = 44, NL = 31;'//NL// &
     &VIEW_PARAMS// &
@@ -478,7 +468,6 @@ type, extends(pftc_view_device) :: pftc_view_device_mlx
     procedure :: load_ptcls
     procedure          :: load_held
     procedure, private :: loaded_batch
-    procedure :: capacity
     procedure :: eval
     procedure :: solve
     procedure :: describe
@@ -812,8 +801,9 @@ contains
             call self%kernel%kill()
             self%kernel_shape  = 0
             spec%name          = 'simple_view_cost_sums'
-            spec%source        = METAL_PREFIX//KERNEL_BODY
-            spec%cuda_source   = CUDA_PREFIX//KERNEL_BODY
+            spec%source        = THREAD_PLACE//KERNEL_BODY
+            spec%cuda_source   = THREAD_PLACE//KERNEL_BODY
+            spec%header        = VIEW_HEADER
             spec%input_names   = [character(len=4) :: 'cube', 'ptcl', 'ctf', 'ring', 'geom', 'idx', 'par']
             spec%output_names  = [character(len=4) :: 'sums']
             spec%grid          = [nk, tile, 1]
@@ -833,7 +823,7 @@ contains
             spec%name               = 'simple_view_solve'
             spec%source             = SOLVE_BODY
             spec%cuda_source        = SOLVE_BODY
-            spec%header             = SOLVE_HEADER
+            spec%header             = VIEW_HEADER
             spec%input_names        = [character(len=5) :: 'cube', 'ptcl', 'ctf', 'ring', 'geom', 'idx', 'par', 'state', 'lane', 'wk']
             spec%output_names       = [character(len=2) :: 'so']
             spec%grid               = [SOLVE_THREADS * tile, 1, 1]
@@ -857,11 +847,6 @@ contains
         self%tile = tile
         status    = 0
     end subroutine loaded_batch
-
-    integer function capacity( self )
-        class(pftc_view_device_mlx), intent(in) :: self
-        capacity = max(1, self%tile)
-    end function capacity
 
     subroutine eval( self, n, slots, refs, geom, sums, status, message )
         class(pftc_view_device_mlx),   intent(inout) :: self

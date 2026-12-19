@@ -10,8 +10,7 @@
 #   - SIMPLE_MLXF_SOURCE_DIR names a local checkout instead, built as it is, uncommitted edits included
 #     (cmake -S . -B build -DSIMPLE_MLXF_SOURCE_DIR=$HOME/src/mlx-fortran, once per build tree).
 # The library's build tree and prefix lie in the cache, keyed by system, Fortran compiler and source, so that a
-# second build tree of SIMPLE can reuse them. USE_COARRAYS adds a sibling build with -fcoarray=lib.
-# Each build installs its own Fortran modules and archive. Both use the same mlx-c package.
+# second build tree of SIMPLE can reuse them.
 # Every make refreshes the library from its source before SIMPLE's own files compile.
 #
 # mlx-c is the library's to find (mlx-fortran's cmake/Dependencies.cmake): on a Mac, Homebrew's (decision 12);
@@ -262,10 +261,8 @@ if(NOT _simple_mlxf_jobs OR _simple_mlxf_jobs LESS 1)
     set(_simple_mlxf_jobs 2)
 endif()
 
-# Configure and install one variant, then register its build-time refresh target.
-# The ordinary build selects mlx-c. A second variant can reuse that exact package.
+# Configure and install the library, then register its build-time refresh target.
 function(simple_mlxf_install refresh_target cache_root)
-    cmake_parse_arguments(PARSE_ARGV 2 variant "" "REUSE_MLXC_DIR" "CMAKE_ARGS")
     set(_simple_mlxf_build "${cache_root}/build")
     set(_simple_mlxf_logs "${cache_root}/logs")
     set(_simple_mlxf_prefix "${cache_root}/install")
@@ -281,18 +278,6 @@ function(simple_mlxf_install refresh_target cache_root)
         # Homebrew's mlx-c (decision 12); a Mac without it stops with the banner instead of building MLX
         list(APPEND _simple_mlxf_args -DMLXF_BUILD_MLX=OFF)
     endif()
-    if(variant_REUSE_MLXC_DIR)
-        list(APPEND _simple_mlxf_args "-DMLXC_DIR:PATH=${variant_REUSE_MLXC_DIR}")
-        if(NOT _simple_mlxf_named_prefix)
-            # MLXC_ROOT is the install prefix. MLXC_DIR is three levels below it, e.g. <prefix>/share/cmake/MLXC.
-            get_filename_component(_mlxc_prefix "${variant_REUSE_MLXC_DIR}/../../.." ABSOLUTE)
-            list(APPEND _simple_mlxf_args "-DMLXC_ROOT:PATH=${_mlxc_prefix}")
-        endif()
-        if(NOT APPLE)
-            list(APPEND _simple_mlxf_args -DMLXF_BUILD_MLX=OFF)
-        endif()
-    endif()
-    list(APPEND _simple_mlxf_args ${variant_CMAKE_ARGS})
     string(JOIN " " _simple_mlxf_recipe "source=${_simple_mlxf_source}" ${_simple_mlxf_args})
     set(_simple_mlxf_stamp "${cache_root}/simple-mlxf-recipe.txt")
     set(_simple_mlxf_current FALSE)
@@ -316,10 +301,6 @@ function(simple_mlxf_install refresh_target cache_root)
     # Keep the parent and child on the same mlx-c when a build switches prefixes.
     load_cache("${_simple_mlxf_build}" READ_WITH_PREFIX _simple_mlxf_cached_ MLXC_DIR)
     if(_simple_mlxf_cached_MLXC_DIR)
-        if(variant_REUSE_MLXC_DIR AND NOT _simple_mlxf_cached_MLXC_DIR STREQUAL variant_REUSE_MLXC_DIR)
-            simple_mlxf_stop("the coarray and ordinary builds found different mlx-c packages"
-                "  Expected ${variant_REUSE_MLXC_DIR}; found ${_simple_mlxf_cached_MLXC_DIR}.")
-        endif()
         set(MLXC_DIR "${_simple_mlxf_cached_MLXC_DIR}")
         set(MLXC_DIR "${MLXC_DIR}" PARENT_SCOPE)
         if(_simple_mlxf_named_prefix)
@@ -352,7 +333,7 @@ function(simple_mlxf_install refresh_target cache_root)
         VERBATIM)
 endfunction()
 
-# Every MLX-enabled build exposes the ordinary package as mlxf::mlxf.
+# Every MLX-enabled build exposes the package as mlxf::mlxf.
 simple_mlxf_install(simple_mlxf_refresh "${_simple_mlxf_root}")
 
 # the package of that prefix and no other: it brings mlx-c, OpenMP and, with a CUDA MLX, what the toolkit needs
@@ -403,51 +384,4 @@ endif()
 
 add_dependencies(mlxf::mlxf simple_mlxf_refresh)
 
-if(USE_COARRAYS)
-    # The child CMake project runs its own Fortran compiler and OpenMP link checks.
-    # Give those checks the runtime in link order so static libcaf can resolve MPI and pthread.
-    set(_coarray_link_flags "${MPI_Fortran_LINK_FLAGS}")
-    foreach(_lib IN ITEMS "${Coarray_CAF_LIBRARY}" ${MPI_Fortran_LIBRARIES})
-        string(APPEND _coarray_link_flags " \"${_lib}\"")
-    endforeach()
-    string(APPEND _coarray_link_flags " ${CMAKE_THREAD_LIBS_INIT}")
-    string(STRIP "${_coarray_link_flags}" _coarray_link_flags)
-
-    # GNU writes different derived-type metadata with -fcoarray=lib. Give each runtime
-    # its own Fortran modules and archive, including when switching MPI installations.
-    string(SHA256 _coarray_key "${CMAKE_Fortran_COMPILER}|${MPI_Fortran_COMPILER}|${_coarray_link_flags}|${MLXC_DIR}")
-    string(SUBSTRING "${_coarray_key}" 0 16 _coarray_key)
-    set(_coarray_root "${_simple_mlxf_root}-coarray-${_coarray_key}")
-    set(_coarray_prefix "${_coarray_root}/install")
-    simple_mlxf_install(simple_mlxf_coarray_refresh "${_coarray_root}"
-        REUSE_MLXC_DIR "${MLXC_DIR}"
-        CMAKE_ARGS
-            -DCMAKE_Fortran_FLAGS=-fcoarray=lib
-            "-DCMAKE_Fortran_STANDARD_LIBRARIES:STRING=${_coarray_link_flags}"
-            -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_Fortran_STANDARD_LIBRARIES)
-
-    # Both installations export the name mlxf::mlxf. Mirror the installed package
-    # interface, substituting the coarray prefix for its module path and archive.
-    get_target_property(_mlxf_archive mlxf::mlxf IMPORTED_LOCATION_RELEASE)
-    get_target_property(_mlxf_modules mlxf::mlxf INTERFACE_INCLUDE_DIRECTORIES)
-    get_target_property(_mlxf_links mlxf::mlxf INTERFACE_LINK_LIBRARIES)
-    file(RELATIVE_PATH _archive_in_prefix "${_simple_mlxf_prefix}" "${_mlxf_archive}")
-    string(REPLACE "${_simple_mlxf_prefix}/" "${_coarray_prefix}/" _coarray_modules "${_mlxf_modules}")
-    add_library(simple_mlxf_coarray STATIC IMPORTED)
-    set_target_properties(simple_mlxf_coarray PROPERTIES
-        IMPORTED_LOCATION "${_coarray_prefix}/${_archive_in_prefix}"
-        INTERFACE_INCLUDE_DIRECTORIES "${_coarray_modules}"
-        INTERFACE_LINK_LIBRARIES "${_mlxf_links};Coarray::Coarray")
-    add_dependencies(simple_mlxf_coarray simple_mlxf_coarray_refresh)
-
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT _simple_mlxf_named_prefix)
-        file(REAL_PATH "${_simple_mlxf_deps}" _mlxf_deps_real)
-        file(REAL_PATH "${MLXC_DIR}" _mlxc_dir_real)
-        cmake_path(IS_PREFIX _mlxf_deps_real "${_mlxc_dir_real}" _mlxf_owns_mlxc)
-        if(_mlxf_owns_mlxc)
-            # The ordinary refresh may replace this shared MLX/mlx-c installation.
-            add_dependencies(simple_mlxf_coarray_refresh simple_mlxf_refresh)
-        endif()
-    endif()
-endif()
 add_compile_definitions(USE_MLX)

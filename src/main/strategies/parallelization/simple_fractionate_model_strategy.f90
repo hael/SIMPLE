@@ -584,7 +584,7 @@ contains
         enddo
         ! schedule & run
         call self%qenv%gen_scripts_and_schedule_jobs( self%job_descr, algnfbody=string(ALGN_FBODY), &
-            &part_params=self%part_params, array=L_USE_SLURM_ARR, extra_params=params)
+            &part_params=self%part_params, extra_params=params)
         call assemble_motion_fractions(self, params, frame_projects, frame_ranges)
         if( self%spproj%os_ptcl2D%get_noris() > 0 )then
             if( params%oritype == 'ptcl2D' )then

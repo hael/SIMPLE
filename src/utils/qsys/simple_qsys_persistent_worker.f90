@@ -30,7 +30,6 @@ type, extends(qsys_base) :: qsys_persistent_worker
     procedure :: new               => new_worker_env
     procedure :: submit_cmd        => get_worker_submit_cmd
     procedure :: write_instr       => write_worker_header
-    procedure :: write_array_instr => write_worker_array_header
     procedure :: kill              => kill_worker_env
 end type qsys_persistent_worker
 
@@ -93,43 +92,6 @@ contains
             write(logfhandle,'(a)') '#WRITTEN FOR EXECUTION BY SIMPLE_WORKER'
         end if
     end subroutine write_worker_header
-
-    ! Write per-array-job script header lines (qsys_base interface requirement).
-    ! The implementation is identical to write_worker_header; array-specific
-    ! parameters parts_fromto and nactive are required by the base
-    ! interface but are not used by this backend.
-    subroutine write_worker_array_header( self, q_descr, parts_fromto, fhandle, nactive )
-        class(qsys_persistent_worker), intent(in) :: self
-        class(chash),                  intent(in) :: q_descr
-        integer,                       intent(in) :: parts_fromto(2) ! reserved: array partition range
-        integer, optional,             intent(in) :: fhandle
-        integer, optional,             intent(in) :: nactive         ! reserved: active array element count
-        type(string) :: key, sbatch_cmd, sbatch_val
-        integer      :: i, which
-        logical      :: write2file
-        write2file = present(fhandle)
-        do i = 1, q_descr%size_of()
-            key   = q_descr%get_key(i)
-            which = self%env%lookup(key%to_char())
-            if( which > 0 ) then
-                sbatch_cmd = self%env%get(which)
-                sbatch_val = q_descr%get(i)
-                if( write2file ) then
-                    write(fhandle,   '(a)') sbatch_cmd%to_char() // '=' // sbatch_val%to_char()
-                else
-                    write(logfhandle,'(a)') sbatch_cmd%to_char() // '=' // sbatch_val%to_char()
-                end if
-                call sbatch_cmd%kill()
-                call sbatch_val%kill()
-            end if
-            call key%kill()
-        end do
-        if( write2file ) then
-            write(fhandle,   '(a)') '#WRITTEN FOR EXECUTION BY SIMPLE_WORKER'
-        else
-            write(logfhandle,'(a)') '#WRITTEN FOR EXECUTION BY SIMPLE_WORKER'
-        end if
-    end subroutine write_worker_array_header
 
     ! Destructor: release the environment key-value store.
     ! persistent_worker%server belongs to simple_qsys_env; do not tear it down here.

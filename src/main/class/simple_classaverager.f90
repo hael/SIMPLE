@@ -62,7 +62,7 @@ type :: stack
     procedure          :: new_stack
     procedure          :: zero, zero_slice
     procedure          :: write, read_cmat
-    procedure          :: write_cmat_debug, write_ctfsq_debug
+    procedure          :: write_ctfsq_debug
     procedure          :: write_ctfsq, read_ctfsq
     procedure, private :: calc_cavgs_stats
     procedure, private :: quadrant_swap
@@ -166,11 +166,6 @@ interface
         class(string), intent(in)    :: fname
         logical,       intent(in)    :: ft
     end subroutine
-
-    module subroutine write_cmat_debug( self, fname )
-        class(stack),  intent(inout) :: self
-        class(string), intent(in)    :: fname
-    end subroutine write_cmat_debug
 
     module subroutine write_ctfsq_debug( self, fname )
         class(stack),  intent(inout) :: self

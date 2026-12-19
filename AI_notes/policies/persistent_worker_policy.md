@@ -226,16 +226,22 @@ When the active qsys object is `qsys_persistent_worker`,
 `qsys_persistent_worker_message_task`, fills `nthr` and `script_path`, sets
 `priority` from `worker_priority`, and queues the task.
 
-If the worker server is missing or the queue is full, the current dispatch path
-logs the failure. It does not currently propagate enqueue failure back to the
-scheduler as a failed submission.
+If the worker server is missing or its queue refuses the task, the dispatch
+returns `.false.` and the master writes `JOB_REFUSED_EXIT_CODE` (253) as the
+part's exit status (`write_refused_status`): the part fails at the next poll and
+the stage stops on it like any failed part. A single script submitted without an
+exit-status file stops the master at once.
 
 The existing scheduler remains the source of truth for completion, from the
-files each generated script writes:
+files each generated script writes. A part is done if and only if it declared
+itself finished (`qsys_declare_part_finished`):
 
-- batch scheduling watches `JOB_FINISHED*`; a non-zero `EXIT_CODE_JOB_*` status
-  of a submitted part without its sentinel marks the part failed and the stage
-  stops
+- batch scheduling watches `JOB_FINISHED*`; a submitted part with an
+  `EXIT_CODE_JOB_*` status and no sentinel has failed, whatever the status
+  (0 included), and the stage stops
+- a part on a resident lane of the local queue declares itself to its lane, and
+  a part that returns without the declaration is answered DONE with
+  `RESIDENT_JOB_UNDECLARED`: the pass fails, naming the part and its log
 - streaming scheduling watches `EXIT_CODE_JOB_*` and done/fail stacks
 - a part without an exit status is checked for liveness every `JOB_LIVENESS_S`
   (300 s); one found gone at two checks in a row gets `JOB_LOST_EXIT_CODE` (254)

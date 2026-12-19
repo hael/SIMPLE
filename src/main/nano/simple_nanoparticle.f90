@@ -244,7 +244,6 @@ type :: nanoparticle
     ! utils
     procedure, private :: atominfo2centers
     procedure, private :: atominfo2centers_A
-    procedure, private :: center_on_atom
     procedure          :: update_ncc
     ! atomic position determination
     procedure          :: conv_denoise
@@ -275,7 +274,6 @@ type :: nanoparticle
     procedure, private :: write_centers_2
     generic            :: write_centers => write_centers_1, write_centers_2
     procedure          :: write_centers_aniso
-    procedure          :: write_individual_atoms
     procedure          :: write_csv_files
     procedure, private :: write_atominfo
     procedure, private :: write_np_stats
@@ -552,34 +550,6 @@ contains
             enddo
         endif
     end function atominfo2centers_A
-
-    ! Translate the identified atomic positions so that the center of mass
-    ! of the nanoparticle coincides with its closest atom
-    subroutine center_on_atom( self, pdbfile_in, pdbfile_out )
-        class(nanoparticle), intent(inout) :: self
-        class(string),       intent(in)    :: pdbfile_in
-        class(string),       intent(inout) :: pdbfile_out
-        type(atoms) :: atom_centers
-        real        :: m(3), vec(3), d, d_before
-        integer     :: i
-        call atom_centers%new(pdbfile_in)
-        m(:)     = self%masscen()
-        d_before = huge(d_before)
-        vec      = 0.
-        do i = 1, self%n_cc
-            d = euclid(m,self%atominfo(i)%center(:))
-            if( d < d_before )then
-                vec(:)   = m(:) - self%atominfo(i)%center(:)
-                d_before = d
-            endif
-        enddo
-        do i = 1, self%n_cc
-            self%atominfo(i)%center(:) = self%atominfo(i)%center(:) + vec
-            call atom_centers%set_coord(i,(self%atominfo(i)%center(:)-1.)*self%smpd)
-        enddo
-        call atom_centers%writePDB(pdbfile_out)
-        call atom_centers%kill
-    end subroutine center_on_atom
 
     subroutine update_ncc( self, img_cc )
         class(nanoparticle),       intent(inout) :: self
@@ -2744,27 +2714,6 @@ contains
         enddo
         call centers_pdb%writepdb_aniso(fname, aniso)
     end subroutine write_centers_aniso
-
-    subroutine write_individual_atoms( self )
-        class(nanoparticle), intent(inout) :: self
-        integer, allocatable :: imat(:,:,:), imat_atom(:,:,:)
-        type(image_bin) :: img_atom
-        integer         :: i
-        call img_atom%copy_bimg(self%img_cc)
-        allocate(imat_atom(self%ldim(1),self%ldim(2),self%ldim(3)), source = 0)
-        call img_atom%get_imat(imat)
-        do i = 1, maxval(imat)
-            where(imat == i)
-                imat_atom = 1
-            elsewhere
-                imat_atom = 0
-            endwhere
-            call img_atom%set_imat(imat_atom)
-            call img_atom%write_bimg(string('Atom'//int2str(i)//'.mrc'))
-        enddo
-        deallocate(imat,imat_atom)
-        call img_atom%kill_bimg
-    end subroutine write_individual_atoms
 
     subroutine write_csv_files( self )
         class(nanoparticle), intent(in) :: self

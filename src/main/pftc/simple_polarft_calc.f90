@@ -12,6 +12,7 @@ public :: polarft_calc
 public :: vol_pad2ref_pfts_opt
 public :: shift_ptcl2ref, shift_ref2ptcl, shiftmap_work_bytes, polarft_refs_bytes
 public :: match_screen_shell, hex_shift_count, hex_shift_lattice, match_shift_lattices, match_work_bytes
+public :: match_resident_bytes
 public :: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS
 public :: PFTC_BLOCK_NB, PFTC_BLOCK_NR
 public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_polarft_shiftrows_tests
@@ -245,6 +246,9 @@ type :: polarft_calc
     class(gpu_array),              pointer     :: held_pft => null(), held_ctf => null()
     integer                                    :: held_nk               = 0
     logical                                    :: l_ptcls_held          = .false.
+    ! the largest batch a pass will hold on a device, for the matching device's load (expect_held)
+    integer(int64)                             :: match_held_bytes      = 0_int64
+    integer                                    :: match_nheld           = 0
     integer(int64)                             :: ref_gen               = 0_int64 ! counts memoize_refs: the references' generation
     integer(int64)                             :: ref_life              = 0_int64 ! counts memoize_refs across kill too: a loaded match's stamp
     logical                                    :: benchmark_measure_fft = .false. ! measured FFTW plans under a fixed seed (benchmarks)
@@ -256,7 +260,6 @@ type :: polarft_calc
     ! ===== MATCH (the device's match of a batch): simple_polarft_match.f90
     procedure          :: adopt_matcher
     procedure          :: drop_matcher
-    procedure          :: on_matcher
     procedure          :: describe_matcher
     procedure          :: load_matcher
     procedure          :: match_lattice
@@ -264,6 +267,7 @@ type :: polarft_calc
     procedure          :: match
     procedure          :: match_hold
     procedure          :: match_residuals
+    procedure          :: expect_held
     procedure          :: match_has_ref
     procedure          :: set_ptcls_held
     procedure          :: ptcls_held
@@ -274,12 +278,8 @@ type :: polarft_calc
     procedure, private :: set_ptcl_ctfmat ! test hook
     procedure          :: polarize_ref_pft
     procedure          :: polarize_ptcl_pft
-    procedure          :: set_ref_fcomp
-    procedure          :: set_ptcl_fcomp
     procedure          :: cp_even2odd_ref
-    procedure          :: cp_odd2even_ref
     procedure          :: cp_even_ref2ptcl
-    procedure          :: cp_refs
     procedure          :: set_eo
     procedure          :: set_rnd_scope
     procedure          :: assign_sigma2_noise
@@ -294,7 +294,6 @@ type :: polarft_calc
     procedure          :: get_pftsz
     procedure          :: get_rot
     procedure          :: get_roind
-    procedure          :: get_roind_fast
     procedure          :: get_dang
     procedure          :: get_coord
     procedure          :: get_polar_coords
@@ -302,7 +301,6 @@ type :: polarft_calc
     procedure          :: get_ptcl_pft
     procedure          :: get_ptcl_ctfmat
     procedure          :: get_sigma2_weights
-    procedure          :: get_ptcl_line
     procedure          :: get_nrefs
     procedure          :: exists
     procedure          :: ptcl_iseven
@@ -319,8 +317,6 @@ type :: polarft_calc
     procedure          :: shift_ptcl
     procedure, private :: mirror_ref_pft_by_pft, mirror_ref_pft_by_ind
     procedure, private :: rotate_ref_8
-    procedure, private :: rotate_ptcl
-    procedure, private :: rotate_ctf
     ! ===== MEMO: simple_polarft_memo.f90
     procedure          :: memoize_sqsum_ptcl
     procedure          :: memoize_sigma2_weights
@@ -371,7 +367,6 @@ type :: polarft_calc
     procedure, private :: gen_euclid_grad_for_rot_8
     procedure          :: gen_sigma_contrib
     procedure          :: gen_sigma_contrib_sect
-    procedure          :: gen_many_objfun_vals
     procedure          :: gen_many_euclids
     ! ===== BLOCK: simple_polarft_block.f90
     procedure          :: score_block_posterior
@@ -401,7 +396,6 @@ type :: polarft_calc
     procedure          :: shiftrows_agreement
     procedure          :: get_shiftrows_profile
     ! ===== I/O: simple_polarft_ops_io.f90
-    procedure          :: write_ptcl_pft_range
     procedure          :: write_ref_pfts
     procedure          :: read_ref_pfts
 end type polarft_calc
@@ -463,32 +457,10 @@ interface
         logical,             intent(in)    :: oversamp
     end subroutine polarize_ptcl_pft
 
-    module pure subroutine set_ref_fcomp(self, iref, irot, k, comp, iseven)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iref, irot, k
-        complex(sp),         intent(in)    :: comp
-        logical,             intent(in)    :: iseven
-    end subroutine set_ref_fcomp
-
-    module subroutine set_ptcl_fcomp(self, iptcl, irot, k, comp)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iptcl, irot, k
-        complex(sp),         intent(in)    :: comp
-    end subroutine set_ptcl_fcomp
-
     module subroutine cp_even2odd_ref(self, iref)
         class(polarft_calc), intent(inout) :: self
         integer,             intent(in)    :: iref
     end subroutine cp_even2odd_ref
-
-    module subroutine cp_odd2even_ref(self, iref)
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: iref
-    end subroutine cp_odd2even_ref
-
-    module subroutine cp_refs(self, self2)
-        class(polarft_calc), intent(inout) :: self, self2
-    end subroutine cp_refs
 
     module subroutine cp_even_ref2ptcl(self, iref, iptcl)
         class(polarft_calc), intent(inout) :: self
@@ -595,11 +567,6 @@ interface
         integer :: ind
     end function get_roind
 
-    module pure integer function get_roind_fast(self, psi)
-        class(polarft_calc), intent(in) :: self
-        real,                intent(in) :: psi
-    end function get_roind_fast
-
     module pure real function get_dang(self)
         class(polarft_calc), intent(in) :: self
     end function get_dang
@@ -639,12 +606,6 @@ interface
         class(polarft_calc),   intent(in)  :: self
         real(sp), allocatable, intent(out) :: wk(:,:)
     end subroutine get_sigma2_weights
-
-    module subroutine get_ptcl_line(self, iptcl, irot, line)
-        class(polarft_calc), intent(in)    :: self
-        integer,             intent(in)    :: iptcl, irot
-        complex(sp),         intent(inout) :: line(self%kfromto(1):self%kfromto(2))
-    end subroutine get_ptcl_line
 
     module pure integer function get_nrefs(self)
         class(polarft_calc), intent(in) :: self
@@ -738,18 +699,6 @@ interface
         integer,             intent(in)  :: irot
         complex(dp),         intent(out) :: pft_rot(self%pftsz,self%kfromto(1):self%kfromto(2))
     end subroutine rotate_ref_8
-
-    module subroutine rotate_ptcl(self, i, irot, pft_rot)
-        class(polarft_calc), intent(in)  :: self
-        integer,             intent(in)  :: i, irot
-        complex(sp),         intent(out) :: pft_rot(self%pftsz,self%kfromto(1):self%interpklim)
-    end subroutine rotate_ptcl
-
-    module subroutine rotate_ctf(self, i, irot, ctf_rot)
-        class(polarft_calc), intent(in)  :: self
-        integer,             intent(in)  :: i, irot
-        real(sp),            intent(out) :: ctf_rot(self%pftsz,self%kfromto(1):self%interpklim)
-    end subroutine rotate_ctf
 
     ! ===== MEMO  =====
 
@@ -1172,14 +1121,6 @@ interface
         real(sp),                    intent(out)   :: sigma_contrib(self%kfromto(1):self%kfromto(2))
     end subroutine gen_sigma_contrib_sect
 
-    module subroutine gen_many_objfun_vals( self, nr, irefs, iptcl, shift )
-        class(polarft_calc), intent(inout) :: self
-        integer,             intent(in)    :: nr
-        integer,             intent(in)    :: irefs(nr)
-        integer,             intent(in)    :: iptcl
-        real(sp),            intent(in)    :: shift(2)
-    end subroutine gen_many_objfun_vals
-
     module subroutine gen_many_euclids( self, nr, irefs, iptcl, shift )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: nr
@@ -1366,13 +1307,6 @@ interface
 
     ! ===== I/O: simple_polarft_ops_io.f90
 
-    module subroutine write_ptcl_pft_range( self, fname, nptcls_total, iwrite_from, iwrite_to )
-        class(polarft_calc), intent(in) :: self
-        class(string),       intent(in) :: fname
-        integer,             intent(in) :: nptcls_total
-        integer,             intent(in) :: iwrite_from, iwrite_to
-    end subroutine write_ptcl_pft_range
-
     module subroutine write_ref_pfts( self, fname, iseven )
         class(polarft_calc), intent(in) :: self
         class(string),       intent(in) :: fname
@@ -1396,10 +1330,6 @@ interface
     module subroutine drop_matcher( self )
         class(polarft_calc), intent(inout) :: self
     end subroutine drop_matcher
-
-    module logical function on_matcher( self )
-        class(polarft_calc), intent(in) :: self
-    end function on_matcher
 
     module function describe_matcher( self ) result( line )
         class(polarft_calc), intent(in) :: self
@@ -1438,6 +1368,12 @@ interface
         integer,                       intent(in)    :: n, iptcls(n)
         class(gpu_array), allocatable, intent(inout) :: pft, ctf
     end subroutine match_hold
+
+    module subroutine expect_held( self, nheld, held_bytes )
+        class(polarft_calc), intent(inout) :: self
+        integer,             intent(in)    :: nheld
+        integer(int64),      intent(in)    :: held_bytes
+    end subroutine expect_held
 
     module subroutine set_ptcls_held( self, n, iptcls, powers, pft, ctf, nkh )
         class(polarft_calc),      intent(inout) :: self
@@ -1497,6 +1433,13 @@ interface
         real,    intent(in) :: msk_crop, trs, radius_disk
         integer(int64) :: nbytes
     end function match_work_bytes
+
+    pure module function match_resident_bytes( pftsz, kfromto, box, box_crop, msk_crop, trs, radius_disk, nspace, nstates )&
+        &result( nbytes )
+        integer, intent(in) :: pftsz, kfromto(2), box, box_crop, nspace, nstates
+        real,    intent(in) :: msk_crop, trs, radius_disk
+        integer(int64) :: nbytes
+    end function match_resident_bytes
 
 end interface
 

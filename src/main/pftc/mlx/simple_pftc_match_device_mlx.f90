@@ -16,38 +16,28 @@ use simple_defs_pftc,              only: PFTC_MATCH_TILE, PFTC_TILE_HALF, PFTC_T
     &NFLIGHT_MAX => PFTC_MATCH_NFLIGHT
 use simple_gpu_array_device,       only: gpu_array
 use simple_gpu_array_mlx,          only: hold_array, held_array
+use simple_gpu_kernel_text,        only: GPU_KERNEL_CUDA_PLAIN
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES,&
     &GPU_FETCHED_DENSE, GPU_FETCHED_JOINT_INPL_SCREEN, GPU_START_DEVICE, GPU_START_REFS, GPU_SENT_POSES,&
     &GPU_FETCHED_RESIDUALS
 use simple_pftc_device,            only: pftc_match_device, pftc_match_setup, pftc_match_source, pftc_shift_lattice,&
     &PFTC_POOL_STATE_CAP, pad => pftc_round_up, pftc_match_domain, pftc_fold_rows, pftc_chunk_blocks, pftc_match_rows_bytes,&
-    &pftc_match_chunk_bytes, pftc_match_flight_bytes
+    &pftc_match_chunk_bytes, pftc_match_flight_bytes, pftc_match_alive_chunk_bytes, pftc_match_resident_bytes
 implicit none
 
 public :: pftc_match_device_mlx
 private
 
 character(len=1), parameter :: NL = achar(10)
-! Before every kernel: Metal's group matrices, or for CUDA the same names in a plain form: a group of 32 threads is a warp,
-! each thread holds two elements of a matrix product and reads its operands where they lie, a reduction is a shuffle
+! Before every kernel: Metal's group matrices, or for CUDA the shared plain form and the same names as Metal's: each
+! thread holds two elements of a matrix product and reads its operands where they lie
 character(len=*), parameter :: HDR = &
     &'#ifdef __METAL_VERSION__'//NL// &
     &'#include <metal_simdgroup_matrix>'//NL// &
     &'#else'//NL// &
-    &'typedef unsigned int uint;'//NL// &
+    &GPU_KERNEL_CUDA_PLAIN// &
     &'typedef unsigned short ushort;'//NL// &
-    &'typedef decltype(sizeof(0)) size_t;'//NL// &
-    &'#define device'//NL// &
-    &'#define threadgroup __shared__'//NL// &
-    &'#define thread_index_in_threadgroup (threadIdx.x)'//NL// &
-    &'#define threads_per_threadgroup blockDim'//NL// &
-    &'#define threadgroup_position_in_grid blockIdx'//NL// &
-    &'#define simdgroup_index_in_threadgroup (threadIdx.x / 32u)'//NL// &
-    &'#define thread_index_in_simdgroup (threadIdx.x % 32u)'//NL// &
-    &'#define threadgroup_barrier(flags) __syncthreads()'//NL// &
-    &'struct simple_gridpos { uint x; };'//NL// &
-    &'#define thread_position_in_grid (simple_gridpos{blockIdx.x * blockDim.x + threadIdx.x})'//NL// &
     &'#ifndef INFINITY'//NL// &
     &'#define INFINITY __int_as_float(0x7f800000)'//NL// &
     &'#endif'//NL// &
@@ -95,10 +85,6 @@ character(len=*), parameter :: HDR = &
     &'inline float sqrt(float a) { return sqrtf(a); }'//NL// &
     &'inline float sincos(float a, float& c) { float s; sincosf(a, &s, &c); return s; }'//NL// &
     &'inline simple_f4 exp(simple_f4 a) { return simple_f4(expf(a.x), expf(a.y), expf(a.z), expf(a.w)); }'//NL// &
-    &'}'//NL// &
-    &'inline float simd_sum(float v) {'//NL// &
-    &'  for (int d = 16; d > 0; d >>= 1) v += __shfl_xor_sync(0xffffffffu, v, d);'//NL// &
-    &'  return v;'//NL// &
     &'}'//NL// &
     &'inline float simd_min(float v) {'//NL// &
     &'  for (int d = 16; d > 0; d >>= 1) { const float o = __shfl_xor_sync(0xffffffffu, v, d); v = o < v ? o : v; }'//NL// &
@@ -990,6 +976,7 @@ type, extends(pftc_match_device) :: pftc_match_device_mlx
     type(mlx_custom_kernel)          :: kspec_t, kpow_t, kspec_r, kpow_r, khalf, ksums, krtail, kpoolsort, kpoolcount, kbest
     integer(int64)                   :: resident = 0_int64 ! the bytes the loaded pass holds
     integer(int64)                   :: rows_bytes = 0_int64, chunk_bytes = 0_int64
+    integer(int64)                   :: map_chunk_bytes(PFTC_NMAPS) = 0_int64 ! a chunk of each lattice's screen
     integer                          :: pftsz = 0, nrots = 0, nk = 0, kfrom = 0, nrefs = 0, r = 0, nb = 0, ne = 0, nm = 0, nmc = 0
     integer                          :: nkh = 0, eh1 = 0, eh = 0, ns = 0, nch = 1, nper = 0, npair = 0, minp = 0, nspace = 0, nstates = 1
     integer                          :: nflight = NFLIGHT_MAX
@@ -1064,7 +1051,7 @@ contains
         complex,                       intent(in)    :: refs(:,:,:,:)
         integer,                       intent(out)   :: status
         character(len=:), allocatable, intent(out)   :: message
-        character(len=64) :: need, room
+        character(len=64) :: need, room, held
         real(real64)      :: t0
         integer           :: ih, imap, nkh, ncalls, itier
         status  = 0
@@ -1133,8 +1120,7 @@ contains
             if( status /= 0 ) exit
         enddo
         if( status == 0 )then
-            self%resident = 2_int64 * 8_int64 * int(self%r, int64) * (int(self%pftsz, int64) * int(self%nk, int64) +&
-                &int(self%ne, int64) + int(self%nk * NPB, int64) + int(self%eh, int64))
+            self%resident = pftc_match_resident_bytes(setup)
             call self%budget%hold_resident(self%resident)
             call mlx_set_cache_limit(self%budget%cache_bytes())
             call self%traffic%called(1)
@@ -1147,7 +1133,7 @@ contains
         endif
         t0 = omp_get_wtime()
         allocate(self%maps(PFTC_NMAPS))
-        self%chunk_bytes = 0_int64
+        self%map_chunk_bytes = 0_int64
         do imap = 1, PFTC_NMAPS
             if( setup%maps(imap)%nsh < 1 ) cycle
             call self%new_map(imap, setup%maps(imap), status, message)
@@ -1158,17 +1144,30 @@ contains
             call self%drop
             return
         endif
-        ! two tiles' rows and the chunks in flight are alive at once: fewer chunks where the budget's work share is small
+        self%chunk_bytes = pftc_match_alive_chunk_bytes(self%map_chunk_bytes)
+        ! the tiles' rows and the chunks in flight are alive at once: fewer chunks where the budget's work share is small
         self%rows_bytes = pftc_match_rows_bytes(self%pftsz, self%nk, self%ne, self%nm, self%r)
         self%nflight = NFLIGHT_MAX
-        do while( self%nflight > 1 .and. pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, self%nflight) > self%budget%work_bytes() )
+        do while( self%nflight > 1 .and. pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, self%nflight, 0_int64) >&
+            &self%budget%work_bytes() )
             self%nflight = self%nflight - 1
         enddo
-        if( pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, self%nflight) > self%budget%work_bytes() )then
-            write(need,'(I0)') pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, 1)
+        if( pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, self%nflight, 0_int64) > self%budget%work_bytes() )then
+            write(need,'(I0)') pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, 1, 0_int64)
             write(room,'(I0)') self%budget%work_bytes()
             status  = 1
-            message = 'two tiles of rows and one chunk of the screen take '//trim(need)//' bytes, the budget''s work share is '//trim(room)
+            message = 'the tiles'' rows and one chunk of the screen take '//trim(need)//' bytes, the budget''s work share is '//trim(room)
+            call self%drop
+            return
+        endif
+        ! a held batch takes its room beside the work: the largest must leave room for one chunk
+        if( pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, 1, setup%held_bytes) > self%budget%work_bytes() )then
+            write(need,'(I0)') pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, 1, setup%held_bytes)
+            write(room,'(I0)') self%budget%work_bytes()
+            write(held,'(I0)') setup%nheld
+            status  = 1
+            message = 'a batch of '//trim(held)//' particles held on the device, the tiles'' rows and one chunk of the screen take '//&
+                &trim(need)//' bytes, the budget''s work share is '//trim(room)
             call self%drop
             return
         endif
@@ -1488,7 +1487,7 @@ contains
             deallocate(shm)
             ! the blocks of a chunk: a whole pool of all references always fits
             m%nblk = pftc_chunk_blocks(self%r, m%s, m%nms)
-            self%chunk_bytes = max(self%chunk_bytes, pftc_match_chunk_bytes(m%s, m%ne, m%nblk, m%nms, self%npair))
+            self%map_chunk_bytes(imap) = pftc_match_chunk_bytes(m%s, m%ne, m%nblk, m%nms, self%npair)
             iq     = merge(8, 4, lat%centre_max >= 0.)
             m%dims = mlx_from([m%s, self%pftsz, self%nk, m%nkb, m%nb, m%nmc, self%eh, self%eh1, self%r, m%nblk, TILE, self%nkh,&
                 &self%nrots/(4*JS) + 1, m%nms, self%nrots/JS, iq, max(1,self%npair), max(1,self%nper), self%nstates, 0])
@@ -1622,8 +1621,9 @@ contains
         integer :: hslots(TILE), hsel(TILE), nkh
         logical :: l_rows
         integer, allocatable :: ibuf(:,:), cnt(:,:)
-        integer      :: it, head, tail, kt, st
-        real(real64) :: t1
+        integer(int64) :: held
+        integer        :: it, head, tail, kt, st, nflight
+        real(real64)   :: t1
         status  = 0
         message = ''
         if( .not. self%loaded )then
@@ -1640,7 +1640,18 @@ contains
         allocate(xnone(2,self%pftsz,self%nk,0), wnone(self%pftsz,self%nk,0), wk(max(8,self%nk)))
         head = 0
         tail = 0
+        hpft => null()
+        hctf => null()
         if( ntiles > 0 ) call submit_rows(1, tl(1))
+        ! a held batch takes room beside the work: fewer chunks in flight where the two do not fit the work share
+        held = 0_int64
+        if( associated(hpft) ) held = hpft%nbytes
+        if( associated(hctf) ) held = held + hctf%nbytes
+        nflight = self%nflight
+        do while( nflight > 1 .and. pftc_match_flight_bytes(self%rows_bytes, self%chunk_bytes, nflight, held) >&
+            &self%budget%work_bytes() )
+            nflight = nflight - 1
+        enddo
         do it = 1, ntiles
             if( status /= 0 ) exit
             kt = 2 - modulo(it, 2)
@@ -1839,7 +1850,7 @@ contains
         subroutine submit_chunks( t )
             type(match_tile_mlx), intent(inout) :: t
             integer, allocatable :: part(:,:), blk(:,:)
-            integer :: i, nb, nq1, f, n, nblk, ntot
+            integer :: i, nb, nq1, f, n, nblk, ntot, st2
             nblk = self%maps(t%imap)%nblk
             if( t%icen > 0 ) nblk = min(nblk, self%maps(t%icen)%nblk)
             allocate(part(4,QCAP), blk(4,nblk))
@@ -1861,7 +1872,14 @@ contains
                     nb = nb + n
                     i  = i + 1
                 enddo
-                if( head - tail >= self%nflight ) call collect
+                if( head - tail >= nflight )then
+                    call collect
+                    ! where one chunk fits, the collected one's arrays are released before the next is made
+                    if( nflight == 1 .and. status == 0 )then
+                        call mlx_synchronize(status=st2)
+                        if( failed(st2, 'the wait between chunks', status, message) ) return
+                    endif
+                endif
                 if( status /= 0 ) return
                 call submit_chunk(t, part, blk, nq1)
                 if( status /= 0 ) return
@@ -2093,8 +2111,9 @@ contains
             call mlx_set_cache_limit(self%budget%cache_bytes())
         endif
         self%resident    = 0_int64
-        self%rows_bytes  = 0_int64
-        self%chunk_bytes = 0_int64
+        self%rows_bytes      = 0_int64
+        self%chunk_bytes     = 0_int64
+        self%map_chunk_bytes = 0_int64
         self%loaded      = .false.
     end subroutine drop
 

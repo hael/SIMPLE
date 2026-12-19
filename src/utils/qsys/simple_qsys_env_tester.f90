@@ -2,8 +2,8 @@
 ! The installation path is runtime-local: a distributed run takes the environment's SIMPLE_PATH
 ! (set by CTest) for its queue description and executable, never a simple_path a project carries; an empty project gets the minimum job time. Partitions given an active-particle mask
 ! stay contiguous and balance the active particles (split_nobjs_active). The local queue, saved or named, runs its
-! parts on resident lanes unless only scripts are written; the lanes start from a lane table on blocks of the allowed
-! CPUs.
+! parts on resident lanes unless only scripts are written; the lanes take nthr threads where given, the cores divided
+! evenly otherwise.
 submodule (simple_qsys_env) simple_qsys_env_tester
 use simple_sp_project, only: sp_project
 use simple_test_utils
@@ -22,27 +22,7 @@ contains
         call test_active_balanced_qsys_parts()
         call test_warmup_owner_lifetime()
         call test_forget_warmup_envs()
-        call test_lane_launch_settings()
     end subroutine run_all_qsys_env_tests
-
-    ! what the lanes start with, from a lane table: the lanes' threads and kinds (blank included) and the line that
-    ! tells two launches apart
-    subroutine test_lane_launch_settings()
-        type(qsys_env)   :: qenv
-        type(qsys_lanes) :: lanes
-        type(string),     allocatable :: kinds(:)
-        integer,          allocatable :: lane_nthr(:)
-        character(len=:), allocatable :: settings
-        write(*,'(A)') 'test_lane_launch_settings'
-        call lanes%new_even(2, 4, 'gpu')
-        call qenv%lane_launch_settings(lanes, lane_nthr, kinds, settings)
-        call assert_true(all(lane_nthr == 4) .and. kinds(2) == 'gpu', 'the lanes'' threads and kind')
-        call assert_true(settings == '4/gpu;4/gpu;', 'and the line that tells launches apart')
-        call lanes%new_even(3, 2, '')
-        call qenv%lane_launch_settings(lanes, lane_nthr, kinds, settings)
-        call assert_true(kinds(1) == '' .and. kinds(3) == '' .and. settings == '2/;2/;2/;', 'an untyped lane')
-        call lanes%kill
-    end subroutine test_lane_launch_settings
 
     ! a forked stream stage forgets its parent's warm-up registrants
     subroutine test_forget_warmup_envs()

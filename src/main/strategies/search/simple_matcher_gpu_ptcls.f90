@@ -11,10 +11,10 @@ use simple_builder,                   only: builder
 use simple_ctf,                       only: ctf
 use simple_gpu_array_device,          only: gpu_array
 use simple_allocation_record,         only: allocation_record
-use simple_compute_route,             only: compute_route, gpu_route_built
+use simple_compute_route,             only: compute_route
 use simple_defs,                      only: logfhandle
-use simple_gpu_budget,                only: gpu_budget
-use simple_gpu_device,                only: gpu_device
+use simple_gpu_budget,                only: gpu_budget, gpu_share_count
+use simple_gpu_open,                  only: open_gpu_route
 use simple_gpu_traffic,               only: gpu_traffic
 use simple_image,                     only: image
 use simple_matcher_2Dprep,            only: ptcl_on_disk
@@ -63,9 +63,9 @@ type :: gpu_ptcl_flow
     procedure          :: new
     procedure          :: new_alone
     procedure          :: load
-    procedure          :: is_loaded
     procedure          :: keep_obs
     procedure          :: keeps
+    procedure          :: held_bytes
     procedure          :: prepare_batch
     procedure          :: batch_in_hand
     procedure          :: insert_half
@@ -98,8 +98,8 @@ contains
         self%exists = .true.
     end subroutine new
 
-    ! The flow of a reconstruction outside a matcher pass, with a budget and traffic of its own: where the key (a
-    ! planned part's allocation before it) asks for the GPU and the node has one, the devices are made and loaded
+    ! The flow of a reconstruction outside a matcher pass, with a budget and traffic of its own: where the key asks
+    ! for the GPU (a planned part on a CPU lane never does) and the node has one, the devices are made and loaded
     ! for observations alone. status 0: ready; otherwise nothing is held and message says why (empty: the key did
     ! not ask). A key that requires the GPU stops where it cannot be had
     subroutine new_alone( self, params, build, status, message )
@@ -110,36 +110,35 @@ contains
         character(len=:),     allocatable, intent(out)   :: message
         type(allocation_record) :: alloc
         type(compute_route)     :: route
-        type(gpu_device)        :: gpu
-        real                    :: ring(2,4,1)
-        integer                 :: alloc_status, nlanes
+        character(len=:), allocatable :: key
+        real           :: ring(2,4,1)
+        integer(int64) :: cache_cap
+        integer        :: alloc_status, nshare
         call self%kill
         status  = 1
         message = ''
         if( trim(params%oritype) /= 'ptcl3D' ) return
-        nlanes       = max(1, params%nparts)
+        key          = trim(params%mlx)
+        nshare       = gpu_share_count(params%nparts, params%ncunits)
+        cache_cap    = -1_int64
         alloc_status = 1
         if( params%l_distr_worker ) call alloc%read_part(alloc_status)
+        ! a planned part takes the key as the pass does (yes stops where the GPU cannot be had); a CPU lane none
         if( alloc_status == 0 )then
-            call route%new(trim(merge('auto', 'no  ', alloc%is_gpu())), gpu_route_built())
-            nlanes = max(1, alloc%gpu_lanes())
-        else
-            call route%new(trim(params%mlx), gpu_route_built())
+            if( .not. alloc%is_gpu() ) key = 'no'
+            nshare    = gpu_share_count(params%nparts, alloc%gpu_lanes())
+            cache_cap = alloc%cache_bytes()
         endif
-        if( .not. route%needs_look() ) return
-        call gpu%new
-        call route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
+        if( key == 'no' ) return
+        allocate(self%own_budget, self%own_traffic)
+        call self%own_traffic%new
+        call open_gpu_route(key, .true., nshare, route, self%own_budget, self%own_traffic, cache_cap=cache_cap)
         if( route%refused() ) THROW_HARD(route%why())
         if( .not. route%on_gpu() )then
             message = route%describe()
-            call gpu%kill
+            call self%kill
             return
         endif
-        allocate(self%own_budget, self%own_traffic)
-        call self%own_traffic%new
-        call self%own_budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), nlanes, gpu%shares_host_memory())
-        if( alloc_status == 0 ) call self%own_budget%cap_cache(alloc%cache_bytes())
-        call gpu%kill
         call make_ptcl_prep_device(self%own_budget, self%own_traffic, self%prep, status, message)
         if( status == 0 ) call make_rec_insert_device(self%own_budget, self%own_traffic, self%insert, status, message)
         if( status == 0 )then
@@ -206,10 +205,13 @@ contains
         keeps = self%l_keep
     end function keeps
 
-    logical function is_loaded( self )
+    ! the bytes a prepared batch of n particles holds on the device; none without a loaded preparation
+    integer(int64) function held_bytes( self, n )
         class(gpu_ptcl_flow), intent(in) :: self
-        is_loaded = self%loaded
-    end function is_loaded
+        integer,              intent(in) :: n
+        held_bytes = 0_int64
+        if( allocated(self%prep) ) held_bytes = self%prep%held_bytes(n)
+    end function held_bytes
 
     ! a particle's numbers for the preparation: l_align, the alignment image's shift and the mask of its search
     ! (noted for the observation); otherwise the observation's noted mask alone

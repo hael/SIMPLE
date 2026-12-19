@@ -11,7 +11,8 @@ use simple_builder,                   only: builder
 use simple_qsys_funs,                 only: qsys_declare_part_finished
 use simple_syslib,                    only: get_peak_rss_bytes, get_node_mem_in_use_bytes
 use simple_matcher_ptcl_io,           only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
-    &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget
+    &write_ptcl_read_bench_context, ptcl_read_session
+use simple_master_layout,             only: ptcl_buffer_budget
 use simple_eul_prob_tab_utils,        only: prob_readout, prob_readout_fname, write_prob_readout, PROB_READOUT_2D_DENSE, &
     &prob_fill_profile, write_fill_profile_bench, &
     &PROB_READOUT_2D_SPARSE, prob_insert_inpl
@@ -348,7 +349,7 @@ contains
         subroutine prepare_batches()
             integer :: nthreads, preferred
             pipeline_bytes = 0_int64
-            pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr)
+            pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr%spproj)
             if( nptcls2update < 1 )then
                 batchsz_max = 1
                 nbatches    = 0

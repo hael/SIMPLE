@@ -54,7 +54,7 @@ NOT_PRODUCTION = {'simple_core_module_api', 'simple_commanders_api', 'simple_tes
                   'simple_fileio', 'simple_timer', 'simple_jiffys', 'simple_error', 'simple_defs_environment',
                   'simple_local_flags', 'iso_c_binding', 'iso_fortran_env', 'omp_lib', 'simple_string_utils'}
 NOT_OBJECT = {'self', 'cline', 'params', 'p', 'cline_', 'spproj', 'build', 'b'}   # objects whose calls say little about coverage
-PLATFORM = [('coarray', r'\bcoarray|\bco_(sum|max|min|broadcast)\b|\bsync\s+(all|images)\b|\bthis_image\s*\(|\bnum_images\s*\(|codimension|\w\[\s*\w+\s*\]\s*[=%]'), ('mpi', r'\bmpi_'),
+PLATFORM = [('mpi', r'\bmpi_'),
             ('offload', r'omp target|openmp_offload|USE_OPENMP_OFFLOAD'), ('openacc', r'!\$acc|openacc'),
             ('cuda', r'\bcuda'), ('socket', r'socket|tcp_'), ('openmp', r'!\$omp')]
 DOWNLOAD = re.compile(r'\bcurl\b|\bwget\b|https?://', re.I)
@@ -65,7 +65,7 @@ INTRINSIC_CALLS = {'date_and_time', 'cpu_time', 'system_clock', 'random_seed', '
                    'get_command', 'get_environment_variable', 'execute_command_line', 'sleep', 'flush', 'move_alloc',
                    'exit', 'abort', 'backtrace', 'srand', 'random_init', 'omp_set_num_threads'}
 # launchers that force a separate process; socket and openmp are recorded but do not by themselves decide the tier
-ISOLATING = {'coarray', 'mpi', 'offload', 'openacc', 'cuda'}
+ISOLATING = {'mpi', 'offload', 'openacc', 'cuda'}
 # router area -> provisional library suite (section 5.2.1 of the plan)
 LIB_SUITE = {'fft': 'lib_fft', 'geometry': 'lib_geometry', 'masks': 'lib_masks', 'numerics': 'lib_numerics',
              'optimize': 'lib_optimize', 'stats': 'lib_stats', 'io': 'lib_io', 'class': 'lib_project',

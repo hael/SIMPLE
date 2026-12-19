@@ -50,7 +50,7 @@ while retaining these RNG and restart contracts.
    draw coordinates unchanged; do not introduce thread/partition offsets.
 5. Every fresh worker receives the established run root explicitly. Extend
    `cmdline%gen_job_descr` and audit launchers that bypass it, including the test
-   dispatcher, queue backends, coarray images and persistent workers. Persistent
+   dispatcher, queue backends and persistent workers. Persistent
    processes need the existing run-boundary/reset semantics, not an unconditional
    reset on every sub-command. A missing key in a newly launched process must not
    silently lose an inherited root.
@@ -80,7 +80,7 @@ it must not be hidden inside the parameter migration.
 | `src/main/params/simple_parameters*.f90` | Seed value and presence, registry binding, initialization order and validation; regenerate argument metadata through the existing build |
 | `src/utils/math/simple_rnd.f90` | Module-owned root lifecycle in place of environment transport, retaining intrinsic and keyed APIs and restart mismatch checks |
 | `src/utils/testing/simple_test_utils.f90`, `production/simple_test_exec.f90`, test-driver children | Fixed seeds, offset arithmetic, local/propagating reseeds and fresh-child initialization |
-| Queue/coarray/persistent-worker launchers and job serializers | Inventory and prove explicit transport across every process/image boundary that previously inherited the environment |
+| Queue and persistent-worker launchers and job serializers | Inventory and prove explicit transport across every process boundary that previously inherited the environment |
 | `src/main/strategies/search/simple_matcher_smpl_and_lplims.f90` and sample-plan metadata owners | Recorded-root adoption, mismatch rejection and restart replay before draws |
 | Hardware planner and runner scripts, `production/CMakeLists.txt` | Remove remaining live environment configuration; keep resource prediction and test roles separate |
 | Test policy, UI/help and generated indexes | Document the final public contract and regenerate navigation after implementation |

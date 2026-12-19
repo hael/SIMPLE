@@ -14,11 +14,6 @@ type, extends(commander_base) :: commander_tseries_track_particles
     procedure :: execute      => exec_tseries_track_particles
 end type commander_tseries_track_particles
 
-type, extends(commander_base) :: commander_trajectory_backgr_subtr
-  contains
-    procedure :: execute      => exec_trajectory_backgr_subtr
-end type commander_trajectory_backgr_subtr
-
 type, extends(commander_base) :: commander_trajectory_graphene_subtr
   contains
     procedure :: execute      => exec_trajectory_graphene_subtr
@@ -115,7 +110,7 @@ contains
         call qenv%new(params, params%nparts)
         ! schedule & clean
         call cline%gen_job_descr(job_descr)
-        call qenv%gen_scripts_and_schedule_jobs(job_descr, part_params=part_params, array=L_USE_SLURM_ARR, extra_params=params)
+        call qenv%gen_scripts_and_schedule_jobs(job_descr, part_params=part_params, extra_params=params)
         call qenv%kill
         call qsys_cleanup(params)
         ! end gracefully
@@ -187,65 +182,6 @@ contains
         call spproj%kill
         call simple_end('**** single_tseries_tracker NORMAL STOP ****')
     end subroutine exec_tseries_track_particles
-
-    subroutine exec_trajectory_backgr_subtr( self, cline )
-        ! for background subtraction in time-series data. The goal is to subtract the two graphene
-        ! peaks @ 2.14 A and @ 1.23 A. This is done by band-pass filtering the background image,
-        ! recommended (and default settings) are hp=5.0 lp=1.1 and width=5.0.
-        class(commander_trajectory_backgr_subtr), intent(inout) :: self
-        class(cmdline),                           intent(inout) :: cline
-        type(parameters) :: params
-        type(builder)    :: build
-        type(image)      :: img_backgr, ave_img
-        type(string)     :: ext,imgname
-        real             :: ave,sdev,minv,maxv
-        integer          :: iptcl, nptcls, ldim(3)
-        logical          :: err
-        call cline%set('oritype','mic')
-        call build%init_params_and_build_general_tbox(cline,params,do3d=.false.)
-        ! dimensions
-        call find_ldim_nptcls(params%stk,ldim,nptcls)
-        ! get background image
-        call img_backgr%new([params%box,params%box,1], params%smpd)
-        call img_backgr%read(params%stk_backgr, 1)
-        ! background image is skipped if sdev is small because this neighbour was
-        ! outside the micrograph
-        call img_backgr%stats(ave, sdev, maxv, minv, errout=err)
-        if( sdev>TINY .and. .not.err )then
-            call ave_img%new([params%box,params%box,1], params%smpd)
-            ave_img = 0.
-            ! main loop
-            do iptcl=1,nptcls
-                call progress(iptcl,nptcls)
-                ! read particle image
-                call build%img%read(params%stk, iptcl)
-                ! fwd ft
-                call build%img%fft()
-                call img_backgr%fft()
-                ! filter background image copy
-                call img_backgr%bp(params%hp,params%lp,width=params%width)
-                ! subtract background
-                call build%img%subtr(img_backgr)
-                ! bwd ft
-                call build%img%ifft()
-                ! normalise
-                call build%img%norm()
-                call ave_img%add(build%img)
-                ! output corrected image
-                call build%img%write(params%outstk, iptcl)
-            end do
-            ! generates average
-            call ave_img%div(real(nptcls))
-            ext     = fname2ext(params%outstk)
-            imgname = get_fbody(params%outstk,ext,.true.)//'_ave.'//ext%to_char()
-            call ave_img%write(imgname)
-        endif
-        call ave_img%kill
-        call img_backgr%kill
-        call build%kill_general_tbox
-        ! end gracefully
-        call simple_end('**** SIMPLE_BACKGR_SUBTR NORMAL STOP ****')
-    end subroutine exec_trajectory_backgr_subtr
 
     subroutine exec_trajectory_graphene_subtr( self, cline )
         use simple_tseries_graphene_subtr

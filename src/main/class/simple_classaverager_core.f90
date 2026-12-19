@@ -252,27 +252,6 @@ contains
         endif
     end subroutine write
 
-    module subroutine write_cmat_debug( self, fname )
-        class(stack),  intent(inout) :: self
-        class(string), intent(in)    :: fname
-        type(imgfile) :: ioimg
-        real          :: stats(4)
-        integer       :: i
-        do i =1,self%nslices
-            call self%ifft(i)  
-        enddo
-        ! used for proper cavgs output, header updated with stats
-        call ioimg%open(fname, [self%ldim(1),self%ldim(2),1], p_ptr%smpd_crop, formatchar='M', readhead=.false., rwaction='write')
-        call ioimg%wmrcSlices(1, self%nslices, self%rmat(:self%ldim(1),:,:), [self%ldim(1),self%ldim(2),1], .false.)
-        call ioimg%setMode(2)
-        call self%calc_cavgs_stats(stats)
-        call ioimg%update_MRC_stats(stats)
-        call ioimg%close
-        do i =1,self%nslices
-            call self%fft(i)  
-        enddo
-    end subroutine write_cmat_debug
-
     module subroutine write_ctfsq_debug( self, fname )
         class(stack),  intent(inout) :: self
         class(string), intent(in)    :: fname

@@ -258,16 +258,16 @@ contains
     end subroutine prep_class_command_lines
 
     ! a planned solve3D (nparts=0): the children that do not plan themselves (symmetry search, reconstructions,
-    ! reprojection, the final) run one layout of this node's cores on the route of the mlx key, set on the master's
-    ! params and their command lines (their memory is their own programs'); the refine3D stages keep nparts=0 and
-    ! plan each stage
+    ! reprojection, the final) run one layout on the route of the mlx key, planned from a reconstruction of every
+    ! particle at the particles' box and the final's assembly (plan_children), set on the master's params and their
+    ! command lines; the refine3D stages keep nparts=0 and plan each stage
     subroutine resolve_planned_children( params )
         use simple_resource_plan,   only: resource_plan
-        use simple_refine3D_demand, only: plan_cores
+        use simple_refine3D_demand, only: plan_children
         class(parameters), intent(inout) :: params
         type(resource_plan) :: plan
         character(len=:), allocatable :: why
-        call plan_cores(params, plan)
+        call plan_children(params, plan)
         if( .not. plan%fits() )then
             why = plan%why_not()
             THROW_HARD(why)

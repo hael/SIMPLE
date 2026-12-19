@@ -67,25 +67,9 @@ if(USE_OPENMP)
     endif()
 endif()
 
-# SIMPLE uses Threads directly. OpenCoarrays also needs it when libcaf is static.
+# SIMPLE uses Threads directly.
 find_package(Threads REQUIRED)
 
-# ------------------------------------------------------------------------------
-# Coarrays (optional, multi-image coarrays via GFortran)
-# ------------------------------------------------------------------------------
-if(USE_COARRAYS)
-    if(NOT CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-        message(FATAL_ERROR "Coarrays currently only wired for GFortran.")
-    endif()
-    add_compile_definitions(USE_COARRAYS)
-    find_package(Coarray)
-    if(NOT Coarray_FOUND)
-        message(FATAL_ERROR "USE_COARRAYS=ON requires Coarray support (cafrun, caf_mpi/libcaf_mpi, and MPI Fortran).")
-    endif()
-    message(STATUS "Coarray support enabled (multi-image).")
-endif()
-
-# Configure mlx-fortran after OpenCoarrays so its coarray build uses the same runtime.
 if(USE_MLX)
     include(MLXF)
 endif()

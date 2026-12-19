@@ -132,6 +132,10 @@ operating system spreads their threads), started with the first parts and ended 
 writes a submission script and starts no lane; the cluster queues (`slurm`, `pbs`, `lsf`, `sge`) submit one
 script per part.
 
+The master and its parts take turns, so the master uses every core it may run on, under `ncpus`. A part counts as
+done only when it reports that it finished: a part that ends without that report, even with exit status 0, or that
+its queue refuses, stops the run with the part's number and where its output is.
+
 On a single workstation, `nparts=0` lets `solve3D` plan its own layout. It counts the
 cores, the memory and the GPU, estimates what each `refine3D` stage needs, and runs as many
 parts with as many threads as fit, re-checking the free memory before every iteration.

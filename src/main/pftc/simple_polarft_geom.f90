@@ -192,48 +192,4 @@ contains
         endif
     end subroutine rotate_ref_8
 
-    ! private particle rotation utility
-    module subroutine rotate_ptcl(self, i, irot, pft_rot)
-        class(polarft_calc), intent(in)  :: self
-        integer,             intent(in)  :: i ! internal particle index
-        integer,             intent(in)  :: irot
-        complex(sp),         intent(out) :: pft_rot(self%pftsz,self%kfromto(1):self%interpklim)
-        integer :: mid
-        if( irot == 1 )then
-            pft_rot = self%pfts_ptcls(:,:,i)
-        elseif( irot >= 2 .and. irot <= self%pftsz )then
-            mid = self%pftsz - irot + 1
-            pft_rot(   1:irot-1,    :) = conjg(self%pfts_ptcls(mid+1:self%pftsz,:,i))
-            pft_rot(irot:self%pftsz,:) =       self%pfts_ptcls(    1:mid,       :,i)
-        elseif( irot == self%pftsz + 1 )then
-            pft_rot = conjg(self%pfts_ptcls(:,:,i))
-        else
-            mid = self%nrots - irot + 1
-            pft_rot(irot-self%pftsz:self%pftsz       ,:) = conjg(self%pfts_ptcls(1    :mid,       :,i))
-            pft_rot(1              :irot-self%pftsz-1,:) =       self%pfts_ptcls(mid+1:self%pftsz,:,i)
-        endif
-    end subroutine rotate_ptcl
-
-    ! private |CTF| rotation utility
-    module subroutine rotate_ctf(self, i, irot, ctf_rot)
-        class(polarft_calc), intent(in)  :: self
-        integer,             intent(in)  :: i ! internal particle index
-        integer,             intent(in)  :: irot
-        real(sp),            intent(out) :: ctf_rot(self%pftsz,self%kfromto(1):self%interpklim)
-        integer :: mid
-        if( irot == 1 )then
-            ctf_rot = self%ctfmats(:,:,i)
-        elseif( irot >= 2 .and. irot <= self%pftsz )then
-            mid = self%pftsz - irot + 1
-            ctf_rot(   1:irot-1,    :) = self%ctfmats(mid+1:self%pftsz,:,i)
-            ctf_rot(irot:self%pftsz,:) = self%ctfmats(    1:mid,       :,i)
-        elseif( irot == self%pftsz + 1 )then
-            ctf_rot = self%ctfmats(:,:,i)
-        else
-            mid = self%nrots - irot + 1
-            ctf_rot(irot-self%pftsz:self%pftsz       ,:) = self%ctfmats(1    :mid,       :,i)
-            ctf_rot(1              :irot-self%pftsz-1,:) = self%ctfmats(mid+1:self%pftsz,:,i)
-        endif
-    end subroutine rotate_ctf
-
 end submodule simple_polarft_geom

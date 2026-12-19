@@ -44,7 +44,6 @@ type class_frcs
     ! I/O
     procedure          :: read
     procedure          :: write
-    procedure          :: print_frcs
     procedure          :: plot_frcs
     ! destructor
     procedure          :: kill
@@ -400,26 +399,6 @@ contains
         write(unit=funit,pos=self%headsz + 1) self%frcs
         call fclose(funit)
     end subroutine write
-
-    subroutine print_frcs( self, fname, state )
-        class(class_frcs), intent(inout) :: self
-        class(string),     intent(in)    :: fname
-        integer, optional, intent(in)    :: state
-        real, allocatable :: res(:)
-        integer :: j, sstate, icls
-        sstate = 1
-        if( present(state) ) sstate = state
-        call self%read(fname)
-        res = get_resarr(self%box4frc_calc, self%smpd)
-        do icls=1,self%ncls
-            write(logfhandle,'(A,1X,I4)') '>>> FRC FOR clsECTION INDEX:', icls
-            write(logfhandle,*) ''
-            do j=1,size(res)
-                write(logfhandle,'(A,1X,F6.2,1X,A,1X,F7.3)') '>>> RESOLUTION:', res(j), '>>> CORRELATION:', self%frcs(sstate,icls,j)
-            end do
-            write(logfhandle,*) ''
-        end do
-    end subroutine print_frcs
 
     subroutine plot_frcs( self, tmpl_fname )
         use simple_fsc, only: plot_fsc

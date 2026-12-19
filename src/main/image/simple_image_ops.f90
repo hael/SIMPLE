@@ -156,25 +156,6 @@ contains
         end do
     end subroutine add_gauran
 
-    module subroutine salt_n_pepper( self, pos )
-        class(image), intent(inout) :: self
-        logical,      intent(in)    :: pos(:,:)
-        integer :: ipix, jpix
-        if( .not. self%is_2d() ) THROW_HARD('only for 2D images; salt_n_pepper')
-        call self%norm_minmax
-        do ipix=1,self%ldim(1)
-            do jpix=1,self%ldim(2)
-                if( pos(ipix,jpix) )then
-                    if( ran3() < 0.5 )then
-                        self%rmat(ipix,jpix,1) = 0.
-                    else
-                        self%rmat(ipix,jpix,1) = 1.
-                    endif
-                endif
-            end do
-        end do
-    end subroutine salt_n_pepper
-
     !===========================
     ! Background
     !===========================
@@ -645,38 +626,6 @@ contains
         self_W%cmat     = cmplx(rho, 0., kind=c_float_complex)
         !$omp end parallel workshare
     end subroutine init_gridcorr_mats
-
-    module subroutine iter_gridcorr( self_W, self_Wprev, rho, skip_prevW_update )
-        class(image),       intent(inout) :: self_W, self_Wprev
-        real(kind=c_float), intent(in)    :: rho(self_W%array_shape(1),self_W%array_shape(2),self_W%array_shape(3))
-        logical,            intent(in)    :: skip_prevW_update
-        real    :: val, val_prev
-        integer :: i,j,l
-        ! W <- Wprev / ((W / rho) x kernel)
-        !$omp parallel do default(shared) private(i,j,l,val,val_prev) proc_bind(close)&
-        !$omp collapse(3) schedule(static)
-        do l = 1,self_W%array_shape(3)
-            do j = 1,self_W%array_shape(2)
-                do i = 1,self_W%array_shape(1)
-                    val = mycabs(self_W%cmat(i,j,l))
-                    if( val > 1.0e38 )then
-                        self_W%cmat(i,j,l) = CMPLX_ZERO
-                    else
-                        val_prev           = real(self_Wprev%cmat(i,j,l))
-                        self_W%cmat(i,j,l) = cmplx(min(val_prev/val, 1.e20),0.)
-                    endif
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        ! W <- W * rho
-        if( .not.skip_prevW_update )then
-            !$omp parallel workshare proc_bind(close)
-            self_Wprev%cmat = self_W%cmat
-            self_W%cmat     = rho * self_W%cmat
-            !$omp end parallel workshare
-        endif
-    end subroutine iter_gridcorr
 
     !=================
     ! Dose-weighing

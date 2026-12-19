@@ -282,31 +282,6 @@ contains
         self%cmat(phys(1),phys(2),phys(3)) = comp_here
     end subroutine set_fcomp
 
-    ! set pixels to value within a sphere
-    module subroutine set_within( self, xyz, radius, val )
-        class(image), intent(inout) :: self
-        real,         intent(in)    :: xyz(3), radius, val
-        real    :: rpos(3), vec(3), dist_sq, radius_sq
-        integer :: i,j,k, win(3,2)
-        radius_sq = radius**2.
-        rpos      = xyz / self%smpd
-        win(:,1)  = 1 + floor(rpos - radius)
-        where( win(:,1) < 1 )win(:,1) = 1
-        win(:,2)  = 1 + ceiling(rpos + radius)
-        if(win(1,2) > self%ldim(1)) win(1,2) = self%ldim(1)
-        if(win(2,2) > self%ldim(2)) win(2,2) = self%ldim(2)
-        if(win(3,2) > self%ldim(3)) win(3,2) = self%ldim(3)
-        do i = win(1,1),win(1,2)
-            do j = win(2,1),win(2,2)
-                do k = win(3,1),win(3,2)
-                    vec     = real([i,j,k] - 1) * self%smpd - xyz
-                    dist_sq = dot_product(vec,vec)
-                    if(dist_sq <= radius_sq)self%rmat(i,j,k) = val
-                end do
-            end do
-        end do
-    end subroutine set_within
-
     subroutine reset_mats( self, rho )
         class(image),       intent(inout) :: self
         real(kind=c_float), intent(inout) :: rho(self%array_shape(1),self%array_shape(2),self%array_shape(3))
@@ -333,26 +308,6 @@ contains
         class(image), intent(inout) :: self3D
         self3D%rmat(:,:,slice) = self2D%rmat(:,:,1)
     end subroutine set_slice
-
-    module subroutine get_subimg(self, binning, xoffset, yoffset, img)
-        class(image), intent(in)  :: self
-        integer,      intent(in)  :: binning, xoffset, yoffset
-        class(image), intent(out) :: img
-        integer :: i,j,ii,jj,ldim(3)
-        if( .not.is_even(binning) .and. binning > 0 )then
-            THROW_HARD('Binning must be even; get_sub_img')
-        endif
-        ldim(1:2) = self%ldim(1:2) / binning
-        ldim(3)   = 1
-        call img%new(ldim, real(binning)*self%smpd)
-        do j=1,ldim(2)
-            jj = binning*(j-1) + yoffset + 1
-            do i=1,ldim(1)
-                ii = binning*(i-1) + xoffset + 1
-                img%rmat(i,j,1) = self%rmat(ii,jj,1)
-            enddo
-        enddo
-    end subroutine get_subimg
 
     module pure function get_lfny( self, which ) result( fnyl )
         class(image), intent(in) :: self

@@ -5,13 +5,15 @@ module simple_pftc_device
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: COSMSKHALFWIDTH
 use simple_defs_pftc,              only: PFTC_MATCH_TILE, PFTC_ORDER_TAIL, PFTC_MATCH_NPB, PFTC_MATCH_QCAP, PFTC_MATCH_RN,&
-    &PFTC_MATCH_NFLIGHT, PFTC_MATCH_CHUNK_CUT
+    &PFTC_MATCH_NFLIGHT, PFTC_MATCH_NROWS, PFTC_MATCH_CHUNK_CUT, PFTC_MAP_CENTRING,&
+    &PFTC_MAP_CENTRED, PFTC_NMAPS
 use simple_gpu_array_device,       only: gpu_array
 implicit none
 
 public :: pftc_shift_lattice, pftc_match_setup, pftc_match_source, pftc_match_device
 public :: pftc_round_up, pftc_match_rim, pftc_match_domain, pftc_fold_rows, pftc_chunk_blocks, pftc_match_rows_bytes,&
-    &pftc_match_chunk_bytes, pftc_match_flight_bytes, pftc_match_work_bytes
+    &pftc_match_chunk_bytes, pftc_match_flight_bytes, pftc_match_alive_chunk_bytes, pftc_match_work_bytes,&
+    &pftc_match_resident_bytes
 public :: PFTC_POOL_STATE_CAP
 private
 
@@ -36,9 +38,11 @@ end type pftc_shift_lattice
 ! What a pass loads once for the match of its batches: the rings and the band, the box the shifts are measured
 ! in, the references' outer radius in that box's pixels, the references as nspace directions by nstates states,
 ! the pairs refined a particle and state (none: a pass of rows alone, whose tiles name no lattice and whose rows
-! come with their least losses), the pairs refined a particle over all states, and the lattices
+! come with their least losses), the pairs refined a particle over all states, the lattices, and the largest
+! batch the pass holds on the device (nheld particles in held_bytes; none: the terms come by gather)
 type :: pftc_match_setup
     type(pftc_shift_lattice), allocatable :: maps(:)
+    integer(int64)                        :: held_bytes = 0_int64
     integer                               :: pftsz      = 0
     integer                               :: kfromto(2) = 0
     integer                               :: box        = 0
@@ -46,6 +50,7 @@ type :: pftc_match_setup
     integer                               :: nstates    = 1
     integer                               :: nper       = 0
     integer                               :: projs_ns   = 0
+    integer                               :: nheld      = 0
     real                                  :: rim        = 0.
 end type pftc_match_setup
 
@@ -284,40 +289,83 @@ contains
             &32_int64 * int(max(1, npair), int64) * int(PFTC_MATCH_QCAP, int64)
     end function pftc_match_chunk_bytes
 
-    ! the work in flight: two tiles' rows and nflight chunks of the screen alive at once
-    pure integer(int64) function pftc_match_flight_bytes( rows_bytes, chunk_bytes, nflight )
-        integer(int64), intent(in) :: rows_bytes, chunk_bytes
+    ! the work in flight beside a batch of held bytes the device holds for the match: the batch, the rows of the
+    ! tiles alive at once (each takes the batch's bytes once more for its terms) and nflight chunks of the screen
+    pure integer(int64) function pftc_match_flight_bytes( rows_bytes, chunk_bytes, nflight, held )
+        integer(int64), intent(in) :: rows_bytes, chunk_bytes, held
         integer,        intent(in) :: nflight
-        pftc_match_flight_bytes = 2_int64 * rows_bytes + int(nflight, int64) * chunk_bytes
+        pftc_match_flight_bytes = held + int(PFTC_MATCH_NROWS, int64) * (rows_bytes + held) +&
+            &int(nflight, int64) * chunk_bytes
     end function pftc_match_flight_bytes
 
-    ! The work in flight of setup's pass with every chunk of the screen in flight, on its largest lattice: the most the
+    ! the bytes a chunk of the screen holds at most, from each lattice's chunk (zero: no lattice): a centred tile's
+    ! chunk holds the centring lattice's arrays beside its own, every other tile's its lattice's alone
+    pure integer(int64) function pftc_match_alive_chunk_bytes( chunks ) result( nbytes )
+        integer(int64), intent(in) :: chunks(PFTC_NMAPS)
+        integer :: imap
+        nbytes = 0_int64
+        do imap = 1, PFTC_NMAPS
+            if( imap == PFTC_MAP_CENTRING ) cycle
+            if( imap == PFTC_MAP_CENTRED )then
+                nbytes = max(nbytes, chunks(imap) + chunks(PFTC_MAP_CENTRING))
+            else
+                nbytes = max(nbytes, chunks(imap))
+            endif
+        enddo
+    end function pftc_match_alive_chunk_bytes
+
+    ! The work in flight of setup's pass with every chunk of the screen in flight and no held batch: the most the
     ! device's load counts against its budget's work share
     pure integer(int64) function pftc_match_work_bytes( setup ) result( nbytes )
         type(pftc_match_setup), intent(in) :: setup
         integer, allocatable :: koff(:), kmin(:)
-        integer(int64) :: chunk
+        integer(int64) :: chunks(PFTC_NMAPS)
         integer        :: nk, nb, ne, r, imap, nbm, s, nms
         real           :: box2
         box2 = real(setup%box / 2)
         nk   = setup%kfromto(2) - setup%kfromto(1) + 1
         r    = pftc_round_up(setup%nspace * setup%nstates, PFTC_MATCH_RN)
         call pftc_match_domain(setup%pftsz, setup%rim, box2, setup%kfromto(1), nk, nb, koff, kmin)
-        ne    = koff(nb+1)
-        chunk = 0_int64
+        ne     = koff(nb+1)
+        chunks = 0_int64
         if( allocated(setup%maps) )then
             do imap = 1, size(setup%maps)
                 if( setup%maps(imap)%nsh < 1 ) cycle
                 call pftc_match_domain(setup%pftsz, setup%rim, box2, setup%kfromto(1),&
                     &setup%maps(imap)%kstop - setup%kfromto(1) + 1, nbm, koff, kmin)
-                s     = pftc_round_up(setup%maps(imap)%nsh, 16)
-                nms   = pftc_fold_rows(nbm, .true.)
-                chunk = max(chunk, pftc_match_chunk_bytes(s, koff(nbm+1), pftc_chunk_blocks(r, s, nms), nms,&
-                    &setup%nper * setup%nstates))
+                s            = pftc_round_up(setup%maps(imap)%nsh, 16)
+                nms          = pftc_fold_rows(nbm, .true.)
+                chunks(imap) = pftc_match_chunk_bytes(s, koff(nbm+1), pftc_chunk_blocks(r, s, nms), nms,&
+                    &setup%nper * setup%nstates)
             enddo
         endif
-        nbytes = pftc_match_flight_bytes(pftc_match_rows_bytes(setup%pftsz, nk, ne, pftc_fold_rows(nb, .true.), r), chunk,&
-            &PFTC_MATCH_NFLIGHT)
+        nbytes = pftc_match_flight_bytes(pftc_match_rows_bytes(setup%pftsz, nk, ne, pftc_fold_rows(nb, .true.), r),&
+            &pftc_match_alive_chunk_bytes(chunks), PFTC_MATCH_NFLIGHT, 0_int64)
     end function pftc_match_work_bytes
+
+    ! The bytes setup's pass holds resident on the device: both halves' references on the band, their spectra on the
+    ! truncated domain, their powers, and their copy for the screen on the widest band a lattice screens
+    pure integer(int64) function pftc_match_resident_bytes( setup ) result( nbytes )
+        type(pftc_match_setup), intent(in) :: setup
+        integer, allocatable :: koff(:), kmin(:)
+        integer :: nk, nkh, nb, ne, eh, r, imap
+        real    :: box2
+        box2 = real(setup%box / 2)
+        nk   = setup%kfromto(2) - setup%kfromto(1) + 1
+        r    = pftc_round_up(setup%nspace * setup%nstates, PFTC_MATCH_RN)
+        call pftc_match_domain(setup%pftsz, setup%rim, box2, setup%kfromto(1), nk, nb, koff, kmin)
+        ne  = koff(nb+1)
+        nkh = 1
+        if( allocated(setup%maps) )then
+            do imap = 1, size(setup%maps)
+                if( setup%maps(imap)%nsh > 0 ) nkh = max(nkh, setup%maps(imap)%kstop - setup%kfromto(1) + 1)
+            enddo
+        endif
+        nkh = min(nkh, nk)
+        call pftc_match_domain(setup%pftsz, setup%rim, box2, setup%kfromto(1), nkh, nb, koff, kmin)
+        eh  = koff(nb+1) + PFTC_MATCH_NPB * nkh
+        nbytes = 2_int64 * 8_int64 * int(r, int64) * (int(setup%pftsz, int64) * int(nk, int64) + int(ne, int64) +&
+            &int(nk * PFTC_MATCH_NPB, int64) + int(eh, int64))
+    end function pftc_match_resident_bytes
 
 end module simple_pftc_device

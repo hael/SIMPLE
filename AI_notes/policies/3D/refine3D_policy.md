@@ -520,7 +520,7 @@ pairs are scored and how a shift is searched.
 | `state`, shifts on the map path | every state's subspace representatives; then the members of the pooled cells (the top `npeaks` cells a state and the previous cell); each state's best `npeaks_inpl` refined in their cells | every reference of every state, with its keyed draw; each state's pool screened on the hexagonal lattice and its best `npeaks_inpl` fitted. No cell is left out by a coarse stage |
 | `geom`, shifts on the map path, without `cont_view` | the references inside the particle's cone, as above | the same references: one outside the cone gets no row and no place in the pool; screen and fit as above |
 | `shc`, `snhc` without shifts | the references the keyed walk reaches before its stop rule, one at a time | every reference scored at once, with its least loss; the host walks the same keyed order with the same stop rule over those rows and keeps the same references |
-| `shc`, `snhc` with shifts; any mode with `shift_sigma=0` or `objfun=cc`; `geom` under `cont_view` (it scores nothing: its seeds are geometric) | as described above | the CPU route's code |
+| `shc`, `snhc` with shifts; `state` and `geom` with `shift_sigma=0`; any mode with `objfun=cc`; `geom` under `cont_view` (it scores nothing: its seeds are geometric) | as described above | the CPU route's code |
 
 On the GPU route a particle's candidates in `state` and `geom` are its refined pairs that beat their drawn rows
 and the drawn rows within 18 tempered units of its best (a row further off weighs below 2e-8 of it); under

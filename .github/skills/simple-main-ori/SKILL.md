@@ -42,7 +42,7 @@ Silent ones first: nothing reports these.
   (the search's previous index, the tables' shift seeds, the sigma2 residual), and never pair a stored
   pose's e1, e2 with a new e3: re-express it about its direction first (`euler_about_ref`, as `assign_ori` does).
 - **Distance units differ.** `.euldist.`, `.inplrotdist.`, `geodesic_dist_trace`, `oris%euldist`:
-  radians. `min_euldist`, the angle of `nearest_proj_neighbors`: degrees. `.inplrotdist.` and
+  radians. The angle of `nearest_proj_neighbors`: degrees. `.inplrotdist.` and
   `euler_inplrotdist` compare e3, or the whole angles (e1 + e3 at e2 = 0, e1 - e3 at 180) when both
   triplets sit at the same pole.
 - **Shifts** `x, y` are pixels of the particle's stack in the particle frame; an image is centred by

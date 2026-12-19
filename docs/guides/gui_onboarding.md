@@ -68,7 +68,7 @@ Start with these files and directories:
 | GUI metadata | `src/utils/gui/metadata/` | Typed Fortran metadata objects that serialize to JSON; they import nothing that reaches `src/main`. |
 | GUI assembler | `src/utils/gui/simple_gui_assembler.f90` | Newer stream-side JSON assembly with change detection. |
 | Project builder | `src/utils/gui/simple_gui_project_builder.f90` | Builds the batch project metadata from an `sp_project` and writes the previews it shows, outside the metadata lock; `apply` copies the result into the record under it. |
-| Stream communicator | `src/utils/comm/simple_stream_communicator.f90` | HTTP communicator used by stream stages. |
+| Stream heartbeat | `src/utils/comm/simple_http_post.f90` | HTTP POST client with which the stream master sends the assembler's JSON. |
 | GUI tests | `src/utils/gui/metadata/simple_gui_metadata_tester.f90` and `src/utils/gui/simple_gui_assembler_tester.f90` | Fortran-side GUI metadata tests: the `GUI metadata` and `GUI assembler` sub-suites of `simple_test_exec test=unit_ui`. |
 | Django tests | `nice/nice_lite/test/` | Existing model and data-structure tests. |
 
@@ -142,7 +142,7 @@ Important stream files:
 - `nice/nice_lite_dev/data_structures/simple.py`
 - `src/main/commanders/stream/simple_commanders_stream_p00_master.f90`
 - `src/utils/gui/simple_gui_assembler.f90`
-- `src/utils/comm/simple_stream_communicator.f90`
+- `src/utils/comm/simple_http_post.f90`
 - `src/utils/gui/metadata/stream/`
 
 ## Communication Model To Align
@@ -243,7 +243,7 @@ Day 4:
 1. Open `nice/nice_lite_dev/data_structures/streamjob.py`.
 2. Read `StreamJob.update_stats()`.
 3. Open `src/utils/gui/simple_gui_assembler.f90`.
-4. Open `src/utils/comm/simple_stream_communicator.f90`.
+4. Open `src/utils/comm/simple_http_post.f90` and see how the stream master posts the heartbeat.
 5. Sketch which ideas should be shared with batch communication.
 
 Day 5:

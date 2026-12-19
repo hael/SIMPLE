@@ -308,7 +308,7 @@ contains
     ! ======================================================================
 
     subroutine distr_initialize( self, params, build, cline )
-        use simple_exec_helpers, only: set_master_num_threads
+        use simple_master_layout, only: set_master_threads
         class(refine2D_distr_strategy), intent(inout) :: self
         type(parameters),               intent(inout) :: params
         type(builder),                  intent(inout) :: build
@@ -334,7 +334,7 @@ contains
             call build%spproj_field%set_all2single('shincr',  0.)
             call build%spproj%write_segment_inside(params%oritype, params%projfile)
         endif
-        call set_master_num_threads(self%nthr_master, string('REFINE2D'))
+        call set_master_threads(cline, 'REFINE2D', self%nthr_master)
         ! partitions balance the particles with state > 0, as in 3D
         call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
         call cline%gen_job_descr(self%job_descr)
@@ -414,7 +414,6 @@ contains
         if( L_BENCH_GLOB ) self%bench%t = tic()
         call self%qenv%gen_scripts_and_schedule_jobs(self%job_descr, &
                                                      algnfbody=string(ALGN_FBODY), &
-                                                     array=L_USE_SLURM_ARR, &
                                                      extra_params=params)
         if( L_BENCH_GLOB ) self%bench%rt_search = toc(self%bench%t)
         call terminate_stream(params, 'SIMPLE_DISTR_REFINE2D HARD STOP 1')

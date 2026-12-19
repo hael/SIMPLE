@@ -3,10 +3,11 @@
 ! in holders, and each particle's power a shell comes back. Plain arrays of default kinds: no name of a host class
 ! and none of a GPU library appears here.
 module simple_ptcl_prep_device
-use simple_gpu_array_device, only: gpu_array
+use, intrinsic :: iso_fortran_env, only: int64
+use simple_gpu_array_device,       only: gpu_array
 implicit none
 
-public :: ptcl_prep_setup, ptcl_prep_device
+public :: ptcl_prep_setup, ptcl_prep_device, ptcl_prep_pft_bytes, ptcl_prep_ctf_bytes, ptcl_prep_held_bytes
 public :: PREP_NSCALARS, PREP_SC_SHX, PREP_SC_SHY, PREP_SC_WL, PREP_SC_CS, PREP_SC_DFSUM, PREP_SC_DFDIFF, PREP_SC_ANGAST
 public :: PREP_SC_PHSHIFT, PREP_SC_AMP, PREP_SC_CTF, PREP_SC_MSK, PREP_SC_NOISE, PREP_CTF_NONE, PREP_CTF_SIGN, PREP_CTF_ABS
 private
@@ -37,6 +38,7 @@ type, abstract :: ptcl_prep_device
     procedure(prep_prepare_port),  deferred :: prepare
     procedure(prep_fetch_port),    deferred :: fetch
     procedure(prep_fetch_obs_port), deferred :: fetch_obs
+    procedure(prep_held_port),     deferred :: held_bytes
     procedure(prep_describe_port), deferred :: describe
     procedure(prep_kill_port),     deferred :: kill
 end type ptcl_prep_device
@@ -92,6 +94,14 @@ abstract interface
         character(len=:), allocatable, intent(out)   :: message
     end subroutine prep_fetch_obs_port
 
+    ! the bytes the loaded device holds for a prepared batch of n particles: its slots, rounded up to whole chunks,
+    ! by ptcl_prep_held_bytes
+    pure integer(int64) function prep_held_port( self, n )
+        import :: ptcl_prep_device, int64
+        class(ptcl_prep_device), intent(in) :: self
+        integer,                 intent(in) :: n
+    end function prep_held_port
+
     ! one line for the log: what the device holds
     function prep_describe_port( self ) result( line )
         import :: ptcl_prep_device
@@ -105,5 +115,25 @@ abstract interface
     end subroutine prep_kill_port
 
 end interface
+
+contains
+
+    ! The bytes the device holds for a prepared batch of n particles on nk shells of rings of pftsz, one formula for
+    ! the holders it makes, the room a match leaves for them and the plan: the transforms (complex), the transfer
+    ! magnitudes (real), and the two together
+    pure integer(int64) function ptcl_prep_pft_bytes( pftsz, nk, n )
+        integer, intent(in) :: pftsz, nk, n
+        ptcl_prep_pft_bytes = 8_int64 * int(pftsz, int64) * int(nk, int64) * int(n, int64)
+    end function ptcl_prep_pft_bytes
+
+    pure integer(int64) function ptcl_prep_ctf_bytes( pftsz, nk, n )
+        integer, intent(in) :: pftsz, nk, n
+        ptcl_prep_ctf_bytes = 4_int64 * int(pftsz, int64) * int(nk, int64) * int(n, int64)
+    end function ptcl_prep_ctf_bytes
+
+    pure integer(int64) function ptcl_prep_held_bytes( pftsz, nk, n )
+        integer, intent(in) :: pftsz, nk, n
+        ptcl_prep_held_bytes = ptcl_prep_pft_bytes(pftsz, nk, n) + ptcl_prep_ctf_bytes(pftsz, nk, n)
+    end function ptcl_prep_held_bytes
 
 end module simple_ptcl_prep_device

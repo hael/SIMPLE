@@ -30,11 +30,6 @@ type, extends(commander_base) :: commander_pearsn
     procedure :: execute       => exec_pearsn
 end type commander_pearsn
 
-type, extends(commander_base) :: commander_mkdir
-  contains
-    procedure :: execute       => exec_mkdir
-end type commander_mkdir
-
 contains
 
     !  for printing the binary FSC files produced by PRIME3D
@@ -168,14 +163,6 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_PEARSN NORMAL STOP ****')
     end subroutine exec_pearsn
-
-    subroutine exec_mkdir( self, cline )
-        class(commander_mkdir), intent(inout) :: self
-        class(cmdline),         intent(inout) :: cline
-        type(parameters) :: params
-        call cline%set('mkdir', 'yes')
-        call params%new(cline)
-    end subroutine exec_mkdir
 
     ! utility routines
 
