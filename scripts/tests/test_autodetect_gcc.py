@@ -6,12 +6,14 @@ import tempfile
 import unittest
 
 
-MODULE = Path(__file__).resolve().parents[2] / 'cmake' / 'AutoDetectGCC.cmake'
+ROOT = Path(__file__).resolve().parents[2]
+MODULE = ROOT / 'cmake' / 'AutoDetectGCC.cmake'
 
 
 class CompilerSearchTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        # CMake executes the mock drivers. /tmp can be mounted noexec.
+        tmp = tempfile.TemporaryDirectory(prefix='SIMPLE_TEST_gcc_', dir=ROOT if os.access(ROOT, os.W_OK) else None)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         for name, version in [('gfortran-16', '16.1.0'), ('gfortran-15', '15.3.0'),

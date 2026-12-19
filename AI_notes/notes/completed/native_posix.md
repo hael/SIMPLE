@@ -178,3 +178,13 @@ the probe change and all 35 passed afterward. Release passed all 203
 `forked_process` and 46 `lib_heterogeneity` assertions. On macOS the cropped
 phantom retained 2,000 rows, served 20 batches from memory and removed its
 disk cache. The full-size arm kept retention disabled.
+
+### Executable test directories
+
+The Linux build stopped before configuration with 15 permission errors
+running copies of the build scripts under `/tmp`. Denying execution in a
+temporary directory on macOS reproduced all 15 errors and also broke all
+three compiler search tests. Both suites now create their disposable
+executables in the writable checkout. Read-only checkouts keep Python's
+temporary directory selection. The full static gate passed with the same
+execution restriction in place.

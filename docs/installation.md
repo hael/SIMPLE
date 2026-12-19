@@ -258,7 +258,12 @@ For a clean Release build in one command, the repository also provides:
 ./compile_clean.sh --jobs 8
 ```
 
+On Linux, a visible NVIDIA GPU enables the [MLX build](#the-gpu-route-mlx) by default.
+It needs the CUDA compiler (`nvcc`) and cuDNN development files in addition to the driver.
+
 The clean, debug and GUI scripts check the source tree before replacing the checkout's `build/` folder.
+The static checks can run with `/tmp` mounted `noexec` when the checkout is writable.
+For a read-only checkout, point `TMPDIR` at a writable directory that permits execution.
 They compile SIMPLE and its tests, run the fast suites and install only after those tests pass.
 Use `./recompile.sh` to update an existing build with its current settings. All four scripts accept
 `--jobs N` or `-j N`. Without this option the scripts use `CMAKE_BUILD_PARALLEL_LEVEL` if set, or all available cores.
@@ -458,7 +463,7 @@ is a separate option and can be enabled in a build without GTK. The clean-build 
 
 ## The GPU route (MLX)
 
-With `USE_MLX=ON` (the default on Apple silicon and on Linux where the loader finds NVIDIA's driver) the build fetches
+With `USE_MLX=ON` (the default on Apple silicon and on Linux with a visible NVIDIA GPU) the build fetches
 [mlx-fortran](https://github.com/hael/mlx-fortran), builds it with SIMPLE's compilers into `.deps/mlx/` and links it.
 A build with MLX changes no result and no route by itself: every program runs on the CPU unless asked.
 `simple_exec prg=info_machine` reports whether this process can use the node's GPU, with the custom kernels the GPU
@@ -474,8 +479,15 @@ route needs.
     ```
 
     The `cuda` environment is a download of about 2 GB. Without Pixi, load the toolkit and cuDNN from your site's
-    modules or install them from NVIDIA; the build checks that the toolkit, cuDNN, the host compiler and the driver
-    fit together before it compiles MLX.
+    modules or install them from NVIDIA. For GCC 15 as the CUDA host compiler, use CUDA 13.0 with the cuDNN 9
+    development package for CUDA 13. SIMPLE can also select a separate host GCC up to version 14 for CUDA 12.8 or 12.9.
+
+    To check the GPU setup before starting a native build, run the following from the checkout.
+    If the toolkit is outside the usual search paths, set `CUDA_HOME` to the directory containing `bin/nvcc`.
+
+    ```shell
+    python3 -I scripts/mlx_cuda_preflight.py
+    ```
 
 === "macOS"
 

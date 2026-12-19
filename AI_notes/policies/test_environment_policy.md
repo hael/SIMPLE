@@ -43,8 +43,11 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 If CMake is missing, the static gate runs the independent checks first.
 A broken rule still fails with status 1. Otherwise the gate reports the
 compiler selection tests as `NOT RUN` (status 2).
-It tests the formatter, compiler selection, build scripts and
-compiler probe, then runs the checks shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
+The build-script and compiler selection suites execute temporary copies of
+scripts and mock drivers in the checkout because `/tmp` may be mounted
+`noexec`. A read-only checkout needs an executable temporary directory.
+The gate also tests the formatter and compiler probe and runs the checks
+shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
 `guide_imports`, `omp_allocatable`, `submodule_linkage`, `import_tiers`, `comment_refs`, `optional_last`,
 `code_forms`, `use_only`, `visibility`, `decl_layout`) and SIMPLE's own (`test_registry`, `flex_dag`, `final_rec_cleanup`,
 `cli_chain`, `mlx_seam`) (section 4.5). With tests enabled, builds call

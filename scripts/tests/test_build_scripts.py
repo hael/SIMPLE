@@ -14,7 +14,8 @@ FRESH = ('compile_clean.sh', 'compile_debug.sh', 'compile_gui.sh')
 
 class BuildScripts(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        # Run the copied scripts on the checkout's filesystem. /tmp can be mounted noexec.
+        tmp = tempfile.TemporaryDirectory(prefix='SIMPLE_TEST_build_', dir=ROOT if os.access(ROOT, os.W_OK) else None)
         self.addCleanup(tmp.cleanup)
         self.cwd = Path(tmp.name)
         self.root = self.cwd / 'source tree'
