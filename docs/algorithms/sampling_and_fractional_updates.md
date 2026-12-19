@@ -31,13 +31,13 @@ been updated, and `sampled`, the last sampling round that selected it. The
 
 - **random**: uniform without replacement. The first stage of `solve2D` draws
   its subset this way once and keeps it for all of the stage's iterations.
-- **count-tiered** (`balance=none`, the default of `solve3D`, `refine3D` and
+- **count-tiered** (`balance=none`, the default of multi-state `solve3D`, `refine3D` and
   of the later `solve2D` stages): take every particle at the lowest `updatecnt`,
   then the next tier, until the budget is filled; within the tier at the
   cutoff, draw uniformly. This is lowest-count-first rather than a weighted
   draw, so coverage of the dataset is as even as possible.
 - **class units** (`balance=class` or `balance=cavg`; `class` is the default
-  of `refine3D_states` and `classify3D_refs`): share the budget
+  of single-state `solve3D` with a 2D solution, `refine3D_states` and `classify3D_refs`): share the budget
   over sampling units built from the selected 2D classes. Each unit is one
   selected class, with its active particles in index order.
 

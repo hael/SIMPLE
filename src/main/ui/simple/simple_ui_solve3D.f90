@@ -159,8 +159,8 @@ contains
             &'Units every fractional-update sample is balanced over: none draws globally from the lowest update-count '//&
             &'particles; class shares every sample equally over the selected 2D classes, so rare views are sampled '//&
             &'more often; cavg first shares it equally over groups of similar class averages, then over the classes '//&
-            &'inside a group(none|class|cavg){none}', &
-            &'', .false., 'none', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
+            &'inside a group. Default is class for one state with a 2D solution, none otherwise(none|class|cavg){class}', &
+            &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
             &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
         call prg%add_input(UI_SRCH, 'nclust', 'num', 'Number of class-average groups', &
             &'Number of groups of similar class averages formed with balance=cavg, by average linkage on their aligned '//&

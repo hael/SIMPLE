@@ -124,14 +124,13 @@ gaining (`prob_beta_end=1`, the annealing tail of
 **Particle subset.** A fixed target `nsample` (default 10 000 per state)
 gives $\mathrm{update\_frac}=\mathrm{nsample}\cdot\mathrm{nstates}/N_{\mathrm{active}}$, capped at 0.9 so that
 fractional updates stay on; if `nsample` exceeds 90 percent of the active set,
-the run switches to full updates and disables trailing. By default
-(`balance=none`) the subset is the particles updated least often so far, over
-all selected particles. With `balance=class` or `balance=cavg` it is shared
+the run switches to full updates and disables trailing. With one state and a
+2D solution the default is `balance=class`. Otherwise `balance=none` draws
+the least updated particles across the whole set. With `balance=class` or `balance=cavg` the sample is shared
 over sampling units built from the selected 2D class averages, so that rare
 views are sampled more often (see [sampling](sampling_and_fractional_updates.md)).
 Equal class quotas can starve a small state whose particles are spread over
-classes dominated by other states, which is why they are not the default for
-`solve3D`. No per-particle 2D score enters the free draws. Single-state runs
+classes dominated by other states. No per-particle 2D score enters the free draws. Single-state runs
 refine one sticky subset from their first stage through stage 4: the first
 stage takes the particles with the best 2D objective values (under `class` or
 `cavg`, the best of each unit, as many as its quota), and the stages through 4

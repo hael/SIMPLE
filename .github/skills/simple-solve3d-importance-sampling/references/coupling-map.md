@@ -60,7 +60,7 @@ Search mode by stage:
 Sampling by stage:
 
 - every stage carries the run's `update_frac` and `balance` (plus `nclust`
-  for `cavg`); `balance` defaults to `none` with or without a 2D solution
+  for `cavg`); `balance` defaults to `class` for one state with a 2D solution, `none` otherwise
   (`set_balance_default`; why: solve3D policy, section 3, sampling units)
 - no per-particle score in any free draw: under `none` the global lowest
   `updatecnt` tiers, under `class`/`cavg` each unit's quota from the whole
@@ -69,7 +69,7 @@ Sampling by stage:
   the run's first stage through `STICKY_LAST_STAGE` (4; `holds_sticky_subset`,
   whatever the entry stage), drawn at the first stage's first iteration as the
   particles with the best 2D objective values (`sticky_sampling=best`; under
-  the default `none` the best of the whole set, under `class`/`cavg` the best
+  `none` the best of the whole set, under `class`/`cavg` the best
   of every unit, as many as its quota), and kept by the next stages through 4 (`keep`): the
   shc neighbourhood search of stages 1-2 climbs from each particle's random
   start orientation at the first iteration (no dense first pass:

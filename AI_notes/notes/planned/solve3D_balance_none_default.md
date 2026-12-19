@@ -1,8 +1,10 @@
-# solve3D: `balance=none` by default
+# solve3D sampling defaults
 
-Status: the default changed on 2026-12-18 at the maintainer's word; full-run validation open (below).
+On 2026-12-19 the maintainer chose the fallback in item 2 after four PorF failures in ten runs at
+`739a9aab`. One state with a 2D solution defaults to `class`, all other cases to `none`.
+A same-build comparison is still needed to isolate sampling from GPU changes.
 
-## Contract
+## Original contract (2026-12-18)
 
 `solve3D` (and `solve3D_addon` when the frozen run gave no `balance`) draws its fractional updates with
 `balance=none` unless the command line says otherwise: the global lowest `updatecnt` tiers, over all selected
@@ -56,7 +58,7 @@ lower rate of the hidden minority alone does not explain it, since November's st
 Scripts and runs: `~/agent_runs/gpu_push/states/` on the Mac, dell and dell2 (`stage1.sh`, `s2d.sh`,
 `purity.py`, `drawshare.py`, `table.txt`, `s2d_table.txt`); the summary in `~/agent_runs/gpu_push/README.md`.
 
-## Validation still open
+## Original validation plan (2026-12-18)
 
 1. Several states, full runs (85 iterations, five stages): both 2D starts, `none` against `class`, seeds 1-3,
    today's master, one layout per machine. Pass: from the Mac's start `none` ends at a higher accuracy than `class`

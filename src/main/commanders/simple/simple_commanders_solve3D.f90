@@ -911,7 +911,7 @@ contains
         logical                :: l_force_full_sampling
         logical                :: l_sticky_prev       ! the previous stage refined a sticky subset (release_sticky_subset)
         logical                :: l_starts            ! stage 1 runs from several random starts (nstarts > 1)
-        logical                :: l_no2D              ! the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
+        logical                :: l_have2D            ! the project carries a usable 2D solution
         logical                :: l_virgin2D          ! ptcl2D never searched: no 2D shifts to transfer
         type(string)           :: frcs_probe
         integer                :: nthr_view
@@ -1001,7 +1001,7 @@ contains
         if( .not. cline%defined('filt_mode')   ) call cline%set('filt_mode',         'nonuniform')
         if( .not. cline%defined('gauref')      ) call cline%set('gauref',                   'yes')
         if( .not. cline%defined('sigma2_anneal')) call cline%set('sigma2_anneal',           'yes')
-        ! balance defaults to none once the project is read (set_balance_default)
+        ! The balance default depends on the project (set_balance_default).
         if( .not. cline%defined('envmsklp')    ) call cline%set('envmsklp',      ENVMSKLP_DEFAULT)
         if( cline%defined('nsample_start') .or. cline%defined('nsample_stop') )then
             THROW_HARD('solve3D does not take nsample_start/nsample_stop; set nsample instead')
@@ -1110,10 +1110,10 @@ contains
         ! their own: it needs the classes (cls2D) and their FRCs as well
         l_virgin2D = spproj%is_virgin_field('ptcl2D')
         call spproj%get_frcs(frcs_probe, 'frc2D', fail=.false.)
-        l_no2D = l_virgin2D .or. spproj%os_cls2D%get_noris() < 1 .or. frcs_probe%to_char() == NIL
+        l_have2D = .not. l_virgin2D .and. spproj%os_cls2D%get_noris() > 0 .and. frcs_probe%to_char() /= NIL
         call frcs_probe%kill
         call set_balance_default
-        if( l_no2D )then
+        if( .not. l_have2D )then
             select case(trim(params%balance))
                 case('none')
                 case DEFAULT
@@ -1227,7 +1227,7 @@ contains
         ! (balance=none) the selection is the ptcl2D state flags and no class
         ! units are formed: the initial draw and every stage sample the global
         ! lowest update-count tiers
-        if( l_no2D .and. trim(params%balance) /= 'none' )then
+        if( .not. l_have2D .and. trim(params%balance) /= 'none' )then
             THROW_HARD('Prior 2D clustering required for solve3D with balance='//trim(params%balance))
         else
             update_frac = 1.0
@@ -1245,7 +1245,7 @@ contains
             else
                 update_frac = real(params%nsample * params%nstates) / real(nptcls_eff)
                 update_frac = min(solve3D_update_frac_max(), update_frac) ! keep fractional update on below the switch threshold
-                if( .not. l_no2D )then
+                if( l_have2D )then
                     ! the sampling units on disk: the run's under balance=class|cavg, class units under none,
                     ! which the initial sample draws from
                     smpl_units = 'class'
@@ -1273,7 +1273,7 @@ contains
         if( l_addon )then
             ! the base run's ladder at the limits it emitted; never planned again
             call set_lplims_from_manifest(man_addon)
-        else if( l_vol_ini_ext .or. l_no2D )then
+        else if( l_vol_ini_ext .or. .not. l_have2D )then
             ! limits based on dimensions or input
             call mskdiam2lplimits( params%mskdiam, lprange(1), lprange(2), params%cenlp )
             if( .not.cline%defined('lpstart') ) params%lpstart = lprange(1)
@@ -1364,7 +1364,7 @@ contains
             noris = spproj%os_ptcl3D%get_noris()
             if( l_force_full_sampling )then
                 call spproj%os_ptcl3D%sample4update_all([1,noris], nptcls2update, pinds, .true.)
-            else if( l_no2D )then
+            else if( .not. l_have2D )then
                 ! no class units: the global lowest update-count tiers, as the stages sample under balance=none
                 call spproj%os_ptcl3D%sample4update_cnt([1,noris], update_frac, nptcls2update, pinds, .true.)
             else
@@ -2237,12 +2237,12 @@ contains
             call work_projname%kill
         end subroutine prepare_state_continue_project
 
-        ! balance default when the command line leaves it open: none, with or without a 2D solution, since
-        ! equal class quotas can drain a minority state whose particles have no 2D class of their own; an
-        ! add-on replays the frozen run's value when that run gave one, so this acts on its silence too
+        ! Class quotas preserve rare views for one state. With multiple states they can
+        ! undersample a minority state spread across large classes. An explicit choice
+        ! or a value replayed from the frozen run takes precedence.
         subroutine set_balance_default
             if( cline%defined('balance') ) return
-            params%balance = 'none'
+            params%balance = merge('class', 'none ', params%nstates == 1 .and. l_have2D)
             call cline%set('balance', trim(params%balance))
         end subroutine set_balance_default
 

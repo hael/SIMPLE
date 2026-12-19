@@ -43,10 +43,9 @@ When unset, it supplies:
 - `filt_mode=nonuniform`
 - `automsk=no`
 - `gauref=yes`
-- `balance=none` (since 2026-12-18; `class` before, section 3, sampling units);
-  `class` and `cavg` on request, `cavg` rejected with input volumes, which
-  bring random classes and no class averages, and both refused for a project
-  without a 2D solution
+- `balance=class` for one state with a usable 2D solution, `none` otherwise.
+  Both `class` and `cavg` require a 2D solution. Input volumes exclude `cavg`
+  because they bring random classes and no class averages.
 
 For a multi-state run (`nstates > 1`), it also supplies conservative
 inspection defaults when the user has not overridden them:
@@ -80,7 +79,7 @@ Stage policy includes:
     sticky subset from its first stage through stage 4 (`STICKY_LAST_STAGE`,
     2026-11-16; stages 1-2 before): the first stage draws it at its first
     iteration, taken by the particles' 2D objective, best first, whatever
-    their update counts (under the default `none` the best of the whole set,
+    their update counts (under `none` the best of the whole set,
     under `class` or `cavg` the best of every unit, as many as its quota) (`sticky_sampling=best`, `ptcl2D`
     `corr`; at random when the project holds no 2D scores), and the next stages
     through 4 keep it (`sticky_sampling=keep`). A run that enters at stage 4
@@ -138,8 +137,8 @@ Stage policy includes:
 - staged translation limits
 - staged ML regularization
 - staged fractional update with a fixed `nsample` target while `nsample/active_particles <= 0.9`
-- fractional-update selection over the sampling units of `balance`: `class` by
-  default (one unit per selected class), `cavg` (groups of similar class
+- fractional-update selection over the sampling units of `balance` (section 2)
+  with `class` (one unit per selected class), `cavg` (groups of similar class
   averages, then their classes) or `none` (global lowest `updatecnt` tiers)
 - stochastic sampling start by state count
 - early Gaussian reference filtering
@@ -195,7 +194,7 @@ sampling setup is bypassed in favor of all-active sampling.
 
 ### Sampling units
 
-Every stage runs with the run's `balance` (default `none`). Below the
+Every stage uses the run's `balance` (section 2). Below the
 full-sampling switch, `solve3D` writes the class sampling file `clssmp.bin`
 once at startup: one unit per selected 2D class, and under `cavg` each unit's
 group among `nclust` (default 20) groups of similar class averages, formed by
@@ -225,7 +224,7 @@ adjusted automatically. The
 sampler never uses 3D maps, poses or projection directions. The details are in
 `AI_notes/policies/importance_sampling_fractional_update_policy.md`.
 
-The default became `none` on 2026-12-18 (it was `class`). On the simulated three-state set (80,000
+The multi-state default became `none` on 2026-12-18. On the simulated three-state set (80,000
 particles, SNR 0.05, populations 0.3/0.6/0.1) started from a 2D solution in which the smallest state has no
 class of its own (its largest share of a class 0.44), `class` drained it: its recall at iteration 20 was
 0.007, 0.010, 0.006 and 0.020 at seeds 1-4, against 0.522, 0.310, 0.349 and 0.087 under `none` (today's
@@ -235,8 +234,7 @@ the smallest state a class (0.6 of it in one class, the usual outcome of `solve2
 code and today's alike) `class` kept it (0.35-0.36 at iteration 20). Equal class quotas draw the minority
 state's particles, spread over the large mixed classes of the other states, at 0.28 per iteration against
 0.375 under `none`; the found state that empties is not drawn less (its draw rate rises as it shrinks), so
-the mechanism is not settled. Full-run validation of the new default, single state included (the sticky
-subset is then the globally best 2D scores, not each class's), is in the note
+the mechanism is not settled. The PorF decision and validation plan are in
 `AI_notes/notes/planned/solve3D_balance_none_default.md`.
 
 The emitted child command line owns `startit` and `which_iter` for the current

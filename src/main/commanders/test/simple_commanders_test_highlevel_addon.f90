@@ -421,12 +421,12 @@ contains
         call cl%set('mskdiam',        MSKDIAM)
         call cl%set('nthr',           nthr)
         call cl%set('nsample',        NSAMPLE)
-        call cl%set('balance',        'class')
         call cl%set('force_lp_range', 'yes')
         call cl%set('lpstart',        GATE_LPSTART)
         call cl%set('lpstop',         GATE_LPSTOP)
         call cl%set('gold_std_stage', GOLD_STD_3D)
         call xsolve3D%execute(cl)
+        call gate%check('single_state_defaults_to_class', cl%get_carg('balance') == 'class')
         call cl%kill
         call simple_getcwd(frozen_run_proj)
         call gate%check('base native half-maps and three FSCs', published_final_fsc_matches(frozen_run_proj,1,BOX,SMPD))
