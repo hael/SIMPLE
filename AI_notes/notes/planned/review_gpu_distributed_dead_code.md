@@ -115,9 +115,11 @@ Items 1-5 are done (section 6), in the working tree, not committed.
 3. One completion rule and a failing refused enqueue (section 3 items 2-3).
 4. Size functions for the resident bytes and one route/budget owner (section 2 items 2-4); one kernel prefix.
 5. The deletions the maintainer approves (section 4).
-6. Open. The master-flow plan corrected: its PfCRT shares predate `4eb325dff` (NU candidates 3.63 to 0.11 s, assembly
-   9.84 to 4.79 s an iteration at 24 threads), its section 4 and decision 4 are partly out of date, and its contract
-   names one seam exception where there are two.
+6. *Done* (2026-12-19, in the working tree for the maintainer's review). The master-flow plan corrected: its PfCRT
+   shares predate `4eb325dff` (NU candidates 3.63 to 0.11 s, assembly 9.84 to 4.79 s an iteration at 24 threads), its
+   section 4 and decision 4 are partly out of date, and its contract names one seam exception where there are two.
+   The revision also rescoped it from the M5's measurements at `2eeb9713e` and applied the rulings of 2026-12-17 (its
+   section 1 and decisions 3 to 6, 18 to 20).
 
 ## 6. The change (2026-12-18, working tree on `a8b242ed4`)
 
@@ -157,6 +159,6 @@ gate (ledger 1,062 to 1,035). Each agent also ran its own area's suites (`forked
 `lib_heterogeneity`, `lib_cart_align3D`, `pose_student_bench`). The Linux gate on dell2 and the run of the checkout's
 own build are recorded below when they end.
 
-Still open: section 2 item 7, section 3 items 4-5, section 5 item 6; the flex tree and `flex_pca` still branch on the
-queue's name; the refine3D master's general team with `nparts` given is still `params%nthr`; the server-side refusal
-suite (`unit_ipc`) does not run on the Mac.
+Still open: section 2 item 7 (the master-flow plan's pass takes it), section 3 items 4-5; the flex tree and
+`flex_pca` still branch on the queue's name; the refine3D master's general team with `nparts` given is still
+`params%nthr`; the server-side refusal suite (`unit_ipc`) does not run on the Mac.
