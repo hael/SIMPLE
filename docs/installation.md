@@ -59,9 +59,9 @@ pixi run build
 ```
 
 The first time, this command creates the environment, with exactly the package versions recorded in `pixi.lock`.
-Then it runs four steps, each of which is also a task of its own: `configure` sets up a Release build with its tests
-in `build/`, `compile` checks the source tree and compiles it, `gate` runs the fast test suites, and
-`install` installs into `build/`, only after the gate has passed. `pixi task list` lists the tasks.
+The `configure` task sets up a Release build with tests in `build-pixi/`. The `compile` task checks the source tree
+and compiles it, then `gate` runs the fast test suites. Once they pass, `install` installs SIMPLE into `build-pixi/`.
+Run `pixi task list` to see all tasks.
 
 The first build takes a few minutes on a multicore workstation; most of it is compiling, SIMPLE's own OpenBLAS
 included. Later builds compile only what changed. The compiler runs as many jobs as the machine has cores;
@@ -70,24 +70,24 @@ included. Later builds compile only what changed. The compiler runs as many jobs
 <figure class="figure-placeholder" style="--figure-width: 640px; --figure-ratio: 16 / 7" markdown>
 <div class="figure-placeholder__box" markdown>:material-image-outline:</div>
 <figcaption>Suggested image: a terminal at the end of a first <code>pixi run build</code>: the fast gate's
-summary with every suite passed, then the installation into <code>build/</code>.</figcaption>
+summary with every suite passed, then the installation into <code>build-pixi/</code>.</figcaption>
 </figure>
 
 ### Load SIMPLE in your shell
 
 ```shell
-source build/add2.bashrc
+source build-pixi/add2.bashrc
 ```
 
-The file sets `SIMPLE_PATH` to the installation, `build/`, puts its `bin/` and `scripts/` folders on `PATH` and sets
+The file sets `SIMPLE_PATH` to the installation, `build-pixi/`, puts its `bin/` and `scripts/` folders on `PATH` and sets
 `SIMPLE_QSYS=local`. To have SIMPLE in every new terminal, add the same line with the file's absolute path to
 `~/.bashrc` or `~/.zshrc`, from the checkout:
 
 ```shell
-echo "source $PWD/build/add2.bashrc" >> ~/.bashrc
+echo "source $PWD/build-pixi/add2.bashrc" >> ~/.bashrc
 ```
 
-Set `SIMPLE_EMAIL` to your own address after that line. In tcsh, source `build/add2.tcshrc` instead. You do not need
+Set `SIMPLE_EMAIL` to your own address after that line. In tcsh, source `build-pixi/add2.tcshrc` instead. You do not need
 to enter the Pixi environment to run SIMPLE: its programs find the environment's libraries by themselves, in a
 terminal and in a batch job alike.
 
@@ -113,12 +113,12 @@ pixi run build
 ```
 
 When an update changes `pixi.lock`, Pixi updates the environment first. The build then compiles what changed, runs the
-gate and installs. If an existing macOS build still names Pixi's G++ in `build/CMakeCache.txt`, run
-`pixi run configure --fresh` once before `pixi run build` to select Clang.
+gate and installs. If your shell startup file still loads a previous Pixi installation from `build/`, change
+the path to `build-pixi/` and [reload SIMPLE](#load-simple-in-your-shell).
 
 ### Options with Pixi
 
-Pass a CMake option to the `configure` task once. CMake keeps it in `build/`, and every later `pixi run build` uses it:
+Pass a CMake option to the `configure` task once. CMake saves it in `build-pixi/CMakeCache.txt` for later builds.
 
 ```shell
 pixi run configure -DUSE_GTK=OFF
@@ -130,18 +130,15 @@ language server for editors; `pixi run configure -DFORTLS=ON` turns it on. `pixi
 the [NICE web interface](#nice-the-web-interface), and `pixi run -e cuda build` builds it in a second environment
 with NVIDIA's CUDA compiler and libraries, for [the GPU route](#the-gpu-route-mlx) on Linux.
 
-!!! note "One route per build folder"
-    CMake records the compilers a build folder was set up with, and the two routes use different ones. To change a
-    `build/` from one route to the other, delete it first.
-
 ### Where Pixi keeps its files
 
-The environment is in `.pixi/`, the build and the installation in `build/`, and the archives SIMPLE downloads and the
-libraries it builds once (OpenBLAS, gtk-fortran and mlx-fortran) in `.deps/`. Pixi keeps the packages it downloads in a
-cache in your home folder, shared by all checkouts; `pixi info` shows where.
+Pixi keeps the environment in `.pixi/` and builds and installs SIMPLE in `build-pixi/`. The build scripts such as
+`./compile_clean.sh` use `build/`, so each route keeps its own CMake settings. Both routes reuse compatible
+libraries and downloads in `.deps/`. Pixi also caches packages in your home folder across checkouts.
+Run `pixi info` to see where.
 
 Both `pixi shell` and `pixi run` select the environment's GFortran and set `CC` and `CXX` to Clang on macOS
-or GCC and G++ on Linux. For example, run `pixi run ctest --test-dir build -L fast` to use the environment's
+or GCC and G++ on Linux. For example, run `pixi run ctest --test-dir build-pixi -L fast` to use the environment's
 CTest. A batch script that needs the environment activates it with
 
 ```shell
@@ -540,16 +537,16 @@ and the measurements are kept in the maintainers' record in the `AI_notes` folde
 
 ## NICE, the web interface
 
-NICE (New Interface for CryoEM) is SIMPLE's optional web interface; it is separate from the GTK desktop viewer. The
-build creates a Python virtual environment for it, with packages it downloads from PyPI, and prepares NICE under
-`build/nice/`. Its launcher is `build/bin/nice_local`: it opens `http://localhost:8000` and prints the local login
-details in the terminal. Stop it with Ctrl+C, and keep the build folder: NICE runs from it.
+NICE (New Interface for CryoEM) is SIMPLE's optional web interface. The build creates a Python virtual environment
+with packages from PyPI under `build-pixi/nice/` with Pixi or `build/nice/` without it. The `nice_local` launcher
+opens `http://localhost:8000` and prints the local login details in the terminal. Stop it with Ctrl+C.
+Keep the build folder because NICE runs from it.
 
 === "With Pixi"
 
     ```shell
     pixi run build-nice
-    source build/add2.bashrc
+    source build-pixi/add2.bashrc
     nice_local
     ```
 
@@ -589,7 +586,7 @@ details in the terminal. Stop it with Ctrl+C, and keep the build folder: NICE ru
 ## Dependency caches and offline builds
 
 The first configuration downloads SHA-256-pinned OpenBLAS and, with GTK enabled, gtk-fortran source archives into
-`.deps/downloads/`. Their built libraries persist outside `build/` in `.deps/numerics/` and `.deps/gtk/`, keyed to the
+`.deps/downloads/`. Their built libraries persist in `.deps/numerics/` and `.deps/gtk/`, keyed to the
 platform and the toolchain; with `USE_MLX=ON`, mlx-fortran's clone, build and installation are in `.deps/mlx/`. Clean
 builds reuse compatible cached libraries.
 

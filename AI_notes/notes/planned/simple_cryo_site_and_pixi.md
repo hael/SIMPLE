@@ -571,3 +571,11 @@ Exit: the strict build, both checks and the static gate pass; the report is writ
 - Hans: the home page cites the SINGLE paper of Science Advances 2021 (doi:10.1126/sciadv.abe6679), in the
   references and from the nanoparticle card.
 - Hans: no page mentions coarrays ("will most likely go away"): three mentions removed, label `coarray` added.
+
+### Separate build folders (2026-12-19)
+
+Commit `1aba016f2` moved Pixi to `build-pixi/` so a cached `USE_MLX=OFF` from `build/` cannot hide a GPU build
+failure. Both routes still reuse compatible dependencies in `.deps/`. The README, installation guide and quickstart
+now use `source build-pixi/add2.bashrc` for Pixi. Removed `scripts/pixi_configure.sh`, which targeted `build/` and
+disabled MLX without a Pixi-provided nvcc. The `build` and `build-nice` task graphs both configure directly
+through `pixi.toml`, leaving CUDA selection to the existing preflight.
