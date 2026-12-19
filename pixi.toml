@@ -35,6 +35,18 @@ python = "3.12.*"
 [target.linux.dependencies]
 binutils = "*"
 
+# On macOS conda-forge's g++ compiles against libc++, and a long std::string it assigns is freed wrongly by the
+# libc++ library (the starfile labels abort the programs at load). C and C++ are compiled by clang there, as
+# conda-forge itself does; Fortran stays gfortran.
+[target.osx.dependencies]
+clangxx = "23.*"
+
+[target.osx.tasks.configure]
+description = "Configure a Release build with tests in build/"
+cmd = """cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DFORTLS=OFF -DNICE=OFF \
+  -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_C_COMPILER=$CONDA_PREFIX/bin/clang -DCMAKE_CXX_COMPILER=$CONDA_PREFIX/bin/clang++ \
+  -DCMAKE_Fortran_COMPILER=$CONDA_PREFIX/bin/gfortran -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3"""
+
 # The steps of docs/installation.md's standard build, with the environment's compilers, libraries and Python named
 # explicitly so that nothing outside the environment is picked up.
 [tasks.configure]

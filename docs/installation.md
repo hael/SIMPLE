@@ -159,7 +159,7 @@ requirements below.
 | Platform | Linux or macOS with a supported GNU Fortran toolchain |
 | CMake | 3.25 or newer for the core build; 3.26 or newer for NICE |
 | Fortran | GNU Fortran 14.0 or newer; automatic compiler detection selects 14.2 or newer |
-| C and C++ | GCC/G++ on Linux; GCC/G++ or AppleClang on macOS |
+| C and C++ | GCC/G++ on Linux; Clang (Apple's, or conda-forge's as the Pixi build uses) or GCC/G++ on macOS |
 | Build tools | GNU make, Git, and Perl |
 | Python | 3.7 or newer for core build scripts and tests |
 | FFTW 3 | Development headers, double-precision `fftw3`, single-precision `fftw3f`, and single-precision threading support (`fftw3f_threads` or `fftw3f_omp`) |
