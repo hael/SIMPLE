@@ -1,6 +1,6 @@
 # The Pixi workspace of SIMPLE: the compilers and libraries that build it, all from conda-forge, and the tasks that
-# build it. `pixi run build` configures, compiles, runs the fast gate and installs into build/; then
-# `source build/add2.bashrc` puts the programs on PATH. docs/installation.md is the guide.
+# build it. `pixi run build` configures, compiles, runs the fast gate and installs into build-pixi/; then
+# `source build-pixi/add2.bashrc` puts the programs on PATH. docs/installation.md is the guide.
 [workspace]
 name = "simple-cryo"
 description = "SIMPLE: single-particle cryo-EM and nanoparticle electron microscopy, from movies to maps"
@@ -61,24 +61,25 @@ CXX = "$CONDA_PREFIX/bin/clang++"
 # Link the signed executables with their final paths. Only GFortran understands -nodefaultrpaths.
 SIMPLE_CMAKE_ARGS = "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_Fortran_FLAGS=-nodefaultrpaths"
 
+# Pixi builds in build-pixi/, apart from the build/ of compile_clean.sh, so the two never share a CMake cache.
 [tasks.configure]
-description = "Configure a Release build with tests in build/"
-cmd = """cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DFORTLS=OFF -DNICE=OFF \
+description = "Configure a Release build with tests in build-pixi/"
+cmd = """cmake -S . -B build-pixi -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DFORTLS=OFF -DNICE=OFF \
   -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3 $SIMPLE_CMAKE_ARGS"""
 
 [tasks.compile]
-description = "Check the source tree and compile build/ on every core, or CMAKE_BUILD_PARALLEL_LEVEL jobs"
-cmd = '''bash -c 'source scripts/simple_build_jobs.sh && jobs=$(simple_build_jobs) && scripts/check_tree.sh "$CONDA_PREFIX/bin/python3" && cmake --build build --parallel "$jobs"' '''
+description = "Check the source tree and compile build-pixi/ on every core, or CMAKE_BUILD_PARALLEL_LEVEL jobs"
+cmd = '''bash -c 'source scripts/simple_build_jobs.sh && jobs=$(simple_build_jobs) && scripts/check_tree.sh "$CONDA_PREFIX/bin/python3" && cmake --build build-pixi --parallel "$jobs"' '''
 depends-on = ["configure"]
 
 [tasks.gate]
-description = "Run the fast test suites on build/ after the static checks and compilation"
-cmd = "scripts/run_fast_gate.sh build --after-static"
+description = "Run the fast test suites on build-pixi/ after the static checks and compilation"
+cmd = "scripts/run_fast_gate.sh build-pixi --after-static"
 depends-on = ["compile"]
 
 [tasks.install]
-description = "Install into build/ (bin/, scripts/, add2.bashrc) once the gate has passed"
-cmd = "cmake --install build"
+description = "Install into build-pixi/ (bin/, scripts/, add2.bashrc) once the gate has passed"
+cmd = "cmake --install build-pixi"
 depends-on = ["gate"]
 
 [tasks.build]
@@ -87,8 +88,8 @@ depends-on = ["install"]
 
 # NICE, the web interface: the same build with NICE=ON. Its Python packages come from PyPI during the build.
 [feature.nice.tasks.configure-nice]
-description = "Turn NICE on in build/"
-cmd = "cmake -S . -B build -DNICE=ON"
+description = "Turn NICE on in build-pixi/"
+cmd = "cmake -S . -B build-pixi -DNICE=ON"
 depends-on = ["configure"]
 
 [feature.nice.tasks.build-nice]
