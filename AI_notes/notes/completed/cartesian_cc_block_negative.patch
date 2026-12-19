@@ -1,0 +1,7 @@
+--- a/src/main/cftc/simple_cartft_calc.f90
++++ b/src/main/cftc/simple_cartft_calc.f90
+@@ -838,3 +838,3 @@
+             if( present(shell_residual) ) shell_residual = 0._dp
+-            call self%pose_normal_terms_cc_sp(state, iseven, iptcl, rotmat, shift, CART_CC_BLOCK, objective, gradient,&
++            call self%pose_normal_terms_cc_sp(state, iseven, iptcl, rotmat, shift, CART_POSE_BLOCK, objective, gradient,&
+                 &hessian)

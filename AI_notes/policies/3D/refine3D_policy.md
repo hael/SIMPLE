@@ -1470,16 +1470,16 @@ threads.
 Under `cc` (`pose_normal_terms_cc_sp`) the pass works on the residual of the
 two unit-norm images: with m = M/|M| and x = X/|X| over the band,
 `1 - cc = |m - x|^2/2`. The kernel gathers the whole band once into arrays of
-the call, sums |M|^2 first (float32 partials per block of 64, added in
-double), then forms 27 sums on r = m - x as float32 partials per block of 64,
-added in double and corrected in double for the exact normalisation. The
-gradient is (Re<r, J> - (1 - cc) Re<m, J>)/|M|, and the Gauss-Newton matrix is
+the call, sums |M|^2 first, then forms 27 sums on r = m - x. Both passes
+combine float32 partials of 8 pixels in double to limit rounding of the
+gradient across SIMD reduction orders (`cartesian_cc_block.md`). After the
+double correction for the exact normalisation, the gradient is
+(Re<r, J> - (1 - cc) Re<m, J>)/|M|, and the Gauss-Newton matrix is
 the tangential form of the unit-norm model. It agrees with the double kernel
 within 5.12e-8 of `1 - cc`, a Gauss-Newton step of 1e-7 radians or pixels and
 1.73e-7 of the Gauss-Newton matrix's diagonal
-(`test_cc_kernel_single_precision`). It does the same work on
-`cont_refine3D_bench` (passes per solve, pixel-evaluations) and is 14-19 %
-cheaper per pixel-evaluation at 24 threads.
+(`test_cc_kernel_single_precision`). The original 64-pixel timing comparison
+is in `cont_cc_residual_kernel_report.md`.
 
 Do not form `1 - cc` from float32 sums of the cross term and the power. That
 objective carries an absolute error of about 1e-8 whatever its value, so near

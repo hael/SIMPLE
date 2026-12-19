@@ -26,9 +26,9 @@ real(dp), parameter :: NUMERIC_FLOOR = epsilon(1._dp)**2
 real(dp), parameter :: CURVATURE_SCALE_MIN         = 0.05_dp, CURVATURE_SCALE_MAX = 20._dp
 integer,  parameter :: CART_REFVOLS_FORMAT_VERSION = 1 ! format_version of the reference-volume files (6.6)
 integer,  parameter :: CART_REFVOLS_NHEADER        = 5 ! [format_version, box_crop, nstates, kfrom, kto]
-! the single-precision pose kernels' float32 partial sums: blocks of CART_POSE_BLOCK pixel-table entries added in
-! double; the euclid kernel takes each block in passes of at most CART_POSE_CHUNK pixels (gather, then arithmetic)
-integer,  parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
+! Both kernels combine float32 blocks in double. Shorter blocks limit rounding in the cc gradient.
+! The euclid kernel gathers at most CART_POSE_CHUNK pixels at a time within a block.
+integer,  parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256, CART_CC_BLOCK = 8
 
 ! One reference: the padded Fourier transform of a prepared physical volume, weighted by
 ! ref_weight, times padf**3 (matcher side), or the staged prepared volume itself (materializer
@@ -820,7 +820,7 @@ contains
 
     ! Objective, five-vector gradient and 5x5 Gauss-Newton block (rotations 1:3, shifts 4:5), for
     ! the optimizer's joint stage; with shell_residual the whitened |r|^2 per shell of a euclid slot (zero for cc),
-    ! for sigma_from_shell_residual. Both objectives run on single-precision terms at the block CART_POSE_BLOCK
+    ! for sigma_from_shell_residual. Each objective has its own float32 block length.
     subroutine pose_normal_terms( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian, shell_residual )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl
@@ -834,7 +834,7 @@ contains
                 &hessian, shell_residual)
         else
             if( present(shell_residual) ) shell_residual = 0._dp
-            call self%pose_normal_terms_cc_sp(state, iseven, iptcl, rotmat, shift, CART_POSE_BLOCK, objective, gradient,&
+            call self%pose_normal_terms_cc_sp(state, iseven, iptcl, rotmat, shift, CART_CC_BLOCK, objective, gradient,&
                 &hessian)
         endif
     end subroutine pose_normal_terms

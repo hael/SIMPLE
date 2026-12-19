@@ -128,8 +128,10 @@ Each was missed by a check that met at least one rule of section 2 but not all.
   fractions unchanged to the third digit; `lib_cart_align3D` and `cont_refine3D_1jxy` pass. Not taken: (a) the
   gather's fractional offset in double (0.36 and 0.122 at 1e-6, and an exact-pose rollback test broke), and (c)
   documenting a missed margin.
-- **The Gauss-Newton step against the double oracle** (`test_sp_kernels_oracle_step`) is at most 6.7e-8 (euclid)
-  and 4.2e-8 (cc), against the ceiling 1e-7. The double kernel gives 2.0 to 3.9e-8.
+- **The Gauss-Newton step against the double oracle** (`test_sp_kernels_oracle_step`) reached 6.7e-8 (euclid)
+  and 4.2e-8 (cc) in the original validation. On Ubuntu the 64-pixel cc reduction later reached 1.062e-7
+  away from the truth. The cc kernel now combines 8-pixel partials in double, with the Release ceiling
+  unchanged at 1e-7 (`AI_notes/notes/completed/cartesian_cc_block.md`).
 - **The cc step tolerance** sits at its ceiling: one calibration seed of twenty gave 1.078e-7. The maintainer
   ruled (2026-11-30) that it stays capped at 1e-7 and the judged seeds decide, which pass. An exception for this
   kernel's calibration: rule 6 holds for later ones.

@@ -57,7 +57,7 @@ integer,        parameter :: SPK_NBLOCKS(4)       = [64, 256, 1024, huge(1)]
 real,           parameter :: SPK_NOISE_LEVELS(2)  = [0.5, 4.]
 integer,        parameter :: SPK_BANDS(2,2)       = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
 ! the float32 cc kernel's tolerances against the double kernel (objective, gradient step, Gauss-Newton), twice the
-! largest errors of a 20-seed calibration at the production block: capped at their ceilings for -O3, uncapped
+! largest errors of a 20-seed calibration at 64 pixels: capped at their ceilings for -O3, uncapped
 ! without it (the simd sums then run serially and unfused, so they round differently)
 real(dp),       parameter :: SPK_CC_TOLS_O3(3)    = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
 real(dp),       parameter :: SPK_CC_TOLS_NOOPT(3) = [1.142e-7_dp, 2.644e-7_dp, 5.336e-7_dp]
@@ -222,12 +222,14 @@ contains
 
     ! The cc kernel on single-precision terms (pose_normal_terms_cc_sp) against the double kernel on cc slots of the
     ! euclid kernel's particles: objective (absolute on 1 - cc), gradient as the Gauss-Newton step H^-1 dg at and away
-    ! from the truth, Gauss-Newton matrix, per block length; pose_normal_terms of a cc slot is the first at its block
+    ! from the truth, Gauss-Newton matrix, per block length
     subroutine test_cc_kernel_single_precision()
         use simple_linalg, only: matinv
         ! the judged seeds (the tolerances are SPK_CC_TOLS)
-        integer,          parameter   :: CC_SEEDS(2) = [20261130, 20261131]
-        character(len=*), parameter   :: MEASURES(3) = [character(len=13) :: 'objective', 'gradient step', 'Gauss-Newton']
+        integer, parameter :: CC_SEEDS(2) = [20261130, 20261131]
+        ! Judge the production block first and report the longer reductions for comparison.
+        integer,          parameter   :: CC_BLOCKS(*) = [CART_CC_BLOCK, SPK_NBLOCKS]
+        character(len=*), parameter   :: MEASURES(3)  = [character(len=13) :: 'objective', 'gradient step', 'Gauss-Newton']
         integer,          allocatable :: seed(:)
         complex,          allocatable :: prediction(:,:), observed(:,:)
         type(cartft_calc) :: calc
@@ -237,13 +239,11 @@ contains
         real(dp)          :: o_dp, g_dp(5), h_dp(5,5), o_sp, g_sp(5), h_sp(5,5), h_inv(5,5), step, resolution(2)
         real(dp)          :: o_pr, g_pr(5), h_pr(5,5), s_pr(0:SPK_KTO)
         ! per block: the objective's error, the step's at the truth and away from it, the Gauss-Newton matrix's
-        real(dp) :: errs(4,size(SPK_NBLOCKS)), err_max(4)
-        integer  :: iseed, ilev, iband, ipose, ib, ib_prod, nseed, a, b, inv_err, kfrom
+        real(dp) :: errs(4,size(CC_BLOCKS)), err_max(4)
+        integer  :: iseed, ilev, iband, ipose, ib, nseed, a, b, inv_err, kfrom
         logical  :: l_finite, l_same_prod
         call sp_kernel_fixture(calc, poses, shifts, prediction, rms, ctfparms)
         allocate(observed(-SPK_BOX/2:SPK_BOX/2,-SPK_BOX/2:SPK_BOX/2))
-        ib_prod = findloc(SPK_NBLOCKS, CART_POSE_BLOCK, dim=1)
-        if( ib_prod == 0 ) ib_prod = size(SPK_NBLOCKS)
         err_max     = 0._dp
         resolution  = 0._dp
         l_finite    = .true.
@@ -263,9 +263,9 @@ contains
                         call pose_normal_terms_dp(calc, 1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_dp, g_dp, h_dp)
                         call matinv(h_dp, h_inv, 5, inv_err)
                         call assert_int(0, inv_err, 'the double kernel''s cc Gauss-Newton matrix inverts')
-                        do ib = 1, size(SPK_NBLOCKS)
+                        do ib = 1, size(CC_BLOCKS)
                             call calc%pose_normal_terms_cc_sp(1, .true., 1, poses(:,:,ipose), shifts(:,ipose),&
-                                &SPK_NBLOCKS(ib), o_sp, g_sp, h_sp)
+                                &CC_BLOCKS(ib), o_sp, g_sp, h_sp)
                             ! max() drops a NaN, so the errors below cannot see one
                             if( .not. (ieee_is_finite(o_sp) .and. all(ieee_is_finite(g_sp)) .and.&
                                 &all(ieee_is_finite(h_sp)) .and. ieee_is_finite(o_dp)) ) l_finite = .false.
@@ -281,7 +281,7 @@ contains
                                     errs(4,ib) = max(errs(4,ib), abs(h_sp(a,b) - h_dp(a,b))/sqrt(h_dp(a,a)*h_dp(b,b)))
                                 end do
                             end do
-                            if( ib == ib_prod )then
+                            if( ib == 1 )then
                                 ! the production entry is the kernel at the production block, with no shell residual
                                 s_pr = 1._dp
                                 call calc%pose_normal_terms(1, .true., 1, poses(:,:,ipose), shifts(:,ipose), o_pr, g_pr,&
@@ -289,7 +289,7 @@ contains
                                 if( o_pr /= o_sp .or. any(g_pr /= g_sp) .or. any(h_pr /= h_sp) .or.&
                                     &any(s_pr(kfrom:SPK_KTO) /= 0._dp) ) l_same_prod = .false.
                             endif
-                            if( ib == ib_prod .and. ipose == 1 )then
+                            if( ib == 1 .and. ipose == 1 )then
                                 ! sqrt(2 dobj/H_aa): radians for the rotations, pixels for the shifts
                                 do a = 1, 5
                                     b = merge(1, 2, a <= 3)
@@ -300,12 +300,12 @@ contains
                     end do
                 end do
             end do
-            do ib = 1, size(SPK_NBLOCKS)
-                write(*,'(a,i9,a,i10,4(a,es10.3))') '  cc seed ', CC_SEEDS(iseed), ', block ', SPK_NBLOCKS(ib),&
+            do ib = 1, size(CC_BLOCKS)
+                write(*,'(a,i9,a,i10,4(a,es10.3))') '  cc seed ', CC_SEEDS(iseed), ', block ', CC_BLOCKS(ib),&
                     &': objective ', errs(1,ib), ', step at the truth ', errs(2,ib), ', step away ', errs(3,ib),&
                     &', Gauss-Newton ', errs(4,ib)
             end do
-            err_max = max(err_max, errs(:,ib_prod))
+            err_max = max(err_max, errs(:,1))
         end do
         write(*,'(a,es10.3,a,es10.3,a)') '  cc pose the objective''s error leaves unresolved at the truth: ', resolution(1),&
             &' rad, ', resolution(2), ' px'
