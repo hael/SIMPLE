@@ -38,7 +38,7 @@ public_attribute 2 src/utils/comm/simple_ipc_tcp_socket_server.f90
 public_attribute 5 src/utils/qsys/simple_forked_process.f90
 public_attribute 8 src/utils/runtime/simple_timer.f90
 
-# use_only: 835 in 495 files
+# use_only: 833 in 493 files
 use_only 1 production/simple_exec.f90
 use_only 1 production/simple_persistent_worker.f90
 use_only 1 production/simple_private_exec_driver.f90
@@ -461,11 +461,9 @@ use_only 1 src/utils/clustering/simple_kmeans_tester.f90
 use_only 1 src/utils/clustering/simple_kmedoids.f90
 use_only 1 src/utils/clustering/simple_xd_gmm_tester.f90
 use_only 2 src/utils/comm/simple_framed_pipe_tester.f90
-use_only 1 src/utils/comm/simple_http_post_tester.f90
 use_only 1 src/utils/comm/simple_ipc_tcp_socket_client.f90
 use_only 1 src/utils/comm/simple_ipc_tcp_socket_helpers.f90
 use_only 1 src/utils/comm/simple_ipc_tcp_socket_server.f90
-use_only 1 src/utils/comm/simple_ipc_tcp_socket_tester.f90
 use_only 5 src/utils/comm/simple_stream_communicator.f90
 use_only 1 src/utils/filter/simple_bspline_smoother.f90
 use_only 2 src/utils/filter/simple_bspline_smoother_tester.f90

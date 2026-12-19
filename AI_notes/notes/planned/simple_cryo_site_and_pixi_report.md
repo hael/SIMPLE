@@ -157,7 +157,7 @@ The last runs, on the final tree at load 0.15 (logs under `~/agent_runs/simple_c
 
 ## 8. Left open
 
-Not verified, for the maintainer or a Mac session:
+Unverified in the Linux run. The Apple silicon follow-up is below.
 
 - The macOS build through Pixi (`osx-arm64`): solved only. The page asks for Apple's Command Line Tools and, on Apple
   silicon, Homebrew's `mlx` and `mlx-c`; that conda-forge's GCC 15 links with Homebrew's mlx-c as Homebrew's GCC does
@@ -195,6 +195,23 @@ Proposed follow-ups:
 Where things are on dell: Pixi 0.87.0 at `~/.pixi/bin/pixi` (ruling R2; it stays, 73 MB); the run's package cache
 `~/agent_runs/simple_cryo_site/scratch/keep/pixi_cache` (4.5 GB, deletable); the repository copy's environment and
 build (`.pixi/` 1.5 GB, `build/` 1.6 GB); 1.8 MB of Pixi's index under `~/.cache/rattler`.
+
+### Apple silicon follow-up
+
+On `84819d59e` the Pixi executable aborted before `main` in the STAR label initializer. Pixi's G++ 15.3 uses
+libc++ headers that select the Apple silicon string layout only under Clang. Selecting that layout for GNU C++
+with libc++ fixed the reproducer. Resolving the mlx-c package symlink also kept Homebrew's shared library
+directory out of the search path for Pixi's FFTW, TIFF and GTK.
+
+The next failure was a deadlock in `unit_parallel suite=openmp_loops`. Pixi's `libgomp.dylib` resolves to LLVM
+libomp. The loop-start lock for GNU libgomp blocked the team there. Linking the same test without the lock passed
+all six checks. CMake now checks the resolved library. The fast gate also propagates a failed CTest process even
+when the timing report is incomplete. The original interrupted run had counted only the 14 passing entries.
+
+With the fixes, `pixi run build` passed all 15 fast suites and installed with MLX and GTK enabled. In a clean
+shell with only `build/add2.bashrc` sourced, `prg=list`, `prg=info_machine` (Metal) and `prg=print_ui_json`
+worked. The 167-program registry matched the Homebrew build byte for byte. This used the existing Pixi
+environment and dependency caches. A separate build verified gtk-fortran with an empty GTK cache.
 
 ## 9. The tree against the base
 

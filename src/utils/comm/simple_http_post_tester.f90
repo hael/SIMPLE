@@ -3,13 +3,13 @@
 ! request (libcurl then sends a GET) gets a canned JSON document with 200. The request tests need
 ! that thread, so Windows and __FreeBSD__ builds (the Mac build defines it) skip them.
 module simple_http_post_tester
-use iso_c_binding
+use, intrinsic :: iso_c_binding,  only: c_int, c_ptr, c_char, c_size_t, c_null_ptr, c_associated, c_f_pointer, c_loc, c_funloc
 use unix,                         only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, &
     c_pthread_mutex_unlock, c_read, c_close
 use simple_string,                only: string
 use simple_string_utils,          only: lowercase
 use simple_http_post,             only: http_post, http_response
-use simple_test_utils,            only: assert_true, assert_false, assert_int, assert_char, assert_string_eq
+use simple_test_utils,            only: assert_true, assert_false, assert_int, assert_string_eq
 use simple_ipc_tcp_socket_server, only: ipc_tcp_socket_server, listener_args, recv_msg, repl_msg
 implicit none
 
@@ -17,14 +17,16 @@ public  :: run_all_http_post_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: REQ_BUF     = 4096
-integer,          parameter :: RESP_BUF    = 1024
-character(len=*), parameter :: CRLF        = achar(13)//achar(10)
-character(len=*), parameter :: CANNED      = '{"id":1,"title":"loopback","userId":1}'
-character(len=*), parameter :: CTYPE       = 'application/json; charset=utf-8'
-character(len=*), parameter :: BODY1       = '{"title":"foo","body":"bar","userId":1}'
-character(len=*), parameter :: BODY2       = '{"title":"second"}'
-integer,          parameter :: UNUSED_PORT = 65000
+integer, parameter :: UNUSED_PORT = 65000
+#if !defined(_WIN32) && !defined(__FreeBSD__)
+integer,          parameter :: REQ_BUF  = 4096
+integer,          parameter :: RESP_BUF = 1024
+character(len=*), parameter :: CRLF     = achar(13)//achar(10)
+character(len=*), parameter :: CANNED   = '{"id":1,"title":"loopback","userId":1}'
+character(len=*), parameter :: CTYPE    = 'application/json; charset=utf-8'
+character(len=*), parameter :: BODY1    = '{"title":"foo","body":"bar","userId":1}'
+character(len=*), parameter :: BODY2    = '{"title":"second"}'
+#endif
 
 contains
 
@@ -42,8 +44,24 @@ contains
         write(*,'(A)') '**** http post tests done ****'
     end subroutine run_all_http_post_tests
 
-    ! ---- the loopback server ---------------------------------------------------
+    function loopback_url( port ) result( url )
+        integer, intent(in) :: port
+        type(string)      :: url
+        character(len=64) :: buf
+        write(buf,'(A,I0,A)') 'http://127.0.0.1:', port, '/posts'
+        url = string(trim(buf))
+    end function loopback_url
 
+    subroutine test_create_and_kill()
+        type(http_post) :: post
+        write(*,'(A)') 'test_create_and_kill'
+        call post%new(loopback_url(UNUSED_PORT))
+        call assert_true(post%initialised(),       'post is initialised after new()')
+        call post%kill()
+        call assert_true(.not. post%initialised(), 'post is uninitialised after kill()')
+    end subroutine test_create_and_kill
+
+#if !defined(_WIN32) && !defined(__FreeBSD__)
     subroutine init_listener_args( largs )
         type(listener_args), intent(inout) :: largs
         integer(c_int) :: rc
@@ -60,14 +78,6 @@ contains
         rc = c_pthread_mutex_destroy(largs%mutex)
         call assert_int(0, int(rc), 'listener mutex destroy succeeds')
     end subroutine destroy_listener_args
-
-    function loopback_url( port ) result( url )
-        integer, intent(in) :: port
-        type(string)      :: url
-        character(len=64) :: buf
-        write(buf,'(A,I0,A)') 'http://127.0.0.1:', port, '/posts'
-        url = string(trim(buf))
-    end function loopback_url
 
     ! Content-Length of an HTTP header block, 0 when absent
     integer function content_length( hdr )
@@ -149,17 +159,6 @@ contains
         enddo
     end subroutine http_listener
 
-    ! ---- tests -----------------------------------------------------------------
-
-    subroutine test_create_and_kill()
-        type(http_post) :: post
-        write(*,'(A)') 'test_create_and_kill'
-        call post%new(loopback_url(UNUSED_PORT))
-        call assert_true(post%initialised(),       'post is initialised after new()')
-        call post%kill()
-        call assert_true(.not. post%initialised(), 'post is uninitialised after kill()')
-    end subroutine test_create_and_kill
-
     ! without a body the request carries none and the server answers 200 with its document
     subroutine test_request_no_body()
         type(listener_args), target :: largs
@@ -235,5 +234,6 @@ contains
         call assert_false(response%content%is_allocated(), 'no content without a listener')
         call post%kill()
     end subroutine test_request_without_listener
+#endif
 
 end module simple_http_post_tester

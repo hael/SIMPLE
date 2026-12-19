@@ -15,7 +15,7 @@
 # The per-entry timing table is always written beside the log
 # (ctest_fast.log.timing.txt), so a suite that grows is visible from build to
 # build. Budget overruns only warn; failed entries still fail the gate.
-# Exit status is the budget checker's.
+# The gate must also fail if CTest exits without a complete report.
 #
 # Before ctest, the static gate, `scripts/check_tree.sh`: the checks shared with
 # XEMA and mlx-fortran (scripts/house/) and SIMPLE's own (scripts/checks/). One
@@ -26,7 +26,7 @@
 # --exclude-tests is given (a failed gate installs nothing), and by
 # `make check`. The fast suites run in-process from the build tree and need
 # nothing from the install tree.
-set -u
+set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${1:-$ROOT/build}"
 case "$BUILD" in /*) ;; *) BUILD="$ROOT/$BUILD" ;; esac
@@ -52,4 +52,6 @@ fi
 mkdir -p "$BUILD/test_runs"
 LOG="$BUILD/test_runs/ctest_fast.log"
 ( cd "$BUILD" && ctest -L fast --output-on-failure --parallel "$jobs" --timeout 600 2>&1 ) | tee "$LOG"
-"$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" ctest_budget "$LOG" --budget 60 --quiet
+ctest_status=$?
+"$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" ctest_budget "$LOG" --budget 60 --quiet || exit $?
+exit "$ctest_status"

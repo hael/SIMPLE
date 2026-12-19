@@ -3248,6 +3248,7 @@ digraph module_graph {
   "simple_flex_tree_strategy" -> "simple_fileio";
   "simple_flex_tree_strategy" -> "simple_flex_tree";
   "simple_flex_tree_strategy" -> "simple_flex_tree_project_gateway";
+  "simple_flex_tree_strategy" -> "simple_magic_boxes";
   "simple_flex_tree_strategy" -> "simple_parameters";
   "simple_flex_tree_strategy" -> "simple_qsys_async_job";
   "simple_flex_tree_strategy" -> "simple_qsys_env";
@@ -6501,7 +6502,6 @@ digraph module_graph {
   "simple_strategy3D_inplane_tester" -> "simple_defs";
   "simple_strategy3D_inplane_tester" -> "simple_forked_process";
   "simple_strategy3D_inplane_tester" -> "simple_image";
-  "simple_strategy3D_inplane_tester" -> "simple_linked_list";
   "simple_strategy3D_inplane_tester" -> "simple_matcher_2dprep";
   "simple_strategy3D_inplane_tester" -> "simple_matcher_ptcl_batch";
   "simple_strategy3D_inplane_tester" -> "simple_matcher_ptcl_io";
@@ -6526,7 +6526,6 @@ digraph module_graph {
   "simple_strategy3D_inplane_tester" -> "simple_test_polar_fixture";
   "simple_strategy3D_inplane_tester" -> "simple_test_utils";
   "simple_strategy3D_inplane_tester" -> "simple_ui";
-  "simple_strategy3D_inplane_tester" -> "simple_ui_program";
   "simple_strategy3D_matcher" -> "iso_fortran_env";
   "simple_strategy3D_matcher" -> "simple_allocation_record";
   "simple_strategy3D_matcher" -> "simple_bench_io";

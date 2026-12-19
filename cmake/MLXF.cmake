@@ -359,6 +359,11 @@ simple_mlxf_install(simple_mlxf_refresh "${_simple_mlxf_root}")
 set(mlxf_DIR "${_simple_mlxf_prefix}/lib/cmake/mlxf")
 # the fast gate runs the library's own checker of its consumers from this install (scripts/run_fast_gate.sh)
 set(SIMPLE_MLXF_PREFIX "${_simple_mlxf_prefix}" CACHE INTERNAL "the mlx-fortran install this build links")
+# Homebrew symlinks the package into its common prefix. Import it from the
+# formula so only mlx-c's directory enters the run path ahead of Pixi's libraries.
+if(APPLE AND IS_SYMLINK "${MLXC_DIR}")
+    file(REAL_PATH "${MLXC_DIR}" MLXC_DIR)
+endif()
 find_package(mlxf CONFIG PATHS "${_simple_mlxf_prefix}" NO_DEFAULT_PATH)
 if(NOT mlxf_FOUND)
     simple_mlxf_stop("no usable package in ${_simple_mlxf_prefix}" "  ${mlxf_NOT_FOUND_MESSAGE}")

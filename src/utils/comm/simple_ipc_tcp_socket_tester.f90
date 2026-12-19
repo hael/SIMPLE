@@ -2,7 +2,8 @@
 ! Windows runs only the helper tests; __FreeBSD__ builds (the Mac build defines it) also skip the
 ! listener-thread and client round-trip tests.
 module simple_ipc_tcp_socket_tester
-use iso_c_binding
+use, intrinsic :: iso_c_binding,   only: c_int, c_short, c_char, c_int16_t, c_int32_t, c_size_t, c_ptr, &
+    &c_null_char, c_null_ptr, c_associated, c_f_pointer, c_loc, c_funloc
 use unix,                          only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, c_pthread_mutex_unlock, &
     c_socket, c_connect, c_send, c_close, c_htons, c_inet_addr, &
     AF_INET, SOCK_STREAM, c_socklen_t
@@ -16,12 +17,14 @@ use simple_ipc_tcp_socket_client,  only: ipc_tcp_socket_client, TCP_MAX_RETRIES,
 
 implicit none
 
+public :: run_all_ipc_tcp_socket_tests
+private
+
+#if !defined(_WIN32) && !defined(__FreeBSD__)
 integer, parameter :: TEST_UNREACHABLE_PORT = 65000
 integer, parameter :: HELLO_BUF_LEN         = 12
 integer, parameter :: NO_LISTENER_BUF_LEN   = 11
-
-private
-public :: run_all_ipc_tcp_socket_tests
+#endif
 
 contains
 
@@ -83,6 +86,7 @@ contains
         call assert_true(conn_fd < 0_c_int, 'accept_connection should fail for invalid listener fd')
     end subroutine test_helpers_accept_connection_invalid_fd
 
+#if !defined(_WIN32)
     subroutine test_server_find_ips_and_port_range()
         type(ipc_tcp_socket_server) :: server
         type(string)                :: ips
@@ -98,6 +102,7 @@ contains
         call assert_true(TCP_PORT_MIN < TCP_PORT_MAX, 'server port range constants should be valid')
     end subroutine test_server_find_ips_and_port_range
 
+#if !defined(__FreeBSD__)
     subroutine test_server_new_kill_lifecycle()
         type(listener_args), target :: largs
         type(ipc_tcp_socket_server) :: server
@@ -266,5 +271,7 @@ contains
             call repl_msg(conn_fd, out_msg, nwrite, ok)
         end if
     end subroutine listener_echo_ok_once
+#endif
+#endif
 
 end module simple_ipc_tcp_socket_tester

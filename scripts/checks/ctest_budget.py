@@ -23,7 +23,8 @@ import re
 NAME = 'ctest_budget'
 SUMMARY = 'report the fast-gate time budget from a ctest log'
 
-RE_TEST = re.compile(r'^\s*\d+/\d+\s+Test\s+#\d+:\s+(\S+)\s+\.+\s*(?:\*+)?(Passed|Failed|Timeout|Not Run|Exception|Subprocess aborted|\*\*\*[^\d]*)\s+([\d.]+)\s+sec', re.M)
+# The status can include a signal description and an exception suffix.
+RE_TEST = re.compile(r'^\s*\d+/\d+\s+Test\s+#\d+:\s+(\S+)\s+\.+[ \t]*\**([^\r\n]+?)[ \t]+([\d.]+)[ \t]+sec', re.M)
 RE_TOTAL = re.compile(r'^Total Test time \(real\)\s*=\s*([\d.]+)\s+sec', re.M)
 RE_LABEL = re.compile(r'^(\w+)\s*=\s*([\d.]+)\s+sec\*proc', re.M)
 
@@ -49,7 +50,7 @@ def run(ctx):
     problems = []
     for name, status, secs in tests:
         flag = ''
-        if not status.startswith('Passed'):
+        if status != 'Passed':
             flag = '  <-- ' + status
             problems.append('%s: %s' % (name, status))
         lines.append('%8.2f  %-8s  %s%s' % (secs, status.split()[0], name, flag))

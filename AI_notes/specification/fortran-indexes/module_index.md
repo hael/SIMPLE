@@ -10335,6 +10335,7 @@ Uses:
 - `simple_fileio`
 - `simple_flex_tree`
 - `simple_flex_tree_project_gateway`
+- `simple_magic_boxes`
 - `simple_parameters`
 - `simple_qsys_async_job`
 - `simple_qsys_env`
@@ -10378,6 +10379,7 @@ Private symbols:
 - `seed_node` — subroutine
 - `set_runners` — subroutine
 - `split_node` — subroutine
+- `stage_box` — function
 - `stage_command` — subroutine
 - `stage_directory` — function
 - `tree_cleanup` — subroutine
@@ -27854,7 +27856,6 @@ Uses:
 - `simple_defs`
 - `simple_forked_process`
 - `simple_image`
-- `simple_linked_list`
 - `simple_matcher_2dprep`
 - `simple_matcher_ptcl_batch`
 - `simple_matcher_ptcl_io`
@@ -27879,7 +27880,6 @@ Uses:
 - `simple_test_polar_fixture`
 - `simple_test_utils`
 - `simple_ui`
-- `simple_ui_program`
 
 Public symbols:
 - `run_all_strategy3D_inplane_tests` — subroutine
@@ -27887,7 +27887,6 @@ Public symbols:
 Private symbols:
 - `alloc_state` — subroutine
 - `halfless_selection` — type
-- `has_search_input` — function
 - `make_half_field` — subroutine
 - `one_particle_fixture` — subroutine
 - `oversized_team_pass` — type
@@ -32615,6 +32614,7 @@ Public symbols:
 Private symbols:
 - `dist_vox` — function
 - `read_smoothed` — function
+- `read_support` — function
 - `smoothed` — function
 - `sphere` — function
 

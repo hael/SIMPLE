@@ -9,9 +9,11 @@ use simple_persistent_worker_message_task, only: qsys_persistent_worker_message_
 use simple_string,                         only: string
 implicit none
 
+#if !defined(_WIN32) && !defined(__FreeBSD__)
 integer, parameter :: TEST_NWORKERS           = 1
 integer, parameter :: TEST_NTHR_WORKERS       = 1
 integer, parameter :: MAX_QUEUE_FILL_ATTEMPTS = 1200
+#endif
 
 public  :: run_all_persistent_worker_server_tests
 private
@@ -44,6 +46,7 @@ contains
 #endif
     end subroutine run_all_persistent_worker_server_tests
 
+#if !defined(_WIN32) && !defined(__FreeBSD__)
     subroutine test_module_defaults_and_constants()
         write(*,'(A)') 'test_module_defaults_and_constants'
         ! These constants are part of the server-worker wire protocol; their
@@ -280,5 +283,6 @@ contains
         task%script_path = script_path
         task%nthr        = nthr
     end subroutine build_test_task
+#endif
 
 end module simple_persistent_worker_server_tester

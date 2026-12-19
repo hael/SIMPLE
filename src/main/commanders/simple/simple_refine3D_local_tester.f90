@@ -11,11 +11,12 @@ use simple_commanders_refine3D,    only: commander_refine3D_auto
 use simple_test_dispatch,          only: test_dispatcher, test_execution, EXEC_FAILED, proc_available
 use simple_test_utils,             only: assert_true, assert_false, assert_int, enter_fixture, leave_fixture, tests_failed
 implicit none
-private
 public :: run_all_refine3D_local_tests, test_registration_pass_skips
+private
 
-integer,           parameter :: BOX  = 16
-real,              parameter :: SMPD = 1.5
+integer, parameter :: BOX  = 16
+real,    parameter :: SMPD = 1.5
+#if defined(__linux__)
 character(len=24), parameter :: CASES(*) = [character(len=24) :: &
     &'missing_even', 'missing_odd', 'bad_dimensions', 'bad_sampling', 'bad_extent', 'bad_projection', &
     &'bad_angle', 'bad_shift', 'fractional_half', 'unassigned_half', 'one_half', 'no_active', &
@@ -27,6 +28,7 @@ type :: file_snapshot
     integer(int8), allocatable :: bytes(:)
     logical                    :: exists = .false.
 end type file_snapshot
+#endif
 
 contains
 
@@ -63,6 +65,9 @@ contains
 
     ! Fatal checks run in isolated children; the parent checks exit, reason and source preservation.
     subroutine run_all_refine3D_local_tests()
+#if !defined(__linux__)
+        write(*,'(A)') 'SKIP: local startup rejection tests require the Linux test dispatcher'
+#else
         type(string), allocatable :: dirs(:)
         type(test_dispatcher) :: dispatcher
         type(test_execution)  :: execution
@@ -70,10 +75,6 @@ contains
         type(string)          :: saved, root, case_dir, name
         integer               :: icase, i, nfail0
         logical               :: interrupted
-#if !defined(__linux__)
-        write(*,'(A)') 'SKIP: local startup rejection tests require the Linux test dispatcher'
-        return
-#endif
         if( .not. proc_available() )then
             write(*,'(A)') 'SKIP: local startup rejection tests require /proc'
             return
@@ -126,8 +127,10 @@ contains
             call dispatcher%kill()
         enddo
         call leave_fixture(saved, root, nfail0)
+#endif
     end subroutine run_all_refine3D_local_tests
 
+#if defined(__linux__)
     ! The real public commander must reject before params%new, not a test-only copy of its checks.
     subroutine rejection_route( which, cline )
         character(len=*), intent(in)    :: which
@@ -321,5 +324,6 @@ contains
         read(unit) saved%bytes
         close(unit)
     end subroutine snapshot
+#endif
 
 end module simple_refine3D_local_tester

@@ -273,7 +273,7 @@
 | `simple_flex_traj_denoise` | main/flex/simple_flex_traj_denoise.f90 | 18 |
 | `simple_flex_tree` | main/flex/simple_flex_tree.f90 | 13 |
 | `simple_flex_tree_project_gateway` | main/flex/run/simple_flex_tree_project_gateway.f90 | 29 |
-| `simple_flex_tree_strategy` | main/strategies/parallelization/simple_flex_tree_strategy.f90 | 42 |
+| `simple_flex_tree_strategy` | main/strategies/parallelization/simple_flex_tree_strategy.f90 | 43 |
 | `simple_forked_process` | utils/qsys/simple_forked_process.f90 | 21 |
 | `simple_forked_process_tester` | utils/qsys/simple_forked_process_tester.f90 | 11 |
 | `simple_fplane_grid` | main/image/simple_fplane_grid.f90 | 5 |
@@ -673,7 +673,7 @@
 | `simple_strategy3D_greedy` | main/strategies/search/simple_strategy3D_greedy.f90 | 4 |
 | `simple_strategy3D_greedy_inpl` | main/strategies/search/simple_strategy3D_greedy_inpl.f90 | 4 |
 | `simple_strategy3D_greedy_sub` | main/strategies/search/simple_strategy3D_greedy_sub.f90 | 4 |
-| `simple_strategy3D_inplane_tester` | main/strategies/search/simple_strategy3D_inplane_tester.f90 | 27 |
+| `simple_strategy3D_inplane_tester` | main/strategies/search/simple_strategy3D_inplane_tester.f90 | 26 |
 | `simple_strategy3D_matcher` | main/strategies/search/simple_strategy3D_matcher.f90 | 19 |
 | `simple_strategy3D_pftc` | main/strategies/search/simple_strategy3D_pftc.f90 | 0 |
 | `simple_strategy3D_prob` | main/strategies/search/probabilistic/simple_strategy3D_prob.f90 | 7 |
@@ -807,7 +807,7 @@
 | `simple_ui_visibility_tester` | main/ui/simple_ui_visibility_tester.f90 | 28 |
 | `simple_ui_volume` | main/ui/simple/simple_ui_volume.f90 | 5 |
 | `simple_umap` | main/flex/simple_umap.f90 | 8 |
-| `simple_variance_mask` | main/volume/simple_variance_mask.f90 | 8 |
+| `simple_variance_mask` | main/volume/simple_variance_mask.f90 | 9 |
 | `simple_view_partition_sampling` | main/strategies/search/simple_view_partition_sampling.f90 | 8 |
 | `simple_viewer_views` | main/exec/simple_viewer_views.f90 | 1 |
 | `simple_vol_pproc_policy` | main/volume/simple_vol_pproc_policy.f90 | 12 |
